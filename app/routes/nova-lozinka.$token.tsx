@@ -42,7 +42,7 @@ const NewPasswordSchema = z
   })
   .refine((input) => input.password === input.confirmPassword, {
     path: ["confirmPassword"],
-    message: "Lozinke se ne podudaraju.",
+    error: "Lozinke se ne podudaraju.",
   });
 
 export function meta() {
