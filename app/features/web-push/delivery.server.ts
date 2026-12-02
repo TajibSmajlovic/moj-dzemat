@@ -2,7 +2,7 @@ import type { Prisma } from "#generated/prisma/client";
 import type { LookupOptions } from "node:dns";
 import https from "node:https";
 import type { LookupFunction } from "node:net";
-import webPush from "web-push";
+import { generateRequestDetails } from "web-push";
 
 import {
   decryptSubscription,
@@ -391,7 +391,7 @@ async function sendWebPushRequest({
     url: notification.resolverPathSnapshot,
     tag,
   });
-  const details = webPush.generateRequestDetails(
+  const details = generateRequestDetails(
     {
       endpoint: subscription.endpoint,
       keys: { p256dh: subscription.p256dh, auth: subscription.auth },
