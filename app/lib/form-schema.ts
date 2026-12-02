@@ -48,6 +48,6 @@ export function passwordField(options: PasswordFieldOptions = {}) {
       (password) =>
         options.maxBytes === undefined ||
         new TextEncoder().encode(password).length <= options.maxBytes,
-      { message: options.maxBytesMessage ?? "Lozinka je preduga." },
+      { error: options.maxBytesMessage ?? "Lozinka je preduga." },
     );
 }

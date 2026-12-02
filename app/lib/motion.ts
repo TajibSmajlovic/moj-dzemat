@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-import type { MotionProps } from "motion/react";
+import { stagger, type MotionProps } from "motion/react";
 
 type MotionTransition = NonNullable<MotionProps["transition"]>;
 type MotionPreset = Pick<
@@ -102,7 +102,7 @@ export const featuredHeroReveal = {
       transition: {
         duration: 0.5,
         ease: easeOut,
-        staggerChildren: 0.075,
+        delayChildren: stagger(0.075),
       },
     },
   },

@@ -51,8 +51,8 @@ process.on("SIGTERM", cancel);
 async function main(): Promise<void> {
   console.log("[agent-smoke] starting two isolated runtimes");
   // React Router rewrites route types at startup; simultaneous servers need separate checkouts.
-  // Vite serves React Router's client entry directly; keep it inside the copied checkout.
-  copyWorkspace(root, secondWorkspace, ["@react-router"]);
+  // Vite serves the client entry and font preloads from files inside the copied checkout.
+  copyWorkspace(root, secondWorkspace, ["@react-router", "@fontsource-variable"]);
 
   const firstStart = start("first");
   const secondStart = start("second", [], undefined, secondWorkspace);

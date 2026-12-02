@@ -33,7 +33,7 @@ export const PostFormSchema = z.object({
     .min(3, "Dio URL-a mora imati najmanje 3 znaka.")
     .max(80, "Dio URL-a može imati najviše 80 znakova.")
     .regex(SLUG_RE, "Koristite samo mala slova, brojeve i crtice."),
-  type: z.enum(POST_TYPES, { message: "Odaberite vrstu objave." }),
+  type: z.enum(POST_TYPES, { error: "Odaberite vrstu objave." }),
   body: requiredString("Tekst je obavezan.")
     .min(1, "Tekst je obavezan.")
     .max(50_000, "Tekst može imati najviše 50.000 znakova."),
