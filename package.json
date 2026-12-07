@@ -121,7 +121,7 @@
     "@react-router/dev": "8.5.3",
     "@react-router/fs-routes": "8.5.3",
     "@storybook/addon-a11y": "10.6.9",
-    "@storybook/addon-docs": "10.6.9",
+    "@storybook/addon-docs": "11.0.2",
     "@storybook/addon-vitest": "10.6.9",
     "@storybook/react-vite": "10.6.9",
     "@tailwindcss/typography": "^0.5.19",
