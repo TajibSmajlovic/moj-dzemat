@@ -76,9 +76,6 @@ const preview: Preview = {
       },
     },
     a11y: { test: "error" },
-    options: {
-      storySort: { order: ["Welcome", "Foundations", "UI", "Forms", "Layout", "Public", "Admin"] },
-    },
   },
   decorators: [
     (Story, context) => (
