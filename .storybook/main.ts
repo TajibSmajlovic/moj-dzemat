@@ -7,6 +7,7 @@ const config: StorybookConfig = {
   },
   staticDirs: ["../public"],
   stories: ["../stories/**/*.stories.tsx"],
+  storySorts: [{ order: ["Welcome", "Foundations", "UI", "Forms", "Layout", "Public", "Admin"] }],
   addons: ["@storybook/addon-docs", "@storybook/addon-a11y", "@storybook/addon-vitest"],
   core: { disableTelemetry: true },
 };
