@@ -65,7 +65,8 @@
     "agent:smoke": "node --import tsx scripts/agent/smoke.ts",
     "storybook": "storybook dev --port 6006 --no-open --disable-telemetry",
     "build:storybook": "storybook build --output-dir build/storybook --disable-telemetry",
-    "test:storybook": "vitest run --config vitest.storybook.config.ts"
+    "test:storybook": "vitest run --config vitest.storybook.config.ts",
+    "review:storybook": "node --import tsx scripts/storybook/visual-review.ts"
   },
   "dependencies": {
     "@conform-to/react": "^1.21.2",

@@ -24,6 +24,26 @@ the toolbar changes theme and viewport. Copy the browser URL to share that
 state. Docs pages render examples in separate iframes so providers, portals and
 local state do not overlap.
 
+## Review visual changes
+
+The advisory **Visual review** workflow compares the PR merge candidate with its
+base in Chromium. It covers the site header in both themes and viewport sizes,
+plus a post card, the question form, and the admin posts list. The Actions summary
+links to a visual report with screenshots of changes and details about capture failures.
+On same-repository PRs, the workflow keeps one comment current after it finds a
+visual change. For whole-page changes, include the route screenshots in the PR's
+Visual Evidence section.
+
+To compare locally, build each revision with `npm run build:storybook` in its
+own checkout, then run this from the candidate checkout:
+
+```bash
+npm run review:storybook -- ../moj-dzemat-base/build/storybook build/storybook
+```
+
+Open `test-results/visual-review.html`. The report uses the existing catalogue's
+fictional data and needs no app server or credentials.
+
 ## Add a story
 
 Add a typed `*.stories.tsx` file under the matching section here. Import the
