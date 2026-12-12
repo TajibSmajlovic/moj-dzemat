@@ -1,0 +1,132 @@
+name: Visual review
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-review-${{ github.event.pull_request.number }}-${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    name: Compare Storybook screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      body: ${{ steps.summary.outputs.body }}
+      changed: ${{ steps.review.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: candidate
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: candidate/.nvmrc
+          cache: npm
+          cache-dependency-path: candidate/package-lock.json
+
+      - run: npm install --global npm@11.18.0
+
+      - name: Build the base catalogue
+        working-directory: base
+        run: |
+          npm ci
+          npm run build:storybook
+
+      - name: Build the merge candidate catalogue
+        working-directory: candidate
+        run: |
+          npm ci
+          npm run build:storybook
+          npx playwright install --with-deps chromium
+
+      - name: Compare the catalogues
+        id: review
+        working-directory: candidate
+        run: npm run review:storybook -- ../base/build/storybook build/storybook
+
+      - name: Upload visual report
+        id: report
+        if: ${{ !cancelled() && steps.review.outputs.findings == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-review.html
+          path: candidate/test-results/visual-review.html
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Write the review summary
+        id: summary
+        if: ${{ !cancelled() }}
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          RESULT: ${{ steps.review.outputs.summary }}
+          REPORT_URL: ${{ steps.report.outputs.artifact-url }}
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const head = pr.head.sha.slice(0, 7);
+            const base = pr.base.sha.slice(0, 7);
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const result = process.env.RESULT || "The visual comparison could not finish.";
+            const links = [`[CI run](${run})`];
+            if (process.env.REPORT_URL) links.unshift(`[Open visual report](${process.env.REPORT_URL})`);
+            const body = `### Moj Džemat · Visual review\n\nBase \`${base}\` · PR \`${head}\`\n\n${result}\n\n${links.join(" · ")}`;
+            core.setOutput("body", body);
+            await core.summary.addRaw(body, true).write();
+
+  comment:
+    name: Update the PR comment
+    needs: compare
+    if: >-
+      ${{
+        !cancelled() &&
+        needs.compare.outputs.body != '' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.event.pull_request.user.login != 'dependabot[bot]' &&
+        github.actor != 'dependabot[bot]'
+      }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          BODY: ${{ needs.compare.outputs.body }}
+          CHANGED: ${{ needs.compare.outputs.changed }}
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const repo = context.repo;
+            const marker = "<!-- moj-dzemat-visual-review -->";
+            const body = `${marker}\n${process.env.BODY}`;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...repo, issue_number: pr.number,
+            });
+            const existing = comments.find((comment) =>
+              comment.user?.login === "github-actions[bot]" && comment.body?.startsWith(marker),
+            );
+            if (existing?.body === body || (!existing && process.env.CHANGED !== "true")) return;
+
+            const { data: current } = await github.rest.pulls.get({ ...repo, pull_number: pr.number });
+            if (current.state !== "open" || current.head.sha !== pr.head.sha || current.base.sha !== pr.base.sha) return;
+
+            if (existing) {
+              await github.rest.issues.updateComment({ ...repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ ...repo, issue_number: pr.number, body });
+            }
