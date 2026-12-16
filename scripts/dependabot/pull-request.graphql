@@ -1,0 +1,109 @@
+query ($number: Int!) {
+  repository(owner: "TajibSmajlovic", name: "moj-dzemat") {
+    pullRequest(number: $number) {
+      state
+      isDraft
+      author {
+        __typename
+        login
+      }
+      baseRefName
+      baseRefOid
+      headRepository {
+        nameWithOwner
+      }
+      headRefName
+      headRefOid
+      mergeable
+      mergeStateStatus
+      reviewDecision
+      latestReviews(first: 100) {
+        pageInfo {
+          hasNextPage
+        }
+        nodes {
+          author {
+            login
+          }
+          commit {
+            oid
+          }
+          state
+        }
+      }
+      reviewThreads(first: 100) {
+        pageInfo {
+          hasNextPage
+        }
+        nodes {
+          isResolved
+        }
+      }
+      files(first: 3) {
+        nodes {
+          path
+          changeType
+        }
+      }
+      commits(first: 100) {
+        totalCount
+        nodes {
+          commit {
+            oid
+            author {
+              user {
+                login
+              }
+            }
+            signature {
+              isValid
+              wasSignedByGitHub
+            }
+            parents(first: 2) {
+              totalCount
+              nodes {
+                oid
+              }
+            }
+          }
+        }
+      }
+      headRef {
+        target {
+          oid
+          ... on Commit {
+            statusCheckRollup {
+              contexts(first: 100) {
+                pageInfo {
+                  hasNextPage
+                }
+                nodes {
+                  ... on CheckRun {
+                    name
+                    status
+                    conclusion
+                    isRequired(pullRequestNumber: $number)
+                    checkSuite {
+                      app {
+                        slug
+                      }
+                      workflowRun {
+                        event
+                        workflow {
+                          url
+                        }
+                      }
+                    }
+                  }
+                  ... on StatusContext {
+                    state
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

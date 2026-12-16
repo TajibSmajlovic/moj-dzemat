@@ -1,0 +1,57 @@
+name: Merge Dependabot npm updates
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+  workflow_dispatch:
+  # Retry when an optional check or GitHub's mergeability calculation finished after CI.
+  schedule:
+    - cron: "23 * * * *"
+
+permissions:
+  actions: read
+  contents: read
+  checks: read
+  statuses: read
+  pull-requests: write
+
+concurrency:
+  group: dependabot-npm
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: >-
+      github.repository == 'TajibSmajlovic/moj-dzemat' &&
+      github.ref == 'refs/heads/master' &&
+      vars.DEPENDABOT_APP_CLIENT_ID != '' &&
+      (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.head_repository.full_name == github.repository &&
+         ((github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'master') ||
+          (github.event.workflow_run.event == 'pull_request' && startsWith(github.event.workflow_run.head_branch, 'dependabot/npm_and_yarn/')))))
+    runs-on: ubuntu-latest
+    environment: dependabot
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/master
+          persist-credentials: false
+          sparse-checkout: scripts/dependabot
+
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app
+        with:
+          client-id: ${{ vars.DEPENDABOT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DEPENDABOT_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Update or merge one passing npm pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+        run: bash scripts/dependabot/run.sh --apply

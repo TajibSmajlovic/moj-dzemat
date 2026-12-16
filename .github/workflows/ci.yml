@@ -24,6 +24,7 @@ jobs:
         with:
           persist-credentials: false
 
+      - run: bash tests/dependabot.sh
       - run: cp .env.example .env
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
