@@ -20,6 +20,5 @@
     "prisma/**/*.{ts,prisma}",
     "stories/**/*.{ts,tsx,mdx}",
     ".storybook/*.{ts,tsx}"
-  ],
-  "ignoreDependencies": ["@prisma/client"]
+  ]
 }
