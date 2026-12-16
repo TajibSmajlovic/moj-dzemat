@@ -24,6 +24,44 @@ the toolbar changes theme and viewport. Copy the browser URL to share that
 state. Docs pages render examples in separate iframes so providers, portals and
 local state do not overlap.
 
+## Review visual changes
+
+The advisory **Visual review** workflow compares the PR merge candidate with its
+base in Chromium. It checks 15 views across nine stories.
+
+| Stories                                                  | Mobile (390 px) | Desktop (1440 px) |
+| -------------------------------------------------------- | --------------- | ----------------- |
+| Site header                                              | Light and dark  | Light and dark    |
+| Post card, admin posts list                              | Light           | Light             |
+| Post details, question form, Q&A answers, sign-in layout | Light           | —                 |
+| Post editor                                              | —               | Light             |
+| Theme colors                                             | —               | Light and dark    |
+
+The Actions summary lists affected stories. Open the linked report for before
+and after screenshots and, when the dimensions match, a pixel diff. A dash in
+the summary means the workflow skipped that viewport. For whole-page changes,
+include route screenshots in the PR's Visual Evidence section.
+
+Visual changes alone pass the check. A failed capture, such as a missing font
+or image, marks the review incomplete and fails the comparison. The report
+identifies the affected side and the cause. Check the run log for browser errors.
+
+On same-repository PRs other than Dependabot, the first visual change creates
+one comment. Later pushes update it, even when all differences disappear.
+New pushes cancel outdated comparisons and let any comment write finish.
+
+To compare locally, build each revision with `npm run build:storybook` in its
+own checkout, then run this from the candidate checkout:
+
+```bash
+npm run review:storybook -- ../moj-dzemat-base/build/storybook build/storybook
+```
+
+Open `test-results/visual-review.html`. The report uses the existing catalogue's
+fictional data and needs no app server or credentials. Run
+`npm run test:e2e -- visual-review.spec.ts` to check the comparison and reporting
+behavior against small fixture catalogues.
+
 ## Add a story
 
 Add a typed `*.stories.tsx` file under the matching section here. Import the
