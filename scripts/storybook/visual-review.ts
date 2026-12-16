@@ -6,11 +6,18 @@ import path from "node:path";
 import sharp from "sharp";
 import { z } from "zod";
 
+import {
+  visualReport,
+  type Figure,
+  type Finding,
+  type StoryReview,
+  type View,
+} from "./visual-report";
+
 const viewports = {
   Mobile: { width: 390, height: 844 },
   Desktop: { width: 1440, height: 1000 },
 };
-type View = [keyof typeof viewports, "light" | "dark"];
 type Example = { id: string; name: string; views: View[]; focus?: string };
 
 const examples: Example[] = [
@@ -27,18 +34,37 @@ const examples: Example[] = [
   {
     id: "public-post-card--with-image",
     name: "Post card",
-    views: [["Desktop", "light"]],
+    views: [
+      ["Mobile", "light"],
+      ["Desktop", "light"],
+    ],
     focus: "#storybook-root article",
   },
+  { id: "public-posts--article", name: "Post details", views: [["Mobile", "light"]] },
   { id: "public-questions--ask", name: "Question form", views: [["Mobile", "light"]] },
-  { id: "admin-posts--list", name: "Admin posts list", views: [["Desktop", "light"]] },
+  { id: "public-questions--answers", name: "Q&A answers", views: [["Mobile", "light"]] },
+  { id: "layout--auth", name: "Sign-in layout", views: [["Mobile", "light"]] },
+  {
+    id: "admin-posts--list",
+    name: "Admin posts list",
+    views: [
+      ["Mobile", "light"],
+      ["Desktop", "light"],
+    ],
+  },
+  { id: "admin-posts--edit", name: "Post editor", views: [["Desktop", "light"]] },
+  {
+    id: "foundations--colors",
+    name: "Theme colors",
+    views: [
+      ["Desktop", "light"],
+      ["Desktop", "dark"],
+    ],
+  },
 ];
 
-type Capture = { kind: "missing" } | { kind: "failed" } | { kind: "image"; png: Buffer };
-type Figure = { label: "Before" | "After" | "Pixel diff"; png: Buffer };
-type Finding = { figures: Figure[] } & (
-  { kind: "Added" | "Removed" | "Changed" } | { kind: "Capture failed"; sides: string }
-);
+type Capture =
+  { kind: "missing" } | { kind: "failed"; reason: string } | { kind: "image"; png: Buffer };
 
 const indexSchema = z.object({ entries: z.record(z.string(), z.object({ type: z.string() })) });
 
@@ -65,7 +91,7 @@ try {
     const selected = examples.filter(({ id }) => base.stories.has(id) || candidate.stories.has(id));
     if (!selected.length)
       throw new Error("Neither Storybook build contains a visual review example");
-    const groups = [];
+    const stories: StoryReview[] = [];
     for (const example of selected) {
       const { id, name, views } = example;
       const findings = [];
@@ -77,38 +103,19 @@ try {
           ? await capture({ browser, catalogueUrl: `${origin}/candidate/`, example, view })
           : { kind: "missing" };
         const finding = await compare({ before, after });
-        if (finding) findings.push({ ...finding, view: view.join(", ") });
+        if (finding) findings.push({ ...finding, view });
       }
-      groups.push({ name, findings });
+      stories.push({ name, views, findings });
     }
 
-    const affected = groups.filter(({ findings }) =>
-      findings.some(({ kind }) => kind !== "Capture failed"),
-    );
-    const incomplete = groups.some(({ findings }) =>
-      findings.some(({ kind }) => kind === "Capture failed"),
-    );
-    const summary = `${affected.length} of ${selected.length} examples changed.${incomplete ? " Some captures failed." : ""}`;
-    const details = affected.map(({ name, findings }) => {
-      const views = findings
-        .filter(({ kind }) => kind !== "Capture failed")
-        .map(({ kind, view }) => (kind === "Changed" ? view : `${kind.toLowerCase()} · ${view}`));
-      return `- **${name}** · ${views.join(" / ")}`;
-    });
-    const sections = groups.map(({ name, findings }) =>
-      findings.length
-        ? `<section><h2>${name}</h2>${findings.map((finding) => panel(finding.view, finding)).join("")}</section>`
-        : "",
-    );
-
+    const { html, markdown, changed, incomplete } = visualReport(stories);
     await mkdir(path.dirname(reportPath), { recursive: true });
-    await writeFile(reportPath, report(summary, sections.join("")));
-    console.log(`${summary}\n${details.join("\n")}\nReport ${reportPath}`);
+    await writeFile(reportPath, html);
+    console.log(`${markdown}\n\nReport ${reportPath}`);
     if (process.env.GITHUB_OUTPUT) {
-      const markdown = [summary, ...details].join("\n\n");
       await appendFile(
         process.env.GITHUB_OUTPUT,
-        `changed=${affected.length > 0}\nfindings=${affected.length > 0 || incomplete}\nsummary<<VISUAL_REVIEW\n${markdown}\nVISUAL_REVIEW\n`,
+        `changed=${changed}\nfindings=${changed || incomplete}\nsummary<<VISUAL_REVIEW\n${markdown}\nVISUAL_REVIEW\n`,
       );
     }
     if (incomplete) process.exitCode = 1;
@@ -132,7 +139,7 @@ async function catalogue(folder: string) {
 async function capture({
   browser,
   catalogueUrl,
-  example: { id, focus },
+  example: { id, focus = "#storybook-root" },
   view,
 }: {
   browser: Browser;
@@ -155,6 +162,7 @@ async function capture({
     pageErrors.push(error);
   });
   const origin = new URL(catalogueUrl).origin;
+  let reason = "Storybook preview did not load";
   try {
     await page.route("**/*", (route) =>
       new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
@@ -166,15 +174,18 @@ async function capture({
       globals: `theme:${theme}`,
     }).toString();
     const response = await page.goto(url.href);
-    if (!response?.ok()) throw new Error("Storybook preview did not load");
+    if (!response?.ok()) throw new Error(reason);
+    reason = "Story did not finish rendering";
     const html = page.locator("html");
     await expect(html).toHaveAttribute("data-story-ready", id, { timeout: 10_000 });
     const dark = await html.evaluate((element) => element.classList.contains("dark"));
     if (dark !== (theme === "dark")) {
-      throw new Error(`Storybook did not apply the ${theme} theme`);
+      return { kind: "failed", reason: `Storybook did not apply the ${theme} theme` };
     }
-    const subject = page.locator(focus ?? "#storybook-root");
+    reason = "Story is not visible";
+    const subject = page.locator(focus);
     await expect(subject).toBeVisible({ timeout: 5000 });
+    reason = "Images did not finish loading";
     await subject.waitForFunction(
       (element) => {
         const images = [...element.querySelectorAll("img")];
@@ -186,50 +197,72 @@ async function capture({
       undefined,
       { timeout: 10_000 },
     );
-    await subject.evaluate(async (element) => {
-      await Promise.all(
-        [...element.querySelectorAll("img")].map(async (image) => {
-          try {
-            await image.decode();
-          } catch {
-            throw new Error(`Could not decode image ${image.currentSrc || image.src}`);
-          }
-        }),
-      );
+    const failedImage = await subject.evaluate(async (element) => {
+      for (const image of element.querySelectorAll("img")) {
+        try {
+          await image.decode();
+        } catch {
+          return new URL(image.currentSrc || image.src, element.ownerDocument.baseURI).pathname;
+        }
+      }
     });
+    if (failedImage !== undefined)
+      return {
+        kind: "failed",
+        reason: `Could not decode image ${assetName(path.basename(failedImage))}`,
+      };
 
-    const screenshot = { animations: "disabled", timeout: 5000 } satisfies Parameters<
-      typeof page.screenshot
-    >[0];
-    let png: Buffer;
-    if (focus) {
-      const clip = await subject.evaluate((element) => {
-        // Leave room for outlines and shadows around the focused component.
-        const margin = 32;
-        const { left, right, top, bottom } = element.getBoundingClientRect();
-        const { scrollLeft, scrollTop } = element.ownerDocument.documentElement;
-        const x = Math.max(0, Math.floor(left + scrollLeft - margin));
-        const y = Math.max(0, Math.floor(top + scrollTop - margin));
-        return {
-          x,
-          y,
-          width: Math.ceil(right + scrollLeft + margin) - x,
-          height: Math.ceil(bottom + scrollTop + margin) - y,
-        };
-      });
-      png = await page.screenshot({ ...screenshot, fullPage: true, clip });
-    } else {
-      png = await subject.screenshot(screenshot);
-    }
+    // A failed web font also settles fonts.ready and leaves the fallback visible.
+    reason = "Fonts did not finish loading";
+    const fonts = await html.evaluate(async (element) => {
+      const loaded = await element.ownerDocument.fonts.ready;
+      return [...loaded].filter((font) => font.status === "error").map((font) => font.family);
+    });
+    if (fonts.length)
+      return {
+        kind: "failed",
+        reason: `Could not load font ${[...new Set(fonts.map((name) => assetName(name)))].join(", ")}`,
+      };
+
+    reason = "Could not take a screenshot";
+    const clip = await subject.evaluate((element) => {
+      // Shadows and outlines extend beyond the element's bounding box.
+      const margin = 32;
+      const { left, right, top, bottom } = element.getBoundingClientRect();
+      const x = Math.max(0, Math.floor(left + scrollX - margin));
+      const y = Math.max(0, Math.floor(top + scrollY - margin));
+      return {
+        x,
+        y,
+        width: Math.ceil(right + scrollX + margin) - x,
+        height: Math.ceil(bottom + scrollY + margin) - y,
+      };
+    });
+    const png = await page.screenshot({
+      animations: "disabled",
+      timeout: 5000,
+      fullPage: true,
+      clip,
+    });
     if (pageErrors.length)
       throw new AggregateError(pageErrors, "Storybook preview raised an error");
     return { kind: "image", png };
   } catch (error) {
     console.error(`Could not capture ${id} (${size}, ${theme}) from ${catalogueUrl}`, error);
-    return { kind: "failed" };
+    return { kind: "failed", reason: pageErrors.length ? "Browser error in the story" : reason };
   } finally {
     await page.close();
   }
+}
+
+// Asset names appear in HTML, Markdown and the Actions output file.
+function assetName(name: string) {
+  return (
+    name
+      .replaceAll(/[^a-zA-Z0-9._ -]/g, "")
+      .trim()
+      .slice(0, 100) || "unknown"
+  );
 }
 
 async function compare({
@@ -243,10 +276,10 @@ async function compare({
   if (before.kind === "image") figures.push({ label: "Before", png: before.png });
   if (after.kind === "image") figures.push({ label: "After", png: after.png });
   if (before.kind === "failed" || after.kind === "failed") {
-    const sides = [before.kind === "failed" && "Before", after.kind === "failed" && "After"]
-      .filter(Boolean)
-      .join(" and ");
-    return { kind: "Capture failed", sides, figures };
+    const reasons = [];
+    if (before.kind === "failed") reasons.push(`Before · ${before.reason}`);
+    if (after.kind === "failed") reasons.push(`After · ${after.reason}`);
+    return { kind: "Capture failed", reasons, figures };
   }
   if (before.kind === "missing") {
     return after.kind === "image" ? { kind: "Added", figures } : undefined;
@@ -279,51 +312,4 @@ async function compare({
 
 function pixels(png: Buffer) {
   return sharp(png).toColourspace("srgb").ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-}
-
-function panel(view: string, finding: Finding) {
-  const heading = `<h3>${view} <span>${finding.kind}</span></h3>`;
-  const diagnostic =
-    finding.kind === "Capture failed"
-      ? `<p>${finding.sides} could not be captured. See the capture log for details.</p>`
-      : "";
-  const figures = finding.figures.map(({ label, png }) => {
-    const image = `<img alt="${label} screenshot" src="data:image/png;base64,${png.toString("base64")}">`;
-    return label === "Pixel diff"
-      ? `<details><summary>Pixel diff</summary>${image}</details>`
-      : `<figure><figcaption>${label}</figcaption>${image}</figure>`;
-  });
-  return `${heading}${diagnostic}${figures.length ? `<div class="screenshots">${figures.join("")}</div>` : ""}`;
-}
-
-function report(summary: string, sections: string) {
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Moj Džemat · Visual review</title>
-<style>
-  * { box-sizing: border-box; }
-  body { margin: 0; color: #22312b; background: #faf8f3; font: 16px/1.55 system-ui, sans-serif; }
-  main { max-width: 1580px; margin: auto; padding: clamp(16px, 4vw, 48px); }
-  header { border-top: 4px solid #d19f47; padding-top: 16px; }
-  h1, h2 { font-family: Georgia, serif; color: #1a7459; margin: 0; }
-  h1 { font-size: clamp(1.7rem, 4vw, 2.65rem); }
-  h3 { font-size: 1rem; margin: 24px 0 8px; }
-  h3 span { margin-left: .5rem; background: #edf4ed; color: #175c45; border-radius: .35rem; padding: .2em .5em; font-size: .85em; }
-  section { margin-top: 32px; padding-top: 20px; border-top: 1px solid #d9ded6; }
-  .screenshots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-  figure { margin: 0; min-width: 0; }
-  figure:only-child { grid-column: 1 / -1; }
-  figcaption { font-weight: 600; margin-bottom: 6px; }
-  img { display: block; max-width: 100%; height: auto; border: 1px solid #d9ded6; border-radius: .5rem; background: white; }
-  details { grid-column: 1 / -1; }
-  summary { color: #175c45; cursor: pointer; margin-bottom: 6px; }
-  @media (max-width: 800px) { .screenshots { grid-template-columns: minmax(0, 1fr); } }
-</style>
-</head>
-<body><main><header><h1>Moj Džemat · Visual review</h1><p>${summary}</p></header>${sections}</main></body>
-</html>
-`;
 }
