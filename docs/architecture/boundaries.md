@@ -4,6 +4,19 @@ These rules keep feature ownership predictable and make invalid dependency
 directions fail with actionable diagnostics. `scripts/checks/architecture.ts`
 is the authoritative rule engine.
 
+## Module placement
+
+Every module under `app/` belongs to a feature, `app/platform/`, a shared
+foundation (`app/components/`, `app/lib/`, `app/server/`, `app/styles/`), or
+composition (`app/routes/`, `app/components/layout/`). Only `app/root.tsx`,
+`app/routes.ts`, and the deployment identity in `app/dzemat.config.ts` sit
+directly in `app/`. A module anywhere else in `app/`, including a new top-level
+folder, fails the check, because no other rule can see what it depends on.
+
+Move such code into the layer that owns it. Add a file directly in `app/` to
+`APP_ROOT_MODULES` in `scripts/checks/architecture-rules.ts` only when the
+framework or deployment requires that location.
+
 ## Feature isolation
 
 Code in `app/features/<name>/` may use the same feature, shared foundations, and
