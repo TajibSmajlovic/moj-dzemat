@@ -39,3 +39,7 @@ selection, parallel verification, isolation, and failure artifacts.
 
 `npm run agent:gc` is report-only. It checks documentation, architecture,
 unused code, and abandoned runtime state without deleting or rewriting files.
+
+When a change checks the last acceptance criterion of an active plan, finish the
+plan in the same change with `npm run plan:complete` as described in
+[PLANS.md](../../../docs/PLANS.md#completing-a-plan); `docs:check` fails until then.

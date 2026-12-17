@@ -36,6 +36,7 @@
     "format:check": "prettier --check .",
     "architecture:check": "node --import tsx scripts/checks/architecture.ts",
     "docs:check": "node --import tsx scripts/checks/docs.ts",
+    "plan:complete": "node --import tsx scripts/plans/complete.ts",
     "harness:check": "npm run docs:check && npm run architecture:check",
     "check": "node --import tsx scripts/verify.ts static",
     "check:staged": "node --import tsx/esm scripts/checks/staged.ts && npm run harness:check",
