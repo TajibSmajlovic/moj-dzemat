@@ -40,6 +40,7 @@ function createRateLimiter({ windowMs, max, name }: LimiterOptions) {
 
       if (!existing || existing.resetAt <= now) {
         cache.set(key, { count: 1, resetAt: now + windowMs });
+
         return { ok: true, remaining: max - 1, resetInMs: windowMs };
       }
 
@@ -84,6 +85,11 @@ export const qaQuestionLimiter = createRateLimiter({
   max: 5,
 });
 
+export const reminderLimiter = createRateLimiter({
+  name: "reminders",
+  windowMs: MINUTE_MS,
+  max: 10,
+});
 export const webPushSubscriptionLimiter = createRateLimiter({
   name: "web-push-subscription",
   windowMs: MINUTE_MS,

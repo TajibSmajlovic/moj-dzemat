@@ -55,6 +55,10 @@ correct content when SQLite is unavailable.
 - Post publication commits independently of Web Push delivery. Durable
   notification and delivery rows drive bounded retries without rolling back a
   published post.
+- The optional Cloudflare timer wakes the same Fly Machine during the 09:00
+  and 18:00 Sarajevo hours. Monitor the last successful wake and check
+  failed triggers. Missed reminders expire after an hour. Visitors resume
+  due work as a fallback. Keep Fly auto-stop enabled.
 - Web Push can be paused with `WEB_PUSH_ENABLED=false`; retry, rotation, and
   incident procedures live in [the Web Push guide](design-docs/web-push.md).
 - The service worker is an optional enhancement. Normal routing remains

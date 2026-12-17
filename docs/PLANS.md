@@ -72,6 +72,8 @@ Do not mark a plan complete because time or context ran out.
 
 ## Active plans
 
+- [Notification preferences and reminders](exec-plans/active/2026-12-17-notification-preferences-and-reminders.md)
+
 ## Completed plans
 
 Completed plans are dated historical records. Their starting state, test counts,

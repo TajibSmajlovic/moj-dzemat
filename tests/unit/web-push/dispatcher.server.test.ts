@@ -14,7 +14,7 @@ vi.mock("#app/features/web-push/delivery.server", () => ({
 }));
 vi.mock("#app/server/db.server", () => ({
   prisma: {
-    postNotification: {
+    pushNotification: {
       findMany: mocks.findNotifications,
       updateMany: vi.fn(),
     },
@@ -47,11 +47,13 @@ describe("Web Push dispatcher kicks", () => {
     const firstBatch = new Promise<{ progressed: boolean; fatalVapid: boolean }>((resolve) => {
       finishFirstBatch = resolve;
     });
+
     mocks.sendBatch
       .mockReturnValueOnce(firstBatch)
       .mockResolvedValue({ progressed: false, fatalVapid: false });
 
     const { kickWebPushDispatcher } = await import("#app/features/web-push/dispatcher.server");
+
     kickWebPushDispatcher({ bypassCooldown: true });
     await vi.waitFor(() => expect(mocks.sendBatch).toHaveBeenCalledTimes(1));
 

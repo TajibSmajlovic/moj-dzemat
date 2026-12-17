@@ -73,7 +73,9 @@ export async function loader({ url }: Route.LoaderArgs) {
   const featuredPromise = getFeaturedPostCards();
   const postsPromise = getPublicPostCards({ activeType, take: HOME_POST_LIMIT });
   const qaPreviewPromise = getPublicAnsweredQuestions({ take: QA_HOME_PREVIEW_LIMIT });
-  const importantDatesPromise = getUpcomingImportantDates();
+  const selectedId = url.searchParams.get("datum");
+  const selectedDay = url.searchParams.get("dan");
+  const importantDatesPromise = getUpcomingImportantDates({ selectedId, selectedDay });
   const communityInfoPromise = getPublicCommunityInfo();
 
   const [featured, posts, qaPreview, importantDates, communityInfo] = await Promise.all([
@@ -85,6 +87,8 @@ export async function loader({ url }: Route.LoaderArgs) {
   ]);
 
   return {
+    selectedId,
+    selectedDay,
     featured,
     posts,
     qaPreview,
@@ -141,7 +145,11 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
           </Button>
         </div>
 
-        <ImportantDatesHomeSection dates={importantDates} />
+        <ImportantDatesHomeSection
+          dates={importantDates}
+          selectedId={loaderData.selectedId}
+          selectedDay={loaderData.selectedDay}
+        />
 
         <QaHomePreview questions={qaPreview} />
 
@@ -161,6 +169,7 @@ function Featured({ featured }: { featured: PostCardData[] }) {
   );
 
   const [only] = featured;
+
   if (only && featured.length === 1) {
     return (
       <section aria-label="Istaknuta objava" className="mb-8 sm:mb-10">

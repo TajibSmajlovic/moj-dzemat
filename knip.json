@@ -3,6 +3,7 @@
   "entry": [
     "app/features/pwa/offline-shell-entry.client.ts",
     "app/features/pwa/recovery-worker.ts",
+    "ops/reminder-clock/worker.ts",
     "app/features/pwa/service-worker.ts",
     "app/routes/**/*.{ts,tsx}",
     "scripts/pwa/build-artifacts.ts",

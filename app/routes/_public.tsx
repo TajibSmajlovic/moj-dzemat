@@ -26,6 +26,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
   return {
     announcement,
+    expandBanner: announcement?.id === new URL(request.url).searchParams.get("obavijest"),
     cloudflareWebAnalyticsToken: environment.CLOUDFLARE_WEB_ANALYTICS_TOKEN,
     isAdminLoggedIn: currentUser !== null,
   };
@@ -40,6 +41,7 @@ export default function PublicLayout({ loaderData }: Route.ComponentProps) {
         <div className="bg-background text-foreground relative flex min-h-screen flex-col">
           <AnnouncementBar
             announcement={loaderData.announcement}
+            expanded={loaderData.expandBanner}
             className="public-announcement-shell"
           />
           <SiteHeader adminHref={loaderData.isAdminLoggedIn ? href("/admin") : href("/prijava")} />

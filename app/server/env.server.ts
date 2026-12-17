@@ -32,6 +32,7 @@ function decodeUnpaddedBase64Url(value: string): Buffer | null {
 
   try {
     const decoded = Buffer.from(value, "base64url");
+
     return decoded.toString("base64url") === value ? decoded : null;
   } catch {
     return null;
@@ -58,6 +59,7 @@ export const envSchema = z
     EMAIL_FROM: z.string().min(1),
     CLOUDFLARE_WEB_ANALYTICS_TOKEN: optionalText,
 
+    REMINDER_WAKE_SECRET: optionalText.pipe(z.string().min(32).optional()),
     WEB_PUSH_ENABLED: z
       .enum(["true", "false"])
       .default("false")
@@ -126,6 +128,7 @@ export const envSchema = z
           message: "must be an unpadded base64url 65-byte P-256 public key",
         });
       }
+
       if (value.WEB_PUSH_VAPID_PRIVATE_KEY && privateKey?.length !== 32) {
         ctx.addIssue({
           code: "custom",
@@ -133,10 +136,13 @@ export const envSchema = z
           message: "must be an unpadded base64url 32-byte P-256 private key",
         });
       }
+
       if (publicKey?.length === 65 && privateKey?.length === 32) {
         try {
           const ecdh = createECDH("prime256v1");
+
           ecdh.setPrivateKey(privateKey);
+
           if (!ecdh.getPublicKey().equals(publicKey)) {
             ctx.addIssue({
               code: "custom",
@@ -155,6 +161,7 @@ export const envSchema = z
 
       if (value.WEB_PUSH_ENCRYPTION_KEYS) {
         const keys = value.WEB_PUSH_ENCRYPTION_KEYS.split(",").map((key) => key.trim());
+
         if (keys.some((key) => decodeUnpaddedBase64Url(key)?.length !== 32)) {
           ctx.addIssue({
             code: "custom",
@@ -196,6 +203,7 @@ export function env(): Env {
   if (cached) return cached;
 
   const parsed = envSchema.safeParse(process.env);
+
   if (!parsed.success) {
     // Fail startup; the process supervisor applies its configured restart policy.
     console.error("Invalid environment variables:\n", z.treeifyError(parsed.error));

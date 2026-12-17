@@ -1,3 +1,4 @@
+import { syncReminderClock } from "../app/features/web-push/reminder-clock.server";
 import { prisma } from "../app/server/db.server";
 
 /**
@@ -11,6 +12,7 @@ import { prisma } from "../app/server/db.server";
 
 function resolveAdminEmails(): string[] {
   const raw = process.env.ADMIN_SEED_EMAILS?.trim();
+
   if (!raw) return [];
 
   return [
@@ -25,8 +27,10 @@ function resolveAdminEmails(): string[] {
 
 async function seedAdmins() {
   const emails = resolveAdminEmails();
+
   if (emails.length === 0) {
     console.log("[seed] ADMIN_SEED_EMAILS is empty, skipping admin bootstrap");
+
     return;
   }
 
@@ -40,11 +44,13 @@ async function seedAdmins() {
       select: { email: true, password: { select: { userId: true } } },
     });
     const status = user.password ? "exists (with password)" : "provisioned";
+
     console.log(`- ${user.email}: ${status}`);
   }
 }
 
 async function main() {
+  await syncReminderClock(new Date());
   await seedAdmins();
 }
 

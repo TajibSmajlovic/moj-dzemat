@@ -23,12 +23,17 @@ export type AnnouncementRow = {
   message: string;
   isActive: boolean;
   createdAt: Date;
+  updatedAt: Date;
+  /** A subscriber alert was already decided for this banner. */
+  notified: boolean;
+  /** Activation goes through the form so the admin can choose to alert subscribers. */
+  canNotify: boolean;
 };
 
 type Props = {
   announcements: AnnouncementRow[];
   deletingId: string | null;
-  onEdit: (id: string) => void;
+  onEdit: (id: string, activate?: boolean) => void;
 };
 
 export function AnnouncementList({ announcements, deletingId, onEdit }: Props) {
@@ -105,7 +110,7 @@ function AnnouncementMobileCard({
 }: {
   announcement: AnnouncementRow;
   deleting: boolean;
-  onEdit: (id: string) => void;
+  onEdit: (id: string, activate?: boolean) => void;
 }) {
   return (
     <article
@@ -155,7 +160,7 @@ function AnnouncementStatusBadge({ active, className }: { active: boolean; class
 
 type ActionProps = {
   announcement: AnnouncementRow;
-  onEdit: (id: string) => void;
+  onEdit: (id: string, activate?: boolean) => void;
   mobile?: boolean;
 };
 
@@ -170,17 +175,30 @@ function AnnouncementActions({ announcement, onEdit, mobile = false }: ActionPro
           : "flex items-center justify-end gap-1"
       }
     >
-      <OptimisticToggleIconButton
-        intent={AnnouncementIntents.Toggle}
-        id={announcement.id}
-        active={announcement.isActive}
-        tone="primary"
-        activeLabel="Deaktiviraj"
-        inactiveLabel="Aktiviraj"
-        activeIcon={<Eye className="h-4 w-4" aria-hidden="true" />}
-        inactiveIcon={<EyeOff className="h-4 w-4" aria-hidden="true" />}
-        className={actionClassName}
-      />
+      {!announcement.isActive && announcement.canNotify ? (
+        <IconActionButton
+          label="Aktiviraj"
+          tone="primary"
+          className={actionClassName}
+          onClick={() => onEdit(announcement.id, true)}
+        >
+          <EyeOff className="h-4 w-4" aria-hidden="true" />
+        </IconActionButton>
+      ) : (
+        <OptimisticToggleIconButton
+          intent={
+            announcement.isActive ? AnnouncementIntents.Deactivate : AnnouncementIntents.Activate
+          }
+          id={announcement.id}
+          active={announcement.isActive}
+          tone="primary"
+          activeLabel="Deaktiviraj"
+          inactiveLabel="Aktiviraj"
+          activeIcon={<Eye className="h-4 w-4" aria-hidden="true" />}
+          inactiveIcon={<EyeOff className="h-4 w-4" aria-hidden="true" />}
+          className={actionClassName}
+        />
+      )}
       <IconActionButton
         label="Uredi"
         tone="primary"

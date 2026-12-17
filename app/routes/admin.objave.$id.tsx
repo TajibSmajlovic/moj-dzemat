@@ -51,6 +51,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
   if (!loaderData?.post) {
     return buildNoindexMeta("Objava · Admin", ROBOTS_NOINDEX_NOFOLLOW);
   }
+
   return buildNoindexMeta(`Uredi '${loaderData.post.title}' · Admin`, ROBOTS_NOINDEX_NOFOLLOW);
 }
 
@@ -60,12 +61,16 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   const id = requireId(params.id);
   const [post, notification] = await Promise.all([
     prisma.post.findUnique({ where: { id }, select: POST_FORM_SELECT }),
-    prisma.postNotification.findUnique({ where: { postId: id }, select: { id: true } }),
+    prisma.pushNotification.findUnique({
+      where: { decisionKey: "posts:" + id },
+      select: { id: true },
+    }),
   ]);
 
   invariantResponse(post, "Objava nije pronađena.", { status: 404 });
 
   const environment = env();
+
   return {
     post,
     webPushEnabled: environment.WEB_PUSH_ENABLED,
@@ -83,6 +88,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   switch (intent) {
     case SUPPORTED_INTENTS.DeleteImage: {
       const postId = requireId(formData.get("id"));
+
       invariantResponse(postId === routePostId, "Neispravan zahtjev.");
 
       const imageId = requireId(formData.get("imageId"));
@@ -101,6 +107,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     }
     case SUPPORTED_INTENTS.Update: {
       const bodyPostId = requireId(formData.get("id"));
+
       invariantResponse(bodyPostId === routePostId, "Neispravan zahtjev.");
 
       return createOrUpdatePostFromForm({

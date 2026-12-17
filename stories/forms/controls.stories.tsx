@@ -1,14 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 
+import { CheckboxField } from "#app/components/forms/checkbox-field";
 import { FormActions } from "#app/components/forms/form-actions";
 import { PasswordField } from "#app/components/forms/password-field";
 import { SelectField } from "#app/components/forms/select-field";
 import { TextareaField } from "#app/components/forms/textarea-field";
 import { Button } from "#app/components/ui/button";
-import { Checkbox } from "#app/components/ui/checkbox";
-import { Label } from "#app/components/ui/label";
 const meta = { title: "Forms/Controls" } satisfies Meta;
+
 export default meta;
 export const Password: StoryObj = {
   render: () => (
@@ -21,6 +21,7 @@ export const Password: StoryObj = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const input = canvas.getByLabelText("Lozinka");
+
     await expect(input).toHaveAttribute("type", "password");
     await userEvent.click(canvas.getByRole("button", { name: "Prikaži lozinku" }));
     await expect(input).toHaveAttribute("type", "text");
@@ -48,6 +49,7 @@ export const Selection: StoryObj = {
   ),
   play: async ({ canvasElement }) => {
     const select = within(canvasElement).getByRole("combobox", { name: "Vrsta objave" });
+
     await userEvent.selectOptions(select, "hutba");
     await expect(select).toHaveValue("hutba");
   },
@@ -70,18 +72,32 @@ export const ReadOnly: StoryObj = {
     />
   ),
 };
-export const CheckboxField: StoryObj = {
+export const Checkbox: StoryObj = {
   render: () => (
-    <div className="flex items-center gap-3">
-      <Checkbox id="demo-checkbox" />
-      <Label htmlFor="demo-checkbox">Istakni objavu na početnoj</Label>
-    </div>
+    <CheckboxField
+      id="demo-checkbox"
+      label="Istakni objavu na početnoj"
+      description="Istaknute objave prikazuju se iznad ostalih."
+    />
   ),
   play: async ({ canvasElement }) => {
-    const box = within(canvasElement).getByRole("checkbox");
-    await userEvent.click(box);
+    const canvas = within(canvasElement);
+    const box = canvas.getByRole("checkbox", { name: "Istakni objavu na početnoj" });
+
+    await userEvent.click(canvas.getByText("Istakni objavu na početnoj"));
     await expect(box).toBeChecked();
+    await expect(box).toHaveAccessibleDescription("Istaknute objave prikazuju se iznad ostalih.");
   },
+};
+export const CheckboxWithError: StoryObj = {
+  render: () => (
+    <CheckboxField
+      id="demo-checkbox-error"
+      label="Pošalji obavijest pretplatnicima"
+      errors={["Obavijest se može poslati samo uz aktivnu poruku."]}
+      defaultChecked
+    />
+  ),
 };
 export const Actions: StoryObj = {
   render: () => (

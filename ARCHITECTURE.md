@@ -46,7 +46,8 @@ in [docs/architecture/boundaries.md](docs/architecture/boundaries.md). Run
 - `auth` owns admin sessions, login, password reset, and authorization context.
 - `announcements`, `important-dates`, and `contact` own their public and admin data.
 - `pwa` owns installation, service workers, offline post snapshots, and recovery.
-- `web-push` owns subscriptions, encrypted delivery state, retries, and dispatch.
+- `web-push` owns subscriptions, encrypted delivery state, retries, dispatch, and
+  the reminder clock that claims due important-date reminders.
 - `theme` owns the browser theme preference.
 
 Routes compose multiple domains when a page needs them. A feature does not import

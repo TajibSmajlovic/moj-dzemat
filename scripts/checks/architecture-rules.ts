@@ -26,6 +26,7 @@ export type ArchitectureViolation = ImportEdge & {
 const CROSS_FEATURE_CONTRACTS = new Map<string, Set<string>>([
   ["pwa", new Set(["app/features/posts/post-contract"])],
   ["posts", new Set(["app/features/web-push/post-publication.server"])],
+  ["web-push", new Set(["app/features/important-dates/reminder-contract.server"])],
 ]);
 
 function ownerOf(file: string): Owner {

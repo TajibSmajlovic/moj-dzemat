@@ -110,6 +110,7 @@ export function PostForm({
         <PostDetailsFields fields={fields} />
 
         <PostFlags
+          lastResult={lastResult}
           post={post}
           webPushEnabled={webPushEnabled}
           notificationDecisionRecorded={notificationDecisionRecorded}
@@ -193,10 +194,11 @@ function PostDetailsFields({ fields }: { fields: ReturnType<typeof usePostForm>[
 }
 
 function PostFlags({
+  lastResult,
   post,
   webPushEnabled,
   notificationDecisionRecorded,
-}: Pick<PostFormProps, "post" | "webPushEnabled" | "notificationDecisionRecorded">) {
+}: Pick<PostFormProps, "post" | "lastResult" | "webPushEnabled" | "notificationDecisionRecorded">) {
   return (
     <div className="grid items-start gap-x-6 gap-y-4 pt-1 sm:grid-cols-2 xl:grid-cols-4">
       <FlagToggle
@@ -207,6 +209,7 @@ function PostFlags({
         label="Objavi odmah"
       />
       <PostNotificationFlag
+        lastResult={lastResult}
         post={post}
         webPushEnabled={webPushEnabled}
         notificationDecisionRecorded={notificationDecisionRecorded}
@@ -230,12 +233,14 @@ function PostFlags({
 }
 
 function PostNotificationFlag({
+  lastResult,
   post,
   webPushEnabled,
   notificationDecisionRecorded,
-}: Pick<PostFormProps, "post" | "webPushEnabled" | "notificationDecisionRecorded">) {
+}: Pick<PostFormProps, "post" | "lastResult" | "webPushEnabled" | "notificationDecisionRecorded">) {
   const notificationDisabled =
     !webPushEnabled || post?.status === "published" || notificationDecisionRecorded;
+
   return (
     <div className="min-w-0 space-y-1">
       {notificationDisabled && post?.notifyOnPublish ? (
@@ -245,7 +250,11 @@ function PostNotificationFlag({
       <FlagToggle
         id="post-notify-on-publish"
         name={notificationDisabled ? undefined : "notifyOnPublish"}
-        defaultChecked={post?.notifyOnPublish ?? false}
+        defaultChecked={
+          !notificationDisabled && lastResult?.initialValue
+            ? lastResult.initialValue.notifyOnPublish === "on"
+            : (post?.notifyOnPublish ?? webPushEnabled)
+        }
         disabled={notificationDisabled}
         describedBy="post-notify-on-publish-help"
         icon={<Bell className="text-primary h-4 w-4" aria-hidden="true" />}
@@ -253,7 +262,9 @@ function PostNotificationFlag({
       />
 
       <p id="post-notify-on-publish-help" className="text-muted-foreground pl-12 text-xs">
-        {webPushEnabled ? "Šalje se samo pri prvoj objavi." : "Slanje obavijesti nije uključeno."}
+        {webPushEnabled
+          ? "Šalje se samo pri prvoj objavi. Provjerite da li je već zakazan podsjetnik."
+          : "Slanje obavijesti nije uključeno."}
       </p>
     </div>
   );
@@ -267,6 +278,7 @@ function PostBodyField({
   initialBody: string;
 }) {
   const [bodyHtml, setBodyHtml] = useState(initialBody);
+
   return (
     <div className="space-y-1.5">
       <Label htmlFor={field.id}>Tekst</Label>
@@ -661,6 +673,7 @@ function ExistingImage({ postId, image }: ExistingImageProps) {
 
   const requestDelete = () => {
     const body = new FormData();
+
     body.append("intent", PostAdminIntents.DeleteImage);
     body.append("id", postId);
     body.append("imageId", imageId);

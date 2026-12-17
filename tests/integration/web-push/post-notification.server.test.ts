@@ -32,7 +32,7 @@ describe("first-publication Web Push decision", () => {
 
     expect(decision).toBe("no-subscribers");
     await expect(
-      prisma.postNotification.findUnique({ where: { postId: post.id } }),
+      prisma.pushNotification.findUnique({ where: { decisionKey: "posts:" + post.id } }),
     ).resolves.toMatchObject({ status: "completed", completedAt: now });
     await expect(prisma.pushDelivery.count()).resolves.toBe(0);
   });

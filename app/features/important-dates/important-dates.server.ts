@@ -1,5 +1,6 @@
 import type { Prisma } from "#generated/prisma/client";
 
+import type { ReminderTiming } from "#app/features/important-dates/important-date-schema";
 import { dateToYmd, getTodayYmd, ymdToUtcDate, ymdWithYear } from "#app/lib/date";
 import { invariant } from "#app/lib/invariant";
 import { prisma } from "#app/server/db.server";
@@ -12,12 +13,17 @@ export type PublicImportantDate = {
 };
 
 export type AdminImportantDateRow = PublicImportantDate & {
+  reminder: ReminderTiming;
+  reminderMessage: string | null;
+  nextReminderAt: Date | null;
   recursYearly: boolean;
   createdAt: Date;
 };
 
 type ImportantDateQueryOptions = {
   todayYmd?: string;
+  selectedId?: string | null;
+  selectedDay?: string | null;
 };
 
 const candidateSelect = {
@@ -31,7 +37,13 @@ const candidateSelect = {
 
 const adminSelect = {
   ...candidateSelect,
+  reminder: true,
+  reminderMessage: true,
+  nextReminderAt: true,
 } satisfies Prisma.ImportantDateSelect;
+
+type Candidate = Prisma.ImportantDateGetPayload<{ select: typeof candidateSelect }>;
+type CurrentYearBounds = ReturnType<typeof getCurrentYearBounds>;
 
 // Public dates are limited to the rest of the current calendar year.
 // Annual rows are projected onto the current year without changing the stored row.
@@ -58,16 +70,9 @@ export async function getUpcomingImportantDates(
   });
 
   const occurrences = candidates.flatMap((candidate) => {
-    const occurrenceDate = candidate.recursYearly
-      ? getYearlyOccurrenceDate(candidate.date, bounds.currentYear)
-      : candidate.date;
+    const date = occurrenceIn(candidate, bounds.currentYear);
 
-    if (!occurrenceDate) return [];
-
-    const occurrenceYmd = dateToYmd(occurrenceDate);
-    if (occurrenceYmd < bounds.todayYmd || occurrenceYmd >= bounds.nextYearYmd) return [];
-
-    return { ...candidate, date: occurrenceDate };
+    return date && dateToYmd(date) >= bounds.todayYmd ? { ...candidate, date } : [];
   });
 
   occurrences.sort(
@@ -77,12 +82,45 @@ export async function getUpcomingImportantDates(
       left.id.localeCompare(right.id),
   );
 
-  return occurrences.map(({ id, title, date, description }) => ({
+  const selected = await selectedNewYearOccurrence(options, bounds);
+
+  return [...occurrences, ...selected].map(({ id, title, date, description }) => ({
     id,
     title,
     date,
     description,
   }));
+}
+
+/**
+ * A previous-day reminder sent on 31 December links to 1 January, which falls
+ * outside this year's list. That one occurrence is added so the link lands.
+ */
+async function selectedNewYearOccurrence(
+  { selectedId, selectedDay }: ImportantDateQueryOptions,
+  bounds: CurrentYearBounds,
+): Promise<Candidate[]> {
+  if (!bounds.todayYmd.endsWith("-12-31") || selectedDay !== bounds.nextYearYmd) {
+    return [];
+  }
+
+  const row = selectedId
+    ? await prisma.importantDate.findUnique({ where: { id: selectedId }, select: candidateSelect })
+    : null;
+  const date = row && occurrenceIn(row, bounds.currentYear + 1);
+
+  return row && date?.getTime() === bounds.nextYearUtc.getTime() ? [{ ...row, date }] : [];
+}
+
+/** The row's occurrence in `year`, or `null` when it has none that year. */
+function occurrenceIn(row: { date: Date; recursYearly: boolean }, year: number): Date | null {
+  const startYear = row.date.getUTCFullYear();
+
+  if (!row.recursYearly) {
+    return startYear === year ? row.date : null;
+  }
+
+  return startYear <= year ? getYearlyOccurrenceDate(row.date, year) : null;
 }
 
 /**
@@ -142,6 +180,7 @@ function getAdminSortValue(date: AdminImportantDateRow, todayYmd: string) {
   }
 
   const timestamp = date.date.getTime();
+
   if (dateToYmd(date.date) >= todayYmd) return { group: 0, timestamp };
 
   return { group: 1, timestamp: -timestamp };
@@ -154,6 +193,7 @@ function getNextYearlyOccurrence(sourceDate: Date, todayYmd: string): Date {
 
   for (let year = Math.max(sourceYear, currentYear); year <= currentYear + 8; year += 1) {
     const occurrence = getYearlyOccurrenceDate(sourceDate, year);
+
     if (occurrence && dateToYmd(occurrence) >= todayYmd) return occurrence;
   }
 
