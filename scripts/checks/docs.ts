@@ -3,7 +3,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { withoutCodeFences } from "./markdown";
-import { checkPlanMetadata } from "./plan-metadata";
+import { checkPlanDocument, PLAN_DOCUMENT } from "./plan-metadata";
 
 const requiredDocuments = [
   ".github/SECURITY.md",
@@ -49,6 +49,7 @@ export function findAgentDocumentPaths(rootDir: string): string[] {
 
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
       const absolute = path.join(directory, entry.name);
+
       if (entry.isDirectory()) {
         walk(absolute);
       } else if (entry.isFile() && path.extname(entry.name).toLocaleLowerCase() === ".md") {
@@ -62,6 +63,7 @@ export function findAgentDocumentPaths(rootDir: string): string[] {
       documents.add(entry.name);
     }
   }
+
   walk(path.join(rootDir, "docs"));
   walk(path.join(rootDir, ".github"));
   walk(path.join(rootDir, "stories"));
@@ -83,6 +85,7 @@ export function checkAgentDocs(
 
   for (const documentPath of documentPaths) {
     const absoluteDocument = path.join(rootDir, documentPath);
+
     if (!fs.existsSync(absoluteDocument)) {
       findings.push({
         file: documentPath,
@@ -96,6 +99,7 @@ export function checkAgentDocs(
     const contents = fs.readFileSync(absoluteDocument, "utf8");
     const links = markdownLinks(withoutCodeFences(contents));
     const targets = new Set<string>();
+
     linksByDocument.set(toPosix(documentPath), targets);
 
     for (const link of links) {
@@ -116,6 +120,7 @@ export function checkAgentDocs(
         });
         continue;
       }
+
       if (!fs.existsSync(targetFile)) {
         findings.push({
           file: documentPath,
@@ -125,13 +130,17 @@ export function checkAgentDocs(
         });
         continue;
       }
+
       const normalizedTarget = toPosix(relativeTarget);
+
       if (normalizedTarget !== toPosix(documentPath) && checkedDocuments.has(normalizedTarget)) {
         targets.add(normalizedTarget);
       }
+
       if (!rawAnchor || !fs.statSync(targetFile).isFile()) continue;
 
       const anchors = markdownAnchors(withoutCodeFences(fs.readFileSync(targetFile, "utf8")));
+
       if (!anchors.has(rawAnchor.toLocaleLowerCase())) {
         findings.push({
           file: documentPath,
@@ -157,16 +166,21 @@ export function checkAgentDocs(
   const reachable = new Set<string>();
   const entry = checkedDocuments.has("AGENTS.md") ? "AGENTS.md" : "README.md";
   const pending = [entry];
+
   for (const document of pending) {
     if (reachable.has(document)) continue;
     reachable.add(document);
     // eslint-disable-next-line unicorn/no-loop-iterable-mutation -- intentional worklist; appended links are visited in this loop
     pending.push(...(linksByDocument.get(document) ?? []));
   }
+
   for (const documentPath of documentPaths) {
     const normalized = toPosix(documentPath);
-    if (!normalized.startsWith("docs/") || !fs.existsSync(path.join(rootDir, documentPath)))
+
+    if (!normalized.startsWith("docs/") || !fs.existsSync(path.join(rootDir, documentPath))) {
       continue;
+    }
+
     if (!reachable.has(normalized)) {
       findings.push({
         file: normalized,
@@ -175,7 +189,9 @@ export function checkAgentDocs(
         detail: `Document is not reachable from ${entry}. Link it from the owning index reached by the agent guide.`,
       });
     }
+
     const index = indexFor(normalized);
+
     if (index && checkedDocuments.has(index) && !linksByDocument.get(index)?.has(normalized)) {
       findings.push({
         file: normalized,
@@ -184,10 +200,12 @@ export function checkAgentDocs(
         detail: `Add a direct Markdown link from ${index} to this durable document.`,
       });
     }
-    if (normalized.startsWith("docs/exec-plans/active/")) {
-      for (const finding of checkPlanMetadata(
+
+    if (PLAN_DOCUMENT.test(normalized)) {
+      for (const finding of checkPlanDocument(
+        normalized,
         fs.readFileSync(path.join(rootDir, documentPath), "utf8"),
-      ).findings) {
+      )) {
         findings.push({
           file: normalized,
           line: 1,
@@ -202,11 +220,16 @@ export function checkAgentDocs(
 }
 
 function indexFor(document: string): string | null {
-  if (document !== "docs/design-docs/index.md" && document.startsWith("docs/design-docs/"))
+  if (document !== "docs/design-docs/index.md" && document.startsWith("docs/design-docs/")) {
     return "docs/design-docs/index.md";
-  if (document !== "docs/product-specs/index.md" && document.startsWith("docs/product-specs/"))
+  }
+
+  if (document !== "docs/product-specs/index.md" && document.startsWith("docs/product-specs/")) {
     return "docs/product-specs/index.md";
-  if (/^docs\/exec-plans\/(?:active|completed)\//.test(document)) return "docs/PLANS.md";
+  }
+
+  if (PLAN_DOCUMENT.test(document)) return "docs/PLANS.md";
+
   return null;
 }
 
@@ -217,13 +240,16 @@ function toPosix(value: string): string {
 function markdownLinks(contents: string): Link[] {
   const links: Link[] = [];
   const pattern = /(?<!!)\[[^\]]*\]\(([^)]+)\)/g;
+
   for (const match of contents.matchAll(pattern)) {
     const rawTarget = match[1]?.trim() ?? "";
     const target = rawTarget.startsWith("<")
       ? rawTarget.slice(1, rawTarget.indexOf(">"))
       : (rawTarget.split(/\s+["']/u, 1)[0] ?? "");
+
     links.push({ target, index: match.index ?? 0 });
   }
+
   return links;
 }
 
@@ -237,6 +263,7 @@ function markdownAnchors(contents: string): Set<string> {
 
   for (const line of contents.split("\n")) {
     const heading = /^#{1,6}\s+(.+?)\s*#*$/u.exec(line)?.[1];
+
     if (!heading) continue;
     const base = heading
       .toLocaleLowerCase()
@@ -245,6 +272,7 @@ function markdownAnchors(contents: string): Set<string> {
       .trim()
       .replaceAll(/\s+/gu, "-");
     const count = counts.get(base) ?? 0;
+
     counts.set(base, count + 1);
     anchors.add(count === 0 ? base : `${base}-${count}`);
   }
@@ -255,9 +283,11 @@ function markdownAnchors(contents: string): Set<string> {
 function documentedNpmCommands(contents: string): NpmCommand[] {
   const commands: NpmCommand[] = [];
   const pattern = /npm run ([a-z\d:_-]+)/giu;
+
   for (const match of contents.matchAll(pattern)) {
     if (match[1]) commands.push({ name: match[1], index: match.index ?? 0 });
   }
+
   return commands;
 }
 
@@ -267,9 +297,11 @@ function lineAt(contents: string, index: number): number {
 
 export function findRepositoryRoot(startDirectory: string): string {
   let current = path.resolve(startDirectory);
+
   while (true) {
     if (fs.existsSync(path.join(current, "package.json"))) return current;
     const parent = path.dirname(current);
+
     if (parent === current) throw new Error(`Could not find package.json from ${startDirectory}`);
     current = parent;
   }
@@ -278,17 +310,21 @@ export function findRepositoryRoot(startDirectory: string): string {
 function runCli(): void {
   const rootDir = findRepositoryRoot(process.cwd());
   const findings = checkAgentDocs(rootDir);
+
   if (findings.length === 0) {
     console.log("Agent documentation check passed.");
+
     return;
   }
 
   for (const finding of findings) {
     console.error(`DOCS ${finding.kind}: ${finding.file}:${finding.line} ${finding.detail}`);
   }
+
   console.error(`\n${findings.length} documentation finding(s).`);
   process.exitCode = 1;
 }
 
 const entrypoint = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href : null;
+
 if (entrypoint === import.meta.url) runCli();
