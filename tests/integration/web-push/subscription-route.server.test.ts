@@ -12,6 +12,7 @@ vi.mock("#app/server/env.server", async (importOriginal) => {
   const overrides = {
     WEB_PUSH_ENABLED: true,
     WEB_PUSH_ENCRYPTION_KEYS: Buffer.alloc(32, 7).toString("base64url"),
+    REMINDER_WAKE_SECRET: "r".repeat(32),
   };
 
   return { ...actual, env: () => ({ ...actual.env(), ...overrides }) };
