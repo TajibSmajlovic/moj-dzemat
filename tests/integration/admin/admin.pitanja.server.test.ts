@@ -31,6 +31,7 @@ function callAction(formData: FormData, context: AdminRouteContext) {
 
 function actionForm(intent: string, id: string) {
   const formData = new FormData();
+
   formData.set("intent", intent);
   formData.set("id", id);
 
@@ -51,11 +52,13 @@ describe("admin Q&A list route", () => {
     });
 
     const defaultTab = expectData(await callLoader(ENDPOINT, context));
+
     expect(defaultTab.tab).toBe("neodgovorena");
     expect(defaultTab.questions.map((question) => question.id)).toEqual([pending.id]);
     expect(defaultTab.counts).toEqual({ pending: 1, answered: 1 });
 
     const answeredTab = expectData(await callLoader(`${ENDPOINT}?tab=odgovorena`, context));
+
     expect(answeredTab.tab).toBe("odgovorena");
     expect(answeredTab.questions.map((question) => question.id)).toEqual([answered.id]);
     expect(answeredTab.counts).toEqual({ pending: 1, answered: 1 });
@@ -72,6 +75,7 @@ describe("admin Q&A list route", () => {
     }
 
     const firstPage = expectData(await callLoader(ENDPOINT, context));
+
     expect(firstPage.pagination).toMatchObject({
       page: 1,
       totalItems: ADMIN_QUESTIONS_PAGE_SIZE + 3,
@@ -82,6 +86,7 @@ describe("admin Q&A list route", () => {
     expect(firstPage.questions).toHaveLength(ADMIN_QUESTIONS_PAGE_SIZE);
 
     const secondPage = expectData(await callLoader(`${ENDPOINT}?page=2`, context));
+
     expect(secondPage.questions).toHaveLength(3);
   });
 
@@ -122,10 +127,12 @@ describe("admin Q&A list route", () => {
     await expect(getPublicAnsweredQuestions()).resolves.toMatchObject([{ id: answered.id }]);
 
     const hide = await callAction(actionForm("toggle-hidden", answered.id), context);
+
     expect(hide).toMatchObject({ ok: true });
     await expect(getPublicAnsweredQuestions()).resolves.toEqual([]);
 
     const show = await callAction(actionForm("toggle-hidden", answered.id), context);
+
     expect(show).toMatchObject({ ok: true });
     await expect(getPublicAnsweredQuestions()).resolves.toMatchObject([{ id: answered.id }]);
   });

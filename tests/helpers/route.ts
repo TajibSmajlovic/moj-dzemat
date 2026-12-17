@@ -32,6 +32,7 @@ type CallLoaderOptions = CallRouteOptions;
 
 function requestHeaders(headersInit: HeadersInit | undefined, cookie: string | undefined) {
   const headers = new Headers(headersInit);
+
   if (cookie) headers.set("Cookie", cookie);
 
   return headers;

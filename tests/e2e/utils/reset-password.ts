@@ -22,6 +22,7 @@ export async function openPasswordResetViaDevInbox(page: Page, email: string) {
     .poll(
       async () => {
         await page.reload();
+
         return page.getByText("Reset link prepoznat").isVisible();
       },
       { timeout: 10_000 },

@@ -26,9 +26,11 @@ const callLoader = (context: AdminRouteContext) =>
 // today + offsetDays as a "YYYY-MM-DD" string (UTC calendar math).
 function ymdFromToday(offsetDays: number): string {
   const today = ymdToUtcDate(getTodayYmd());
+
   if (!today) throw new Error("getTodayYmd() did not produce a valid YMD");
 
   const shifted = new Date(today);
+
   shifted.setUTCDate(shifted.getUTCDate() + offsetDays);
 
   return dateToYmd(shifted);
@@ -63,6 +65,7 @@ describe("admin important dates route", () => {
 
   it("inserts a row and redirects", async () => {
     const formData = new FormData();
+
     formData.set("intent", "create");
     formData.set("title", "Bajram namaz");
     formData.set("date", "2026-06-16");
@@ -71,12 +74,14 @@ describe("admin important dates route", () => {
     withHoneypot(formData);
 
     const result = await callAction(formData, context);
+
     expect(result).toBeInstanceOf(Response);
     expect((result as Response).status).toBe(302);
 
     const inserted = await prisma.importantDate.findFirst({
       where: { title: "Bajram namaz" },
     });
+
     expect(inserted?.description).toBe("Klanja se u 06:00.");
     expect(inserted?.date.toISOString()).toBe("2026-06-16T00:00:00.000Z");
     expect(inserted?.recursYearly).toBe(true);
@@ -84,6 +89,7 @@ describe("admin important dates route", () => {
 
   it("returns 400 with a field error when the date is invalid", async () => {
     const formData = new FormData();
+
     formData.set("intent", "create");
     formData.set("title", "Neispravan datum");
     formData.set("date", "2026-02-30");
@@ -93,11 +99,13 @@ describe("admin important dates route", () => {
 
     expect(statusOf(result)).toBe(400);
     const body = payloadOf<ConformReply>(result);
+
     expect(body.result.error.date?.[0]).toMatch(/ispravan datum/i);
   });
 
   it("returns 400 with a field error when the title is missing", async () => {
     const formData = new FormData();
+
     formData.set("intent", "create");
     formData.set("title", " ".repeat(3));
     formData.set("date", "2026-06-16");
@@ -107,6 +115,7 @@ describe("admin important dates route", () => {
 
     expect(statusOf(result)).toBe(400);
     const body = payloadOf<ConformReply>(result);
+
     expect(body.result.error.title?.[0]).toMatch(/obavezan/i);
   });
 
@@ -118,6 +127,7 @@ describe("admin important dates route", () => {
     });
 
     const formData = new FormData();
+
     formData.set("intent", "update");
     formData.set("id", existing.id);
     formData.set("title", "Novi naslov");
@@ -127,9 +137,11 @@ describe("admin important dates route", () => {
     withHoneypot(formData);
 
     const result = await callAction(formData, context);
+
     expect((result as Response).status).toBe(302);
 
     const updated = await prisma.importantDate.findUnique({ where: { id: existing.id } });
+
     expect(updated).toMatchObject({
       title: "Novi naslov",
       description: "Novi opis.",
@@ -143,6 +155,7 @@ describe("admin important dates route", () => {
     const victim = await createImportantDate({ title: "Briše se", date: "2026-07-01" });
 
     const formData = new FormData();
+
     formData.set("intent", "delete");
     formData.set("id", victim.id);
     withHoneypot(formData);

@@ -19,6 +19,7 @@ const meta = {
     },
   },
 } satisfies Meta;
+
 export default meta;
 export const List: StoryObj = {
   render: () => (
@@ -51,18 +52,22 @@ export const Empty: StoryObj = {
     />
   ),
 };
+
 function CreateDemo() {
   const navigation = useNavigation();
+
   return (
     <PostForm webPushEnabled submitting={navigation.state !== "idle"} cancelTo="/admin/objave" />
   );
 }
+
 export const Create: StoryObj = { render: () => <CreateDemo /> };
 export const VideoRows: StoryObj = {
   ...Create,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const add = canvas.getByRole("button", { name: "Dodaj video" });
+
     await userEvent.type(
       canvas.getByRole("textbox", { name: "YouTube link 1" }),
       "https://youtu.be/first-video",
@@ -74,9 +79,11 @@ export const VideoRows: StoryObj = {
     );
     await userEvent.click(add);
     const third = canvas.getByRole("textbox", { name: "YouTube link 3" });
+
     await userEvent.type(third, "https://youtu.be/third-video");
     await userEvent.click(canvas.getByRole("button", { name: "Ukloni video 2" }));
     const remaining = canvas.getByRole("textbox", { name: "YouTube link 2" });
+
     await expect(remaining).toHaveValue("https://youtu.be/third-video");
     await expect(remaining).toBe(third);
     await expect(canvas.getByRole("textbox", { name: "YouTube link 1" })).toHaveValue(
@@ -99,6 +106,7 @@ export const Validation: StoryObj = {
   ...Create,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+
     await userEvent.click(canvas.getByRole("button", { name: "Sačuvaj" }));
     await expect(canvas.getByRole("textbox", { name: "Naslov" })).toHaveAttribute(
       "aria-invalid",

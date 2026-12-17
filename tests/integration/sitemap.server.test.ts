@@ -29,6 +29,7 @@ describe("sitemap route", () => {
 
   it("uses the newest published post update time as the homepage lastmod", async () => {
     const { user } = await createUser();
+
     await createPost({
       authorId: user.id,
       slug: "starija-objava",
@@ -39,6 +40,7 @@ describe("sitemap route", () => {
       slug: "novija-objava",
       status: "published",
     });
+
     await prisma.post.update({
       where: { slug: "starija-objava" },
       data: { updatedAt: new Date("2026-05-01T10:00:00.000Z") },
@@ -62,6 +64,7 @@ describe("sitemap route", () => {
   it("uses contact updates for the contact page and homepage lastmod", async () => {
     const info = await createCommunityInfo();
     const updatedAt = new Date("2026-05-04T10:00:00.000Z");
+
     await prisma.communityInfo.update({
       where: { id: info.id },
       data: { updatedAt },

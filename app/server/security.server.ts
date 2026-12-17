@@ -31,6 +31,7 @@ export function securityHeaders(options: { isProd: boolean }): Record<string, st
     "Cross-Origin-Opener-Policy": "same-origin",
     "Cross-Origin-Resource-Policy": "same-origin",
   };
+
   if (options.isProd) {
     // Enforce HTTPS for 180 days, including subdomains. This is intentionally
     // not an HSTS preload policy. Localhost HTTP remains usable outside prod.

@@ -37,6 +37,7 @@ export function SegmentErrorBoundary({
 
   if (isRouteErrorResponse(error)) {
     status = error.status;
+
     if (status === 404) {
       title = "Sadržaj nije pronađen";
       message = "Traženi sadržaj ne postoji ili je premješten.";

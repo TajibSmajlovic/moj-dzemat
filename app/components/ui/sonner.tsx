@@ -109,6 +109,7 @@ function useActionToast(actionData: unknown) {
 
   useEffect(() => {
     if (!actionData || actionData === lastSeenRef.current) return;
+
     if (hasSuccessToast(actionData)) {
       showToast(actionData.toast);
     }

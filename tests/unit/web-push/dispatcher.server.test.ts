@@ -47,11 +47,13 @@ describe("Web Push dispatcher kicks", () => {
     const firstBatch = new Promise<{ progressed: boolean; fatalVapid: boolean }>((resolve) => {
       finishFirstBatch = resolve;
     });
+
     mocks.sendBatch
       .mockReturnValueOnce(firstBatch)
       .mockResolvedValue({ progressed: false, fatalVapid: false });
 
     const { kickWebPushDispatcher } = await import("#app/features/web-push/dispatcher.server");
+
     kickWebPushDispatcher({ bypassCooldown: true });
     await vi.waitFor(() => expect(mocks.sendBatch).toHaveBeenCalledTimes(1));
 

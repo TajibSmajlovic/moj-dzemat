@@ -55,6 +55,7 @@ for (const viewport of [
         await expect(page).toHaveTitle(SITE_NAME);
         await expectReadable(page.getByRole("heading", { name: FEATURED_TITLE }));
         await expectReadable(page.getByText("Važna obavijest dostupna odmah."));
+
         if (DZEMAT_LOCATION) {
           await expectReadable(page.getByRole("heading", { name: "Gdje se nalazimo" }));
         }
@@ -67,6 +68,7 @@ for (const viewport of [
         await page.getByRole("link", { name: "Hutbe", exact: true }).click();
         await expectReadable(page.getByRole("heading", { name: "Najnovije hutbe" }));
         const hutba = SEEDED_POSTS.find((post) => post.type === "hutba")!;
+
         await expectReadable(page.getByRole("heading", { name: hutba.title }));
         await page.getByRole("link", { name: "Pogledaj sve objave" }).click();
         await expectReadable(page.getByRole("heading", { name: "Sve objave" }));
@@ -80,19 +82,23 @@ for (const viewport of [
         const [first, second] = SEEDED_QA_VISIBLE;
         const firstTrigger = page.locator("summary").filter({ hasText: first.question });
         const secondTrigger = page.locator("summary").filter({ hasText: second.question });
+
         await firstTrigger.focus();
         await page.keyboard.press("Enter");
         const firstAnswer = page.getByRole("region", { name: first.question });
+
         await expectReadable(firstAnswer.getByText(first.answer!));
         await secondTrigger.click();
         await expect(firstAnswer).toBeHidden();
         const secondAnswer = page.getByRole("region", { name: second.question });
+
         await expectReadable(secondAnswer.getByText(second.answer!));
         await secondAnswer.getByRole("link", { name: "Otvori", exact: true }).click();
         await expectReadable(page.getByRole("heading", { name: second.question, exact: true }));
 
         await page.goto(href("/kontakt"));
         await expectReadable(page.getByRole("heading", { name: "O džematu i kontakt" }));
+
         if (DZEMAT_LOCATION) {
           await expectReadable(page.getByRole("link", { name: "Otvori u Google Maps" }));
         }
@@ -124,6 +130,7 @@ for (const viewport of [
         releaseScripts = resolve;
       });
       const errors: string[] = [];
+
       page.on("pageerror", (error) => {
         errors.push(error.message);
       });
@@ -135,21 +142,26 @@ for (const viewport of [
       try {
         await page.goto(href("/"), { waitUntil: "commit" });
         const title = page.getByRole("heading", { name: FEATURED_TITLE });
+
         await expectReadable(title);
         const question = SEEDED_QA_VISIBLE[0];
         const trigger = page.locator("summary").filter({ hasText: question.question });
+
         await trigger.click();
         const answer = page.getByRole("region", { name: question.question });
+
         await expectReadable(answer.getByText(question.answer!));
 
         await title.evaluate((element) => {
           const audit = { hidden: false };
+
           Object.assign(globalThis, { hydrationAudit: audit });
           const observer = new MutationObserver(() => {
             for (let node: Element | null = element; node; node = node.parentElement) {
               if (getComputedStyle(node).opacity === "0") audit.hidden = true;
             }
           });
+
           observer.observe(document.body, { subtree: true, attributes: true });
         });
 
@@ -187,9 +199,11 @@ async function expectReadable(locator: Locator) {
     .poll(() =>
       locator.evaluate((element) => {
         let opacity = 1;
+
         for (let node: Element | null = element; node; node = node.parentElement) {
           opacity *= Number(getComputedStyle(node).opacity);
         }
+
         return opacity;
       }),
     )

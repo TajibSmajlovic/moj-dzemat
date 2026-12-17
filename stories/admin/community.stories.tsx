@@ -9,6 +9,7 @@ import { ImportantDateList } from "#app/features/important-dates/admin/component
 
 import { announcement, importantDate, contact } from "../fixtures/content";
 const meta = { title: "Admin/Community", parameters: { demo: { path: "/admin" } } } satisfies Meta;
+
 export default meta;
 export const Announcements: StoryObj = {
   render: () => (

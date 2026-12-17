@@ -65,6 +65,7 @@ export async function getUpcomingImportantDates(
     if (!occurrenceDate) return [];
 
     const occurrenceYmd = dateToYmd(occurrenceDate);
+
     if (occurrenceYmd < bounds.todayYmd || occurrenceYmd >= bounds.nextYearYmd) return [];
 
     return { ...candidate, date: occurrenceDate };
@@ -142,6 +143,7 @@ function getAdminSortValue(date: AdminImportantDateRow, todayYmd: string) {
   }
 
   const timestamp = date.date.getTime();
+
   if (dateToYmd(date.date) >= todayYmd) return { group: 0, timestamp };
 
   return { group: 1, timestamp: -timestamp };
@@ -154,6 +156,7 @@ function getNextYearlyOccurrence(sourceDate: Date, todayYmd: string): Date {
 
   for (let year = Math.max(sourceYear, currentYear); year <= currentYear + 8; year += 1) {
     const occurrence = getYearlyOccurrenceDate(sourceDate, year);
+
     if (occurrence && dateToYmd(occurrence) >= todayYmd) return occurrence;
   }
 

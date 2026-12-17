@@ -9,27 +9,35 @@ test("serves the catalogue and preserves main-site framing protection", async ({
   const redirect = await request.get("/storybook?path=/story/ui-button--default", {
     maxRedirects: 0,
   });
+
   expect(redirect.status()).toBe(308);
   expect(redirect.headers().location).toBe("/storybook/?path=/story/ui-button--default");
   const catalogue = await request.get("/storybook/");
+
   expect(catalogue.ok()).toBe(true);
   expect(catalogue.headers()["x-frame-options"]).toBe("SAMEORIGIN");
   expect(catalogue.headers()["content-security-policy"]).toContain("frame-ancestors 'self'");
   expect(catalogue.headers()["x-robots-tag"]).toContain("noindex");
   expect(catalogue.headers()["cache-control"]).toBe("no-cache");
   const app = await request.get("/prijava");
+
   expect(app.headers()["x-frame-options"]).toBe("DENY");
   expect(app.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
   const head = await request.head("/storybook/iframe.html");
+
   expect(head.status()).toBe(200);
   const post = await request.post("/storybook/");
+
   expect(post.status()).toBe(405);
   const missing = await request.get("/storybook/assets/missing.js");
+
   expect(missing.status()).toBe(404);
   expect(missing.headers()["content-type"]).toContain("text/plain");
   const index = await request.get("/storybook/index.json");
+
   expect(index.headers()["cache-control"]).toBe("no-cache");
   const assets = fs.readdirSync(path.resolve("build/storybook/assets"));
+
   for (const [extension, mime] of [
     ["js", "javascript"],
     ["css", "text/css"],
@@ -37,13 +45,17 @@ test("serves the catalogue and preserves main-site framing protection", async ({
     ["svg", "image/svg+xml"],
   ]) {
     const file = assets.find((name) => name.endsWith(`.${extension}`));
+
     expect(file).toBeTruthy();
     const asset = await request.get(`/storybook/assets/${file}`);
+
     expect(asset.ok()).toBe(true);
     expect(asset.headers()["content-type"]).toContain(mime);
     expect(asset.headers()["cache-control"]).toContain("immutable");
   }
+
   const errors: string[] = [];
+
   page.on("pageerror", (error) => {
     errors.push(error.message);
   });
@@ -52,6 +64,7 @@ test("serves the catalogue and preserves main-site framing protection", async ({
   });
   await page.goto("/storybook/?path=/story/ui-button--default");
   const preview = page.frameLocator("#storybook-preview-iframe");
+
   await expect(preview.getByRole("button", { name: "Sačuvaj" })).toBeVisible();
   await page.reload();
   await expect(preview.getByRole("button", { name: "Sačuvaj" })).toBeVisible();
@@ -72,6 +85,7 @@ test("loads stories under an existing app worker without changing app preference
   const catalogue = (await index.json()) as {
     entries: Record<string, { id: string; type: string }>;
   };
+
   await page.goto("/");
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
@@ -84,6 +98,7 @@ test("loads stories under an existing app worker without changing app preference
   const failures: string[] = [];
   const forbidden: string[] = [];
   const origin = new URL(page.url()).origin;
+
   page.on("pageerror", (error) => {
     failures.push(error.message);
   });
@@ -92,13 +107,17 @@ test("loads stories under an existing app worker without changing app preference
   });
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
+
     if (url.origin !== origin || !url.pathname.startsWith("/storybook/")) {
       forbidden.push(url.origin === origin ? url.pathname : url.origin);
       await route.abort();
+
       return;
     }
+
     await route.continue();
   });
+
   for (const { id, type } of Object.values(catalogue.entries)) {
     if (type !== "story") continue;
     await page.setViewportSize(
@@ -108,14 +127,17 @@ test("loads stories under an existing app worker without changing app preference
     await expect(page.locator("html")).toHaveAttribute("data-story-ready", id);
     await expect(page.locator(".sb-errordisplay")).not.toBeVisible();
   }
+
   await page.goto("/storybook/iframe.html?id=ui-disclosure--native-accordion&viewMode=story");
   await expect(page.locator("html")).toHaveAttribute(
     "data-story-ready",
     "ui-disclosure--native-accordion",
   );
   const summary = page.locator("summary").first();
+
   await summary.focus();
   const wasOpen = await summary.evaluate((node) => node.parentElement!.hasAttribute("open"));
+
   await page.keyboard.press("Enter");
   await expect(page.locator("details").first()).toHaveJSProperty("open", !wasOpen);
   expect(await page.evaluate(() => ({ ...localStorage }))).toEqual(storageBefore);
@@ -138,6 +160,7 @@ test("keeps the catalogue usable while the app worker updates", async ({ page, c
     .poll(() =>
       page.evaluate(async () => {
         const registration = await navigator.serviceWorker.getRegistration();
+
         return registration?.waiting?.scriptURL;
       }),
     )
@@ -150,6 +173,7 @@ test("keeps the catalogue usable while the app worker updates", async ({ page, c
   const replacement = context
     .serviceWorkers()
     .find((worker) => worker.url().includes("storybook-update"));
+
   expect(replacement).toBeTruthy();
   await page.close();
   await expect

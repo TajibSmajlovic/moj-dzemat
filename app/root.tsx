@@ -150,6 +150,7 @@ function ThemeInitScript() {
 
 export default function App() {
   const { toast } = useLoaderData<typeof loader>();
+
   useToast(toast);
 
   return (

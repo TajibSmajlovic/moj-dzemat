@@ -31,6 +31,7 @@ function statusOf(result: unknown): number {
 
 function payloadOf(result: unknown): unknown {
   if (result instanceof Response) return null;
+
   return (result as { data: unknown }).data;
 }
 
@@ -45,6 +46,7 @@ const VIDEO_FOUR = "M7lc1UVf-VE";
 
 function validPostFormData({ slug = `video-post-${Date.now()}` }: { slug?: string } = {}) {
   const formData = new FormData();
+
   formData.set("title", "Objava sa videom");
   formData.set("slug", slug);
   formData.set("type", "obavijest");
@@ -59,6 +61,7 @@ describe("createOrUpdatePostFromForm", () => {
     it("persists the post and redirects to its public URL with a toast cookie", async () => {
       const { user } = await createUser();
       const formData = new FormData();
+
       formData.set("title", "Prva objava");
       formData.set("slug", "prva-objava");
       formData.set("type", "obavijest");
@@ -73,11 +76,13 @@ describe("createOrUpdatePostFromForm", () => {
 
       expect(response).toBeInstanceOf(Response);
       const res = response as Response;
+
       expect(res.status).toBe(302);
       expect(res.headers.get("Location")).toBe(postHref("prva-objava"));
       expect(res.headers.get("Set-Cookie")).toMatch(/mdz_toast=/);
 
       const stored = await prisma.post.findUnique({ where: { slug: "prva-objava" } });
+
       expect(stored?.title).toBe("Prva objava");
       expect(stored?.type).toBe("obavijest");
       expect(stored?.authorId).toBe(user.id);
@@ -89,6 +94,7 @@ describe("createOrUpdatePostFromForm", () => {
     it("flips featured/pinned when the checkbox values arrive as 'on'", async () => {
       const { user } = await createUser();
       const formData = new FormData();
+
       formData.set("title", "Naslov");
       formData.set("slug", "naslov");
       formData.set("type", "hutba");
@@ -104,6 +110,7 @@ describe("createOrUpdatePostFromForm", () => {
       });
 
       const stored = await prisma.post.findUnique({ where: { slug: "naslov" } });
+
       expect(stored?.featured).toBe(true);
       expect(stored?.pinned).toBe(true);
     });
@@ -111,6 +118,7 @@ describe("createOrUpdatePostFromForm", () => {
     it("can save a draft and redirects to the admin preview instead of the public URL", async () => {
       const { user } = await createUser();
       const formData = new FormData();
+
       formData.set("title", "Nacrt objave");
       formData.set("slug", "nacrt-objave");
       formData.set("type", "obavijest");
@@ -124,18 +132,22 @@ describe("createOrUpdatePostFromForm", () => {
 
       expect(response).toBeInstanceOf(Response);
       const res = response as Response;
+
       expect(res.status).toBe(302);
 
       const stored = await prisma.post.findUnique({ where: { slug: "nacrt-objave" } });
+
       expect(stored?.status).toBe("draft");
       expect(res.headers.get("Location")).toBe(adminPostPreviewHref(stored!.id));
     });
 
     it("returns 400 with a slug field error when the slug is already taken", async () => {
       const { user } = await createUser();
+
       await createPost({ authorId: user.id, slug: "zauzet" });
 
       const formData = new FormData();
+
       formData.set("title", "Druga objava");
       formData.set("slug", "zauzet");
       formData.set("type", "obavijest");
@@ -149,16 +161,19 @@ describe("createOrUpdatePostFromForm", () => {
 
       expect(statusOf(result)).toBe(400);
       const body = payloadOf(result) as ConformReply;
+
       expect(body.result.error.slug?.[0]).toMatch(/zauzet/i);
 
       // No second row was inserted under the duplicate slug.
       const all = await prisma.post.findMany({ where: { slug: "zauzet" } });
+
       expect(all).toHaveLength(1);
     });
 
     it("returns 400 with field errors when input fails Zod validation", async () => {
       const { user } = await createUser();
       const formData = new FormData();
+
       formData.set("title", "ab"); // min 3
       formData.set("slug", "ok-slug");
       formData.set("type", "obavijest");
@@ -172,12 +187,14 @@ describe("createOrUpdatePostFromForm", () => {
 
       expect(statusOf(result)).toBe(400);
       const body = payloadOf(result) as ConformReply;
+
       expect(body.result.error.title?.[0]).toMatch(/3 znaka/);
     });
 
     it("processes uploaded images through sharp and stores them as WebP rows", async () => {
       const { user } = await createUser();
       const formData = new FormData();
+
       formData.set("title", "Sa slikom");
       formData.set("slug", "sa-slikom");
       formData.set("type", "obavijest");
@@ -196,6 +213,7 @@ describe("createOrUpdatePostFromForm", () => {
         where: { slug: "sa-slikom" },
         include: { images: true },
       });
+
       expect(post?.images).toHaveLength(1);
       expect(post?.images[0]?.contentType).toBe("image/webp");
       expect(post?.images[0]?.altText).toBe("Džamija u Donjim Moštrama");
@@ -206,6 +224,7 @@ describe("createOrUpdatePostFromForm", () => {
     it("attaches a youtube video", async () => {
       const { user } = await createUser();
       const formData = validPostFormData({ slug: "sa-videom" });
+
       formData.append("videoUrl", `https://www.youtube.com/watch?v=${VIDEO_ONE}`);
 
       const result = await createOrUpdatePostFromForm({
@@ -219,6 +238,7 @@ describe("createOrUpdatePostFromForm", () => {
         where: { slug: "sa-videom" },
         include: { videos: true },
       });
+
       expect(post?.videos).toHaveLength(1);
       expect(post?.videos[0]).toMatchObject({
         provider: "youtube",
@@ -231,6 +251,7 @@ describe("createOrUpdatePostFromForm", () => {
     it("attaches multiple videos in order", async () => {
       const { user } = await createUser();
       const formData = validPostFormData({ slug: "vise-videa" });
+
       for (const id of [VIDEO_ONE, VIDEO_TWO, VIDEO_THREE]) {
         formData.append("videoUrl", `https://www.youtube.com/watch?v=${id}`);
       }
@@ -246,6 +267,7 @@ describe("createOrUpdatePostFromForm", () => {
         where: { post: { slug: "vise-videa" } },
         orderBy: { position: "asc" },
       });
+
       expect(videos.map((video) => video.providerId)).toEqual([VIDEO_ONE, VIDEO_TWO, VIDEO_THREE]);
       expect(videos.map((video) => video.position)).toEqual([0, 1, 2]);
     });
@@ -253,6 +275,7 @@ describe("createOrUpdatePostFromForm", () => {
     it("extracts the id from a youtu.be link", async () => {
       const { user } = await createUser();
       const formData = validPostFormData({ slug: "youtu-be-video" });
+
       formData.append("videoUrl", `https://youtu.be/${VIDEO_ONE}?si=abc`);
 
       const result = await createOrUpdatePostFromForm({
@@ -265,6 +288,7 @@ describe("createOrUpdatePostFromForm", () => {
       const video = await prisma.postVideo.findFirst({
         where: { post: { slug: "youtu-be-video" } },
       });
+
       expect(video?.providerId).toBe(VIDEO_ONE);
       expect(video?.url).toBe(youtubeWatchUrl(VIDEO_ONE));
     });
@@ -272,6 +296,7 @@ describe("createOrUpdatePostFromForm", () => {
     it("dedupes the same video submitted twice", async () => {
       const { user } = await createUser();
       const formData = validPostFormData({ slug: "dupli-video" });
+
       formData.append("videoUrl", `https://www.youtube.com/watch?v=${VIDEO_ONE}`);
       formData.append("videoUrl", `https://youtu.be/${VIDEO_ONE}`);
 
@@ -285,6 +310,7 @@ describe("createOrUpdatePostFromForm", () => {
       const videos = await prisma.postVideo.findMany({
         where: { post: { slug: "dupli-video" } },
       });
+
       expect(videos).toHaveLength(1);
       expect(videos[0]?.providerId).toBe(VIDEO_ONE);
     });
@@ -292,6 +318,7 @@ describe("createOrUpdatePostFromForm", () => {
     it("rejects more than MAX_VIDEOS_PER_POST", async () => {
       const { user } = await createUser();
       const formData = validPostFormData({ slug: "previse-videa" });
+
       for (const id of [VIDEO_ONE, VIDEO_TWO, VIDEO_THREE, VIDEO_FOUR]) {
         formData.append("videoUrl", `https://www.youtube.com/watch?v=${id}`);
       }
@@ -304,16 +331,19 @@ describe("createOrUpdatePostFromForm", () => {
 
       expect(statusOf(result)).toBe(400);
       const body = payloadOf(result) as ConformReply;
+
       expect(body.result.error[""]?.[0]).toMatch(/najvi[sš]e/i);
       expect(body.result.error[""]?.[0]).toContain(String(MAX_VIDEOS_PER_POST));
 
       const stored = await prisma.post.findUnique({ where: { slug: "previse-videa" } });
+
       expect(stored).toBeNull();
     });
 
     it("rejects an invalid video link", async () => {
       const { user } = await createUser();
       const formData = validPostFormData({ slug: "neispravan-video" });
+
       formData.append("videoUrl", "https://vimeo.com/1");
 
       const result = await createOrUpdatePostFromForm({
@@ -324,15 +354,18 @@ describe("createOrUpdatePostFromForm", () => {
 
       expect(statusOf(result)).toBe(400);
       const body = payloadOf(result) as ConformReply;
+
       expect(body.result.error[""]?.[0]).toMatch(/YouTube/);
 
       const stored = await prisma.post.findUnique({ where: { slug: "neispravan-video" } });
+
       expect(stored).toBeNull();
     });
 
     it("creates a post with both an image and a video", async () => {
       const { user } = await createUser();
       const formData = validPostFormData({ slug: "slika-i-video" });
+
       formData.append("images", tinyPngFile("a.png"));
       formData.append("videoUrl", `https://www.youtube.com/watch?v=${VIDEO_ONE}`);
 
@@ -347,6 +380,7 @@ describe("createOrUpdatePostFromForm", () => {
         where: { slug: "slika-i-video" },
         include: { images: true, videos: true },
       });
+
       expect(post?.images).toHaveLength(1);
       expect(post?.videos).toHaveLength(1);
     });
@@ -366,16 +400,19 @@ describe("createOrUpdatePostFromForm", () => {
         where: { slug: "bez-videa" },
         include: { videos: true },
       });
+
       expect(post?.videos).toEqual([]);
     });
 
     it("rejects creates with more than MAX_IMAGES_PER_POST in one go", async () => {
       const { user } = await createUser();
       const formData = new FormData();
+
       formData.set("title", "Sa puno slika");
       formData.set("slug", "sa-puno-slika");
       formData.set("type", "obavijest");
       formData.set("body", "Tekst.");
+
       for (let i = 0; i < 4; i++) {
         formData.append("images", tinyPngFile(`img-${i}.png`));
       }
@@ -390,10 +427,12 @@ describe("createOrUpdatePostFromForm", () => {
       const body = payloadOf(result) as ConformReply;
       // Form-level errors are keyed under the empty string in conform's reply.
       const formError = body.result.error[""]?.[0] ?? "";
+
       expect(formError).toMatch(/najvi[sš]e/i);
 
       // The post itself was rolled back by the transaction.
       const stored = await prisma.post.findUnique({ where: { slug: "sa-puno-slika" } });
+
       expect(stored).toBeNull();
     });
   });
@@ -403,6 +442,7 @@ describe("createOrUpdatePostFromForm", () => {
       const { user } = await createUser();
       const post = await createPost({ authorId: user.id, title: "Stari", slug: "stari-slug" });
       const formData = new FormData();
+
       formData.set("id", post.id);
       formData.set("title", "Novi naslov");
       formData.set("slug", "novi-slug");
@@ -418,10 +458,12 @@ describe("createOrUpdatePostFromForm", () => {
 
       expect(response).toBeInstanceOf(Response);
       const res = response as Response;
+
       expect(res.status).toBe(302);
       expect(res.headers.get("Location")).toBe(postHref("novi-slug"));
 
       const stored = await prisma.post.findUnique({ where: { id: post.id } });
+
       expect(stored?.title).toBe("Novi naslov");
       expect(stored?.slug).toBe("novi-slug");
       expect(stored?.type).toBe("hutba");
@@ -438,6 +480,7 @@ describe("createOrUpdatePostFromForm", () => {
         publishedAt: new Date("2026-04-01T10:00:00Z"),
       });
       const formData = new FormData();
+
       formData.set("id", post.id);
       formData.set("title", "Objavljen nacrt");
       formData.set("slug", "objavljen-nacrt");
@@ -455,6 +498,7 @@ describe("createOrUpdatePostFromForm", () => {
       expect((response as Response).headers.get("Location")).toBe(postHref("objavljen-nacrt"));
 
       const stored = await prisma.post.findUnique({ where: { id: post.id } });
+
       expect(stored?.status).toBe("published");
       expect(stored?.publishedAt.getTime()).toBeGreaterThan(post.publishedAt.getTime());
     });
@@ -481,6 +525,7 @@ describe("createOrUpdatePostFromForm", () => {
         },
       });
       const formData = new FormData();
+
       formData.set("id", post.id);
       formData.set("title", post.title);
       formData.set("slug", post.slug);
@@ -504,6 +549,7 @@ describe("createOrUpdatePostFromForm", () => {
       const storedDelivery = await prisma.pushDelivery.findUnique({
         where: { id: delivery.id },
       });
+
       expect(storedNotification?.status).toBe("cancelled");
       expect(storedNotification?.cancelledAt).toBeInstanceOf(Date);
       expect(storedDelivery?.status).toBe("cancelled");
@@ -514,6 +560,7 @@ describe("createOrUpdatePostFromForm", () => {
       const { user } = await createUser();
       const post = await createPost({ authorId: user.id, slug: "moj-slug", title: "Old" });
       const formData = new FormData();
+
       formData.set("id", post.id);
       formData.set("title", "New title");
       formData.set("slug", "moj-slug");
@@ -528,6 +575,7 @@ describe("createOrUpdatePostFromForm", () => {
 
       expect(statusOf(result)).toBe(302);
       const stored = await prisma.post.findUnique({ where: { id: post.id } });
+
       expect(stored?.title).toBe("New title");
     });
 
@@ -546,6 +594,7 @@ describe("createOrUpdatePostFromForm", () => {
       });
 
       const formData = new FormData();
+
       formData.set("id", post.id);
       formData.set("title", post.title);
       formData.set("slug", post.slug);
@@ -561,6 +610,7 @@ describe("createOrUpdatePostFromForm", () => {
 
       expect(statusOf(result)).toBe(302);
       const stored = await prisma.postImage.findUnique({ where: { id: image.id } });
+
       expect(stored?.altText).toBe("Novi opis slike");
     });
 
@@ -568,6 +618,7 @@ describe("createOrUpdatePostFromForm", () => {
       const { user } = await createUser();
       const post = await createPost({ authorId: user.id });
       const formData = new FormData();
+
       formData.set("id", post.id);
       formData.set("title", post.title);
       formData.set("slug", post.slug);
@@ -587,6 +638,7 @@ describe("createOrUpdatePostFromForm", () => {
         where: { postId: post.id },
         orderBy: { position: "asc" },
       });
+
       expect(videos.map((video) => video.providerId)).toEqual([VIDEO_ONE, VIDEO_TWO]);
       expect(videos.map((video) => video.position)).toEqual([0, 1]);
     });
@@ -594,6 +646,7 @@ describe("createOrUpdatePostFromForm", () => {
     it("replaces existing videos", async () => {
       const { user } = await createUser();
       const post = await createPost({ authorId: user.id });
+
       await prisma.postVideo.createMany({
         data: [
           {
@@ -613,6 +666,7 @@ describe("createOrUpdatePostFromForm", () => {
         ],
       });
       const formData = new FormData();
+
       formData.set("id", post.id);
       formData.set("title", post.title);
       formData.set("slug", post.slug);
@@ -628,6 +682,7 @@ describe("createOrUpdatePostFromForm", () => {
 
       expect(statusOf(result)).toBe(302);
       const videos = await prisma.postVideo.findMany({ where: { postId: post.id } });
+
       expect(videos).toHaveLength(1);
       expect(videos[0]).toMatchObject({
         providerId: VIDEO_THREE,
@@ -639,6 +694,7 @@ describe("createOrUpdatePostFromForm", () => {
     it("removes all videos when none submitted", async () => {
       const { user } = await createUser();
       const post = await createPost({ authorId: user.id });
+
       await prisma.postVideo.createMany({
         data: [
           {
@@ -658,6 +714,7 @@ describe("createOrUpdatePostFromForm", () => {
         ],
       });
       const formData = new FormData();
+
       formData.set("id", post.id);
       formData.set("title", post.title);
       formData.set("slug", post.slug);
@@ -687,6 +744,7 @@ describe("createOrUpdatePostFromForm", () => {
           position: 0,
         },
       });
+
       await prisma.postVideo.create({
         data: {
           postId: post.id,
@@ -697,6 +755,7 @@ describe("createOrUpdatePostFromForm", () => {
         },
       });
       const formData = new FormData();
+
       formData.set("id", post.id);
       formData.set("title", post.title);
       formData.set("slug", post.slug);
@@ -712,6 +771,7 @@ describe("createOrUpdatePostFromForm", () => {
 
       expect(statusOf(result)).toBe(302);
       const storedImage = await prisma.postImage.findUnique({ where: { id: image.id } });
+
       expect(storedImage).toMatchObject({
         id: image.id,
         postId: post.id,
@@ -719,15 +779,18 @@ describe("createOrUpdatePostFromForm", () => {
         position: 0,
       });
       const videos = await prisma.postVideo.findMany({ where: { postId: post.id } });
+
       expect(videos.map((video) => video.providerId)).toEqual([VIDEO_TWO]);
     });
 
     it("rejects updates that would steal another post's slug", async () => {
       const { user } = await createUser();
       const a = await createPost({ authorId: user.id, slug: "prvi" });
+
       await createPost({ authorId: user.id, slug: "drugi" });
 
       const formData = new FormData();
+
       formData.set("id", a.id);
       formData.set("title", a.title);
       formData.set("slug", "drugi");
@@ -742,16 +805,19 @@ describe("createOrUpdatePostFromForm", () => {
 
       expect(statusOf(result)).toBe(400);
       const body = payloadOf(result) as ConformReply;
+
       expect(body.result.error.slug?.[0]).toMatch(/zauzet/i);
 
       // Original slug is preserved on the updated post.
       const stored = await prisma.post.findUnique({ where: { id: a.id } });
+
       expect(stored?.slug).toBe("prvi");
     });
 
     it("rolls back the post when an image insert pushes past the per-post cap", async () => {
       const { user } = await createUser();
       const post = await createPost({ authorId: user.id });
+
       await prisma.postImage.createMany({
         data: [
           {
@@ -772,6 +838,7 @@ describe("createOrUpdatePostFromForm", () => {
       });
 
       const formData = new FormData();
+
       formData.set("id", post.id);
       formData.set("title", post.title);
       formData.set("slug", post.slug);
@@ -788,12 +855,14 @@ describe("createOrUpdatePostFromForm", () => {
 
       expect(statusOf(result)).toBe(400);
       const remaining = await prisma.postImage.count({ where: { postId: post.id } });
+
       expect(remaining).toBe(2); // none of the new images committed
     });
 
     it("requires an id in the form data when updating", async () => {
       const { user } = await createUser();
       const formData = new FormData();
+
       formData.set("title", "Naslov");
       formData.set("slug", "naslov");
       formData.set("type", "obavijest");

@@ -45,18 +45,22 @@ export async function loader() {
 
 export async function action({ request }: Route.ActionArgs) {
   const formData = await request.formData();
+
   assertHoneypot(formData);
 
   const ip = getClientIp(request);
   const limit = forgotPasswordLimiter.check(ip);
+
   if (!limit.ok) {
     logger.warn("forgot-password rate limited");
+
     // Keep the user-facing message identical to the success case so
     // attackers can't differentiate rate-limiting from email lookup.
     return data({ result: null, sent: true } as const, { status: 429 });
   }
 
   const submission = parseWithZod(formData, { schema: ForgotSchema });
+
   if (submission.status !== "success") {
     return data({ result: submission.reply(), sent: false } as const, {
       status: 400,
@@ -80,6 +84,7 @@ export async function action({ request }: Route.ActionArgs) {
       resetUrl: url,
       siteName: SITE_NAME,
     });
+
     try {
       await sendEmail({ to: user.email, ...email });
       logger.info({ email: user.email, userId: user.id }, "password reset email sent");

@@ -8,9 +8,11 @@ export const MAX_PASSWORD_BYTES_MESSAGE =
   "Lozinka može imati najviše 72 bajta. Slova s kvačicama i emoji mogu zauzeti više bajtova.";
 
 const PASSWORD_RESET_TOKEN_TTL_MINUTES = 10;
+
 export const PASSWORD_RESET_TOKEN_TTL_LABEL = `${PASSWORD_RESET_TOKEN_TTL_MINUTES} minuta`;
 export const PASSWORD_RESET_TOKEN_TTL_SECONDS = PASSWORD_RESET_TOKEN_TTL_MINUTES * MINUTE_SECONDS;
 
 const SESSION_MAX_AGE_DAYS = 30;
+
 export const SESSION_MAX_AGE_MS = SESSION_MAX_AGE_DAYS * DAY_MS;
 export const SESSION_MAX_AGE_SECONDS = SESSION_MAX_AGE_DAYS * DAY_SECONDS;

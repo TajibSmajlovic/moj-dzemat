@@ -23,9 +23,11 @@ const root = path.resolve(import.meta.dirname, "../..");
 const artifacts = process.env.CI
   ? path.join(root, "test-results", "agent")
   : fs.mkdtempSync(path.join(os.tmpdir(), "moj-dzemat-smoke-"));
+
 fs.mkdirSync(artifacts, { recursive: true });
 // Keep sources outside ignored report directories and on the checkout's drive.
 const secondWorkspace = fs.mkdtempSync(path.join(path.dirname(root), "moj-dzemat-smoke-"));
+
 type Command = { name: string; child: ChildProcess; logPath: string; error?: Error };
 type Run = {
   command: Command;
@@ -38,6 +40,7 @@ let browser: Browser | undefined;
 let passed = false;
 let cleaning = false;
 const cancellation = new AbortController();
+
 function cancel(signal: NodeJS.Signals): void {
   process.exitCode = signal === "SIGINT" ? 130 : 143;
   cancellation.abort(new Error(`Smoke check cancelled by ${signal}.`));
@@ -45,6 +48,7 @@ function cancel(signal: NodeJS.Signals): void {
     console.error(error instanceof Error ? error.message : error);
   });
 }
+
 process.on("SIGINT", cancel);
 process.on("SIGTERM", cancel);
 
@@ -56,12 +60,15 @@ async function main(): Promise<void> {
 
   const firstStart = start("first");
   const secondStart = start("second", [], undefined, secondWorkspace);
+
   await Promise.all([completed(firstStart), completed(secondStart)]);
   const first = readRun(firstStart);
   const second = readRun(secondStart);
+
   for (const key of ["run_id", "url", "pid", "state_path", "log_path"] as const) {
     assert.notEqual(first.manifest[key], second.manifest[key], `${key} is shared`);
   }
+
   assert.equal(first.manifest.status, "ready");
   assert.equal(second.manifest.status, "ready");
 
@@ -80,18 +87,22 @@ async function main(): Promise<void> {
   // Hold only the launcher's probe, leaving the app's real health endpoint
   // available to verify ownership before exercising cancellation and timeout.
   const shim = path.join(artifacts, "hold-readiness.mjs");
+
   fs.writeFileSync(
     shim,
     'globalThis.fetch = async () => new Response("Readiness held by smoke check", { status: 503 });\n',
   );
   console.log("[agent-smoke] interrupted startup cleanup");
   const interrupted = start("interrupted", [], shim);
+
   await until(() => Boolean(manifestPath(interrupted)), "startup manifest");
   const interruptedRun = readRun(interrupted);
+
   assert.equal(interruptedRun.manifest.status, "starting");
   await until(async () => {
     try {
       await healthy(interruptedRun);
+
       return true;
     } catch {
       return false;
@@ -103,8 +114,10 @@ async function main(): Promise<void> {
 
   console.log("[agent-smoke] readiness failure cleanup");
   const failed = start("timeout", ["--timeout-ms", "3000"], shim);
+
   await until(() => Boolean(manifestPath(failed)), "failure manifest");
   const failedRun = readRun(failed);
+
   await completed(failed, 1);
   assertCleaned(failedRun);
   passed = true;
@@ -128,18 +141,23 @@ function launch(name: string, args: string[], preload?: string, cwd = root): Com
       stdio: ["ignore", log, log],
     },
   );
+
   fs.closeSync(log);
   const command: Command = { name, child, logPath };
+
   child.once("error", (error) => {
     command.error = error;
   });
   commands.push(command);
+
   return command;
 }
 
 function start(name: string, args: string[] = [], preload?: string, cwd = root): Command {
   const command = launch(name, ["start", ...args], preload, cwd);
+
   starts.push(command);
+
   return command;
 }
 
@@ -166,7 +184,9 @@ function manifestPath(command: Command): string | undefined {
 
 function readRun(command: Command): Run {
   const file = manifestPath(command);
+
   assert.ok(file, `Missing manifest in ${command.logPath}`);
+
   return { command, manifestPath: file, manifest: loadOwnedManifest(file).manifest };
 }
 
@@ -174,6 +194,7 @@ async function healthy(run: Run): Promise<void> {
   const response = await fetch(`${run.manifest.url}/resources/readiness`, {
     signal: AbortSignal.timeout(5000),
   });
+
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("x-agent-run-id"), run.manifest.run_id);
 }
@@ -186,10 +207,13 @@ async function stop(run: Run): Promise<void> {
 function alive(pid: number): boolean {
   try {
     process.kill(pid, 0);
+
     return true;
   } catch (error) {
-    if (error && typeof error === "object" && "code" in error && error.code === "ESRCH")
+    if (error && typeof error === "object" && "code" in error && error.code === "ESRCH") {
       return false;
+    }
+
     throw error;
   }
 }
@@ -214,8 +238,10 @@ async function inspectBrowser(run: Run, mobile: boolean): Promise<void> {
   const page = await context.newPage();
   const errors: string[] = [];
   const sockets: string[] = [];
+
   await context.route("**/*", async (route) => {
     const url = new URL(route.request().url());
+
     await (url.origin === run.manifest.url
       ? route.continue()
       : route.fulfill({
@@ -231,8 +257,9 @@ async function inspectBrowser(run: Run, mobile: boolean): Promise<void> {
     if (message.type() === "error") errors.push(message.text());
   });
   page.on("response", (response) => {
-    if (response.status() >= 400)
+    if (response.status() >= 400) {
       errors.push(`${response.status()} ${new URL(response.url()).pathname}`);
+    }
   });
   // Opening another document aborts requests the previous page still has in
   // flight, such as React Router's debounced route discovery after the login
@@ -242,11 +269,14 @@ async function inspectBrowser(run: Run, mobile: boolean): Promise<void> {
   let opened = 0;
   let opening: string | undefined;
   const origins = new WeakMap<BrowserRequest, { opened: number; pageUrl: string }>();
+
   page.on("request", (request) => {
     origins.set(request, { opened, pageUrl: page.url() });
   });
+
   function abortedByLeavingPage(request: BrowserRequest): boolean {
     const origin = origins.get(request);
+
     return (
       origin !== undefined &&
       !request.isNavigationRequest() &&
@@ -254,15 +284,18 @@ async function inspectBrowser(run: Run, mobile: boolean): Promise<void> {
       (origin.opened < opened || (opening !== undefined && origin.pageUrl !== opening))
     );
   }
+
   async function open(route: string): Promise<void> {
     opened += 1;
     opening = new URL(route, run.manifest.url).href;
+
     try {
       await page.goto(route, { waitUntil: "networkidle" });
     } finally {
       opening = undefined;
     }
   }
+
   page.on("requestfailed", (request) => {
     if (abortedByLeavingPage(request)) return;
     errors.push(`${new URL(request.url()).pathname}: ${request.failure()?.errorText}`);
@@ -271,11 +304,13 @@ async function inspectBrowser(run: Run, mobile: boolean): Promise<void> {
     sockets.push(new URL(socket.url()).host);
   });
   const documents: string[] = [];
+
   page.on("request", (request) => {
     // Router history updates also emit frame navigation events. Count actual
     // document requests to detect dependency-triggered browser reloads.
-    if (request.isNavigationRequest() && request.frame() === page.mainFrame())
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
       documents.push(request.url());
+    }
   });
 
   async function visit(route: string): Promise<void> {
@@ -292,6 +327,7 @@ async function inspectBrowser(run: Run, mobile: boolean): Promise<void> {
     assert.match(await page.title(), /Moj Džemat/);
     await visit("/pitanja-i-odgovori");
     const disclosure = page.locator("details").first();
+
     await disclosure.locator("summary").click();
     await expect(disclosure).toHaveAttribute("open", "");
     await open("/prijava");
@@ -301,6 +337,7 @@ async function inspectBrowser(run: Run, mobile: boolean): Promise<void> {
     await page.waitForURL("**/admin/objave");
     await visit("/admin/objave/nova");
     const editor = page.locator('[contenteditable="true"]').first();
+
     await editor.fill("Provjera izolovanog uređivača.");
     await expect(editor).toContainText("Provjera izolovanog uređivača.");
     assert.ok(sockets.length > 0, "No Vite browser connection observed");
@@ -317,6 +354,7 @@ async function inspectBrowser(run: Run, mobile: boolean): Promise<void> {
         "token=[REDACTED]",
       ),
     );
+
     try {
       await page.screenshot({
         path: path.join(artifacts, `${run.command.name}-browser.png`),
@@ -330,6 +368,7 @@ async function inspectBrowser(run: Run, mobile: boolean): Promise<void> {
 
 async function toggleTheme(page: Page): Promise<void> {
   const dark = await page.locator("html").evaluate((element) => element.classList.contains("dark"));
+
   await page
     .getByRole("button", { name: /Uključi (tamnu|svijetlu) temu/ })
     .first()
@@ -344,6 +383,7 @@ async function checkLogs(run: Run): Promise<void> {
   const response = await fetch(`${run.manifest.url}/nova-lozinka/${marker}?token=${marker}`, {
     headers: { "x-request-id": requestId },
   });
+
   assert.equal(response.status, 400);
   assert.equal(response.headers.get("x-request-id"), requestId);
   await until(
@@ -357,18 +397,22 @@ async function checkLogs(run: Run): Promise<void> {
     "--request-id",
     requestId,
   ]);
+
   await completed(query);
   const entries = fs
     .readFileSync(query.logPath, "utf8")
     .trim()
     .split("\n")
     .map((line) => JSON.parse(line) as Record<string, unknown>);
+
   assert.ok(entries.length > 0);
+
   for (const entry of entries) {
     assert.equal(entry.requestId, requestId);
     assert.equal(entry.runId, run.manifest.run_id);
     assert.equal(entry.path, "/nova-lozinka/:token");
   }
+
   assert.equal(fs.readFileSync(run.manifest.log_path, "utf8").includes(marker), false);
 }
 
@@ -378,11 +422,13 @@ async function until(
   timeout = 30_000,
 ): Promise<void> {
   const deadline = Date.now() + timeout;
+
   while (Date.now() < deadline) {
     if (!cleaning) cancellation.signal.throwIfAborted();
     if (await check()) return;
     await delay(100);
   }
+
   throw new Error(`Timed out waiting for ${description}`);
 }
 
@@ -399,6 +445,7 @@ try {
     passed = false;
     console.error(error instanceof Error ? error.message : error);
   });
+
   for (const command of commands) {
     if (!(command.child.exitCode === null && command.child.signalCode === null) || command.error) {
       continue;
@@ -413,15 +460,21 @@ try {
       passed = false;
     });
   }
+
   for (const command of starts) {
     const file = manifestPath(command);
+
     if (!file || !fs.existsSync(file)) continue;
+
     try {
       const run = readRun(command);
+
       for (const log of [run.manifest.log_path, run.manifest.process_log_path]) {
-        if (fs.existsSync(log))
+        if (fs.existsSync(log)) {
           fs.copyFileSync(log, path.join(artifacts, `${command.name}-${path.basename(log)}`));
+        }
       }
+
       await stop(run);
     } catch (error) {
       passed = false;
@@ -430,7 +483,9 @@ try {
       );
     }
   }
+
   fs.rmSync(secondWorkspace, { recursive: true, force: true });
+
   if (passed) {
     fs.rmSync(artifacts, { recursive: true });
     console.log("[agent-smoke] passed; all owned runtime state cleaned");
@@ -438,6 +493,7 @@ try {
     process.exitCode ??= 1;
     console.error(`[agent-smoke] evidence retained at ${artifacts}`);
   }
+
   process.off("SIGINT", cancel);
   process.off("SIGTERM", cancel);
 }

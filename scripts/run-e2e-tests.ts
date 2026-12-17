@@ -16,6 +16,7 @@ try {
   const port = await reserveLoopbackPort();
   const appUrl = `http://127.0.0.1:${port}`;
   const databasePath = path.join(temporaryDirectory, "e2e.db");
+
   fs.closeSync(fs.openSync(databasePath, "wx"));
 
   const environment = {
@@ -69,14 +70,18 @@ async function run(
 function reserveLoopbackPort(): Promise<number> {
   return new Promise((resolve, reject) => {
     const server = net.createServer();
+
     server.addListener("error", reject);
     server.listen(0, "127.0.0.1", () => {
       const address = server.address();
+
       if (!address || typeof address === "string") {
         server.close();
         reject(new Error("Could not reserve a loopback port for the E2E server."));
+
         return;
       }
+
       server.close((error) => (error ? reject(error) : resolve(address.port)));
     });
   });

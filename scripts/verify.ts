@@ -20,7 +20,9 @@ try {
   if (mode !== "types" && mode !== "static" && mode !== "push") {
     throw new Error("Usage: scripts/verify.ts <types|static|push>");
   }
+
   const started = performance.now();
+
   // React Router replaces its generated directory. Finish that write before any typed reader starts.
   await runTasks([{ name: "route types", command: "react-router", args: ["typegen"] }]);
   await runTasks(

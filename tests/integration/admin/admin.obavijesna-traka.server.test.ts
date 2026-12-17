@@ -44,6 +44,7 @@ describe("site announcement route", () => {
         message: "Stara aktivna",
         isActive: true,
       });
+
       await prisma.siteAnnouncement.update({
         where: { id: oldActive.id },
         data: { createdAt: new Date("2026-05-01T10:00:00Z") },
@@ -52,6 +53,7 @@ describe("site announcement route", () => {
         message: "Nova neaktivna",
         isActive: false,
       });
+
       await prisma.siteAnnouncement.update({
         where: { id: newestInactive.id },
         data: { createdAt: new Date("2026-05-03T10:00:00Z") },
@@ -60,6 +62,7 @@ describe("site announcement route", () => {
         message: "Nova aktivna",
         isActive: true,
       });
+
       await prisma.siteAnnouncement.update({
         where: { id: newestActive.id },
         data: { createdAt: new Date("2026-05-02T10:00:00Z") },
@@ -83,23 +86,27 @@ describe("site announcement route", () => {
       });
 
       const formData = new FormData();
+
       formData.set("intent", "create");
       formData.set("message", "Nova poruka koja nije aktivna");
       // isActive omitted -> shim treats it as false
       withHoneypot(formData);
 
       const result = await callAction(formData, context);
+
       expect(result).toBeInstanceOf(Response);
       expect((result as Response).status).toBe(302);
 
       const stillActive = await prisma.siteAnnouncement.findUnique({
         where: { id: previouslyActive.id },
       });
+
       expect(stillActive?.isActive).toBe(true);
 
       const inserted = await prisma.siteAnnouncement.findFirst({
         where: { message: "Nova poruka koja nije aktivna" },
       });
+
       expect(inserted?.isActive).toBe(false);
     });
 
@@ -108,6 +115,7 @@ describe("site announcement route", () => {
       const b = await createSiteAnnouncement({ message: "B", isActive: true });
 
       const formData = new FormData();
+
       formData.set("intent", "create");
       formData.set("message", "Nova aktivna poruka");
       formData.set("isActive", "on");
@@ -118,16 +126,19 @@ describe("site announcement route", () => {
       const after = await prisma.siteAnnouncement.findMany({
         where: { id: { in: [a.id, b.id] } },
       });
+
       expect(after.every((row) => !row.isActive)).toBe(true);
 
       const newRow = await prisma.siteAnnouncement.findFirst({
         where: { message: "Nova aktivna poruka" },
       });
+
       expect(newRow?.isActive).toBe(true);
     });
 
     it("returns 400 with a field error when the message is empty", async () => {
       const formData = new FormData();
+
       formData.set("intent", "create");
       formData.set("message", " ".repeat(3));
       withHoneypot(formData);
@@ -136,6 +147,7 @@ describe("site announcement route", () => {
 
       expect(statusOf(result)).toBe(400);
       const body = payloadOf<ConformReply>(result);
+
       expect(body.result.error.message?.[0]).toMatch(/obavezna/i);
     });
 
@@ -144,6 +156,7 @@ describe("site announcement route", () => {
       await expect(getActiveAnnouncement()).resolves.toEqual({ message: "Stara poruka" });
 
       const formData = new FormData();
+
       formData.set("intent", "create");
       formData.set("message", "Nova aktivna poruka");
       formData.set("isActive", "on");
@@ -161,6 +174,7 @@ describe("site announcement route", () => {
       const target = await createSiteAnnouncement({ message: "Target", isActive: false });
 
       const formData = new FormData();
+
       formData.set("intent", "toggle");
       formData.set("id", target.id);
       withHoneypot(formData);
@@ -181,6 +195,7 @@ describe("site announcement route", () => {
       const target = await createSiteAnnouncement({ message: "Target", isActive: true });
 
       const formData = new FormData();
+
       formData.set("intent", "toggle");
       formData.set("id", target.id);
       withHoneypot(formData);
@@ -203,6 +218,7 @@ describe("site announcement route", () => {
       const target = await createSiteAnnouncement({ message: "Target", isActive: false });
 
       const formData = new FormData();
+
       formData.set("intent", "update");
       formData.set("id", target.id);
       formData.set("message", "Target updated");
@@ -210,6 +226,7 @@ describe("site announcement route", () => {
       withHoneypot(formData);
 
       const result = await callAction(formData, context);
+
       expect(result).toBeInstanceOf(Response);
       expect((result as Response).status).toBe(302);
 
@@ -229,6 +246,7 @@ describe("site announcement route", () => {
       const victim = await createSiteAnnouncement({ message: "Delete me", isActive: false });
 
       const formData = new FormData();
+
       formData.set("intent", "delete");
       formData.set("id", victim.id);
       withHoneypot(formData);
@@ -243,6 +261,7 @@ describe("site announcement route", () => {
   describe("auth context", () => {
     it("fails closed when invoked outside the admin middleware chain", async () => {
       const formData = new FormData();
+
       formData.set("intent", "delete");
       formData.set("id", "anything");
       withHoneypot(formData);

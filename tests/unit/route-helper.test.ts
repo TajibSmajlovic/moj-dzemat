@@ -32,9 +32,11 @@ describe("route test helpers", () => {
     // eslint-disable-next-line @eslint-react/naming-convention-context-name -- React Router context
     const actorContext = createContext<string>();
     const context = new RouterContextProvider();
+
     context.set(actorContext, "admin-123");
 
     const formData = new FormData();
+
     formData.set("intent", "update");
 
     const result = await callAction(

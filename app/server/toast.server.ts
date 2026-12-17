@@ -24,6 +24,7 @@ function combineHeaders(...headersList: (HeaderInput | null | undefined)[]) {
   for (const headersInit of headersList) {
     if (!headersInit) continue;
     const headers = new Headers(headersInit);
+
     for (const [key, value] of headers.entries()) {
       if (key.toLowerCase() === "set-cookie") {
         combined.append(key, value);
@@ -39,6 +40,7 @@ function combineHeaders(...headersList: (HeaderInput | null | undefined)[]) {
 async function createToastHeaders(toastInput: ToastInput) {
   const session = await toastSessionStorage.getSession();
   const toast = ToastSchema.parse(toastInput);
+
   session.flash(toastKey, toast);
   const cookie = await toastSessionStorage.commitSession(session);
 

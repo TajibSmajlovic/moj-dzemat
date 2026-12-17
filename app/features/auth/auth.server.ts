@@ -20,10 +20,12 @@ async function rotateUserSession(request: Request, userId: string): Promise<Head
   const expiredSessionCookie = await destroySession(oldSession);
 
   const newSession = await getSession();
+
   newSession.set("userId", userId);
   const newSessionCookie = await commitSession(newSession);
 
   const headers = new Headers();
+
   headers.append("Set-Cookie", expiredSessionCookie);
   headers.append("Set-Cookie", newSessionCookie);
 
@@ -48,6 +50,7 @@ const HIBP_TIMEOUT_MS = 2000;
 
 export async function hashPassword(plain: string): Promise<string> {
   if (bcrypt.truncates(plain)) throw new Error(MAX_PASSWORD_BYTES_MESSAGE);
+
   return bcrypt.hash(plain, BCRYPT_COST);
 }
 
@@ -119,6 +122,7 @@ const currentUserMemo = new WeakMap<Request, Promise<CurrentUser | null>>();
 
 async function loadCurrentUser(request: Request): Promise<CurrentUser | null> {
   const userId = await getUserIdFromSession(request);
+
   if (!userId) return null;
 
   const user = await prisma.user.findUnique({
@@ -135,9 +139,11 @@ async function loadCurrentUser(request: Request): Promise<CurrentUser | null> {
 
 export function getCurrentUser(request: Request): Promise<CurrentUser | null> {
   const cached = currentUserMemo.get(request);
+
   if (cached) return cached;
 
   const promise = loadCurrentUser(request);
+
   currentUserMemo.set(request, promise);
 
   return promise;
@@ -149,6 +155,7 @@ export function getCurrentUser(request: Request): Promise<CurrentUser | null> {
  */
 export async function requireAdmin(request: Request, routeUrl: URL): Promise<CurrentUser> {
   const user = await getCurrentUser(request);
+
   if (!user) {
     const params = new URLSearchParams({
       redirectTo: routeUrl.pathname + routeUrl.search,
@@ -182,6 +189,7 @@ export async function login({
   });
 
   const match = await verifyPassword(password, user?.password?.hash ?? DUMMY_PASSWORD_HASH);
+
   if (!match || !user?.password) {
     logger.warn({ email: normalizedEmail, userId: user?.id }, "login failed");
 
@@ -208,6 +216,7 @@ export async function logout(request: Request): Promise<Headers> {
   const cookieSession = await getSession(request.headers.get("Cookie"));
 
   const headers = new Headers();
+
   headers.append("Set-Cookie", await destroySession(cookieSession));
 
   logger.info({ userId }, "logout succeeded");

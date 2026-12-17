@@ -15,6 +15,7 @@ import { ThemeToggle } from "#app/features/theme/components/theme-toggle";
 
 import embed from "./fixtures/embed.html?url";
 const meta = { title: "Layout", parameters: { layout: "fullscreen" } } satisfies Meta;
+
 export default meta;
 export const Header: StoryObj = { render: () => <SiteHeader /> };
 export const ActiveNavigation: StoryObj = {
@@ -98,6 +99,7 @@ export const ThemeControl: StoryObj = {
     const canvas = within(canvasElement);
     const button = canvas.getByRole("button");
     const pressed = button.getAttribute("aria-pressed");
+
     await userEvent.click(button);
     await waitFor(() =>
       expect(button).toHaveAttribute("aria-pressed", pressed === "true" ? "false" : "true"),
@@ -109,8 +111,10 @@ export const MobileHeader: StoryObj = {
   render: () => <SiteHeader />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+
     await userEvent.click(canvas.getByRole("button", { name: "Otvori meni" }));
     const navigation = canvas.getByRole("navigation", { name: "Mobilna navigacija" });
+
     await waitFor(() => expect(navigation).toBeVisible());
     await userEvent.click(within(navigation).getByRole("link", { name: "Kontakt" }));
     await expect(canvas.getByRole("button", { name: "Otvori meni" })).toHaveAttribute(

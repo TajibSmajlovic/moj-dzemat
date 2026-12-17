@@ -30,6 +30,7 @@ async function createOrderedPosts({
 
   for (let index = 0; index < count; index += 1) {
     const timestamp = new Date(base - index * 60_000);
+
     await createPost({
       title: `${titlePrefix} ${index + 1}`,
       slug: `${slugPrefix}-${index + 1}`,
@@ -43,6 +44,7 @@ async function createOrderedPosts({
 describe("public objave index route", () => {
   it("returns the first progressive batch of published posts", async () => {
     const totalItems = PUBLIC_POSTS_PAGE_SIZE + 2;
+
     await createOrderedPosts({ count: totalItems });
     await createPost({
       title: "Sakrivena objava",
@@ -69,6 +71,7 @@ describe("public objave index route", () => {
 
   it("keeps earlier posts when loading a later page", async () => {
     const totalItems = PUBLIC_POSTS_PAGE_SIZE * 2 + 5;
+
     await createOrderedPosts({ count: totalItems });
 
     const result = expectData(await callLoader(`${ENDPOINT}?page=2`));
@@ -97,6 +100,7 @@ describe("public objave index route", () => {
 
   it("applies category filters before calculating pagination", async () => {
     const hutbaCount = PUBLIC_POSTS_PAGE_SIZE + 3;
+
     await createOrderedPosts({
       count: hutbaCount,
       type: "hutba",

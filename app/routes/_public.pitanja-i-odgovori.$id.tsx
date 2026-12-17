@@ -23,6 +23,7 @@ import type { Route } from "./+types/_public.pitanja-i-odgovori.$id";
 
 export async function loader({ params }: Route.LoaderArgs) {
   const question = await getPublicQuestionById(params.id);
+
   invariantResponse(question, "Pitanje nije pronađeno.", { status: 404 });
 
   const related = await getRelatedPublicQuestions({ excludeId: question.id });

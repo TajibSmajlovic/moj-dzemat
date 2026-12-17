@@ -93,6 +93,7 @@ function optionalBankAccount() {
     .optional()
     .transform((value) => {
       if (!value || value.length === 0) return null;
+
       return value.replaceAll(/[\s./-]+/g, "").toUpperCase();
     })
     .refine(
@@ -108,6 +109,7 @@ function optionalSwift() {
     .optional()
     .transform((value) => {
       if (!value || value.length === 0) return null;
+
       return value.replaceAll(/\s+/g, "").toUpperCase();
     })
     .refine(

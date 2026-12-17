@@ -24,6 +24,7 @@ export function WebPushPrompt() {
 
   useEffect(() => {
     if (!eligible || !canShowPrompt()) return;
+
     return watchInteraction(() => setInteracted(true));
   }, [eligible]);
 
@@ -35,6 +36,7 @@ export function WebPushPrompt() {
       sessionStorage.setItem(SESSION_KEY, "1");
       setVisible(true);
     };
+
     return watchEngagement(show);
   }, [eligible, interacted, visible]);
 
@@ -76,10 +78,13 @@ export function WebPushPromptView({ onDismiss }: { onDismiss: () => void }) {
 
 function wasPromptDismissed(): boolean {
   const value = Number(localStorage.getItem(DISMISSAL_KEY));
+
   if (!Number.isFinite(value) || value <= Date.now()) {
     localStorage.removeItem(DISMISSAL_KEY);
+
     return false;
   }
+
   return true;
 }
 
@@ -89,8 +94,11 @@ function canShowPrompt(): boolean {
 
 function watchInteraction(markInteraction: () => void): () => void {
   const events = ["pointerdown", "keydown", "touchstart", "scroll"] as const;
-  for (const eventName of events)
+
+  for (const eventName of events) {
     addEventListener(eventName, markInteraction, { once: true, passive: true });
+  }
+
   return () => {
     for (const eventName of events) removeEventListener(eventName, markInteraction);
   };
@@ -103,10 +111,13 @@ function watchEngagement(show: () => void): () => void {
 
   const schedule = () => {
     if (timeout) clearTimeout(timeout);
+
     if (document.visibilityState !== "visible") {
       remainingMs = Math.max(0, remainingMs - (performance.now() - startedAt));
+
       return;
     }
+
     startedAt = performance.now();
     timeout = setTimeout(show, remainingMs);
   };

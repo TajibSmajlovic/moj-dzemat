@@ -17,6 +17,7 @@ const STORYBOOK_CSP = [
 
 export function storybookRouter(directory = path.resolve("build/storybook")): express.Router {
   const router = express.Router();
+
   router.use((req, res, next) => {
     res.set({
       "Content-Security-Policy": STORYBOOK_CSP,
@@ -24,16 +25,23 @@ export function storybookRouter(directory = path.resolve("build/storybook")): ex
       "X-Robots-Tag": "noindex, nofollow",
       "Cache-Control": "no-cache",
     });
+
     if (req.method !== "GET" && req.method !== "HEAD") {
       res.set("Allow", "GET, HEAD").status(405).end();
+
       return;
     }
+
     const [pathname] = req.originalUrl.split("?", 1);
+
     if (pathname === "/storybook") {
       const query = req.originalUrl.slice(pathname.length);
+
       res.redirect(308, `/storybook/${query}`);
+
       return;
     }
+
     next();
   });
   router.use(
@@ -45,6 +53,7 @@ export function storybookRouter(directory = path.resolve("build/storybook")): ex
         const fingerprinted = /^assets\/.+-[\w-]{8}\.(?:js|css|woff2?|svg|png|webp)$/.test(
           relative,
         );
+
         res.setHeader(
           "Cache-Control",
           fingerprinted ? "public, max-age=31536000, immutable" : "no-cache",
@@ -55,5 +64,6 @@ export function storybookRouter(directory = path.resolve("build/storybook")): ex
   router.use((_req, res) => {
     res.status(404).type("text").send("Storybook asset not found");
   });
+
   return router;
 }

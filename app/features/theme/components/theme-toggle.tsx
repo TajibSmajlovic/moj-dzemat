@@ -116,6 +116,7 @@ function readClientThemePreference(): ThemePreference | null {
 
   try {
     const stored = globalThis.localStorage?.getItem(THEME_STORAGE_KEY);
+
     if (isThemePreference(stored)) return stored;
   } catch {
     // Ignore storage access errors; the cookie and current DOM class are enough.
@@ -128,6 +129,7 @@ function readClientThemePreference(): ThemePreference | null {
 
   if (cookieValue) {
     const decoded = decodeURIComponent(cookieValue);
+
     if (isThemePreference(decoded)) return decoded;
   }
 

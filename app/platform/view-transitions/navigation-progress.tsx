@@ -26,6 +26,7 @@ export function NavigationProgress() {
         shownAtRef.current = performance.now();
         setVisible(true);
       }, NAVIGATION_PROGRESS_DELAY_MS);
+
       return () => clearTimeout(delayTimer);
     }
 
@@ -34,6 +35,7 @@ export function NavigationProgress() {
     const elapsed = performance.now() - shownAtRef.current;
     const remaining = Math.max(0, NAVIGATION_PROGRESS_MIN_VISIBLE_MS - elapsed);
     const hideTimer = setTimeout(() => setVisible(false), remaining);
+
     return () => clearTimeout(hideTimer);
   }, [isPublicGetNavigation, visible]);
 

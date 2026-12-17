@@ -40,6 +40,7 @@ function createRateLimiter({ windowMs, max, name }: LimiterOptions) {
 
       if (!existing || existing.resetAt <= now) {
         cache.set(key, { count: 1, resetAt: now + windowMs });
+
         return { ok: true, remaining: max - 1, resetInMs: windowMs };
       }
 

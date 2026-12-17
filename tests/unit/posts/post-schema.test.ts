@@ -12,20 +12,24 @@ describe("PostFormSchema", () => {
 
   it("accepts a valid payload", () => {
     const result = PostFormSchema.safeParse(valid);
+
     expect(result.success).toBe(true);
   });
 
   it("rejects a slug with uppercase letters", () => {
     const result = PostFormSchema.safeParse({ ...valid, slug: "Prva-Objava" });
+
     expect(result.success).toBe(false);
     if (result.success) return;
 
     const issue = result.error.issues.find((i) => i.path[0] === "slug");
+
     expect(issue?.message).toMatch(/mala slova/);
   });
 
   it("rejects a slug with leading or trailing dashes", () => {
     const badSlugs = ["-hello", "hello-", "foo--bar"];
+
     for (const slug of badSlugs) {
       expect(PostFormSchema.safeParse({ ...valid, slug }).success).toBe(false);
     }
@@ -33,6 +37,7 @@ describe("PostFormSchema", () => {
 
   it("rejects unknown post types", () => {
     const result = PostFormSchema.safeParse({ ...valid, type: "other" });
+
     expect(result.success).toBe(false);
   });
 
@@ -41,6 +46,7 @@ describe("PostFormSchema", () => {
       ...valid,
       title: "x".repeat(201),
     });
+
     expect(result.success).toBe(false);
   });
 
@@ -49,7 +55,9 @@ describe("PostFormSchema", () => {
       ...valid,
       publishedAt: "2026-04-17T15:30",
     });
+
     expect(result.success).toBe(true);
+
     if (result.success) {
       expect("publishedAt" in result.data).toBe(false);
     }
@@ -58,7 +66,9 @@ describe("PostFormSchema", () => {
   describe("checkbox shim", () => {
     it("defaults to false when the field is omitted", () => {
       const result = PostFormSchema.safeParse(valid);
+
       expect(result.success).toBe(true);
+
       if (!result.success) {
         return;
       }
@@ -77,7 +87,9 @@ describe("PostFormSchema", () => {
         pinned: "on",
         notifyOnPublish: "on",
       });
+
       expect(result.success).toBe(true);
+
       if (!result.success) {
         return;
       }

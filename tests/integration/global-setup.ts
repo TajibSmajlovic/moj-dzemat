@@ -35,5 +35,6 @@ export default async function globalSetup() {
   await truncateAllTables();
 
   const { prisma } = await import("#app/server/db.server");
+
   await prisma.$disconnect();
 }

@@ -22,6 +22,7 @@ const NOW = new Date("2026-05-22T10:00:00.000Z");
 function restoreEnv() {
   for (const key of MANAGED_KEYS) {
     const original = ORIGINAL_VALUES.get(key);
+
     if (original === undefined) {
       delete process.env[key];
     } else {
@@ -45,6 +46,7 @@ async function importHoneypotModule(
 
 function formDataFromToken(token: Record<string, string>): FormData {
   const formData = new FormData();
+
   for (const [key, value] of Object.entries(token)) {
     formData.set(key, value);
   }
@@ -54,6 +56,7 @@ function formDataFromToken(token: Record<string, string>): FormData {
 
 function expectInvalidSubmission(fn: VoidFunction) {
   let thrown: unknown;
+
   try {
     fn();
   } catch (error) {
@@ -77,6 +80,7 @@ describe("honeypot.server", () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW.getTime() - 600);
     const token = honeypotToken();
+
     vi.setSystemTime(NOW);
 
     expect(() => assertHoneypot(formDataFromToken(token))).not.toThrow();
@@ -88,9 +92,11 @@ describe("honeypot.server", () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW.getTime() - 600);
     const token = honeypotToken();
+
     vi.setSystemTime(NOW);
 
     const formData = formDataFromToken(token);
+
     formData.set(HONEYPOT_FIELD, "https://spam.example");
 
     expectInvalidSubmission(() => assertHoneypot(formData));
@@ -99,6 +105,7 @@ describe("honeypot.server", () => {
   it("rejects a missing timestamp token", async () => {
     const { assertHoneypot } = await importHoneypotModule();
     const formData = new FormData();
+
     formData.set(HONEYPOT_FIELD, "");
 
     expectInvalidSubmission(() => assertHoneypot(formData));
@@ -110,13 +117,16 @@ describe("honeypot.server", () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW.getTime() - 600);
     const token = honeypotToken();
+
     vi.setSystemTime(NOW);
 
     const formData = formDataFromToken(token);
     const original = formData.get(HONEYPOT_TIMESTAMP_FIELD);
+
     if (typeof original !== "string") {
       throw new TypeError("expected honeypot timestamp token");
     }
+
     formData.set(HONEYPOT_TIMESTAMP_FIELD, `${original}tampered`);
 
     expectInvalidSubmission(() => assertHoneypot(formData));
@@ -128,14 +138,18 @@ describe("honeypot.server", () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW.getTime() - 600);
     const token = honeypotToken();
+
     vi.setSystemTime(NOW);
 
     const formData = formDataFromToken(token);
     const timestampToken = formData.get(HONEYPOT_TIMESTAMP_FIELD);
+
     if (typeof timestampToken !== "string") {
       throw new TypeError("expected honeypot timestamp token");
     }
+
     const timestamp = timestampToken.split(".", 1)[0] ?? "";
+
     formData.set(HONEYPOT_TIMESTAMP_FIELD, `${timestamp}.short`);
 
     expectInvalidSubmission(() => assertHoneypot(formData));
@@ -169,6 +183,7 @@ describe("honeypot.server", () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW.getTime() - 16 * 60 * 1000);
     const token = honeypotToken();
+
     vi.setSystemTime(NOW);
 
     expectInvalidSubmission(() => assertHoneypot(formDataFromToken(token)));

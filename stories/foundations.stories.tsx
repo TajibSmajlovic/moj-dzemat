@@ -14,6 +14,7 @@ const meta = {
     },
   },
 } satisfies Meta;
+
 export default meta;
 export const Colors: StoryObj = {
   render: () => (

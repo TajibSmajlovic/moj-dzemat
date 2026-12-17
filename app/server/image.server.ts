@@ -31,6 +31,7 @@ export async function processImage(
   contentType: string,
 ): Promise<ProcessedImage> {
   const buffer = Buffer.isBuffer(input) ? input : Buffer.from(input);
+
   if (buffer.byteLength === 0) {
     logger.warn({ contentType }, "image processing rejected empty payload");
     throw new Response("Slika je prazna.", { status: 400 });
@@ -46,6 +47,7 @@ export async function processImage(
   }
 
   const mime = resolveImageMime(contentType, buffer);
+
   if (!mime) {
     logger.warn(
       { contentType, sniffedMime: sniffImageMime(buffer), byteSize: buffer.byteLength },
@@ -70,6 +72,7 @@ export async function processImage(
     // backs onto `ArrayBufferLike` (potentially SharedArrayBuffer) which
     // Prisma now rejects in TS. Copy the bytes into a fresh ArrayBuffer.
     const bytes = new Uint8Array(data.byteLength);
+
     bytes.set(data);
 
     logger.debug(

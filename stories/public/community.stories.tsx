@@ -7,6 +7,7 @@ import { ImportantDatesHomeSection } from "#app/features/important-dates/compone
 
 import { announcement, importantDate, contact } from "../fixtures/content";
 const meta = { title: "Public/Community" } satisfies Meta;
+
 export default meta;
 export const Announcement: StoryObj = {
   render: () => <AnnouncementBar announcement={announcement} />,

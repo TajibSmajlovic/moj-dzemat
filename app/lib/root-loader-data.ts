@@ -9,9 +9,11 @@ export function useRootLoaderData() {
 
 export function getRootSiteUrl(matches: readonly unknown[]): string | undefined {
   const root = matches[0];
+
   if (!root || typeof root !== "object") return undefined;
 
   const { loaderData } = root as { loaderData?: unknown };
+
   if (!loaderData || typeof loaderData !== "object") return undefined;
 
   const { siteUrl } = loaderData as { siteUrl?: unknown };

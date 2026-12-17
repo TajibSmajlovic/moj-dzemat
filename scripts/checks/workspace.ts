@@ -24,6 +24,7 @@ export function copyWorkspace(
 
   for (const file of new Set(files)) {
     const source = path.join(root, file);
+
     if (!fs.existsSync(source)) continue;
     fs.cpSync(source, path.join(destination, file), {
       recursive: true,
@@ -34,7 +35,9 @@ export function copyWorkspace(
 
   const dependencies = path.join(root, "node_modules");
   const target = path.join(destination, "node_modules");
+
   fs.mkdirSync(target, { recursive: true });
+
   // Linking node_modules itself would also share Vite and Storybook's writable cache directories.
   for (const name of fs.readdirSync(dependencies)) {
     if (name !== ".bin" && name.startsWith(".")) continue;

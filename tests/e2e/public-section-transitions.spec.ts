@@ -20,11 +20,13 @@ test.describe("Public section transitions", () => {
     await takeTransitions(page);
 
     const mainNavigation = page.getByRole("navigation", { name: "Glavna navigacija" });
+
     await mainNavigation.getByRole("link", { name: "Objave", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Sve objave" })).toBeVisible();
     await expectSectionTransition(page);
 
     const hutbeFilter = page.getByRole("link", { name: "Hutbe", exact: true });
+
     await hutbeFilter.click();
     await expect(hutbeFilter).toHaveAttribute("aria-current", "page");
     expect(await takeTransitions(page)).toEqual([]);
@@ -66,12 +68,14 @@ test.describe("Public section transitions", () => {
 async function recordViewTransitions(page: Page) {
   await page.addInitScript(() => {
     const log: TransitionLog = { transitions: [] };
+
     Object.assign(globalThis, { viewTransitionLog: log });
     const startViewTransition = document.startViewTransition.bind(document);
 
     document.startViewTransition = (update) => {
       const transition = startViewTransition(update);
       const animations: string[] = [];
+
       log.transitions.push(animations);
       // A skipped transition rejects `ready`; it stays logged without animations.
       void transition.ready
@@ -92,6 +96,7 @@ async function takeTransitions(page: Page): Promise<string[][]> {
     const log = (globalThis as typeof globalThis & { viewTransitionLog: TransitionLog })
       .viewTransitionLog;
     const transitions = log.transitions;
+
     log.transitions = [];
 
     return transitions;

@@ -71,6 +71,7 @@ async function handleDelete(formData: FormData, userId: string) {
     where: { id },
     select: { title: true, slug: true, type: true },
   });
+
   await prisma.$transaction(async (tx) => {
     await cancelPostNotificationWork(tx, id, new Date());
     await tx.post.delete({ where: { id } });

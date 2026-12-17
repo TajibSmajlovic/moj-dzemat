@@ -15,6 +15,7 @@ export function describeUnsupportedNode(version: string, range: string): string 
  */
 export function exitOnUnsupportedNode(): void {
   const problem = describeUnsupportedNode(process.versions.node, readNodeEngineRange());
+
   if (!problem) return;
 
   console.error(problem);
@@ -27,6 +28,7 @@ function readNodeEngineRange(): string {
   );
   const range =
     isRecord(manifest) && isRecord(manifest.engines) ? manifest.engines.node : undefined;
+
   if (typeof range !== "string" || semver.validRange(range) === null) {
     throw new Error("package.json must declare a valid engines.node range.");
   }

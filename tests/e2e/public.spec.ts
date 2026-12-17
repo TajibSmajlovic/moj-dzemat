@@ -11,6 +11,7 @@ import { POSTS_TITLES, SEEDED_POSTS } from "./fixtures/seed-posts";
 
 function seededPostOfType(type: (typeof SEEDED_POSTS)[number]["type"]) {
   const post = SEEDED_POSTS.find((seededPost) => seededPost.type === type);
+
   if (!post) throw new Error(`Expected a seeded ${type} post.`);
 
   return post;
@@ -22,6 +23,7 @@ test.describe("public", () => {
 
     await expect(page).toHaveTitle(SITE_NAME);
     const homeLink = page.getByRole("banner").getByRole("link", { name: /Moj Džemat/ });
+
     await expect(homeLink).toHaveAccessibleName(
       `${dzemat.logoAlt} ${PRODUCT_NAME} ${dzemat.name} ${dzemat.tagline}`,
     );
@@ -48,8 +50,10 @@ test.describe("public", () => {
     await page.goto(href("/"));
 
     const cards = page.getByRole("region", { name: "Lista objava" }).locator("article");
+
     await expect(cards).toHaveCount(6);
     const firstCard = await cards.first().boundingBox();
+
     expect(firstCard?.height).toBeLessThan(300);
 
     const dates = await page
@@ -58,6 +62,7 @@ test.describe("public", () => {
     const questions = await page
       .getByRole("heading", { name: "Pitanja i odgovori", exact: true })
       .boundingBox();
+
     expect(dates?.y).toBeLessThan(questions!.y);
     expect(questions?.y).toBeLessThan(3 * 844);
     expect(
@@ -73,6 +78,7 @@ test.describe("public", () => {
     await page.goto(href("/"));
 
     const banner = page.getByRole("banner");
+
     await expect(
       banner.getByRole("navigation", { name: "Glavna navigacija" }).getByRole("link", {
         name: "Početna",
@@ -82,13 +88,16 @@ test.describe("public", () => {
     await expect(banner.getByRole("link", { name: "Pitanja i odgovori" })).toBeVisible();
     await expect(banner.getByRole("link", { name: "Kontakt" })).toBeVisible();
     const socialNavigation = banner.getByRole("navigation", { name: "Društvene mreže" });
+
     await expect(socialNavigation.getByRole("link")).toHaveCount(SOCIAL_LINKS.length);
+
     for (const socialLink of SOCIAL_LINKS) {
       await expect(socialNavigation.getByRole("link", { name: socialLink.label })).toHaveAttribute(
         "href",
         socialLink.href,
       );
     }
+
     await expect(banner.getByRole("link", { name: "Admin" })).toBeVisible();
   });
 

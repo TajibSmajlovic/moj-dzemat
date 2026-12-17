@@ -13,6 +13,7 @@ import {
   SheetDescription,
 } from "#app/components/ui/sheet";
 const meta = { title: "UI/Disclosure" } satisfies Meta;
+
 export default meta;
 export const NativeAccordion: StoryObj = {
   render: () => (
@@ -32,6 +33,7 @@ export const NativeAccordion: StoryObj = {
   ),
   play: async ({ canvasElement }) => {
     const summary = within(canvasElement).getByText("Kada se održava druženje?");
+
     await userEvent.click(summary);
     await expect(canvasElement.querySelector("details")).toHaveAttribute("open");
   },
@@ -51,6 +53,7 @@ export const Confirmation: StoryObj<{ onConfirm: () => void }> = {
   play: async ({ canvasElement, args }) => {
     const page = within(canvasElement.ownerDocument.body);
     const trigger = within(canvasElement).getByRole("button", { name: "Obriši" });
+
     await userEvent.click(trigger);
     await waitFor(() => expect(page.getByRole("alertdialog")).toBeVisible());
     await expect(page.getByRole("button", { name: "Odustani" })).toHaveFocus();
@@ -82,6 +85,7 @@ export const SideSheet: StoryObj = {
   ),
   play: async ({ canvasElement }) => {
     const page = within(canvasElement.ownerDocument.body);
+
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Otvori obrazac" }));
     await waitFor(() => expect(page.getByRole("dialog")).toBeVisible());
     await userEvent.keyboard("{Escape}");

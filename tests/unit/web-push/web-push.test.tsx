@@ -26,13 +26,16 @@ afterEach(() => {
     act(() => root?.unmount());
     root = null;
   }
+
   container?.remove();
   container = null;
+
   if (originalServiceWorkerDescriptor) {
     Object.defineProperty(navigator, "serviceWorker", originalServiceWorkerDescriptor);
   } else {
     Reflect.deleteProperty(navigator, "serviceWorker");
   }
+
   vi.unstubAllGlobals();
 });
 
@@ -71,6 +74,7 @@ describe("Web Push browser opt-out", () => {
     });
 
     const context = renderProvider();
+
     await vi.waitFor(() => expect(context.current?.state).toBe("enabled"));
     expect(methodCalls(fetchMock, "PUT")).toHaveLength(1);
 
@@ -81,6 +85,7 @@ describe("Web Push browser opt-out", () => {
     act(() => root?.unmount());
     root = null;
     const remountedContext = renderProvider();
+
     await vi.waitFor(() => expect(remountedContext.current?.state).toBe("ready"));
 
     expect(methodCalls(fetchMock, "PUT")).toHaveLength(1);
@@ -92,13 +97,16 @@ function renderProvider() {
   const context: { current: { state: WebPushState; disable: () => Promise<void> } | null } = {
     current: null,
   };
+
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
 
   function Probe() {
     const webPush = useWebPush();
+
     context.current = { state: webPush.state, disable: webPush.disable };
+
     return null;
   }
 

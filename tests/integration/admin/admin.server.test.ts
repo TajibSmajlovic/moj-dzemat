@@ -74,6 +74,7 @@ describe("admin layout route", () => {
 
   it("returns nav indicators for pending questions and active announcement bar", async () => {
     const { context } = await createAdminSession();
+
     await createQuestion({ question: "Neodgovoreno pitanje?" });
     await createQuestion({
       question: "Odgovoreno pitanje?",

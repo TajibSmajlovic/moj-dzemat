@@ -17,10 +17,13 @@ let rerunRequested = false;
 
 export function kickWebPushDispatcher(options: { bypassCooldown?: boolean } = {}): void {
   const now = Date.now();
+
   if (!options.bypassCooldown && now - lastNormalKickAt < NORMAL_KICK_COOLDOWN_MS) return;
   if (!options.bypassCooldown) lastNormalKickAt = now;
+
   if (activeRun) {
     if (options.bypassCooldown) rerunRequested = true;
+
     return;
   }
 
@@ -33,6 +36,7 @@ export function kickWebPushDispatcher(options: { bypassCooldown?: boolean } = {}
     })
     .finally(() => {
       activeRun = null;
+
       if (!rerunRequested) {
         return;
       }
@@ -55,6 +59,7 @@ async function runDispatcher(): Promise<void> {
     if (WORK_BUDGET_MS - (Date.now() - startedAt) <= MIN_OUTBOUND_REMAINING_MS) return;
 
     const result = await sendWebPushDeliveryBatch(owner, new Date());
+
     await completeFinishedNotifications(new Date());
     if (!result.progressed || result.fatalVapid) return;
   }
@@ -66,8 +71,10 @@ async function runMaintenance(now: Date): Promise<void> {
     select: { id: true },
     take: 20,
   });
+
   if (expired.length > 0) {
     const ids = expired.map(({ id }) => id);
+
     await prisma.$transaction([
       prisma.pushDelivery.updateMany({
         where: { notificationId: { in: ids }, status: { in: ["pending", "sending", "retry"] } },
@@ -96,6 +103,7 @@ async function runMaintenance(now: Date): Promise<void> {
     orderBy: { updatedAt: "asc" },
     take: 100,
   });
+
   if (oldDeliveries.length > 0) {
     await prisma.pushDelivery.deleteMany({
       where: { id: { in: oldDeliveries.map(({ id }) => id) } },
@@ -111,10 +119,12 @@ async function completeFinishedNotifications(now: Date): Promise<void> {
     select: { id: true },
     take: 20,
   });
+
   for (const notification of candidates) {
     const remaining = await prisma.pushDelivery.count({
       where: { notificationId: notification.id, status: { in: ["pending", "sending", "retry"] } },
     });
+
     if (remaining === 0) {
       await prisma.postNotification.updateMany({
         where: { id: notification.id, status: "pending" },

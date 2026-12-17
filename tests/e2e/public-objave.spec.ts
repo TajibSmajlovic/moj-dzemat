@@ -9,10 +9,12 @@ test.describe("Public objave", () => {
     await page.goto(href("/objave"));
 
     const items = page.locator('[aria-label="Lista objava"] > *');
+
     await expect(items).toHaveCount(PUBLIC_POSTS_PAGE_SIZE);
     const initialTitles = await items.getByRole("heading").allTextContents();
 
     const loadMore = page.getByRole("link", { name: "Učitaj više" });
+
     await expect(loadMore).toBeVisible();
 
     await loadMore.click();
@@ -21,6 +23,7 @@ test.describe("Public objave", () => {
     await expect(items).toHaveCount(PUBLIC_POSTS_PAGE_SIZE * 2);
 
     const loadedTitles = await items.getByRole("heading").allTextContents();
+
     expect(loadedTitles.slice(0, PUBLIC_POSTS_PAGE_SIZE)).toEqual(initialTitles);
 
     await page.reload();

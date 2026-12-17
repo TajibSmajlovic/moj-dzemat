@@ -25,12 +25,16 @@ afterEach(() => {
 
 function fixture(files: Record<string, string>): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "moj-dzemat-docs-"));
+
   fixtureRoots.push(root);
+
   for (const [file, contents] of Object.entries(files)) {
     const absolute = path.join(root, file);
+
     fs.mkdirSync(path.dirname(absolute), { recursive: true });
     fs.writeFileSync(absolute, contents);
   }
+
   return root;
 }
 
@@ -127,6 +131,7 @@ describe("agent documentation checker", () => {
       "docs/a.md": "[B](b.md)",
       "docs/b.md": "[A](a.md)",
     });
+
     expect(
       docs
         .checkAgentDocs(root, ["AGENTS.md", "docs/a.md", "docs/b.md"])
@@ -141,6 +146,7 @@ describe("agent documentation checker", () => {
       "AGENTS.md": "# Guide\n```md\n[Example](docs/a.md)\n```",
       "docs/a.md": "# A",
     });
+
     expect(docs.checkAgentDocs(root, ["AGENTS.md", "docs/a.md"])).toContainEqual(
       expect.objectContaining({ kind: "orphan-document" }),
     );
@@ -157,6 +163,7 @@ describe("agent documentation checker", () => {
       [index]: "# Index",
       [document]: "# Document\nStatus: active\nUpdated: 2026-09-09\nOwner: maintainer",
     });
+
     expect(docs.checkAgentDocs(root, ["AGENTS.md", index, document])).toEqual([
       expect.objectContaining({ kind: "unindexed-document", file: document }),
     ]);
@@ -171,6 +178,7 @@ describe("agent documentation checker", () => {
       [document]: "# Task\nStatus: active\nUpdated: 2000-01-01\nOwner: maintainer",
     });
     const paths = ["AGENTS.md", "docs/PLANS.md", document];
+
     expect(docs.checkAgentDocs(root, paths)).toEqual([]);
     fs.writeFileSync(
       path.join(root, document),
@@ -190,6 +198,7 @@ describe("agent documentation checker", () => {
       "docs/PLANS.md": "[Task](exec-plans/active/task.md)",
       [document]: "# Task\nOwner: \nStatus: active\n## Example\nUpdated: 2026-09-09",
     });
+
     expect(
       docs.checkAgentDocs(root, ["AGENTS.md", "docs/PLANS.md", document]).map((f) => f.kind),
     ).toEqual(["missing-active-plan-owner", "missing-active-plan-date"]);

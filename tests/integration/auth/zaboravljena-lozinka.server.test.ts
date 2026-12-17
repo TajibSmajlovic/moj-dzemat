@@ -14,6 +14,7 @@ const ENDPOINT = testUrl(href("/zaboravljena-lozinka"));
 
 function forgotForm(email: string) {
   const formData = new FormData();
+
   formData.set("email", email);
 
   return withHoneypot(formData);
@@ -74,9 +75,11 @@ describe("forgot password route", () => {
 
   it("rejects submissions that fail the honeypot check", async () => {
     const formData = new FormData();
+
     formData.set("email", "admin@dzemat.ba");
 
     let thrown: unknown;
+
     try {
       await callAction(forgotPasswordAction, {
         url: ENDPOINT,
@@ -99,6 +102,7 @@ describe("forgot password route", () => {
         formData: forgotForm(`missing-${attempt}@dzemat.ba`),
         headers: { "fly-client-ip": ip },
       });
+
       expect(statusOf(result)).toBe(200);
       expect(payloadOf<ForgotPayload>(result).sent).toBe(true);
     }

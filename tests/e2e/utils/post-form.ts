@@ -23,14 +23,18 @@ export async function fillPostForm(page: Page, options: FillPostFormOptions) {
   if (options.title !== undefined) {
     await page.getByRole("textbox", { name: "Naslov" }).fill(options.title);
   }
+
   if (options.slug !== undefined) {
     await page.getByLabel("Dio URL-a").fill(options.slug);
   }
+
   if (options.type !== undefined) {
     await page.getByLabel("Vrsta").selectOption(options.type);
   }
+
   if (options.body !== undefined) {
     const editor = page.getByRole("textbox", { name: "Tekst", exact: true });
+
     await editor.fill(options.body);
 
     // The editor is not the field that gets submitted. Its content reaches
@@ -40,6 +44,7 @@ export async function fillPostForm(page: Page, options: FillPostFormOptions) {
       .poll(() => page.locator('input[type="hidden"][name="body"]').inputValue())
       .toContain(options.body);
   }
+
   if (options.publish === true) {
     await page.getByLabel("Objavi odmah").click();
   }

@@ -35,6 +35,7 @@ export function meta() {
 
 export async function loader({ request, url }: Route.LoaderArgs) {
   const currentUser = await getCurrentUser(request);
+
   if (currentUser) {
     return redirect(DEFAULT_LOGGED_IN_REDIRECT);
   }
@@ -48,12 +49,15 @@ export async function loader({ request, url }: Route.LoaderArgs) {
 
 export async function action({ request }: Route.ActionArgs) {
   const formData = await request.formData();
+
   assertHoneypot(formData);
 
   const ip = getClientIp(request);
   const limit = loginLimiter.check(ip);
+
   if (!limit.ok) {
     logger.warn({ ip, name: loginLimiter.name }, "rate limited");
+
     return data(
       {
         result: null,
@@ -64,6 +68,7 @@ export async function action({ request }: Route.ActionArgs) {
   }
 
   const submission = parseWithZod(formData, { schema: LoginSchema });
+
   if (submission.status !== "success") {
     return data(
       { result: submission.reply(), formError: null },
@@ -73,6 +78,7 @@ export async function action({ request }: Route.ActionArgs) {
 
   const { email, password, redirectTo } = submission.value;
   const result = await login({ request, email, password });
+
   if (!result.ok) {
     return data(
       {
@@ -86,6 +92,7 @@ export async function action({ request }: Route.ActionArgs) {
   }
 
   const target = safeRedirect(redirectTo, DEFAULT_LOGGED_IN_REDIRECT);
+
   return redirect(target, { headers: result.headers });
 }
 
@@ -183,5 +190,6 @@ export default function LoginPage({ actionData, loaderData }: Route.ComponentPro
 function safeRedirect(to: string | undefined, fallback: string): string {
   if (!to) return fallback;
   if (!to.startsWith("/") || to.startsWith("//")) return fallback;
+
   return to;
 }

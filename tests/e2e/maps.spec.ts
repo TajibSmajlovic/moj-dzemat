@@ -5,6 +5,7 @@ import { DZEMAT_LOCATION } from "../../app/lib/maps";
 test("the embedded map can access its own child frames", async ({ page }) => {
   test.skip(!DZEMAT_LOCATION, "This deployment does not configure a map.");
   const errors: string[] = [];
+
   page.on("pageerror", (error) => {
     errors.push(error.message);
   });
@@ -27,8 +28,10 @@ test("the embedded map can access its own child frames", async ({ page }) => {
 
   await page.goto("/");
   const map = page.locator('iframe[title^="Google mapa za"]');
+
   await map.scrollIntoViewIfNeeded();
   const child = map.contentFrame().frameLocator('iframe[title="Detalji mape"]');
+
   await expect(child.getByText("Mapa je spremna")).toBeVisible();
   expect(errors).toEqual([]);
 });

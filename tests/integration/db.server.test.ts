@@ -27,6 +27,7 @@ describe("db.server", () => {
     const legacyUser = await prisma.user.findUniqueOrThrow({
       where: { id: legacyUserId },
     });
+
     expect(legacyUser.createdAt).toEqual(legacyDate);
     expect(legacyUser.updatedAt).toEqual(legacyDate);
 
@@ -54,17 +55,20 @@ describe("db.server", () => {
   it("creates and reads a user", async () => {
     const { user } = await createUser();
     const fetched = await prisma.user.findUnique({ where: { id: user.id } });
+
     expect(fetched?.email).toBe(user.email);
   });
 
   it("enforces the unique email constraint", async () => {
     const { user } = await createUser();
+
     await expect(prisma.user.create({ data: { email: user.email } })).rejects.toThrow();
   });
 
   it("cascades post images when the post is deleted", async () => {
     const { user } = await createUser();
     const post = await createPost({ authorId: user.id });
+
     await prisma.postImage.create({
       data: {
         postId: post.id,
@@ -78,15 +82,18 @@ describe("db.server", () => {
     const remaining = await prisma.postImage.count({
       where: { postId: post.id },
     });
+
     expect(remaining).toBe(0);
   });
 
   it("nullifies authorId when the author is deleted", async () => {
     const { user } = await createUser();
     const post = await createPost({ authorId: user.id });
+
     await prisma.user.delete({ where: { id: user.id } });
 
     const after = await prisma.post.findUnique({ where: { id: post.id } });
+
     expect(after?.authorId).toBeNull();
   });
 });

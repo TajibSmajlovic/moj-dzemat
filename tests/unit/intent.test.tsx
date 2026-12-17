@@ -11,6 +11,7 @@ const TestIntents = {
 
 function expectIntentResponse(fn: VoidFunction, expectedMessage: string) {
   let thrown: unknown;
+
   try {
     fn();
   } catch (error) {
@@ -19,12 +20,14 @@ function expectIntentResponse(fn: VoidFunction, expectedMessage: string) {
 
   expect(thrown).toBeInstanceOf(Response);
   expect((thrown as Response).status).toBe(400);
+
   return expect((thrown as Response).text()).resolves.toBe(expectedMessage);
 }
 
 describe("intent helpers", () => {
   it("parses a known intent from form data", () => {
     const formData = new FormData();
+
     formData.set("intent", TestIntents.Delete);
 
     expect(parseIntent(formData, TestIntents)).toBe(TestIntents.Delete);
@@ -32,6 +35,7 @@ describe("intent helpers", () => {
 
   it("supports custom intent field names", () => {
     const formData = new FormData();
+
     formData.set("_action", TestIntents.Save);
 
     expect(parseIntent(formData, TestIntents, "_action")).toBe(TestIntents.Save);
@@ -44,6 +48,7 @@ describe("intent helpers", () => {
     );
 
     const formData = new FormData();
+
     formData.set("intent", "archive");
     await expectIntentResponse(() => parseIntent(formData, TestIntents), "Nepodržana radnja.");
   });

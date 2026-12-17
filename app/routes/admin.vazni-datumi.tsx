@@ -61,6 +61,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 async function handleDelete(formData: FormData, userId: string) {
   const id = requireId(formData.get("id"));
+
   await prisma.importantDate.delete({ where: { id } });
 
   logger.info({ importantDateId: id, userId }, "important date deleted");
@@ -80,17 +81,21 @@ async function handleUpsert(
   userId: string,
 ) {
   const submission = parseWithZod(formData, { schema: ImportantDateFormSchema });
+
   if (submission.status !== "success") {
     return data({ result: submission.reply() }, { status: 400 });
   }
 
   const { title, date, description, recursYearly } = submission.value;
   const dateValue = ymdToUtcDate(date);
+
   invariant(dateValue, "Schema guarantees a valid YMD date");
 
   let importantDateId: string;
+
   if (intent === ImportantDateIntents.Update) {
     const id = requireId(formData.get("id"));
+
     await prisma.importantDate.update({
       where: { id },
       data: { title, date: dateValue, description, recursYearly },
@@ -100,6 +105,7 @@ async function handleUpsert(
     const created = await prisma.importantDate.create({
       data: { title, date: dateValue, description, recursYearly },
     });
+
     importantDateId = created.id;
   }
 

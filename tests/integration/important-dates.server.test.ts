@@ -10,9 +10,11 @@ const QUERY = { todayYmd: TODAY_YMD };
 
 function ymdFromToday(offsetDays: number): string {
   const today = ymdToUtcDate(TODAY_YMD);
+
   if (!today) throw new Error("TODAY_YMD must be valid");
 
   const shifted = new Date(today);
+
   shifted.setUTCDate(shifted.getUTCDate() + offsetDays);
 
   return dateToYmd(shifted);

@@ -4,6 +4,7 @@ import { expect, type Page } from "@playwright/test";
 
 function requireEnv(name: string): string {
   const value = process.env[name];
+
   if (!value) {
     throw new Error(
       `Missing env var ${name}. Did Playwright globalSetup run? See tests/e2e/global-setup.ts.`,

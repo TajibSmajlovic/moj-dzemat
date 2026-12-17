@@ -203,10 +203,12 @@ function getImportantDateStatus(
   todayYmd: string,
 ): ImportantDateStatus {
   const sourceYmd = dateToYmd(importantDate.date);
+
   if (!importantDate.recursYearly) return sourceYmd < todayYmd ? "past" : "upcoming";
 
   const sourceYear = Number(sourceYmd.slice(0, 4));
   const currentYear = Number(todayYmd.slice(0, 4));
+
   if (sourceYear > currentYear) return "upcoming";
 
   const occurrenceYmd = ymdWithYear(sourceYmd, currentYear);
@@ -216,6 +218,7 @@ function getImportantDateStatus(
 
 function formatImportantDate(importantDate: ImportantDateRow, todayYmd: string) {
   const ymd = dateToYmd(importantDate.date);
+
   if (!importantDate.recursYearly) return formatYmdLong(ymd);
 
   const dayMonth = formatYmdDayMonth(ymd);

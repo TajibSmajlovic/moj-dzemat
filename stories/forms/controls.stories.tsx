@@ -9,6 +9,7 @@ import { Button } from "#app/components/ui/button";
 import { Checkbox } from "#app/components/ui/checkbox";
 import { Label } from "#app/components/ui/label";
 const meta = { title: "Forms/Controls" } satisfies Meta;
+
 export default meta;
 export const Password: StoryObj = {
   render: () => (
@@ -21,6 +22,7 @@ export const Password: StoryObj = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const input = canvas.getByLabelText("Lozinka");
+
     await expect(input).toHaveAttribute("type", "password");
     await userEvent.click(canvas.getByRole("button", { name: "Prikaži lozinku" }));
     await expect(input).toHaveAttribute("type", "text");
@@ -48,6 +50,7 @@ export const Selection: StoryObj = {
   ),
   play: async ({ canvasElement }) => {
     const select = within(canvasElement).getByRole("combobox", { name: "Vrsta objave" });
+
     await userEvent.selectOptions(select, "hutba");
     await expect(select).toHaveValue("hutba");
   },
@@ -79,6 +82,7 @@ export const CheckboxField: StoryObj = {
   ),
   play: async ({ canvasElement }) => {
     const box = within(canvasElement).getByRole("checkbox");
+
     await userEvent.click(box);
     await expect(box).toBeChecked();
   },

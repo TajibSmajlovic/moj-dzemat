@@ -119,6 +119,7 @@ function escapeHtml(value: string): string {
  */
 export function sanitizePostBody(rawBody: string): string {
   const normalized = normalizeNonBreakingSpaces(rawBody).trim();
+
   if (!normalized) return "";
 
   const html = looksLikeHtml(normalized) ? normalized : plainTextToHtml(normalized);

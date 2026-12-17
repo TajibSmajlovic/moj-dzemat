@@ -18,6 +18,7 @@ const viewports = {
   Mobile: { width: 390, height: 844 },
   Desktop: { width: 1440, height: 1000 },
 };
+
 type Example = { id: string; name: string; views: View[]; focus?: string };
 
 const examples: Example[] = [
@@ -70,6 +71,7 @@ const indexSchema = z.object({ entries: z.record(z.string(), z.object({ type: z.
 
 const [basePath, candidatePath, reportPath = "test-results/visual-review.html"] =
   process.argv.slice(2);
+
 if (!basePath || !candidatePath) {
   console.error("Usage: npm run review:storybook -- <base build> <candidate build> [report.html]");
   process.exit(1);
@@ -77,6 +79,7 @@ if (!basePath || !candidatePath) {
 
 const [base, candidate] = await Promise.all([catalogue(basePath), catalogue(candidatePath)]);
 const app = express();
+
 app.use("/base/", express.static(base.folder));
 app.use("/candidate/", express.static(candidate.folder));
 const server = app.listen(0, "127.0.0.1");
@@ -84,17 +87,24 @@ const server = app.listen(0, "127.0.0.1");
 try {
   await once(server, "listening");
   const address = server.address();
+
   if (!address || typeof address === "string") throw new Error("Storybook server has no port");
   const origin = `http://127.0.0.1:${address.port}`;
   const browser = await chromium.launch();
+
   try {
     const selected = examples.filter(({ id }) => base.stories.has(id) || candidate.stories.has(id));
-    if (!selected.length)
+
+    if (!selected.length) {
       throw new Error("Neither Storybook build contains a visual review example");
+    }
+
     const stories: StoryReview[] = [];
+
     for (const example of selected) {
       const { id, name, views } = example;
       const findings = [];
+
       for (const view of views) {
         const before: Capture = base.stories.has(id)
           ? await capture({ browser, catalogueUrl: `${origin}/base/`, example, view })
@@ -103,21 +113,26 @@ try {
           ? await capture({ browser, catalogueUrl: `${origin}/candidate/`, example, view })
           : { kind: "missing" };
         const finding = await compare({ before, after });
+
         if (finding) findings.push({ ...finding, view });
       }
+
       stories.push({ name, views, findings });
     }
 
     const { html, markdown, changed, incomplete } = visualReport(stories);
+
     await mkdir(path.dirname(reportPath), { recursive: true });
     await writeFile(reportPath, html);
     console.log(`${markdown}\n\nReport ${reportPath}`);
+
     if (process.env.GITHUB_OUTPUT) {
       await appendFile(
         process.env.GITHUB_OUTPUT,
         `changed=${changed}\nfindings=${changed || incomplete}\nsummary<<VISUAL_REVIEW\n${markdown}\nVISUAL_REVIEW\n`,
       );
     }
+
     if (incomplete) process.exitCode = 1;
   } finally {
     await browser.close();
@@ -130,6 +145,7 @@ async function catalogue(folder: string) {
   const { entries } = indexSchema.parse(
     JSON.parse(await readFile(path.join(folder, "index.json"), "utf8")),
   );
+
   return {
     folder: path.resolve(folder),
     stories: new Set(Object.keys(entries).filter((id) => entries[id]?.type === "story")),
@@ -158,40 +174,50 @@ async function capture({
     serviceWorkers: "block",
   });
   const pageErrors: Error[] = [];
+
   page.on("pageerror", (error) => {
     pageErrors.push(error);
   });
   const origin = new URL(catalogueUrl).origin;
   let reason = "Storybook preview did not load";
+
   try {
     await page.route("**/*", (route) =>
       new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
     );
     const url = new URL("iframe.html", catalogueUrl);
+
     url.search = new URLSearchParams({
       id,
       viewMode: "story",
       globals: `theme:${theme}`,
     }).toString();
     const response = await page.goto(url.href);
+
     if (!response?.ok()) throw new Error(reason);
     reason = "Story did not finish rendering";
     const html = page.locator("html");
+
     await expect(html).toHaveAttribute("data-story-ready", id, { timeout: 10_000 });
     const dark = await html.evaluate((element) => element.classList.contains("dark"));
+
     if (dark !== (theme === "dark")) {
       return { kind: "failed", reason: `Storybook did not apply the ${theme} theme` };
     }
+
     reason = "Story is not visible";
     const subject = page.locator(focus);
+
     await expect(subject).toBeVisible({ timeout: 5000 });
     reason = "Images did not finish loading";
     await subject.waitForFunction(
       (element) => {
         const images = [...element.querySelectorAll("img")];
+
         for (const image of images) {
           if (image.loading === "lazy") image.loading = "eager";
         }
+
         return images.every((image) => image.complete);
       },
       undefined,
@@ -206,23 +232,28 @@ async function capture({
         }
       }
     });
-    if (failedImage !== undefined)
+
+    if (failedImage !== undefined) {
       return {
         kind: "failed",
         reason: `Could not decode image ${assetName(path.basename(failedImage))}`,
       };
+    }
 
     // A failed web font also settles fonts.ready and leaves the fallback visible.
     reason = "Fonts did not finish loading";
     const fonts = await html.evaluate(async (element) => {
       const loaded = await element.ownerDocument.fonts.ready;
+
       return [...loaded].filter((font) => font.status === "error").map((font) => font.family);
     });
-    if (fonts.length)
+
+    if (fonts.length) {
       return {
         kind: "failed",
         reason: `Could not load font ${[...new Set(fonts.map((name) => assetName(name)))].join(", ")}`,
       };
+    }
 
     reason = "Could not take a screenshot";
     const clip = await subject.evaluate((element) => {
@@ -231,6 +262,7 @@ async function capture({
       const { left, right, top, bottom } = element.getBoundingClientRect();
       const x = Math.max(0, Math.floor(left + scrollX - margin));
       const y = Math.max(0, Math.floor(top + scrollY - margin));
+
       return {
         x,
         y,
@@ -244,11 +276,15 @@ async function capture({
       fullPage: true,
       clip,
     });
-    if (pageErrors.length)
+
+    if (pageErrors.length) {
       throw new AggregateError(pageErrors, "Storybook preview raised an error");
+    }
+
     return { kind: "image", png };
   } catch (error) {
     console.error(`Could not capture ${id} (${size}, ${theme}) from ${catalogueUrl}`, error);
+
     return { kind: "failed", reason: pageErrors.length ? "Browser error in the story" : reason };
   } finally {
     await page.close();
@@ -273,26 +309,34 @@ async function compare({
   after: Capture;
 }): Promise<Finding | undefined> {
   const figures: Figure[] = [];
+
   if (before.kind === "image") figures.push({ label: "Before", png: before.png });
   if (after.kind === "image") figures.push({ label: "After", png: after.png });
+
   if (before.kind === "failed" || after.kind === "failed") {
     const reasons = [];
+
     if (before.kind === "failed") reasons.push(`Before · ${before.reason}`);
     if (after.kind === "failed") reasons.push(`After · ${after.reason}`);
+
     return { kind: "Capture failed", reasons, figures };
   }
+
   if (before.kind === "missing") {
     return after.kind === "image" ? { kind: "Added", figures } : undefined;
   }
+
   if (after.kind === "missing") return { kind: "Removed", figures };
 
   const [old, current] = await Promise.all([pixels(before.png), pixels(after.png)]);
   const { width, height } = current.info;
   const sameSize = old.info.width === width && old.info.height === height;
+
   if (sameSize && old.data.equals(current.data)) return;
 
   if (sameSize) {
     const diff = Buffer.from(current.data);
+
     for (let i = 0; i < diff.length; i += 4) {
       if (old.data.readUInt32BE(i) === current.data.readUInt32BE(i)) {
         diff[i + 3] = 64;
@@ -300,6 +344,7 @@ async function compare({
         diff.writeUInt32BE(0xe3_1b_65_ff, i);
       }
     }
+
     figures.push({
       label: "Pixel diff",
       png: await sharp(diff, { raw: { width, height, channels: 4 } })
@@ -307,6 +352,7 @@ async function compare({
         .toBuffer(),
     });
   }
+
   return { kind: "Changed", figures };
 }
 

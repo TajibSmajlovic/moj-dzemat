@@ -39,9 +39,11 @@ export function buildOfflineShellDocument(
   if (!javascript.trim()) {
     throw new Error("The offline shell script is empty.");
   }
+
   if (!isSafeInlineLogo(logoSvg)) {
     throw new Error("The offline shell logo must be a non-script SVG.");
   }
+
   if (!isBase64(loraLatinFontBase64) || !isBase64(loraLatinExtendedFontBase64)) {
     throw new Error("The offline shell fonts must be non-empty base64 values.");
   }

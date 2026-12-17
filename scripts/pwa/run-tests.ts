@@ -16,6 +16,7 @@ try {
   const port = await reserveLoopbackPort();
   const appUrl = `http://127.0.0.1:${port}`;
   const databasePath = path.join(temporaryDirectory, "pwa-tests.db");
+
   // Prisma's SQLite migration engine expects the target file to exist. The
   // directory is unique to this run, so exclusive creation also protects the
   // isolation guarantee from an accidental path reuse.
@@ -94,9 +95,11 @@ function reserveLoopbackPort(): Promise<number> {
     server.addListener("error", reject);
     server.listen(0, "127.0.0.1", () => {
       const address = server.address();
+
       if (!address || typeof address === "string") {
         server.close();
         reject(new Error("Could not reserve a loopback port for the PWA test server."));
+
         return;
       }
 

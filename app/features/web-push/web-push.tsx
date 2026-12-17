@@ -60,12 +60,14 @@ export function WebPushProvider({
 
   useEffect(() => {
     let active = true;
+
     queueMicrotask(() => {
       if (!active) return;
       void inspect().catch(() => {
         if (active) setState(config.enabled ? "retry" : "hidden");
       });
     });
+
     return () => {
       active = false;
     };
@@ -85,7 +87,9 @@ export function WebPushProvider({
 
 export function useWebPush(): WebPushContextValue {
   const value = use(WebPushContext);
+
   if (!value) throw new Error("useWebPush must be used inside WebPushProvider");
+
   return value;
 }
 
@@ -97,29 +101,39 @@ async function inspectPush(
   forceSync: boolean,
 ): Promise<void> {
   const initial = initialPushState(enabled);
+
   if (initial) {
     setState(initial);
+
     return;
   }
 
   const registration = await navigator.serviceWorker.ready;
   const subscription = await registration.pushManager.getSubscription();
+
   if (Notification.permission === "denied") {
     if (subscription) await removeRevokedSubscription(subscription);
     setState(enabled ? "denied" : "hidden");
+
     return;
   }
+
   if (!enabled) {
     setState(subscription ? "paused" : "hidden");
+
     return;
   }
+
   if (!(await activeWorkerSupportsPush(registration))) {
     setState("unsupported");
+
     return;
   }
+
   if (!subscription) {
     await retryPendingCleanup();
     setState("ready");
+
     return;
   }
 
@@ -129,11 +143,13 @@ async function inspectPush(
 function initialPushState(enabled: boolean): WebPushState | null {
   if (needsInstallation(enabled)) return "install-required";
   if (!isBrowserCapable()) return enabled ? "unsupported" : "hidden";
+
   return null;
 }
 
 function needsInstallation(enabled: boolean): boolean {
   if (!enabled || globalThis.window === undefined) return false;
+
   return isIosOrIpadOs() && !isStandaloneWebApp();
 }
 
@@ -145,20 +161,27 @@ async function inspectActiveSubscription(
 ): Promise<void> {
   const hash = await endpointHash(subscription.endpoint);
   const stored = readStoredState();
+
   if (stored.cleanupHash === hash) {
     setState("disabling");
     const disabled = await finishPendingOptOut(registration, subscription, hash);
+
     setState(stateAfterOptOut(true, disabled));
+
     return;
   }
+
   const synchronizationDue = isSyncDue(stored, hash, forceSync);
+
   if (!synchronizationDue) {
     await retryPendingCleanup();
     setState("enabled");
+
     return;
   }
 
   setState("synchronizing");
+
   try {
     await synchronizeSubscription(subscription, hash);
     setState("enabled");
@@ -180,22 +203,30 @@ async function enablePush(config: WebPushConfig, setState: SetPushState): Promis
   if (!config.enabled || !config.vapidPublicKey) return;
   if (!isBrowserCapable()) return;
   setState("enabling");
+
   try {
     const permission = await requestPermission();
+
     if (permission === "denied") {
       setState("denied");
+
       return;
     }
+
     if (permission !== "granted") {
       setState("ready");
+
       return;
     }
 
     const registration = await navigator.serviceWorker.ready;
+
     if (!(await activeWorkerSupportsPush(registration))) {
       setState("unsupported");
+
       return;
     }
+
     const subscription =
       (await registration.pushManager.getSubscription()) ??
       (await registration.pushManager.subscribe({
@@ -203,6 +234,7 @@ async function enablePush(config: WebPushConfig, setState: SetPushState): Promis
         applicationServerKey: base64UrlBytes(config.vapidPublicKey),
       }));
     const hash = await endpointHash(subscription.endpoint);
+
     setState("synchronizing");
     await synchronizeSubscription(subscription, hash);
     setState("enabled");
@@ -220,32 +252,39 @@ async function requestPermission(): Promise<NotificationPermission> {
 async function enableFailureState(): Promise<WebPushState> {
   const registration = await navigator.serviceWorker.getRegistration().catch(() => undefined);
   const subscription = await registration?.pushManager.getSubscription().catch(() => null);
+
   if (Notification.permission === "denied") {
     return "denied";
   }
+
   return subscription ? "retry" : "enable-failed";
 }
 
 async function disablePush(enabled: boolean, setState: SetPushState): Promise<void> {
   if (!isBrowserCapable()) return;
   setState("disabling");
+
   try {
     const registration = await navigator.serviceWorker.ready;
     const subscription = await registration.pushManager.getSubscription();
     const stored = readStoredState();
     const hash = subscription ? await endpointHash(subscription.endpoint) : stored.currentHash;
+
     if (!hash) {
       clearStoredState();
       setState(enabled ? "ready" : "hidden");
+
       return;
     }
 
     let disabled = true;
+
     if (subscription) {
       disabled = await finishPendingOptOut(registration, subscription, hash);
     } else {
       await finishServerCleanup(hash);
     }
+
     setState(stateAfterOptOut(enabled, disabled));
   } catch {
     setState(enabled ? "enabled" : "paused");
@@ -254,6 +293,7 @@ async function disablePush(enabled: boolean, setState: SetPushState): Promise<vo
 
 function stateAfterOptOut(enabled: boolean, disabled: boolean): WebPushState {
   if (disabled) return enabled ? "ready" : "hidden";
+
   return enabled ? "enabled" : "paused";
 }
 
@@ -268,6 +308,7 @@ function isBrowserCapable(): boolean {
 
 function isIosOrIpadOs(): boolean {
   const navigatorWithTouch = navigator as Navigator & { maxTouchPoints?: number };
+
   return (
     /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && (navigatorWithTouch.maxTouchPoints ?? 0) > 1)
@@ -276,22 +317,26 @@ function isIosOrIpadOs(): boolean {
 
 function isStandaloneWebApp(): boolean {
   const iosNavigator = navigator as Navigator & { standalone?: boolean };
+
   return iosNavigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 }
 
 async function activeWorkerSupportsPush(registration: ServiceWorkerRegistration): Promise<boolean> {
   const worker = registration.active ?? navigator.serviceWorker.controller;
+
   if (!worker) return false;
 
   return new Promise((resolve) => {
     const channel = new MessageChannel();
     const timeout = setTimeout(() => resolve(false), 1500);
+
     channel.port1.addEventListener("message", (event: MessageEvent<unknown>) => {
       clearTimeout(timeout);
       const message =
         event.data && typeof event.data === "object"
           ? (event.data as Record<string, unknown>)
           : null;
+
       resolve(message?.supported === true && message.version === WORKER_PROTOCOL_VERSION);
     });
     channel.port1.start();
@@ -305,14 +350,18 @@ function base64UrlBytes(value: string): Uint8Array<ArrayBuffer> {
   const padding = "=".repeat((4 - (value.length % 4)) % 4);
   const binary = atob((value + padding).replaceAll("-", "+").replaceAll("_", "/"));
   const output = new Uint8Array(new ArrayBuffer(binary.length));
-  for (let index = 0; index < binary.length; index += 1)
+
+  for (let index = 0; index < binary.length; index += 1) {
     output[index] = binary.codePointAt(index) ?? 0;
+  }
+
   return output;
 }
 
 async function endpointHash(endpoint: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(endpoint));
   const binary = String.fromCodePoint(...new Uint8Array(digest));
+
   return `v1:${btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "")}`;
 }
 
@@ -327,6 +376,7 @@ async function synchronizeSubscription(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(subscription.toJSON()),
   });
+
   if (response.status !== 204) throw new Error("Subscription synchronization failed");
 
   writeStoredState({
@@ -337,6 +387,7 @@ async function synchronizeSubscription(
       previous.cleanupHash !== hash && { cleanupHash: previous.cleanupHash }),
   });
   const obsoleteHash = previous.currentHash === hash ? previous.cleanupHash : previous.currentHash;
+
   if (obsoleteHash && obsoleteHash !== hash) {
     try {
       await deleteServerSubscription(obsoleteHash);
@@ -354,8 +405,10 @@ async function synchronizeSubscription(
 
 async function removeRevokedSubscription(subscription: PushSubscription): Promise<void> {
   const hash = await endpointHash(subscription.endpoint);
+
   writeStoredState({ v: 1, cleanupHash: hash });
   await subscription.unsubscribe().catch(() => false);
+
   try {
     await deleteServerSubscription(hash);
     clearStoredState();
@@ -383,9 +436,11 @@ async function finishPendingOptOut(
 
 async function finishServerCleanup(hash: string, removedLocally = true): Promise<boolean> {
   writeStoredState({ v: 1, cleanupHash: hash });
+
   try {
     await deleteServerSubscription(hash);
     if (removedLocally) clearStoredState();
+
     return true;
   } catch {
     return false;
@@ -394,7 +449,9 @@ async function finishServerCleanup(hash: string, removedLocally = true): Promise
 
 async function retryPendingCleanup(): Promise<void> {
   const stored = readStoredState();
+
   if (!stored.cleanupHash || stored.cleanupHash === stored.currentHash) return;
+
   try {
     await deleteServerSubscription(stored.cleanupHash);
     writeStoredState({
@@ -413,6 +470,7 @@ async function deleteServerSubscription(hash: string): Promise<void> {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ endpointHash: hash }),
   });
+
   if (response.status !== 204) throw new Error("Subscription cleanup failed");
 }
 
@@ -421,7 +479,9 @@ function readStoredState(): StoredSyncState {
     const value = JSON.parse(
       localStorage.getItem(STORAGE_KEY) ?? "null",
     ) as Partial<StoredSyncState> | null;
+
     if (value?.v !== 1) return { v: 1 };
+
     return {
       v: 1,
       ...(isEndpointHash(value.currentHash) && { currentHash: value.currentHash }),

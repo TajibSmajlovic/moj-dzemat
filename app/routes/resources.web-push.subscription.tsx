@@ -16,6 +16,7 @@ export async function action({ request }: Route.ActionArgs) {
   requireExactOrigin(request);
 
   const rateLimit = webPushSubscriptionLimiter.check(getClientIp(request));
+
   if (!rateLimit.ok) {
     return new Response("Previše zahtjeva. Pokušajte ponovo kasnije.", {
       status: 429,
@@ -33,8 +34,10 @@ export async function action({ request }: Route.ActionArgs) {
         headers: RESPONSE_HEADERS,
       });
     }
+
     const body = await readLimitedJson(request);
     const subscription = parseBrowserSubscription(body);
+
     await upsertPushSubscription(subscription);
 
     return new Response(null, { status: 204, headers: RESPONSE_HEADERS });
@@ -44,6 +47,7 @@ export async function action({ request }: Route.ActionArgs) {
     const body = await readLimitedJson(request);
     const endpointHash =
       body && typeof body === "object" ? (body as Record<string, unknown>).endpointHash : null;
+
     await deletePushSubscription(endpointHash);
 
     return new Response(null, { status: 204, headers: RESPONSE_HEADERS });

@@ -20,6 +20,7 @@ describe("reset-token.server", () => {
     });
 
     const result = await verifyResetToken(token);
+
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.userId).toBe(user.id);
   });
@@ -32,6 +33,7 @@ describe("reset-token.server", () => {
     });
 
     const result = await verifyResetToken(token);
+
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.userId).toBe(user.id);
   });
@@ -55,12 +57,14 @@ describe("reset-token.server", () => {
     });
 
     const result = await verifyResetToken(token);
+
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).toBe("superseded");
   });
 
   it("rejects a gibberish token", async () => {
     const result = await verifyResetToken("not.a.jwt");
+
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).toBe("invalid");
   });
@@ -72,8 +76,10 @@ describe("reset-token.server", () => {
     });
 
     vi.useFakeTimers();
+
     try {
       const issuedAt = new Date("2026-01-01T00:00:00.000Z");
+
       vi.setSystemTime(issuedAt);
       const token = await signResetToken({
         userId: user.id,
@@ -84,6 +90,7 @@ describe("reset-token.server", () => {
         new Date(issuedAt.getTime() + PASSWORD_RESET_TOKEN_TTL_SECONDS * SECOND_MS + SECOND_MS),
       );
       const result = await verifyResetToken(token);
+
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.reason).toBe("expired");
     } finally {
@@ -97,9 +104,11 @@ describe("reset-token.server", () => {
       userId: user.id,
       passwordUpdatedAt: null,
     });
+
     await prisma.user.delete({ where: { id: user.id } });
 
     const result = await verifyResetToken(token);
+
     expect(result.ok).toBe(false);
   });
 });

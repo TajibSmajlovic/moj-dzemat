@@ -27,6 +27,7 @@ describe("CommunityInfoFormSchema", () => {
     });
 
     expect(result.success).toBe(true);
+
     if (result.success) {
       expect(result.data).toEqual({
         showAbout: true,
@@ -76,6 +77,7 @@ describe("CommunityInfoFormSchema", () => {
     });
 
     expect(result.success).toBe(true);
+
     if (!result.success) {
       return;
     }
@@ -99,6 +101,7 @@ describe("CommunityInfoFormSchema", () => {
     const result = CommunityInfoFormSchema.safeParse({});
 
     expect(result.success).toBe(true);
+
     if (result.success) {
       expect(result.data).toMatchObject({
         showAbout: false,
@@ -118,6 +121,7 @@ describe("CommunityInfoFormSchema", () => {
     });
 
     expect(result.success).toBe(true);
+
     if (result.success) {
       expect(result.data.bankAccount).toBe("1011320053423595");
     }

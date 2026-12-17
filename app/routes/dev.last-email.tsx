@@ -144,6 +144,7 @@ function extractResetUrl(
   const match = new RegExp(String.raw`https?:\/\/[^\s"'<>]*${resetPath}\/[^\s"'<>]+`, "i").exec(
     `${email.text}\n${email.html}`,
   );
+
   return match?.[0] ?? null;
 }
 

@@ -13,15 +13,18 @@ test.describe("theme", () => {
     await page.goto(href("/"));
 
     const documentElement = page.locator("html");
+
     await expect(documentElement).not.toHaveClass(/dark/);
 
     await page.getByRole("button", { name: "Uključi tamnu temu" }).click();
 
     const lightThemeButton = page.getByRole("button", { name: "Uključi svijetlu temu" });
+
     await expect(documentElement).toHaveClass(/dark/);
     await expect(lightThemeButton).toHaveAttribute("aria-pressed", "true");
 
     const reloaded = await page.reload();
+
     if (!reloaded) {
       throw new Error("Reload did not return a document response.");
     }

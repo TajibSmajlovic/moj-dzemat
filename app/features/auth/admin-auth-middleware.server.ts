@@ -12,6 +12,7 @@ export const adminAuthMiddleware: MiddlewareFunction<Response> = async (
   next,
 ) => {
   const user = await requireAdmin(request, url);
+
   context.set(adminUserContext, user);
 
   return next();

@@ -39,11 +39,13 @@ export class PushEndpointResolutionError extends Error {
 export const resolveAddresses: AddressResolver = async (hostname) => {
   const normalizedHostname = hostname.replace(/^\[/, "").replace(/\]$/, "");
   const literalFamily = isIP(normalizedHostname);
+
   if (literalFamily === 4 || literalFamily === 6) {
     return [{ address: normalizedHostname, family: literalFamily }];
   }
 
   const results = await dnsLookup(normalizedHostname, { all: true, order: "verbatim" });
+
   return results.map(({ address, family }) => ({ address, family: family === 6 ? 6 : 4 }));
 };
 
@@ -53,17 +55,21 @@ export async function validateAndResolveEndpoint(
 ): Promise<{ url: URL; addresses: ResolvedPublicAddress[] }> {
   const url = parseEndpointUrl(endpoint);
   const addresses = await resolvePublicAddresses(url.hostname, resolver);
+
   return { url, addresses };
 }
 
 function parseEndpointUrl(endpoint: string): URL {
   let url: URL;
+
   try {
     url = new URL(endpoint);
   } catch {
     throw new Response("Neispravna adresa pretplate.", { status: 400 });
   }
+
   const forbiddenParts = [url.username, url.password, url.hash];
+
   if (
     url.protocol !== "https:" ||
     forbiddenParts.some(Boolean) ||
@@ -71,6 +77,7 @@ function parseEndpointUrl(endpoint: string): URL {
   ) {
     throw new Response("Neispravna adresa pretplate.", { status: 400 });
   }
+
   return url;
 }
 
@@ -79,22 +86,27 @@ async function resolvePublicAddresses(
   resolver: AddressResolver,
 ): Promise<ResolvedPublicAddress[]> {
   let addresses: ResolvedPublicAddress[];
+
   try {
     addresses = await withTimeout(resolver(hostname), DNS_TIMEOUT_MS);
   } catch {
     throw new PushEndpointResolutionError("Push endpoint DNS resolution failed");
   }
+
   if (addresses.length === 0) {
     throw new PushEndpointResolutionError("Push endpoint DNS returned no addresses");
   }
+
   if (addresses.some(({ address }) => !isPublicIpAddress(address))) {
     throw new Response("Adresa pretplate nije dostupna.", { status: 400 });
   }
+
   return addresses;
 }
 
 async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   let timeout: ReturnType<typeof setTimeout> | undefined;
+
   try {
     return await Promise.race([
       promise,
@@ -109,6 +121,7 @@ async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T
 
 export function isPublicIpAddress(address: string): boolean {
   if (!ipaddr.isValid(address)) return false;
+
   return ipaddr.process(address).range() === "unicast";
 }
 
@@ -117,12 +130,16 @@ export function parseBrowserSubscription(
   now = new Date(),
 ): BrowserPushSubscription {
   const parsed = BrowserPushSubscriptionSchema.safeParse(value);
+
   if (!parsed.success) {
     throw new Response("Neispravna pretplata.", { status: 400 });
   }
+
   const { endpoint, expirationTime, keys } = parsed.data;
   const { p256dh, auth } = keys;
+
   validateSubscriptionKeys(keys);
+
   if (
     expirationTime !== null &&
     (!Number.isFinite(expirationTime) || expirationTime <= now.getTime())
@@ -146,10 +163,12 @@ function isValidP256PublicKey(value: string): boolean {
   if (!isUnpaddedBase64UrlOfLength(value, 65)) return false;
 
   const key = Buffer.from(value, "base64url");
+
   if (key[0] !== 4) return false;
 
   try {
     ECDH.convertKey(key, "prime256v1");
+
     return true;
   } catch {
     return false;
@@ -159,6 +178,7 @@ function isValidP256PublicKey(value: string): boolean {
 function isUnpaddedBase64UrlOfLength(value: string, byteLength: number): boolean {
   if (!/^[A-Za-z0-9_-]+$/.test(value)) return false;
   const decoded = Buffer.from(value, "base64url");
+
   return decoded.length === byteLength && decoded.toString("base64url") === value;
 }
 
@@ -169,6 +189,7 @@ export async function readLimitedJson(request: Request): Promise<unknown> {
   ) {
     throw new Response("Očekivan je JSON zahtjev.", { status: 415 });
   }
+
   if (!request.body) throw new Response("Tijelo zahtjeva je obavezno.", { status: 400 });
 
   const chunks = await readLimitedBody(request.body);
@@ -184,14 +205,18 @@ async function readLimitedBody(body: ReadableStream<Uint8Array>): Promise<Uint8A
   const reader = body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
+
   while (true) {
     const { done, value } = await reader.read();
+
     if (done) break;
     total += value.byteLength;
+
     if (total > WEB_PUSH_REQUEST_LIMIT) {
       await reader.cancel();
       throw new Response("Zahtjev je prevelik.", { status: 413 });
     }
+
     chunks.push(value);
   }
 
@@ -200,6 +225,7 @@ async function readLimitedBody(body: ReadableStream<Uint8Array>): Promise<Uint8A
 
 export function requireExactOrigin(request: Request): void {
   const origin = request.headers.get("origin");
+
   if (!origin || origin !== new URL(request.url).origin) {
     throw new Response("Neispravno porijeklo zahtjeva.", { status: 403 });
   }
@@ -215,8 +241,10 @@ export async function upsertPushSubscription(
     if (error instanceof PushEndpointResolutionError) {
       throw new Response("Adresa pretplate nije dostupna.", { status: 400 });
     }
+
     throw error;
   }
+
   const hash = endpointHash(input.endpoint);
   const encryptedSubscription = await encryptSubscription({
     endpoint: input.endpoint,
@@ -245,6 +273,7 @@ export async function deletePushSubscription(hash: unknown): Promise<void> {
       where: { endpointHash: hash },
       select: { id: true },
     });
+
     if (!subscription) return;
 
     await cancelSubscriptionDeliveries(tx, subscription.id, new Date());

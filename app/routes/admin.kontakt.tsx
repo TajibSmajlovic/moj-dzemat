@@ -18,6 +18,7 @@ import type { Route } from "./+types/admin.kontakt";
 export async function loader({ context }: Route.LoaderArgs) {
   context.get(adminUserContext);
   const info = await getCommunityInfo();
+
   return { info };
 }
 
@@ -29,6 +30,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   switch (intent) {
     case ContactIntents.Save: {
       const submission = parseWithZod(formData, { schema: CommunityInfoFormSchema });
+
       if (submission.status !== "success") {
         return data({ result: submission.reply() }, { status: 400 });
       }

@@ -17,15 +17,19 @@ export class LimitedIncomingMessage extends IncomingMessage {
 
   override push(chunk: Buffer | string | null, encoding?: BufferEncoding): boolean {
     if (this.oversized) return false;
+
     if (chunk !== null) {
       this.bytes += typeof chunk === "string" ? Buffer.byteLength(chunk, encoding) : chunk.length;
+
       if (this.bytes > MAX_REQUEST_BYTES) {
         this.oversized = true;
         this.socket.pause();
         this.emit("bodyLimitExceeded");
+
         return false;
       }
     }
+
     return super.push(chunk, encoding);
   }
 }
@@ -34,8 +38,10 @@ export const enforceRequestLimit: RequestHandler = (req, res, next) => {
   const reject = () => {
     if (res.headersSent) {
       req.destroy();
+
       return;
     }
+
     // Flush the 413 before closing; an immediate destroy gives clients only a reset.
     res.setHeader("Connection", "close");
     res.once("finish", () => req.destroy());
@@ -44,8 +50,10 @@ export const enforceRequestLimit: RequestHandler = (req, res, next) => {
 
   if (Number(req.headers["content-length"] ?? 0) > MAX_REQUEST_BYTES) {
     reject();
+
     return;
   }
+
   req.once("bodyLimitExceeded", reject);
   req.once("close", () => req.removeListener("bodyLimitExceeded", reject));
   next();

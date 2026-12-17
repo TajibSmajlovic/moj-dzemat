@@ -38,13 +38,17 @@ beforeAll(async () => {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
-  for (const directory of directories.splice(0))
+
+  for (const directory of directories.splice(0)) {
     fs.rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 function temporaryDirectory(): string {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "moj-dzemat-verification-test-"));
+
   directories.push(directory);
+
   return directory;
 }
 
@@ -71,6 +75,7 @@ describe("verification process queue", () => {
     const errors = vi.spyOn(console, "error");
     const directory = temporaryDirectory();
     const first = heldTask(directory, "first");
+
     first.args[2] += "process.exit(7);";
     const result = runTasks(
       [first, heldTask(directory, "second"), heldTask(directory, "queued")],
@@ -78,6 +83,7 @@ describe("verification process queue", () => {
     )
       .then(() => undefined)
       .catch((error: unknown) => error);
+
     try {
       await expect.poll(() => fs.existsSync(path.join(directory, "second.started"))).toBe(true);
       expect(fs.existsSync(path.join(directory, "queued.started"))).toBe(false);
@@ -93,6 +99,7 @@ describe("verification process queue", () => {
       for (const name of ["first", "second", "queued"]) {
         fs.writeFileSync(path.join(directory, `${name}.release`), "");
       }
+
       await result;
     }
   });
@@ -129,6 +136,7 @@ describe("verification process queue", () => {
         fs.writeFileSync(${JSON.stringify(pidFile)}, String(child.pid));
       `,
       );
+
       task.graceful = true;
       const runner = spawn(
         process.execPath,
@@ -146,17 +154,21 @@ describe("verification process queue", () => {
         { stdio: "ignore" },
       );
       const closed = new Promise<number | null>((resolve) => runner.once("close", resolve));
+
       try {
         await expect.poll(() => fs.existsSync(pidFile)).toBe(true);
         const pid = Number(fs.readFileSync(pidFile, "utf8"));
+
         runner.kill("SIGTERM");
         expect(await closed).toBe(143);
         expect(fs.existsSync(cleaned)).toBe(true);
         expect(alive(pid)).toBe(false);
       } finally {
         await stopFixture(runner);
+
         if (fs.existsSync(pidFile)) {
           const pid = Number(fs.readFileSync(pidFile, "utf8"));
+
           if (alive(pid)) process.kill(pid, "SIGKILL");
         }
       }
@@ -201,9 +213,11 @@ describe("verification process queue", () => {
         { stdio: "ignore" },
       );
       const closed = new Promise<number | null>((resolve) => runner.once("close", resolve));
+
       try {
         await expect.poll(() => fs.existsSync(pidFile)).toBe(true);
         const grandchild = Number(fs.readFileSync(pidFile, "utf8"));
+
         runner.kill("SIGINT");
         expect(await closed).toBe(130);
         await expect.poll(() => alive(grandchild)).toBe(false);
@@ -211,8 +225,10 @@ describe("verification process queue", () => {
       } finally {
         await stopFixture(runner);
         await stopFixture(unrelated);
+
         if (fs.existsSync(pidFile)) {
           const pid = Number(fs.readFileSync(pidFile, "utf8"));
+
           if (alive(pid)) process.kill(pid, "SIGKILL");
         }
       }
@@ -223,6 +239,7 @@ describe("verification process queue", () => {
 describe("browser workspaces", () => {
   it("copies working changes and isolates generated files and caches while reusing dependencies", () => {
     const { root, git } = repository();
+
     fs.writeFileSync(
       path.join(root, ".gitignore"),
       "node_modules/\ngenerated/\n.env\n*.db\nbuild/\n",
@@ -231,11 +248,13 @@ describe("browser workspaces", () => {
     fs.writeFileSync(path.join(root, "deleted.js"), "deleted\n");
     git("add", ".");
     const index = fs.readFileSync(path.join(root, ".git/index"));
+
     fs.writeFileSync(path.join(root, "tracked.js"), "working\n");
     fs.rmSync(path.join(root, "deleted.js"));
     fs.writeFileSync(path.join(root, "new.js"), "untracked\n");
     fs.writeFileSync(path.join(root, "local.db"), "local database");
     fs.writeFileSync(path.join(root, ".env"), "SYNTHETIC_FIXTURE=true\n");
+
     for (const name of [
       "generated",
       "build",
@@ -246,27 +265,33 @@ describe("browser workspaces", () => {
       fs.mkdirSync(path.join(root, name), { recursive: true });
       fs.writeFileSync(path.join(root, name, "value"), name);
     }
+
     const first = path.join(temporaryDirectory(), "first");
     const second = path.join(temporaryDirectory(), "second");
+
     copyWorkspace(root, first, ["@react-router"]);
     copyWorkspace(root, second);
     expect(fs.readFileSync(path.join(first, "tracked.js"), "utf8")).toBe("working\n");
     expect(fs.readFileSync(path.join(first, "new.js"), "utf8")).toBe("untracked\n");
     expect(fs.existsSync(path.join(first, ".env"))).toBe(true);
+
     for (const name of ["deleted.js", "local.db", "build", ".git", "node_modules/.cache"]) {
       expect(fs.existsSync(path.join(first, name))).toBe(false);
     }
+
     expect(fs.realpathSync(path.join(first, "node_modules/example"))).toBe(
       fs.realpathSync(path.join(root, "node_modules/example")),
     );
     expect(fs.realpathSync(path.join(first, "node_modules/@react-router/dev"))).toBe(
       path.join(fs.realpathSync(first), "node_modules", "@react-router", "dev"),
     );
+
     for (const name of ["generated/value", "tracked.js", "node_modules/@react-router/dev/value"]) {
       fs.writeFileSync(path.join(first, name), "changed");
       expect(fs.readFileSync(path.join(second, name), "utf8")).not.toBe("changed");
       expect(fs.readFileSync(path.join(root, name), "utf8")).not.toBe("changed");
     }
+
     fs.mkdirSync(path.join(first, "node_modules/.cache"));
     fs.writeFileSync(path.join(first, "node_modules/.cache/value"), "isolated");
     expect(fs.existsSync(path.join(second, "node_modules/.cache"))).toBe(false);
@@ -280,6 +305,7 @@ describe("browser workspaces", () => {
 function alive(pid: number): boolean {
   try {
     process.kill(pid, 0);
+
     return true;
   } catch {
     return false;
@@ -289,6 +315,7 @@ function alive(pid: number): boolean {
 async function stopFixture(child: ChildProcess): Promise<void> {
   if (child.exitCode !== null || child.signalCode !== null) return;
   const closed = new Promise<void>((resolve) => child.once("close", () => resolve()));
+
   child.kill("SIGKILL");
   await closed;
 }
@@ -296,12 +323,14 @@ async function stopFixture(child: ChildProcess): Promise<void> {
 function repository(): { root: string; git: (...args: string[]) => string } {
   const root = temporaryDirectory();
   const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8" });
+
   git("init", "--quiet");
   fs.writeFileSync(
     path.join(root, "eslint.config.mjs"),
     "export default [{ rules: { 'no-debugger': 'error' } }];\n",
   );
   fs.writeFileSync(path.join(root, ".prettierrc"), '{"semi":true}\n');
+
   return { root, git };
 }
 
@@ -309,10 +338,12 @@ describe("staged file checks", () => {
   it("checks staged text when working text differs, preserving both versions", async () => {
     const { root, git } = repository();
     const file = "file with $dollar [brackets].js";
+
     fs.writeFileSync(path.join(root, file), "debugger;\n");
     git("add", "--", file);
     fs.writeFileSync(path.join(root, file), "const value = 1;\n");
     const index = git("show", `:${file}`);
+
     expect(await checkStaged(root)).toBe(false);
     expect(git("show", `:${file}`)).toBe(index);
     expect(fs.readFileSync(path.join(root, file), "utf8")).toBe("const value = 1;\n");
@@ -326,6 +357,7 @@ describe("staged file checks", () => {
 
   it("reports staged formatting and skips ignored, binary, and symlink contents", async () => {
     const { root, git } = repository();
+
     fs.writeFileSync(path.join(root, "bad.json"), '{"value":1}');
     git("add", "bad.json");
     expect(await checkStaged(root)).toBe(false);
@@ -340,6 +372,7 @@ describe("staged file checks", () => {
       input: "bad.json",
       encoding: "utf8",
     }).trim();
+
     git("update-index", "--add", "--cacheinfo", `120000,${target},link.json`);
     expect(await checkStaged(root)).toBe(true);
   });
