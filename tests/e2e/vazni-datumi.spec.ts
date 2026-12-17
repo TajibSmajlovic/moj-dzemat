@@ -19,9 +19,11 @@ test.describe("admin / važni datumi", () => {
     await expect(page.getByRole("heading", { name: "Važni datumi" })).toBeVisible();
 
     const title = `E2E godišnji datum ${Date.now()}`;
+
     await page.getByRole("link", { name: "Novi datum" }).click();
 
     const sheet = page.getByRole("dialog").filter({ hasText: "Novi datum" });
+
     await expect(sheet).toBeVisible();
     await sheet.getByLabel("Naslov").fill(title);
     await sheet.getByLabel("Datum").fill(YEAR_END_DATE);
@@ -31,11 +33,13 @@ test.describe("admin / važni datumi", () => {
 
     await expect(page).toHaveURL(new RegExp(`${href("/admin/vazni-datumi")}$`));
     const newRow = page.getByRole("row").filter({ hasText: title });
+
     await expect(newRow).toBeVisible();
     await expect(newRow.getByText("Svake godine")).toBeVisible();
 
     await page.goto(href("/"));
     const homeSection = page.getByRole("region", { name: "Važni datumi" });
+
     await expect(homeSection.getByText(title)).toBeVisible();
 
     await page.goto(href("/admin/vazni-datumi"));
@@ -46,9 +50,11 @@ test.describe("admin / važni datumi", () => {
       .click();
 
     const editSheet = page.getByRole("dialog").filter({ hasText: "Uredi datum" });
+
     await expect(editSheet).toBeVisible();
     await expect(editSheet.getByLabel("Ponavlja se svake godine")).toBeChecked();
     const editedTitle = `${title} (izmijenjen)`;
+
     await editSheet.getByLabel("Naslov").fill(editedTitle);
     await editSheet.getByRole("button", { name: "Spremi izmjene" }).click();
 
@@ -61,9 +67,11 @@ test.describe("admin / važni datumi", () => {
 
     await page.goto(href("/admin/vazni-datumi"));
     const editedRow = page.getByRole("row").filter({ hasText: editedTitle });
+
     await editedRow.getByRole("button", { name: "Obriši" }).click();
 
     const confirm = page.getByRole("alertdialog");
+
     await expect(confirm.getByRole("heading", { name: "Obrisati važan datum?" })).toBeVisible();
     await confirm.getByRole("button", { name: "Obriši datum" }).click();
 
@@ -75,14 +83,17 @@ test.describe("admin / važni datumi", () => {
     await page.goto(href("/admin/vazni-datumi"));
 
     const title = `E2E datum naredne godine ${Date.now()}`;
+
     await page.getByRole("link", { name: "Novi datum" }).click();
 
     const sheet = page.getByRole("dialog").filter({ hasText: "Novi datum" });
+
     await sheet.getByLabel("Naslov").fill(title);
     await sheet.getByLabel("Datum").fill(NEXT_YEAR_DATE);
     await sheet.getByRole("button", { name: "Sačuvaj" }).click();
 
     const row = page.getByRole("row").filter({ hasText: title });
+
     await expect(row).toBeVisible();
 
     await page.goto(href("/"));

@@ -78,10 +78,13 @@ test.describe("posts", () => {
     // POSTS_TITLES[0] is the newest seeded post and lives on page 1.
     // Toggle it on then back off so the post-test DB state matches the seed.
     const targetTitle = POSTS_TITLES[0];
+
     if (!targetTitle) {
       throw new Error("Expected at least one seeded post to toggle.");
     }
+
     const targetRow = page.getByRole("row").filter({ hasText: targetTitle });
+
     await expect(targetRow).toBeVisible();
 
     await targetRow.getByRole("button", { name: "Istakni" }).click();
@@ -107,16 +110,19 @@ test.describe("posts", () => {
     await expect(page.getByText("Stranica 2 od 2")).toBeVisible();
 
     const firstTitle = PAGINATION_PAGE_TWO_TITLES[0];
+
     if (!firstTitle) {
       throw new Error("Expected seeded page 2 posts to exist, but none were found.");
     }
 
     const firstPostLink = page.getByRole("link", { name: firstTitle, exact: true });
+
     await expect(firstPostLink).toBeVisible();
 
     await openDeleteDialogForPost(page, firstTitle);
 
     const dialog = page.getByRole("alertdialog");
+
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole("heading", { name: "Obrisati objavu?" })).toBeVisible();
     await expect(dialog.getByText(firstTitle)).toBeVisible();
@@ -215,6 +221,7 @@ test.describe("posts", () => {
     await expect(page.locator('img[src^="/slike/"]')).toHaveCount(1);
     await page.getByRole("button", { name: "Otvori sliku 1 preko cijelog ekrana" }).click();
     const lightbox = page.getByRole("dialog", { name: "Pregled slike preko cijelog ekrana" });
+
     await expect(lightbox).toBeVisible();
     await expect(lightbox.locator('img[src^="/slike/"]')).toBeVisible();
     await lightbox.getByRole("button", { name: "Zatvori prikaz slike" }).click();
@@ -227,6 +234,7 @@ test.describe("posts", () => {
 
     await page.getByRole("button", { name: "Obriši" }).click();
     const dialog = page.getByRole("alertdialog");
+
     await expect(dialog.getByRole("heading", { name: "Obrisati sliku?" })).toBeVisible();
 
     await dialog.getByRole("button", { name: "Obriši sliku" }).click();
@@ -262,6 +270,7 @@ test.describe("posts", () => {
     await expect(page.getByRole("heading", { level: 3, name: title })).toHaveCount(0);
 
     const draftDetail = await page.goto(postHref(slug));
+
     expect(draftDetail?.status()).toBe(404);
 
     await page.goto(href("/admin/objave"));
@@ -271,6 +280,7 @@ test.describe("posts", () => {
       .getByRole("row")
       .filter({ has: page.getByRole("link", { name: title, exact: true }) })
       .getByText("Neobjavljeno");
+
     await expect(statusBadge).toBeVisible();
 
     await page.getByRole("link", { name: title, exact: true }).click();
@@ -283,6 +293,7 @@ test.describe("posts", () => {
     await expect(page.getByRole("main").getByText("Objavljeno")).toBeVisible();
 
     const publishedDetail = await page.goto(postHref(slug));
+
     expect(publishedDetail?.status()).toBe(200);
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
   });
@@ -318,6 +329,7 @@ test.describe("posts", () => {
     // Renaming the slug must NOT leave the old URL discoverable, otherwise
     // we'd serve duplicate content + leak draft slugs to crawlers.
     const oldSlugResponse = await page.goto(postHref(slug));
+
     expect(oldSlugResponse?.status()).toBe(404);
     await expect(page.getByRole("heading", { name: /Sadržaj nije pronađen/ })).toBeVisible();
   });

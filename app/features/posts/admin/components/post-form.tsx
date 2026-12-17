@@ -236,6 +236,7 @@ function PostNotificationFlag({
 }: Pick<PostFormProps, "post" | "webPushEnabled" | "notificationDecisionRecorded">) {
   const notificationDisabled =
     !webPushEnabled || post?.status === "published" || notificationDecisionRecorded;
+
   return (
     <div className="min-w-0 space-y-1">
       {notificationDisabled && post?.notifyOnPublish ? (
@@ -267,6 +268,7 @@ function PostBodyField({
   initialBody: string;
 }) {
   const [bodyHtml, setBodyHtml] = useState(initialBody);
+
   return (
     <div className="space-y-1.5">
       <Label htmlFor={field.id}>Tekst</Label>
@@ -661,6 +663,7 @@ function ExistingImage({ postId, image }: ExistingImageProps) {
 
   const requestDelete = () => {
     const body = new FormData();
+
     body.append("intent", PostAdminIntents.DeleteImage);
     body.append("id", postId);
     body.append("imageId", imageId);

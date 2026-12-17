@@ -3,6 +3,7 @@ import type { PostCardData } from "#app/features/posts/post-card-data";
 import { getPaginationState } from "#app/lib/pagination";
 
 const date = new Date("2026-09-01T12:00:00Z");
+
 export const post = {
   id: "demo-post",
   slug: "susret-zajednice",

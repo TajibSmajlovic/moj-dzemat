@@ -42,6 +42,7 @@ export async function recordFirstPublicationDecision(
     },
     select: { id: true },
   });
+
   if (marker.id !== markerId) return "existing";
   if (!queued) return "skipped";
 
@@ -86,6 +87,7 @@ export async function cancelPostNotificationWork(
     where: { postId },
     select: { id: true, status: true },
   });
+
   if (notification?.status !== "pending") return;
 
   await tx.pushDelivery.updateMany({

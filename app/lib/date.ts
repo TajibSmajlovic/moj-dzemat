@@ -77,6 +77,7 @@ function siteDateParts(
   formatter: Intl.DateTimeFormat,
 ): Intl.DateTimeFormatPart[] {
   const instant = new Date(value);
+
   return Number.isNaN(instant.getTime()) ? [] : formatter.formatToParts(instant);
 }
 
@@ -90,6 +91,7 @@ function longCalendarDate({
   day: number;
 }): string {
   const monthName = MONTHS_LONG_BS[month - 1];
+
   return monthName ? `${day}. ${monthName} ${year}.` : "";
 }
 
@@ -99,6 +101,7 @@ function pad2(n: number): string {
 
 export function formatDateLong(value: Date | string | number): string {
   const ymd = getSiteCalendarYmd(value);
+
   if (!ymd) {
     return "";
   }
@@ -108,6 +111,7 @@ export function formatDateLong(value: Date | string | number): string {
 
 export function formatDateShort(value: Date | string | number): string {
   const ymd = getSiteCalendarYmd(value);
+
   if (!ymd) {
     return "";
   }
@@ -125,11 +129,13 @@ export function formatDateShort(value: Date | string | number): string {
 export function formatDateTimeLong(value: Date | string | number): string {
   const ymd = getSiteCalendarYmd(value);
   const hm = getSiteHourMinute(value);
+
   if (!ymd || !hm) {
     return "";
   }
 
   const date = longCalendarDate(ymd);
+
   return date ? `${date} u ${pad2(hm.hour)}:${pad2(hm.minute)}` : "";
 }
 
@@ -151,12 +157,14 @@ function parseYmd(value: string): { y: number; m: number; d: number } | null {
 
   const parts = value.split("-");
   const y = Number(parts[0]);
+
   if (y === 0) return null;
   const m = Number(parts[1]);
   const d = Number(parts[2]);
 
   // Round-trip through a UTC date to reject impossible days (e.g. Feb 30).
   const dt = new Date(Date.UTC(y, m - 1, d));
+
   if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) {
     return null;
   }
@@ -172,6 +180,7 @@ export function isValidYmd(value: unknown): value is string {
 // Today's calendar day in the site timezone, as "YYYY-MM-DD".
 export function getTodayYmd(): string {
   const ymd = getSiteCalendarYmd(new Date());
+
   if (!ymd) return ""; // unreachable: `new Date()` is always valid
 
   return `${ymd.year}-${pad2(ymd.month)}-${pad2(ymd.day)}`;
@@ -180,6 +189,7 @@ export function getTodayYmd(): string {
 // "2026-06-16" -> "16. jun 2026." (matches formatDateLong output style).
 export function formatYmdLong(ymd: string): string {
   const parts = parseYmd(ymd);
+
   if (!parts) return "";
 
   const monthName = MONTHS_LONG_BS[parts.m - 1];
@@ -190,6 +200,7 @@ export function formatYmdLong(ymd: string): string {
 // "2026-06-16" -> "16. jun" for annual dates whose year is shown separately.
 export function formatYmdDayMonth(ymd: string): string {
   const parts = parseYmd(ymd);
+
   if (!parts) return "";
 
   const monthName = MONTHS_LONG_BS[parts.m - 1];
@@ -201,6 +212,7 @@ export function formatYmdDayMonth(ymd: string): string {
 // such as 29 February in a non-leap year.
 export function ymdWithYear(ymd: string, year: number): string | null {
   const parts = parseYmd(ymd);
+
   if (!parts) return null;
   if (!Number.isSafeInteger(year)) return null;
   if (year < 1 || year > 9999) return null;
@@ -215,6 +227,7 @@ export function getYmdBadgeParts(
   ymd: string,
 ): { month: string; day: string; weekday: string } | null {
   const parts = parseYmd(ymd);
+
   if (!parts) return null;
 
   const weekday = WEEKDAYS_ABBR_BS[new Date(Date.UTC(parts.y, parts.m - 1, parts.d)).getUTCDay()];
@@ -237,6 +250,7 @@ export function ymdToUtcDate(ymd: string): Date | null {
 // A stored Date (UTC midnight) -> "YYYY-MM-DD" using UTC parts.
 export function dateToYmd(value: Date | string | number): string {
   const dt = new Date(value);
+
   if (Number.isNaN(dt.getTime())) return "";
 
   return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;

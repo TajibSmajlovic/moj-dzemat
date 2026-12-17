@@ -17,6 +17,7 @@ export function WebPushCard({
 }) {
   const { state, enable, disable, retry } = useWebPush();
   const [showIosHelp, setShowIosHelp] = useState(false);
+
   if (state === "initializing" || state === "hidden") return null;
 
   const content = STATE_CONTENT[state];
@@ -161,11 +162,15 @@ function StateIcon({ state }: { state: WebPushState }) {
       <LoaderCircle className="size-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
     );
   }
+
   if (state === "install-required") return <Smartphone className="size-5" aria-hidden="true" />;
+
   if (state === "denied" || state === "unsupported" || state === "enable-failed") {
     return <CircleAlert className="size-5" aria-hidden="true" />;
   }
+
   if (state === "paused") return <BellOff className="size-5" aria-hidden="true" />;
+
   return <Bell className="size-5" aria-hidden="true" />;
 }
 
@@ -180,5 +185,6 @@ function primaryActionFor(
       retry: { label: "Pokušaj ponovo", run: actions.retry },
       "install-required": { label: "Kako uključiti", run: actions.showHelp },
     };
+
   return choices[state];
 }

@@ -20,11 +20,13 @@ export function DemoPushProvider({
   initialState?: WebPushState;
 }) {
   const [state, setState] = useState(initialState);
+
   async function change(busy: WebPushState, result: WebPushState) {
     setState(busy);
     await new Promise((resolve) => setTimeout(resolve, 400));
     setState(result);
   }
+
   return (
     <PushContext
       value={{
@@ -41,6 +43,8 @@ export function DemoPushProvider({
 
 export function useWebPush() {
   const value = use(PushContext);
+
   if (!value) throw new Error("Wrap notification stories in DemoPushProvider.");
+
   return value;
 }

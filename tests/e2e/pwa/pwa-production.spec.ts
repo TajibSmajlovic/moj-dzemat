@@ -32,6 +32,7 @@ test.describe("production PWA", () => {
     expect(response.headers()["cache-control"]).toBe("public, max-age=0, must-revalidate");
 
     const manifest = (await response.json()) as ManifestResponse;
+
     expect(manifest.id).toBe(PWA_SCOPE);
     expect(manifest.scope).toBe(PWA_SCOPE);
     expect(manifest.start_url).toBe(PWA_SCOPE);
@@ -135,6 +136,7 @@ test.describe("production PWA", () => {
       await expect.poll(() => readSnapshots(page)).toEqual([]);
 
       const cacheUrls = await readPwaCacheUrls(page);
+
       expect(cacheUrls).toEqual([new URL(PWA_OFFLINE_SHELL_PATH, page.url()).href]);
     } finally {
       await context.setOffline(false);
@@ -193,6 +195,7 @@ async function waitForAppPwaControl(page: Page): Promise<string> {
 
     return registration.scope;
   });
+
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
 
   return scope;
@@ -225,6 +228,7 @@ async function readSnapshots(page: Page): Promise<SnapshotSummary[]> {
   return page.evaluate(
     async ({ databaseName, storeName }) => {
       const databases = await indexedDB.databases();
+
       if (databases.every((database) => database.name !== databaseName)) return [];
 
       return new Promise<SnapshotSummary[]>((resolve, reject) => {
@@ -283,6 +287,7 @@ function postPath(post: PwaTestPost): string {
 
 function pwaTestPost(index: number): PwaTestPost {
   const post = PWA_TEST_POSTS[index];
+
   if (!post) throw new Error(`Missing PWA test post at index ${String(index)}.`);
 
   return post;

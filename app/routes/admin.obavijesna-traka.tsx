@@ -74,6 +74,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 async function handleDelete(formData: FormData, userId: string) {
   const id = requireId(formData.get("id"));
+
   await prisma.siteAnnouncement.delete({ where: { id } });
 
   invalidateActiveAnnouncement();
@@ -131,6 +132,7 @@ async function handleUpsert(
   userId: string,
 ) {
   const submission = parseWithZod(formData, { schema: AnnouncementFormSchema });
+
   if (submission.status !== "success") {
     return data({ result: submission.reply() }, { status: 400 });
   }
@@ -217,6 +219,7 @@ export default function AdminAnnouncementBar({ actionData, loaderData }: Route.C
 
   const closeSheet = () => void navigate(href("/admin/obavijesna-traka"));
   const openNew = () => void navigate(`${href("/admin/obavijesna-traka")}?new=1`);
+
   const openEdit = (id: string) => {
     const params = new URLSearchParams({ edit: id });
 

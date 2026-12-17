@@ -20,6 +20,7 @@ afterEach(() => {
 describe("site-announcement.server", () => {
   it("returns the newest active announcement", async () => {
     const oldActive = await createSiteAnnouncement({ message: "Stara aktivna", isActive: true });
+
     await prisma.siteAnnouncement.update({
       where: { id: oldActive.id },
       data: { createdAt: new Date("2026-05-01T10:00:00.000Z") },
@@ -29,6 +30,7 @@ describe("site-announcement.server", () => {
       message: "Nova aktivna",
       isActive: true,
     });
+
     await prisma.siteAnnouncement.update({
       where: { id: newestActive.id },
       data: { createdAt: new Date("2026-05-02T10:00:00.000Z") },

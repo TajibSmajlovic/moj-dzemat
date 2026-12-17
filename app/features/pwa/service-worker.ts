@@ -59,6 +59,7 @@ async function cacheOfflineShell(): Promise<void> {
   }
 
   const cache = await caches.open(shellCacheName);
+
   await cache.put(offlineShellUrl, response);
 }
 
@@ -83,6 +84,7 @@ async function deleteObsoletePwaCaches(): Promise<void> {
 async function handleNavigation(event: FetchEvent): Promise<Response> {
   try {
     const preloadResponse = (await event.preloadResponse) as Response | undefined;
+
     if (preloadResponse) return preloadResponse;
 
     return await fetch(event.request);
@@ -105,9 +107,11 @@ async function showPushNotification(event: PushEvent): Promise<void> {
   if (!event.data) return;
 
   const raw = event.data.text();
+
   if (new TextEncoder().encode(raw).byteLength > MAX_PUSH_PAYLOAD_BYTES) return;
 
   const payload = parsePushPayload(raw);
+
   if (!payload) return;
 
   await serviceWorker.registration.showNotification(payload.title, {
@@ -134,6 +138,7 @@ function isSafePushPath(value: string): boolean {
 function parsePushPayload(raw: string): WebPushPayload | null {
   try {
     const value: unknown = JSON.parse(raw);
+
     if (!value || typeof value !== "object") return null;
     if (!("v" in value) || value.v !== WEB_PUSH_PROTOCOL_VERSION) return null;
     if (!("title" in value) || !isPushText(value.title, 160)) return null;
@@ -166,6 +171,7 @@ async function openPushTarget(data: unknown): Promise<void> {
   if (target) {
     await target.navigate(url);
     await target.focus();
+
     return;
   }
 

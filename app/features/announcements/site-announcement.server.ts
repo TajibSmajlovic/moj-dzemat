@@ -35,6 +35,7 @@ async function fetchActiveAnnouncement(): Promise<ActiveAnnouncement> {
     orderBy: { createdAt: "desc" },
     select: { message: true },
   });
+
   return row;
 }
 
@@ -51,6 +52,7 @@ export async function getActiveAnnouncement(): Promise<ActiveAnnouncement> {
   }
 
   const value = await fetchActiveAnnouncement();
+
   cache = { value, expiresAt: now + TTL_MS };
 
   return value;
