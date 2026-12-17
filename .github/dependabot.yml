@@ -4,8 +4,8 @@ version: 2
 
 updates:
   # npm dependencies (root package.json).
-  # Review routine updates together; security updates can arrive immediately.
-  # Major version updates remain separate for deliberate review.
+  # Group routine updates. Security fixes can arrive immediately.
+  # Eligible majors get their own CI run before automatic merging.
   - package-ecosystem: npm
     directory: "/"
     schedule:
