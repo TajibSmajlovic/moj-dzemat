@@ -1,10 +1,13 @@
 import { isBuiltin } from "node:module";
 
+import { stripSourceExtension } from "./architecture-imports";
+
 type Owner =
   | { kind: "feature"; name: string }
   | { kind: "composition" }
   | { kind: "foundation" }
   | { kind: "platform" }
+  | { kind: "unplaced" }
   | { kind: "other" };
 
 export type ImportEdge = {
@@ -29,18 +32,36 @@ const CROSS_FEATURE_CONTRACTS = new Map<string, Set<string>>([
   ["web-push", new Set(["app/features/important-dates/reminder-contract.server"])],
 ]);
 
+// Files React Router or a fork's deployment needs directly in `app/`, with the
+// root route's generated types. Any other module there, or in a new top-level
+// folder, is unplaced.
+const APP_ROOT_MODULES = new Map<string, Owner>([
+  ["app/root", { kind: "composition" }],
+  ["app/+types/root", { kind: "composition" }],
+  ["app/routes", { kind: "composition" }],
+  ["app/dzemat.config", { kind: "foundation" }],
+]);
+
 function ownerOf(file: string): Owner {
   const feature = /^app\/features\/([^/]+)(?:\/|$)/.exec(file);
+
   if (feature?.[1]) return { kind: "feature", name: feature[1] };
 
-  if (file === "app/root") return { kind: "composition" };
+  // Edge sources keep their extension; resolved targets do not.
+  const rootModule = APP_ROOT_MODULES.get(stripSourceExtension(file));
+
+  if (rootModule) return rootModule;
+
   const groups = [
     { kind: "composition", prefixes: ["app/routes/", "server/", "app/components/layout/"] },
     { kind: "platform", prefixes: ["app/platform/"] },
-    { kind: "foundation", prefixes: ["app/components/", "app/lib/", "app/server/"] },
+    { kind: "foundation", prefixes: ["app/components/", "app/lib/", "app/server/", "app/styles/"] },
   ] as const;
   const owner = groups.find(({ prefixes }) => prefixes.some((prefix) => file.startsWith(prefix)));
-  return { kind: owner?.kind ?? "other" };
+
+  if (owner) return { kind: owner.kind };
+
+  return { kind: file.startsWith("app/") ? "unplaced" : "other" };
 }
 
 type RuleContext = {
@@ -50,6 +71,12 @@ type RuleContext = {
   browserPath?: string[];
 };
 const RULES = [
+  {
+    rule: "module-placement",
+    why: "A module under app/ outside every feature, platform, foundation, and composition layer escapes all other boundary rules.",
+    fix: "Move the unplaced module into its owning feature, app/platform/, a shared foundation (app/components/, app/lib/, app/server/), or app/routes/. Add a file directly in app/ to APP_ROOT_MODULES only when the framework or deployment requires it there.",
+    matches: breaksModulePlacement,
+  },
   {
     rule: "feature-isolation",
     why: "Feature internals are owned by their feature and can change without downstream consumers.",
@@ -93,7 +120,9 @@ export function violationFor(
     targetOwner: ownerOf(edge.target),
   };
   const rule = RULES.find((candidate) => candidate.matches(context));
+
   if (!rule) return null;
+
   return {
     ...edge,
     rule: rule.rule,
@@ -104,9 +133,14 @@ export function violationFor(
   };
 }
 
+function breaksModulePlacement({ sourceOwner, targetOwner }: RuleContext): boolean {
+  return sourceOwner.kind === "unplaced" || targetOwner.kind === "unplaced";
+}
+
 function breaksFeatureIsolation({ edge, sourceOwner, targetOwner }: RuleContext): boolean {
   if (sourceOwner.kind !== "feature" || targetOwner.kind !== "feature") return false;
   if (sourceOwner.name === targetOwner.name) return false;
+
   return !CROSS_FEATURE_CONTRACTS.get(sourceOwner.name)?.has(edge.target);
 }
 
@@ -124,6 +158,7 @@ function breaksPlatformDirection({ edge, sourceOwner, targetOwner }: RuleContext
 
 function isServerTarget(target: string): boolean {
   const prefixes = ["app/server/", "generated/", "prisma/"];
+
   return (
     isBuiltin(target) ||
     prefixes.some((prefix) => target.startsWith(prefix)) ||
@@ -140,5 +175,6 @@ function breaksProductionDependency({ edge }: RuleContext): boolean {
   const tooling = ["tests/", "scripts/", "stories/", ".storybook/"].some((prefix) =>
     edge.target.startsWith(prefix),
   );
+
   return !edge.typeOnly && production && tooling;
 }

@@ -49,24 +49,31 @@ current status, decisions and reasons, unexpected findings, validation
 evidence, recovery, and remaining work. Use facts and exact commands. Do not
 copy a task transcript.
 
+Write acceptance criteria as Markdown task items (`- [ ]`) under an
+`Acceptance criteria` heading. Check an item only when its evidence is in the
+plan. Task items elsewhere, such as remaining work, do not count.
+
 Update `Updated` after every meaningful work session. `npm run docs:check`
-requires active status, a nonempty owner, and a real calendar date. These
-structural checks run in verification and CI. `npm run agent:gc` additionally
-reports future dates and plans more than 14 calendar days old; age alone does
-not fail CI.
+requires active status, a nonempty owner, and a real calendar date. It also
+fails when every acceptance criterion of an active plan is checked, and when a
+plan in `completed/` lacks `Status: completed`. These structural checks run in
+verification and CI. `npm run agent:gc` additionally reports future dates and
+plans more than 14 calendar days old; age alone does not fail CI.
 
 ## Completing a plan
 
-When every acceptance criterion has evidence:
+Complete a plan in the same session that checks its last acceptance criterion:
 
-1. Set `Status: completed` and refresh `Updated`.
-2. Replace milestone state with the actual result.
-3. Record exact verification results and remaining limitations.
-4. Move the file from `active/` to `completed/` without staging it.
-5. Move its index entry from Active plans to Completed plans on this page,
-   update any other links to its old path, and run `npm run docs:check`.
-6. Update the tech-debt tracker for accepted limitations that still require
-   future work.
+1. Replace milestone state with the actual result.
+2. Record exact verification results and remaining limitations.
+3. Run `npm run plan:complete -- docs/exec-plans/active/YYYY-MM-DD-name.md`.
+   It refuses while any acceptance criterion is open. Otherwise it sets
+   `Status: completed` and today's `Updated` date, moves the file to
+   `completed/`, moves its entry to the top of Completed plans on this page,
+   rewrites links to the old path, and removes an empty `active/` folder.
+   Nothing is staged.
+4. Update the tech-debt tracker for accepted limitations that still require
+   future work, then run `npm run docs:check`.
 
 Do not mark a plan complete because time or context ran out.
 
