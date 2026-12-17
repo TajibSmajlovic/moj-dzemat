@@ -15,6 +15,25 @@ const violationCases: { rule: string; files: Record<string, string> }[] = [
     },
   },
   {
+    rule: "module-placement",
+    files: {
+      "app/reminders.server.ts":
+        "import { claim } from '#app/features/important-dates/internal.server';\n",
+    },
+  },
+  {
+    rule: "module-placement",
+    files: {
+      "app/helpers/format.ts": "import { date } from '#app/lib/date';\n",
+    },
+  },
+  {
+    rule: "module-placement",
+    files: {
+      "app/routes/_public.tsx": "import { clock } from '#app/reminder-clock.server';\n",
+    },
+  },
+  {
     rule: "foundation-direction",
     files: {
       "app/lib/branding.ts": "import { value } from '#app/features/posts/internal';\n",
@@ -61,11 +80,13 @@ afterEach(() => {
 
 function fixture(files: Record<string, string>): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "moj-dzemat-architecture-"));
+
   fixtureRoots.push(root);
   fs.writeFileSync(path.join(root, "package.json"), "{}\n");
 
   for (const [file, contents] of Object.entries(files)) {
     const absolute = path.join(root, file);
+
     fs.mkdirSync(path.dirname(absolute), { recursive: true });
     fs.writeFileSync(absolute, contents);
   }
@@ -80,6 +101,7 @@ describe("architecture checker", () => {
       ".storybook/main.ts": "import path from 'node:path';",
       "app/server/data.server.ts": "export const db = {};",
     });
+
     expect(checkArchitecture(root)).toEqual([
       expect.objectContaining({ source: ".storybook/preview.tsx", rule: "client-server-boundary" }),
     ]);
@@ -92,6 +114,7 @@ describe("architecture checker", () => {
       "stories/card.stories.tsx": "import './helper';",
       "stories/helper.ts": "import '#app/server/db.server';",
     });
+
     expect(checkArchitecture(root).map((entry) => entry.rule)).toEqual(
       expect.arrayContaining(["production-dependency", "client-server-boundary"]),
     );
@@ -104,10 +127,15 @@ describe("architecture checker", () => {
       "app/components/card.tsx": "export const Card = () => null;",
       "app/features/posts/post.server.ts": "export type Post = { id: string };",
     });
+
     expect(checkArchitecture(root)).toEqual([]);
   });
   it("accepts shared foundations, platform imports, and named feature contracts", () => {
     const root = fixture({
+      "app/root.tsx": "import { branding } from '#app/lib/branding';\n",
+      "app/routes.ts": "import { flatRoutes } from '@react-router/fs-routes';\n",
+      "app/dzemat.config.ts": "import type { DzematConfig } from '#app/lib/dzemat-config';\n",
+      "app/lib/branding.ts": "import { dzematConfig } from '#app/dzemat.config';\n",
       "app/lib/date.ts": "export const date = 'today';\n",
       "app/platform/view-transitions/index.ts": "import { date } from '#app/lib/date';\n",
       "app/features/posts/post-contract.ts": "export type Post = { id: string };\n",
@@ -174,6 +202,7 @@ describe("architecture checker", () => {
       "app/features/posts/data.server.ts": "export const db = {};",
     });
     const violations = checkArchitecture(root);
+
     expect(violations).toHaveLength(1);
     expect(violations[0]).toMatchObject({
       rule: "client-server-boundary",
@@ -200,6 +229,7 @@ describe("architecture checker", () => {
       "app/components/card.tsx": "import { db } from '@internal/data';",
       "app/server/data.ts": "export const db = {};",
     });
+
     expect(checkArchitecture(root)).toEqual([
       expect.objectContaining({ rule: "client-server-boundary" }),
     ]);
@@ -211,6 +241,7 @@ describe("architecture checker", () => {
       "app/lib/mixed.ts": "export { type Value, db } from '#app/server/data.server';",
       "app/server/data.server.ts": "export type Value = string; export const db = {};",
     });
+
     expect(checkArchitecture(root)).toEqual([
       expect.objectContaining({ source: "app/lib/mixed.ts", rule: "client-server-boundary" }),
     ]);
@@ -222,11 +253,13 @@ describe("architecture checker", () => {
       "app/features/posts/helper.ts": "export { db } from './data.server';",
       "app/features/posts/data.server.ts": "import fs from 'node:fs'; export const db = {};",
     });
+
     expect(checkArchitecture(root)).toEqual([]);
   });
 
   it("rejects production dependencies on test fixtures", () => {
     const root = fixture({ "app/routes/posts.tsx": "import { db } from '../../tests/fixtures';" });
+
     expect(checkArchitecture(root)).toEqual([
       expect.objectContaining({ rule: "production-dependency" }),
     ]);
