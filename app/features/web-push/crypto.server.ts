@@ -19,10 +19,12 @@ type KeyEntry = { id: string; key: Buffer };
 
 function encryptionKeys(): KeyEntry[] {
   const configured = env().WEB_PUSH_ENCRYPTION_KEYS;
+
   if (!configured) throw new Error("Web Push encryption keys are unavailable");
 
   return configured.split(",").map((encoded) => {
     const key = Buffer.from(encoded.trim(), "base64url");
+
     return { id: createHash("sha256").update(key).digest("base64url").slice(0, 12), key };
   });
 }
@@ -37,6 +39,7 @@ export function isVersionedEndpointHash(value: unknown): value is string {
 
 export async function encryptSubscription(subscription: StoredPushSubscription): Promise<string> {
   const primary = encryptionKeys()[0];
+
   if (!primary) throw new Error("A primary Web Push encryption key is required");
 
   return new CompactEncrypt(Buffer.from(JSON.stringify(subscription), "utf8"))
@@ -51,6 +54,7 @@ export async function decryptSubscription(value: string): Promise<{
   const header = decodeProtectedHeader(value);
   const keys = encryptionKeys();
   const key = keys.find((entry) => entry.id === header.kid);
+
   if (!key || header.typ !== JWE_TYPE) {
     throw new Error("Unsupported Web Push encryption envelope");
   }

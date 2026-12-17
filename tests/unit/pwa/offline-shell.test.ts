@@ -34,6 +34,7 @@ function snapshot(
 
 function root(): HTMLElement {
   const element = document.querySelector<HTMLElement>("#offline-app");
+
   if (!element) throw new Error("Test root is missing.");
 
   return element;
@@ -96,6 +97,7 @@ describe("offline shell", () => {
     await renderShell({ records: [older, newer] });
 
     const links = [...root().querySelectorAll<HTMLAnchorElement>(".offline-post-link")];
+
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/objave/novija-objava",
       "/objave/starija-objava",

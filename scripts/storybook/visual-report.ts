@@ -26,20 +26,26 @@ export function visualReport(stories: StoryReview[]) {
     : `${changes} · ${views} checked · All captures successful`;
 
   const lines = [`**${summary}**`];
+
   if (incomplete) {
     const reasons = new Set(failures.flatMap((f) => f.reasons));
+
     lines.push("", ...Array.from(reasons, (reason) => `- ${reason}`));
   }
+
   if (affected.length) {
     lines.push("", "| Story | Mobile | Desktop |", "| --- | --- | --- |");
+
     for (const story of affected) {
       lines.push(`| ${story.name} | ${status(story, "Mobile")} | ${status(story, "Desktop")} |`);
     }
   }
+
   const sections = affected.map(
     ({ name, findings }) =>
       `<section><h2>${name}</h2>${findings.map((f) => panel(f.view.join(", "), f)).join("")}</section>`,
   );
+
   return {
     html: report(summary, sections.join("")),
     markdown: lines.join("\n"),
@@ -54,8 +60,10 @@ function status(story: StoryReview, size: View[0]) {
     .filter((f) => f.view[0] === size)
     .map(({ kind, view }) => {
       const theme = view[1] === "light" ? "Light" : "Dark";
+
       return kind === "Changed" ? theme : `${theme} (${kind.toLowerCase()})`;
     });
+
   return labels.join(", ") || "Unchanged";
 }
 
@@ -67,10 +75,12 @@ function panel(view: string, finding: Finding) {
       : "";
   const figures = finding.figures.map(({ label, png }) => {
     const image = `<img alt="${label} screenshot" src="data:image/png;base64,${png.toString("base64")}">`;
+
     return label === "Pixel diff"
       ? `<details><summary>Pixel diff</summary>${image}</details>`
       : `<figure><figcaption>${label}</figcaption>${image}</figure>`;
   });
+
   return `${heading}${diagnostic}${figures.length ? `<div class="screenshots">${figures.join("")}</div>` : ""}`;
 }
 

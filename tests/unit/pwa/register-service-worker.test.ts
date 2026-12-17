@@ -61,6 +61,7 @@ describe("service worker registration", () => {
 
   it("registers immediately when mounted after page load and swallows failures", async () => {
     const registrationRuntime = runtime({ isPageLoaded: true });
+
     registrationRuntime.register.mockRejectedValue(new Error("Registration denied"));
 
     scheduleServiceWorkerRegistration(registrationRuntime);
@@ -71,6 +72,7 @@ describe("service worker registration", () => {
 
   it("swallows synchronous registration errors", () => {
     const registrationRuntime = runtime({ isPageLoaded: true });
+
     registrationRuntime.register.mockImplementation(() => {
       throw new Error("Invalid registration state");
     });
@@ -83,6 +85,7 @@ describe("service worker registration", () => {
     const dispose = scheduleServiceWorkerRegistration(registrationRuntime);
 
     const loadListener = registrationRuntime.listener.current;
+
     dispose();
     loadListener?.();
 

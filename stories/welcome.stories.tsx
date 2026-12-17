@@ -13,6 +13,7 @@ const meta = {
     },
   },
 } satisfies Meta;
+
 export default meta;
 export const Catalogue: StoryObj = {
   render: () => (

@@ -63,25 +63,30 @@ export async function loader({ params }: Route.LoaderArgs) {
       { status: 400 },
     );
   }
+
   return { invalid: false as const, honeypot: honeypotToken(), announcement };
 }
 
 export async function action({ params, request }: Route.ActionArgs) {
   const formData = await request.formData();
+
   assertHoneypot(formData);
 
   const verification = await verifyResetToken(params.token);
+
   if (!verification.ok) {
     logger.warn({ reason: verification.reason }, "password reset rejected");
     throw new Response("Link nije važeći ili je istekao.", { status: 400 });
   }
 
   const submission = parseWithZod(formData, { schema: NewPasswordSchema });
+
   if (submission.status !== "success") {
     return data({ result: submission.reply() }, { status: 400 });
   }
 
   const problem = await validateNewPassword(submission.value.password);
+
   if (problem) {
     const message =
       problem.kind === "too-short"
@@ -104,6 +109,7 @@ export async function action({ params, request }: Route.ActionArgs) {
     passwordUpdatedAt: verification.passwordUpdatedAt,
     hash,
   });
+
   if (!consumed) {
     throw new Response("Link nije važeći ili je istekao.", { status: 400 });
   }
@@ -111,6 +117,7 @@ export async function action({ params, request }: Route.ActionArgs) {
   // Log the admin in immediately. Rotate the session id so any
   // pre-existing cookie is replaced after all old sessions were revoked.
   const headers = await startSessionFor(request, verification.userId);
+
   logger.info({ userId: verification.userId }, "password reset completed");
 
   return redirect(DEFAULT_LOGGED_IN_REDIRECT, { headers });

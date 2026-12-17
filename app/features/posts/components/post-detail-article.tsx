@@ -253,6 +253,7 @@ function MediaLightbox({
   onNext: VoidFunction;
 }) {
   const item = media[activeIndex];
+
   if (!item) return null;
 
   const canNavigate = media.length > 1;
@@ -280,6 +281,7 @@ function MediaLightbox({
           }}
           onKeyDown={(event) => {
             if (!canNavigate) return;
+
             if (event.key === "ArrowLeft") {
               event.preventDefault();
               onPrevious();
@@ -374,9 +376,11 @@ function MediaLightbox({
 
 function formatImageAlt(image: PostDetailImage, index: number, fallbackAlt: string) {
   const normalizedAlt = image.altText?.trim();
+
   if (normalizedAlt) return normalizedAlt;
 
   const normalizedFallback = fallbackAlt.trim();
+
   return normalizedFallback ? `${normalizedFallback} - slika ${index + 1}` : "";
 }
 

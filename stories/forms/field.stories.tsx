@@ -12,11 +12,13 @@ const meta = {
     inputProps: { name: "title", id: "story-title" },
   },
 } satisfies Meta<typeof Field>;
+
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const input = within(canvasElement).getByRole("textbox", { name: "Naslov" });
+
     await userEvent.type(input, "Susret zajednice");
     await expect(input).toHaveValue("Susret zajednice");
     await expect(input).toHaveAccessibleDescription("Napišite kratak i jasan naslov.");
@@ -40,6 +42,7 @@ export const RepeatedName: Story = {
     const canvas = within(canvasElement);
     const first = canvas.getByRole("textbox", { name: "Prva osoba" });
     const second = canvas.getByRole("textbox", { name: "Druga osoba" });
+
     await expect(first.id).not.toBe(second.id);
     await expect(first).toHaveAccessibleDescription(
       "Unesite imena za ovaj primjer. Ime bez prezimena. Ime je obavezno.",

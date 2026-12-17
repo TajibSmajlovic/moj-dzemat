@@ -30,6 +30,7 @@ function isUploadedPart(value: unknown): value is UploadedPart {
 
 function uploadedFiles(formData: FormData, name: string): UploadedPart[] {
   const out: UploadedPart[] = [];
+
   for (const entry of formData.getAll(name)) {
     if (isUploadedPart(entry)) {
       out.push(entry);
@@ -43,6 +44,7 @@ function normalizeAltText(value: unknown): string | null {
   if (typeof value !== "string") return null;
 
   const normalized = value.replaceAll(/\s+/g, " ").trim();
+
   if (!normalized) return null;
 
   if (normalized.length > MAX_IMAGE_ALT_TEXT_LENGTH) {
@@ -72,6 +74,7 @@ export function existingImageAltTextUpdates(formData: FormData): ImageAltTextUpd
     if (!key.startsWith("imageAltText:")) continue;
 
     const id = key.slice("imageAltText:".length);
+
     if (!id) continue;
 
     updates.push({ id, altText: normalizeAltText(value) });
@@ -88,6 +91,7 @@ export function existingImageAltTextUpdates(formData: FormData): ImageAltTextUpd
  */
 export async function processUploadedImages(formData: FormData): Promise<ProcessedPostImage[]> {
   const realFiles = uploadedFiles(formData, "images");
+
   if (realFiles.length === 0) {
     return [];
   }

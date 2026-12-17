@@ -9,6 +9,7 @@ export function statusOf(result: unknown): number {
   if (result instanceof Response) return result.status;
 
   const init = (result as { init?: ResponseInit | null }).init;
+
   return init?.status ?? 200;
 }
 

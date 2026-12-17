@@ -17,9 +17,11 @@ export function resolveVideoInputs(formData: FormData): ParsedVideo[] {
     if (typeof entry !== "string") continue;
 
     const trimmed = entry.trim();
+
     if (!trimmed) continue;
 
     const video = parseYouTubeUrl(trimmed);
+
     if (!video) {
       throw new FormError(`Neispravan YouTube link: ${trimmed}`);
     }

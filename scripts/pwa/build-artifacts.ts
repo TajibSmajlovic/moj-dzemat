@@ -44,9 +44,11 @@ export function getOfflineShellRevision(contents: Uint8Array): string {
 
 export function parsePwaWorkerMode(args: readonly string[]): PwaWorkerMode {
   const workerModeArgument = args.find((argument) => argument.startsWith("--worker-mode="));
+
   if (!workerModeArgument) return "normal";
 
   const workerMode = workerModeArgument.slice("--worker-mode=".length);
+
   if (workerMode === "normal" || workerMode === "recovery") return workerMode;
 
   throw new Error(`Unsupported PWA worker mode: ${workerMode || "<empty>"}.`);

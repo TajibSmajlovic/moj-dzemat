@@ -31,18 +31,23 @@ function makeRequest(init: RequestInit = {}) {
  */
 function newSessionCookie(headers: Headers): string {
   const cookies = headers.getSetCookie();
+
   if (cookies.length === 0) {
     throw new Error("expected at least one Set-Cookie header");
   }
+
   const latest = cookies.at(-1)!;
+
   return latest.split(";", 1)[0]!;
 }
 
 async function loginAndGetCookie(email: string): Promise<string> {
   const result = await login({ request: makeRequest(), email, password: PASSWORD });
+
   if (!result.ok) {
     throw new Error("login() unexpectedly failed during test setup");
   }
+
   return newSessionCookie(result.headers);
 }
 
@@ -54,6 +59,7 @@ describe("auth.server", () => {
   describe("password hashing", () => {
     it("hashes and verifies", async () => {
       const hash = await hashPassword("testtest123");
+
       expect(await verifyPassword("testtest123", hash)).toBe(true);
       expect(await verifyPassword("wrongpassword", hash)).toBe(false);
     });
@@ -63,14 +69,17 @@ describe("auth.server", () => {
     it("keeps login available to users with legacy long passwords", async () => {
       const password = "legacy-password".repeat(6);
       const { user } = await createUser({ password: null });
+
       await prisma.password.create({
         data: { userId: user.id, hash: await bcrypt.hash(password, 4) },
       });
       const result = await login({ request: makeRequest(), email: user.email, password });
+
       expect(result.ok).toBe(true);
       if (!result.ok) return;
 
       const session = await getSession(newSessionCookie(result.headers));
+
       expect(session.get("userId")).toBe(user.id);
     });
 
@@ -83,6 +92,7 @@ describe("auth.server", () => {
       });
 
       expect(result.ok).toBe(true);
+
       if (result.ok) {
         expect(result.headers.get("Set-Cookie")).toMatch(/session=/i);
       }
@@ -103,6 +113,7 @@ describe("auth.server", () => {
       if (!result.ok) return;
 
       const session = await getSession(newSessionCookie(result.headers));
+
       expect(session.get("userId")).toBe(user.id);
     });
 
@@ -110,11 +121,14 @@ describe("auth.server", () => {
       "performs a full-cost bcrypt check for an %s",
       async (account) => {
         const email = "nobody@dzemat.ba";
+
         if (account === "account without a password") {
           await createUser({ email, password: null });
         }
+
         const realHash = await hashPassword("SyntheticPasswordForCostCheck");
         const compare = vi.spyOn(bcrypt, "compare");
+
         try {
           const result = await login({
             request: makeRequest(),
@@ -125,6 +139,7 @@ describe("auth.server", () => {
           expect(result).toEqual({ ok: false, reason: "invalid-credentials" });
           expect(compare).toHaveBeenCalledTimes(1);
           const comparedHash = compare.mock.calls[0]![1];
+
           expect(comparedHash).toMatch(/^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/);
           expect(bcrypt.getRounds(comparedHash)).toBe(bcrypt.getRounds(realHash));
           expect(await prisma.session.count()).toBe(0);
@@ -140,6 +155,7 @@ describe("auth.server", () => {
         email: "nobody@dzemat.ba",
         password: "whatever123",
       });
+
       expect(result.ok).toBe(false);
     });
 
@@ -150,6 +166,7 @@ describe("auth.server", () => {
         email: user.email,
         password: "wrongpass99",
       });
+
       expect(result.ok).toBe(false);
     });
 
@@ -160,6 +177,7 @@ describe("auth.server", () => {
       const cookieA = await loginAndGetCookie(user.email);
       const sessionA = await getSession(cookieA);
       const idA = sessionA.id;
+
       expect(idA).toBeTruthy();
       expect(await prisma.session.findUnique({ where: { id: idA } })).not.toBeNull();
 
@@ -170,14 +188,17 @@ describe("auth.server", () => {
         email: user.email,
         password: PASSWORD,
       });
+
       if (!second.ok) {
         throw new Error("expected second login to succeed");
       }
 
       const cookieB = newSessionCookie(second.headers);
+
       expect(cookieB).not.toBe(cookieA);
 
       const sessionB = await getSession(cookieB);
+
       expect(sessionB.id).toBeTruthy();
       expect(sessionB.id).not.toBe(idA);
 
@@ -191,6 +212,7 @@ describe("auth.server", () => {
   describe("getCurrentUser", () => {
     it("returns null when there is no session cookie", async () => {
       const result = await getCurrentUser(new Request(`http://localhost${href("/admin")}`));
+
       expect(result).toBeNull();
     });
 
@@ -199,6 +221,7 @@ describe("auth.server", () => {
       const cookie = await loginAndGetCookie(user.email);
 
       const result = await getCurrentUser(authedRequest(cookie));
+
       expect(result).toMatchObject({ id: user.id, email: user.email });
     });
 
@@ -226,6 +249,7 @@ describe("auth.server", () => {
       await prisma.user.delete({ where: { id: user.id } });
 
       const result = await getCurrentUser(authedRequest(cookie));
+
       expect(result).toBeNull();
     });
   });
@@ -235,6 +259,7 @@ describe("auth.server", () => {
       const request = new Request(`${testUrl(href("/admin/objave"))}?vrsta=hutba`);
 
       let thrown: unknown;
+
       try {
         await requireAdmin(request, new URL(request.url));
       } catch (error) {
@@ -243,8 +268,10 @@ describe("auth.server", () => {
 
       expect(thrown).toBeInstanceOf(Response);
       const response = thrown as Response;
+
       expect(response.status).toBe(302);
       const location = response.headers.get("Location") ?? "";
+
       expect(location.startsWith(`${href("/prijava")}?`)).toBe(true);
       // URLSearchParams encodes the slash as %2F and ? as %3F.
       expect(location).toContain(
@@ -258,6 +285,7 @@ describe("auth.server", () => {
       const request = authedRequest(cookie);
 
       const result = await requireAdmin(request, new URL(request.url));
+
       expect(result).toMatchObject({ id: user.id, email: user.email });
     });
   });
@@ -268,20 +296,24 @@ describe("auth.server", () => {
       const cookie = await loginAndGetCookie(user.email);
 
       const sessionsBefore = await prisma.session.count({ where: { userId: user.id } });
+
       expect(sessionsBefore).toBe(1);
 
       const headers = await logout(authedRequest(cookie));
       const cookieHeader = headers.get("Set-Cookie") ?? "";
+
       expect(cookieHeader).toMatch(/mdz_session=/);
       // remix/react-router destroySession sets a past Expires so the browser drops it.
       expect(cookieHeader.toLowerCase()).toMatch(/expires=|max-age=0/);
 
       const sessionsAfter = await prisma.session.count({ where: { userId: user.id } });
+
       expect(sessionsAfter).toBe(0);
     });
 
     it("is a no-op (still returns headers) when there is no session cookie", async () => {
       const headers = await logout(new Request(`http://localhost${href("/odjava")}`));
+
       expect(headers.get("Set-Cookie")).toMatch(/mdz_session=/);
     });
   });

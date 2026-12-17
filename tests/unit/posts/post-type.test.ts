@@ -18,6 +18,7 @@ describe("post-type", () => {
       expect(POST_TYPE_ICON[type]).toBeDefined();
       // Lucide icons are React components (functions or forwardRef objects).
       const icon = POST_TYPE_ICON[type] as unknown;
+
       expect(typeof icon === "function" || typeof icon === "object").toBe(true);
     }
   });

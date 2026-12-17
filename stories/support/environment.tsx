@@ -24,6 +24,7 @@ const rootData = {
 };
 
 const ContentContext = createContext<ReactNode>(null);
+
 function StoryContent() {
   useActionToast(useActionData());
 
@@ -45,6 +46,7 @@ export function StoryEnvironment({
 }) {
   const [router] = useState(() => {
     let lastResult: unknown = null;
+
     return createMemoryRouter(
       [
         {
@@ -60,6 +62,7 @@ export function StoryEnvironment({
               loader: () => lastResult,
               action: async (args) => {
                 lastResult = await (action ?? demoAction)(args);
+
                 return lastResult;
               },
             },
@@ -76,6 +79,7 @@ export function StoryEnvironment({
     document.documentElement.lang = "bs-BA";
     document.documentElement.classList.toggle("dark", theme === "dark");
     dispatchEvent(new Event(THEME_CHANGE_EVENT));
+
     return () => {
       toast.dismiss();
     };
@@ -104,6 +108,7 @@ export function StoryEnvironment({
 
 function simulateExternalLink(event: MouseEvent<HTMLDivElement>) {
   const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
+
   if (!(anchor instanceof HTMLAnchorElement) || new URL(anchor.href).origin === location.origin) {
     return;
   }
@@ -114,6 +119,7 @@ function simulateExternalLink(event: MouseEvent<HTMLDivElement>) {
 
 async function demoAction() {
   await new Promise((resolve) => setTimeout(resolve, 600));
+
   return {
     ok: true,
     toast: {

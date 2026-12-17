@@ -31,6 +31,7 @@ function sign(value: string): string {
 export function honeypotToken(): HoneypotToken {
   const timestamp = Date.now().toString();
   const signature = sign(timestamp);
+
   return {
     [HONEYPOT_FIELD]: "",
     [HONEYPOT_TIMESTAMP_FIELD]: `${timestamp}.${signature}`,
@@ -49,12 +50,14 @@ export function assertHoneypot(formData: FormData): void {
   invariantResponse(typeof ts === "string", "Neispravno slanje obrasca.");
 
   const [timestampStr, signature] = ts.split(".", 2);
+
   invariantResponse(timestampStr && signature, "Neispravno slanje obrasca.");
 
   const expected = sign(timestampStr);
   // constant-time compare
   const a = Buffer.from(signature);
   const b = Buffer.from(expected);
+
   invariantResponse(
     a.length === b.length && crypto.timingSafeEqual(a, b),
     "Neispravno slanje obrasca.",
@@ -62,6 +65,7 @@ export function assertHoneypot(formData: FormData): void {
 
   const age = Date.now() - Number(timestampStr);
   const shouldSkipMinAge = env().HONEYPOT_SKIP_MIN_AGE;
+
   invariantResponse(
     Number.isFinite(age) && (shouldSkipMinAge || age >= MIN_AGE_MS) && age <= MAX_AGE_MS,
     "Neispravno slanje obrasca.",

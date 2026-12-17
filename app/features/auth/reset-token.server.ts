@@ -27,6 +27,7 @@ function secrets(): { signer: string; verifiers: string[] } {
   const list = env().PASSWORD_RESET_SECRET;
   // list is guaranteed non-empty by the env schema.
   const [first, ...rest] = list;
+
   return { signer: first!, verifiers: [first!, ...rest] };
 }
 
@@ -62,11 +63,13 @@ export async function verifyResetToken(token: string): Promise<VerifyResult> {
 
   let payload: ResetPayload | undefined;
   let expired = false;
+
   for (const secret of verifiers) {
     try {
       const result = await jwtVerify<ResetPayload>(token, encodeSecret(secret), {
         algorithms: [ALG],
       });
+
       payload = result.payload;
       break;
     } catch (error) {
@@ -85,6 +88,7 @@ export async function verifyResetToken(token: string): Promise<VerifyResult> {
   if (!payload) return { ok: false, reason: expired ? "expired" : "invalid" };
 
   const userId = payload.sub;
+
   if (typeof userId !== "string") return { ok: false, reason: "invalid" };
 
   // Jose already rejected expired tokens; the remaining check is the
@@ -94,9 +98,11 @@ export async function verifyResetToken(token: string): Promise<VerifyResult> {
     where: { id: userId },
     select: { id: true, password: { select: { updatedAt: true } } },
   });
+
   if (!record) return { ok: false, reason: "unknown-user" };
 
   const currentVersion = passwordVersion(record.password?.updatedAt ?? null);
+
   if (payload.pwdv !== currentVersion) {
     return { ok: false, reason: "superseded" };
   }

@@ -42,6 +42,7 @@ export function PostFilter({ active, destination = "home" }: PostFilterProps) {
     if (!node) return;
 
     const maxScrollLeft = node.scrollWidth - node.clientWidth;
+
     setEdgeFade({
       left: node.scrollLeft > 2,
       right: maxScrollLeft - node.scrollLeft > 2,
@@ -52,10 +53,12 @@ export function PostFilter({ active, destination = "home" }: PostFilterProps) {
     updateEdgeFade();
 
     const node = scrollRef.current;
+
     if (!node) return;
     if (typeof ResizeObserver === "undefined") return;
 
     const resizeObserver = new ResizeObserver(updateEdgeFade);
+
     resizeObserver.observe(node);
 
     return () => resizeObserver.disconnect();

@@ -42,6 +42,7 @@ describe("PWA recovery cleanup", () => {
 
   it("still unregisters when cache and database cleanup fail", async () => {
     const cleanupRuntime = runtime();
+
     cleanupRuntime.listCacheNames.mockRejectedValue(new Error("Cache Storage unavailable"));
     cleanupRuntime.deleteDatabase.mockRejectedValue(new Error("IndexedDB unavailable"));
 
@@ -51,6 +52,7 @@ describe("PWA recovery cleanup", () => {
 
   it("keeps cleanup best-effort when one owned cache cannot be deleted", async () => {
     const cleanupRuntime = runtime();
+
     cleanupRuntime.listCacheNames.mockResolvedValue([
       `${PWA_CACHE_PREFIX}shell-first`,
       `${PWA_CACHE_PREFIX}shell-second`,

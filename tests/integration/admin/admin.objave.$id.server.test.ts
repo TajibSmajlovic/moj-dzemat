@@ -31,6 +31,7 @@ function callAction(id: string, formData: FormData, context: AdminRouteContext) 
 
 function imageDeleteForm({ postId, imageId }: { postId: string; imageId: string }) {
   const formData = new FormData();
+
   formData.set("intent", PostAdminIntents.DeleteImage);
   formData.set("id", postId);
   formData.set("imageId", imageId);
@@ -51,6 +52,7 @@ describe("admin post edit route", () => {
       featured: true,
       pinned: true,
     });
+
     await prisma.postImage.createMany({
       data: [
         {
@@ -91,6 +93,7 @@ describe("admin post edit route", () => {
     const { context } = await createAdminSession();
 
     let thrown: unknown;
+
     try {
       await callLoader("missing-post", context);
     } catch (error) {
@@ -169,6 +172,7 @@ describe("admin post edit route", () => {
     });
 
     let thrown: unknown;
+
     try {
       await callAction(
         post.id,
@@ -188,10 +192,12 @@ describe("admin post edit route", () => {
     const post = await createPost({ authorId: user.id });
     const otherPost = await createPost({ authorId: user.id });
     const formData = new FormData();
+
     formData.set("intent", PostAdminIntents.Update);
     formData.set("id", otherPost.id);
 
     let thrown: unknown;
+
     try {
       await callAction(post.id, formData, context);
     } catch (error) {
@@ -205,6 +211,7 @@ describe("admin post edit route", () => {
     const { user, context } = await createAdminSession();
     const post = await createPost({ authorId: user.id, slug: "stari-slug" });
     const formData = new FormData();
+
     formData.set("intent", PostAdminIntents.Update);
     formData.set("id", post.id);
     formData.set("title", "Novi naslov");

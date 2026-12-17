@@ -7,6 +7,7 @@ if (process.env.PWA_TEST_RUN !== "true") {
 }
 
 const databaseUrl = process.env.DATABASE_URL;
+
 if (!databaseUrl?.startsWith("file:") || !databaseUrl.includes("moj-dzemat-pwa-tests-")) {
   throw new Error("The PWA test database must be an isolated temporary SQLite file.");
 }

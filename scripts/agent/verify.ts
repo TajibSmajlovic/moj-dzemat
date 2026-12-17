@@ -9,10 +9,12 @@ import { copyWorkspace } from "../checks/workspace";
 exitOnUnsupportedNode();
 
 const root = path.resolve(import.meta.dirname, "../..");
+
 // Keep signals from exiting during synchronous copying or removal. runTasks stops active groups.
 function cancel(signal: NodeJS.Signals): void {
   process.exitCode = signal === "SIGINT" ? 130 : 143;
 }
+
 process.on("SIGINT", cancel);
 process.on("SIGTERM", cancel);
 const temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "moj-dzemat-verify-"));
@@ -30,9 +32,12 @@ const suites = [
 try {
   const tasks = suites.map(({ name, directory, args }) => {
     const cwd = path.join(temporaryDirectory, directory);
+
     copyWorkspace(root, cwd);
+
     return { name, command: process.execPath, args, cwd, graceful: true };
   });
+
   console.log(
     `[verify] Isolated workspaces prepared in ${((performance.now() - started) / 1000).toFixed(1)}s`,
   );
@@ -64,10 +69,12 @@ try {
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode ??= 1;
+
   // CI reporters write inside their workspace; preserve those reports before removing the copies.
   for (const { directory } of suites) {
     for (const name of ["test-results", "playwright-report", "playwright-pwa-report"]) {
       const source = path.join(temporaryDirectory, directory, name);
+
       if (!fs.existsSync(source)) continue;
 
       const destination = path.join(
@@ -78,6 +85,7 @@ try {
         directory,
         name,
       );
+
       fs.cpSync(source, destination, { recursive: true });
       console.error(`[verify] Evidence retained at ${destination}`);
     }

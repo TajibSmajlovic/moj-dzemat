@@ -73,6 +73,7 @@ function openPostSnapshotDatabase(): Promise<IDBDatabase> {
         if (!transaction) {
           throw new Error("IndexedDB upgrade transaction is unavailable.");
         }
+
         store = transaction.objectStore(PWA_POST_SNAPSHOT_STORE);
       } else {
         store = database.createObjectStore(PWA_POST_SNAPSHOT_STORE, { keyPath: "id" });
@@ -98,6 +99,7 @@ function openPostSnapshotDatabase(): Promise<IDBDatabase> {
     request.addEventListener("success", () => {
       if (settled) {
         request.result.close();
+
         return;
       }
 
@@ -142,6 +144,7 @@ function writeAndEvict(database: IDBDatabase, snapshot: PostSnapshot): Promise<v
       } catch (error: unknown) {
         operationError = error;
         transaction.abort();
+
         return;
       }
 
@@ -159,6 +162,7 @@ function writeAndEvict(database: IDBDatabase, snapshot: PostSnapshot): Promise<v
               validSnapshots.push(parsed.data);
             } else {
               const invalidId = getInvalidRecordId(record);
+
               if (invalidId) store.delete(invalidId);
             }
           }

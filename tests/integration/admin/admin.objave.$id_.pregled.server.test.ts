@@ -59,6 +59,7 @@ describe("admin post preview route", () => {
     const { context } = await createAdminSession();
 
     let thrown: unknown;
+
     try {
       await callLoader("missing-post", context);
     } catch (error) {
@@ -76,6 +77,7 @@ describe("admin post preview route", () => {
       publishedAt: new Date("2026-04-01T10:00:00.000Z"),
     });
     const formData = new FormData();
+
     formData.set("intent", PostAdminIntents.ToggleStatus);
 
     const result = await callAction(draft.id, formData, context);
@@ -86,6 +88,7 @@ describe("admin post preview route", () => {
     expect(result.headers.get("Set-Cookie")).toMatch(/mdz_toast=/);
 
     const stored = await prisma.post.findUnique({ where: { id: draft.id } });
+
     expect(stored?.status).toBe("published");
     expect(stored?.publishedAt.getTime()).toBeGreaterThan(draft.publishedAt.getTime());
   });
@@ -94,9 +97,11 @@ describe("admin post preview route", () => {
     const { user, context } = await createAdminSession();
     const post = await createPost({ authorId: user.id });
     const formData = new FormData();
+
     formData.set("intent", PostAdminIntents.Delete);
 
     let thrown: unknown;
+
     try {
       await callAction(post.id, formData, context);
     } catch (error) {
@@ -110,6 +115,7 @@ describe("admin post preview route", () => {
     const { user } = await createUser();
     const post = await createPost({ authorId: user.id });
     const formData = new FormData();
+
     formData.set("intent", PostAdminIntents.ToggleStatus);
 
     await expect(

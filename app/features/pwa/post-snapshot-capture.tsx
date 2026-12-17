@@ -23,6 +23,7 @@ export async function capturePublicPostSnapshot(
 
     if (!writeSnapshot) {
       const databaseModule = await import("./post-snapshot-db.client");
+
       writeSnapshot = databaseModule.writePostSnapshot;
     }
 

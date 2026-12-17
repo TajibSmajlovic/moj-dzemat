@@ -2,6 +2,7 @@
 /// <reference types="node" />
 import eslintReact from "@eslint-react/eslint-plugin";
 import js from "@eslint/js";
+import stylistic from "@stylistic/eslint-plugin";
 import { defineConfig } from "eslint/config";
 import prettier from "eslint-config-prettier/flat";
 import importHelpers from "eslint-plugin-import-helpers";
@@ -312,4 +313,26 @@ export default defineConfig(
   },
 
   prettier,
+
+  // Prettier never adds blank lines, so lint does: after declarations, before
+  // `return`, and around multi-line blocks. Consecutive declarations may stay
+  // together. `curly` comes after `prettier`, which turns it off; it keeps a
+  // one-line guard such as `if (!row) return;` but braces a body on its own line.
+  {
+    files: ["**/*.{ts,tsx,js,mjs}"],
+    plugins: { "@stylistic": stylistic },
+    rules: {
+      "@stylistic/padding-line-between-statements": [
+        "error",
+        { blankLine: "always", prev: "*", next: "return" },
+        { blankLine: "always", prev: ["const", "let"], next: "*" },
+        { blankLine: "any", prev: ["const", "let"], next: ["const", "let"] },
+        { blankLine: "always", prev: "*", next: "multiline-block-like" },
+        { blankLine: "always", prev: "multiline-block-like", next: "*" },
+        // Cases stay together, so cases that share one body read as a group.
+        { blankLine: "never", prev: ["case", "default"], next: ["case", "default"] },
+      ],
+      curly: ["error", "multi-line"],
+    },
+  },
 );

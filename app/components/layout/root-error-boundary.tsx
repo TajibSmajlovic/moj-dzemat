@@ -18,6 +18,7 @@ export function RootErrorBoundary({ error }: { error: unknown }) {
           title = "Stranica nije pronađena";
           message = "Tražena stranica ne postoji ili je premještena.";
         }
+
         break;
       }
       case 403: {

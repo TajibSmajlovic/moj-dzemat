@@ -48,9 +48,11 @@ describe("community contact admin route", () => {
   describe("save", () => {
     it("creates the singleton row and invalidates the public cache", async () => {
       const cachedBeforeSave = await getCommunityInfo();
+
       expect(cachedBeforeSave.aboutText).toBeNull();
 
       const formData = new FormData();
+
       formData.set("intent", "save");
       formData.set("showAbout", "on");
       formData.set("showContact", "on");
@@ -65,10 +67,12 @@ describe("community contact admin route", () => {
       formData.set("bankBeneficiary", "Džemat Test");
 
       const result = await callAction(formData, context);
+
       expect(result).toBeInstanceOf(Response);
       expect((result as Response).status).toBe(302);
 
       const row = await prisma.communityInfo.findUnique({ where: { id: COMMUNITY_INFO_ID } });
+
       expect(row?.aboutText).toBe("Novi opis džemata");
       expect(row?.contactPhone).toBe("+38761122334");
       expect(row?.contactEmail).toBe("info@dzemat.ba");
@@ -76,6 +80,7 @@ describe("community contact admin route", () => {
       expect(row?.showContact).toBe(true);
 
       const cached = await getCommunityInfo();
+
       expect(cached.aboutText).toBe("Novi opis džemata");
     });
 
@@ -83,6 +88,7 @@ describe("community contact admin route", () => {
       await createCommunityInfo({ contactPhone: "+38760000000" });
 
       const formData = new FormData();
+
       formData.set("intent", "save");
       formData.set("showContact", "on");
       formData.set("showImam", "on");
@@ -90,10 +96,12 @@ describe("community contact admin route", () => {
       formData.set("imamName", "Hfz. Novi Imam");
 
       const result = await callAction(formData, context);
+
       expect(result).toBeInstanceOf(Response);
       expect((result as Response).status).toBe(302);
 
       const rows = await prisma.communityInfo.findMany();
+
       expect(rows).toHaveLength(1);
       expect(rows[0]?.contactPhone).toBe("+38769999888");
       expect(rows[0]?.imamName).toBe("Hfz. Novi Imam");
@@ -103,10 +111,12 @@ describe("community contact admin route", () => {
 
     it("rejects invalid email input", async () => {
       const formData = new FormData();
+
       formData.set("intent", "save");
       formData.set("contactEmail", "nije-email");
 
       const result = await callAction(formData, context);
+
       expect(statusOf(result)).toBe(400);
     });
   });

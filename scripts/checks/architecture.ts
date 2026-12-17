@@ -19,13 +19,16 @@ function sourceFiles(rootDir: string): string[] {
 
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
       const absolute = path.join(directory, entry.name);
+
       if (entry.isDirectory()) {
         walk(absolute);
         continue;
       }
+
       if (!SOURCE_EXTENSIONS.has(path.extname(entry.name))) continue;
 
       const relative = toPosix(path.relative(rootDir, absolute));
+
       if (!TEST_FILE_PATTERN.test(relative)) files.push(relative);
     }
   }
@@ -48,6 +51,7 @@ export function checkArchitecture(rootDir: string): ArchitectureViolation[] {
 
   for (const source of sourceFiles(rootDir)) {
     const key = stripSourceExtension(source);
+
     graph.set(
       key,
       collectEdges({
@@ -65,6 +69,7 @@ export function checkArchitecture(rootDir: string): ArchitectureViolation[] {
   return [...graph].flatMap(([source, edges]) =>
     edges.flatMap((edge) => {
       const violation = violationFor(edge, browserPaths.get(source));
+
       return violation ? [violation] : [];
     }),
   );
@@ -76,6 +81,7 @@ function readCompilerOptions(rootDir: string): ts.CompilerOptions {
     ? ts.readConfigFile(configPath, (file) => ts.sys.readFile(file)).config
     : {};
   const configuredOptions = compilerOptionsObject(config);
+
   return ts.parseJsonConfigFileContent(
     {
       compilerOptions: {
@@ -147,6 +153,7 @@ function runCli(): void {
 
   if (violations.length === 0) {
     console.log("Architecture check passed.");
+
     return;
   }
 
@@ -156,4 +163,5 @@ function runCli(): void {
 }
 
 const entrypoint = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href : null;
+
 if (entrypoint === import.meta.url) runCli();

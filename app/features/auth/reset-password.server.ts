@@ -25,9 +25,12 @@ export async function resetPassword({
             updatedAt: new Date(Math.max(Date.now(), passwordUpdatedAt.getTime() + 1)),
           },
         });
+
         if (changed.count === 0) return false;
       }
+
       await tx.session.deleteMany({ where: { userId } });
+
       return true;
     });
   } catch (error) {
@@ -38,6 +41,7 @@ export async function resetPassword({
     ) {
       return false;
     }
+
     throw error;
   }
 }

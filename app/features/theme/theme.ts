@@ -48,6 +48,7 @@ export function setThemePreference(theme: ThemePreference): void {
     "Path=/",
     "SameSite=Lax",
   ];
+
   if (isSecure) parts.push("Secure");
   // eslint-disable-next-line unicorn/no-document-cookie -- Server-readable theme cookie prevents dark-mode flash on full page loads.
   document.cookie = parts.join("; ");

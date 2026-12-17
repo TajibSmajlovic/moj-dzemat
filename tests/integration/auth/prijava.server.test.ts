@@ -22,6 +22,7 @@ function loginForm({
   redirectTo?: string;
 } = {}) {
   const formData = new FormData();
+
   formData.set("email", email);
   formData.set("password", password);
   if (redirectTo) formData.set("redirectTo", redirectTo);
@@ -46,6 +47,7 @@ describe("login route", () => {
 
     expect(result).toBeInstanceOf(Response);
     const response = result as Response;
+
     expect(response.status).toBe(302);
     expect(response.headers.get("Location")).toBe(href("/admin/objave"));
   });
@@ -74,6 +76,7 @@ describe("login route", () => {
 
     expect(result).toBeInstanceOf(Response);
     const response = result as Response;
+
     expect(response.status).toBe(302);
     expect(response.headers.get("Location")).toBe(href("/admin/obavijesna-traka"));
     expect(response.headers.get("Set-Cookie")).toMatch(/mdz_session=/);
@@ -109,6 +112,7 @@ describe("login route", () => {
 
     expect(statusOf(result)).toBe(400);
     const body = payloadOf<LoginActionPayload>(result);
+
     expect(body.formError).toBeNull();
     expect(body.result?.error?.[""]?.[0]).toBe("Pogrešna e-mail adresa ili lozinka.");
   });
@@ -122,6 +126,7 @@ describe("login route", () => {
 
     expect(statusOf(result)).toBe(400);
     const body = payloadOf<LoginActionPayload>(result);
+
     expect(body.result?.error?.email?.[0]).toMatch(/ispravnu e-mail/i);
   });
 
@@ -134,6 +139,7 @@ describe("login route", () => {
         formData: loginForm({ email: `missing-${attempt}@dzemat.ba` }),
         headers: { "fly-client-ip": ip },
       });
+
       expect(statusOf(result)).toBe(400);
     }
 

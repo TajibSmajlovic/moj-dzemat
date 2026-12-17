@@ -2,6 +2,7 @@ import { createECDH } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const vapidEcdh = createECDH("prime256v1");
+
 vapidEcdh.setPrivateKey(Buffer.alloc(32, 1));
 const VAPID_PRIVATE_KEY = vapidEcdh.getPrivateKey().toString("base64url");
 const VAPID_PUBLIC_KEY = vapidEcdh.getPublicKey().toString("base64url");
@@ -30,6 +31,7 @@ const ORIGINAL_VALUES = new Map(MANAGED_KEYS.map((key) => [key, process.env[key]
 function restoreEnv() {
   for (const key of MANAGED_KEYS) {
     const original = ORIGINAL_VALUES.get(key);
+
     if (original === undefined) {
       delete process.env[key];
     } else {
@@ -44,6 +46,7 @@ function setEnv(overrides: Partial<Record<keyof typeof BASE_ENV, string>> = {}) 
 
 async function importEnvModule() {
   vi.resetModules();
+
   return import("#app/server/env.server");
 }
 

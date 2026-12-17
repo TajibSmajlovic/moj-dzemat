@@ -31,6 +31,7 @@ export function resolveSqliteUrl(databaseUrl: string, schemaDirectory: string): 
   }
 
   const schemaPath = pathImplementation.join(schemaDirectory, "schema.prisma");
+
   if (!fs.existsSync(schemaPath)) {
     throw new Error(
       `Cannot resolve relative DATABASE_URL: expected Prisma schema at ${schemaPath}. ` +

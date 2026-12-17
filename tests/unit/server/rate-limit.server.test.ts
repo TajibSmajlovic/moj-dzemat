@@ -17,6 +17,7 @@ const ORIGINAL_VALUES = new Map(MANAGED_KEYS.map((key) => [key, process.env[key]
 function restoreEnv() {
   for (const key of MANAGED_KEYS) {
     const original = ORIGINAL_VALUES.get(key);
+
     if (original === undefined) {
       delete process.env[key];
     } else {
@@ -49,11 +50,13 @@ describe("rate-limit.server", () => {
 
     for (let attempt = 1; attempt <= 10; attempt += 1) {
       const result = loginLimiter.check(ip);
+
       expect(result.ok).toBe(true);
       expect(result.remaining).toBe(10 - attempt);
     }
 
     const blocked = loginLimiter.check(ip);
+
     expect(blocked.ok).toBe(false);
     expect(blocked.remaining).toBe(0);
     expect(blocked.resetInMs).toBeGreaterThan(0);
@@ -65,6 +68,7 @@ describe("rate-limit.server", () => {
 
     for (let attempt = 1; attempt <= 12; attempt += 1) {
       const result = loginLimiter.check(ip);
+
       expect(result.ok).toBe(true);
       expect(result.resetInMs).toBe(0);
       expect(result.remaining).toBe(Infinity);
@@ -79,6 +83,7 @@ describe("rate-limit.server", () => {
 
     for (let attempt = 1; attempt <= 5; attempt += 1) {
       const result = forgotPasswordLimiter.check(ip);
+
       expect(result.ok).toBe(true);
       expect(result.remaining).toBe(5 - attempt);
     }

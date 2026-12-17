@@ -66,6 +66,7 @@ function redactLogPath(value: unknown): string {
   try {
     // Route parameters can hold credentials even when their log key is just "path".
     const decoded = decodeURIComponent(firstSegment);
+
     if (/^\/*nova-lozinka(?:\/|$)/i.test(decoded)) return "/nova-lozinka/:token";
   } catch {
     return "[REDACTED]";

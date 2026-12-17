@@ -17,6 +17,7 @@ describe("image-mime.server", () => {
     it("rejects every truncated supported signature", () => {
       for (const bytes of [PNG_BYTES, JPEG_BYTES.subarray(0, 3), WEBP_BYTES]) {
         expect(sniffImageMime(bytes)).toMatch(/^image\/(jpeg|png|webp)$/);
+
         for (let length = 0; length < bytes.length; length += 1) {
           expect(sniffImageMime(bytes.subarray(0, length))).toBeNull();
         }

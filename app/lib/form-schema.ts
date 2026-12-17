@@ -6,6 +6,7 @@ type StringFieldOptions = {
 
 export function requiredString(message: string, options: StringFieldOptions = {}) {
   let schema = z.string({ error: message });
+
   if (options.trim ?? true) {
     schema = schema.trim();
   }

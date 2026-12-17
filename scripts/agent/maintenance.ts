@@ -20,6 +20,7 @@ type PlanFinding = {
 
 export function checkActivePlans(rootDir: string, now = new Date()): PlanFinding[] {
   const activeDir = path.join(rootDir, "docs", "exec-plans", "active");
+
   if (!fs.existsSync(activeDir)) return [];
 
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
@@ -33,11 +34,13 @@ export function checkActivePlans(rootDir: string, now = new Date()): PlanFinding
     const contents = fs.readFileSync(absolutePath, "utf8");
 
     const metadata = checkPlanMetadata(contents);
+
     findings.push(...metadata.findings.map((finding) => ({ ...finding, file: relativePath })));
     if (!metadata.updated) continue;
     const updatedAt = new Date(`${metadata.updated}T00:00:00.000Z`);
 
     const ageDays = Math.floor((today - updatedAt.getTime()) / DAY_MS);
+
     if (ageDays < 0) {
       findings.push({
         kind: "future-active-plan-date",
@@ -69,6 +72,7 @@ function runMaintenance(): void {
   for (const [name, command, args] of checks) {
     console.log(`[agent-maintenance] ${name}`);
     const result = spawnSync(command, args, { cwd: projectRoot, stdio: "inherit" });
+
     if (result.error) {
       console.error(result.error.message);
       findings += 1;
@@ -78,6 +82,7 @@ function runMaintenance(): void {
   }
 
   console.log("[agent-maintenance] active execution plans");
+
   for (const finding of checkActivePlans(projectRoot)) {
     console.error(
       `MAINTENANCE ${finding.kind}: ${finding.file}\nImpact: ${finding.impact}\nFix: ${finding.fix}`,
@@ -89,6 +94,7 @@ function runMaintenance(): void {
     if (!entry.isDirectory() || !entry.name.startsWith("moj-dzemat-agent-")) continue;
     const statePath = path.join(os.tmpdir(), entry.name);
     const manifestPath = path.join(statePath, "manifest.json");
+
     if (!fs.existsSync(manifestPath)) {
       console.error(
         `MAINTENANCE incomplete-runtime: ${statePath}\nImpact: temporary state has no ownership manifest.\nFix: inspect it manually, then remove it only after confirming no process owns it.`,
@@ -99,6 +105,7 @@ function runMaintenance(): void {
 
     try {
       const { manifest } = loadOwnedManifest(manifestPath);
+
       if (!processIsAlive(manifest.pid)) {
         console.error(
           `MAINTENANCE stopped-runtime: ${statePath}\nImpact: a completed runtime left temporary state behind.\nFix: npm run agent:stop -- --manifest ${manifestPath}`,
@@ -124,14 +131,17 @@ function runMaintenance(): void {
 function processIsAlive(pid: number): boolean {
   try {
     process.kill(pid, 0);
+
     return true;
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && error.code === "ESRCH") {
       return false;
     }
+
     throw error;
   }
 }
 
 const entrypoint = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href : null;
+
 if (entrypoint === import.meta.url) runMaintenance();

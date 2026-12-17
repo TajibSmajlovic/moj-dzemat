@@ -11,6 +11,7 @@ describe("ImportantDateFormSchema", () => {
     });
 
     expect(result.success).toBe(true);
+
     if (result.success) {
       expect(result.data).toEqual({
         title: "Bajram namaz",
@@ -29,6 +30,7 @@ describe("ImportantDateFormSchema", () => {
     });
 
     expect(result.success).toBe(true);
+
     if (result.success) {
       expect(result.data.recursYearly).toBe(true);
     }
@@ -40,7 +42,9 @@ describe("ImportantDateFormSchema", () => {
       date: "2026-06-16",
       description: " ".repeat(3),
     });
+
     expect(empty.success).toBe(true);
+
     if (empty.success) {
       expect(empty.data.description).toBeNull();
     }
@@ -49,7 +53,9 @@ describe("ImportantDateFormSchema", () => {
       title: "Bajram namaz",
       date: "2026-06-16",
     });
+
     expect(omitted.success).toBe(true);
+
     if (omitted.success) {
       expect(omitted.data.description).toBeNull();
     }

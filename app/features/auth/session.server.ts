@@ -62,8 +62,10 @@ const sessionStorage = createSessionStorage<SessionData, SessionFlashData>({
     });
 
     if (!session) return null;
+
     if (session.expirationDate.getTime() < Date.now()) {
       await prisma.session.deleteMany({ where: { id } });
+
       return null;
     }
 

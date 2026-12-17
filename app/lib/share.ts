@@ -15,5 +15,6 @@ export function shareOnFacebook(path?: string): void {
 
   const url = `${location.origin}${path ?? location.pathname}`;
   const shareUrl = buildFacebookShareUrl(url);
+
   window.open(shareUrl, "_blank", "noopener,noreferrer,width=600,height=600");
 }

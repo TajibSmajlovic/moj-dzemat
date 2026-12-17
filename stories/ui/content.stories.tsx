@@ -22,6 +22,7 @@ import {
   TableCell,
 } from "#app/components/ui/table";
 const meta = { title: "UI/Content" } satisfies Meta;
+
 export default meta;
 export const Feedback: StoryObj = {
   render: () => (
@@ -94,6 +95,7 @@ export const CardsCarousel: StoryObj = {
     const canvas = within(canvasElement);
     const previous = canvas.getByRole("button", { name: "Prethodni slajd" });
     const next = canvas.getByRole("button", { name: "Sljedeći slajd" });
+
     await waitFor(async () => {
       await expect(previous).toBeDisabled();
       await expect(next).toBeEnabled();

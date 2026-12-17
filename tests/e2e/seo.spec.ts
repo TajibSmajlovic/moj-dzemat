@@ -161,6 +161,7 @@ test.describe("seo", () => {
     await expectUniqueSharedMeta(page);
 
     const jsonLdObjects = await getJsonLdObjects(page);
+
     expect(findJsonLdObject(jsonLdObjects, "BreadcrumbList")?.itemListElement).toEqual([
       {
         "@type": "ListItem",
@@ -269,10 +270,12 @@ test.describe("seo", () => {
 
   test("robots.txt and sitemap.xml respond correctly", async ({ request }) => {
     const robots = await request.get(href("/robots.txt"));
+
     expect(robots.ok()).toBe(true);
     expect(await robots.text()).toContain("Sitemap:");
 
     const sitemap = await request.get(href("/sitemap.xml"));
+
     expect(sitemap.ok()).toBe(true);
     expect(await sitemap.text()).toContain(postHref("e2e-objava-1"));
   });

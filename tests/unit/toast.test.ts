@@ -86,6 +86,7 @@ describe("getToastTypeForAction", () => {
       "activate",
       "delete",
     ];
+
     for (const action of successActions) {
       expect(getToastTypeForAction(action)).toBe("success");
     }
@@ -95,6 +96,7 @@ describe("getToastTypeForAction", () => {
 describe("ToastSchema defaults", () => {
   it("defaults type to 'message' and generates an id when omitted", () => {
     const parsed = ToastSchema.parse({ description: "Poruka." });
+
     expect(parsed.type).toBe("message");
     // crypto.randomUUID() returns a hex/dash string in both Node and happy-dom.
     expect(parsed.id).toMatch(/^[\da-f-]+$/i);
@@ -103,6 +105,7 @@ describe("ToastSchema defaults", () => {
 
   it("preserves an explicitly provided id", () => {
     const parsed = ToastSchema.parse({ id: "abc-123", description: "x" });
+
     expect(parsed.id).toBe("abc-123");
   });
 

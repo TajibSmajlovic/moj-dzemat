@@ -9,6 +9,7 @@ describe("AnnouncementFormSchema", () => {
     });
 
     expect(result.success).toBe(true);
+
     if (result.success) {
       expect(result.data).toEqual({
         message: "Džuma namaz u 13:00",
@@ -24,6 +25,7 @@ describe("AnnouncementFormSchema", () => {
     });
 
     expect(result.success).toBe(true);
+
     if (result.success) {
       expect(result.data.isActive).toBe(true);
     }

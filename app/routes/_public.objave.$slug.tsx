@@ -54,6 +54,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
   }
 
   const { post, siteUrl } = loaderData;
+
   return buildPostPageMeta({ post, siteUrl });
 }
 

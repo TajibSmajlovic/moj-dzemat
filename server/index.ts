@@ -51,6 +51,7 @@ function firstHeaderValue(value: string | string[] | undefined): string | undefi
 
 function clientIp(req: express.Request): string {
   const fromHeaders = clientIpFromHeaders((name) => firstHeaderValue(req.headers[name]));
+
   // `clientIpFromHeaders` returns "unknown" when no proxy header matched;
   // prefer Express's own `req.ip` (set via `trust proxy`) in that case.
   return fromHeaders === "unknown" ? (req.ip ?? "unknown") : fromHeaders;
@@ -62,6 +63,7 @@ function rateLimitStaticFiles(
   next: express.NextFunction,
 ) {
   const limit = staticFileLimiter.check(clientIp(req));
+
   if (limit.ok) return next();
 
   res.setHeader("Retry-After", Math.ceil(limit.resetInMs / 1000).toString());
@@ -72,6 +74,7 @@ async function createServer(): Promise<{ server: http.Server; viteDevServer?: Vi
   const app = express();
   const server = http.createServer({ IncomingMessage: LimitedIncomingMessage }, app);
   let viteDevServer: ViteDevServer | undefined;
+
   app.disable("x-powered-by");
   app.set("trust proxy", true);
 
@@ -85,6 +88,7 @@ async function createServer(): Promise<{ server: http.Server; viteDevServer?: Vi
       (req.headers["fly-request-id"] as string | undefined) ??
       (req.headers["x-request-id"] as string | undefined) ??
       crypto.randomUUID();
+
     res.setHeader("X-Request-Id", requestId);
     if (AGENT_RUN_ID) res.setHeader("X-Agent-Run-Id", AGENT_RUN_ID);
 
@@ -97,6 +101,7 @@ async function createServer(): Promise<{ server: http.Server; viteDevServer?: Vi
       method: req.method,
       path: req.path,
     });
+
     req.log = requestLog;
 
     const logCompletion =
@@ -142,10 +147,12 @@ async function createServer(): Promise<{ server: http.Server; viteDevServer?: Vi
     if (HEALTH_PATHS.has(req.path)) return next();
 
     const requestHost = req.get("host")?.toLowerCase();
+
     if (!requestHost || requestHost === canonicalHost) return next();
     if (!isProd) return next();
 
     const target = new URL(req.originalUrl, canonicalUrl);
+
     req.log?.info(
       {
         fromHost: requestHost,
@@ -174,6 +181,7 @@ async function createServer(): Promise<{ server: http.Server; viteDevServer?: Vi
 
   if (useViteDevServer) {
     const vite = await import("vite");
+
     viteDevServer = await vite.createServer({
       server: {
         middlewareMode: true,
@@ -234,6 +242,7 @@ async function createServer(): Promise<{ server: http.Server; viteDevServer?: Vi
     const build = (await import(
       /* @vite-ignore */ pathToFileURL(serverBuildPath).href
     )) as unknown as ServerBuild;
+
     app.all(
       "/{*splat}",
       createRequestHandler({
@@ -249,6 +258,7 @@ async function createServer(): Promise<{ server: http.Server; viteDevServer?: Vi
   app.use(
     (error: Error, req: express.Request, res: express.Response, _next: express.NextFunction) => {
       req.log?.error({ err: error }, "unhandled server error");
+
       if (!res.headersSent) {
         res.status(500).send("Internal server error");
       }
@@ -260,6 +270,7 @@ async function createServer(): Promise<{ server: http.Server; viteDevServer?: Vi
 
 async function startServer(): Promise<void> {
   const { server, viteDevServer } = await createServer();
+
   server.listen(PORT, () => {
     logger.info({ port: PORT, env: NODE_ENV }, "server ready");
   });
@@ -270,6 +281,7 @@ async function startServer(): Promise<void> {
     if (shuttingDown) return;
     shuttingDown = true;
     logger.info({ signal }, "server shutdown started");
+
     try {
       // Upgraded WebSockets would otherwise keep the HTTP close callback waiting.
       await viteDevServer?.close();

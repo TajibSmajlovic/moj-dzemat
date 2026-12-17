@@ -14,6 +14,7 @@ vi.mock("#app/server/db.server", () => ({
 }));
 
 const loggerWarn = vi.fn();
+
 vi.mock("#app/server/logger.server", () => ({
   logger: {
     info: vi.fn(),
@@ -41,6 +42,7 @@ describe("validateNewPassword", () => {
     async (password) => {
       const { validateNewPassword, hashPassword } = await import("#app/features/auth/auth.server");
       const lookup = vi.spyOn(globalThis, "fetch");
+
       await expect(validateNewPassword(password)).resolves.toEqual({ kind: "too-long" });
       await expect(hashPassword(password)).rejects.toThrow("72 bajta");
       expect(lookup).not.toHaveBeenCalled();
@@ -52,9 +54,11 @@ describe("validateNewPassword", () => {
     async (password) => {
       const { validateNewPassword, hashPassword, verifyPassword } =
         await import("#app/features/auth/auth.server");
+
       vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("ABCDEF:1"));
       await expect(validateNewPassword(password)).resolves.toBeNull();
       const hash = await hashPassword(password);
+
       expect(await verifyPassword(password, hash)).toBe(true);
       expect(await verifyPassword(password.slice(0, -1), hash)).toBe(false);
     },
@@ -86,6 +90,7 @@ describe("validateNewPassword", () => {
 
   it("accepts a long password when HIBP does not return its suffix", async () => {
     const { validateNewPassword } = await import("#app/features/auth/auth.server");
+
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response("ABCDEF:1\n123456:2\n", {
         status: 200,
@@ -97,6 +102,7 @@ describe("validateNewPassword", () => {
 
   it("fails open when HIBP returns a non-OK response", async () => {
     const { validateNewPassword } = await import("#app/features/auth/auth.server");
+
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("", { status: 503 }));
 
     await expect(validateNewPassword("long-enough-password")).resolves.toBeNull();
@@ -106,6 +112,7 @@ describe("validateNewPassword", () => {
   it("fails open when the HIBP lookup throws", async () => {
     const { validateNewPassword } = await import("#app/features/auth/auth.server");
     const error = new Error("network down");
+
     vi.spyOn(globalThis, "fetch").mockRejectedValue(error);
 
     await expect(validateNewPassword("long-enough-password")).resolves.toBeNull();

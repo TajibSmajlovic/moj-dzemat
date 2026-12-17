@@ -29,6 +29,7 @@ describe("contact.server", () => {
     await createCommunityInfo({ aboutText: "Keširani opis" });
 
     const first = await getCommunityInfo();
+
     expect(first.aboutText).toBe("Keširani opis");
 
     await prisma.communityInfo.update({
@@ -37,11 +38,13 @@ describe("contact.server", () => {
     });
 
     const second = await getCommunityInfo();
+
     expect(second.aboutText).toBe("Keširani opis");
 
     invalidateCommunityInfo();
 
     const third = await getCommunityInfo();
+
     expect(third.aboutText).toBe("Ažurirani opis");
     expect(communityInfoHasContent(third)).toBe(true);
   });

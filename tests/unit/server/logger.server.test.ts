@@ -30,6 +30,7 @@ async function readEntry(requestId: string) {
   await new Promise<void>((resolve, reject) => {
     logger.flush((error) => (error ? reject(error) : resolve()));
   });
+
   return vi.waitFor(() => {
     const entry = fs
       .readFileSync(logPath, "utf8")
@@ -38,7 +39,9 @@ async function readEntry(requestId: string) {
       .filter(Boolean)
       .map((line) => JSON.parse(line) as Record<string, unknown>)
       .find((entry) => entry.requestId === requestId);
+
     if (!entry) throw new Error("Request log has not been written yet.");
+
     return entry;
   });
 }
@@ -53,17 +56,20 @@ describe("emitted request logs", () => {
     "/nova-lozinka/SYNTHETIC_RESET_TOKEN%invalid",
   ])("removes the reset token from child logger bindings for %s", async (requestPath) => {
     const requestId = randomUUID();
+
     logger
       .child({ requestId, method: "GET", path: requestPath })
       .info({ statusCode: 200 }, "request completed");
 
     const entry = await readEntry(requestId);
+
     expect(entry).toMatchObject({ path: "/nova-lozinka/:token", statusCode: 200 });
     expect(JSON.stringify(entry)).not.toContain("SYNTHETIC_RESET_TOKEN");
   });
 
   it("also sanitizes paths supplied by redirect and error log calls", async () => {
     const requestId = randomUUID();
+
     logger
       .child({ requestId })
       .warn(
@@ -72,12 +78,14 @@ describe("emitted request logs", () => {
       );
 
     const entry = await readEntry(requestId);
+
     expect(entry?.path).toBe("/nova-lozinka/:token");
     expect(JSON.stringify(entry)).not.toContain("SYNTHETIC_");
   });
 
   it("keeps useful public paths and existing credential redaction", async () => {
     const requestId = randomUUID();
+
     logger.child({ requestId, path: "/objave/dzuma?search=SYNTHETIC_QUERY" }).info({
       token: "SYNTHETIC_TOKEN",
       password: "SYNTHETIC_PASSWORD",
@@ -86,6 +94,7 @@ describe("emitted request logs", () => {
     });
 
     const entry = await readEntry(requestId);
+
     expect(entry).toMatchObject({
       path: "/objave/dzuma",
       token: "[REDACTED]",
