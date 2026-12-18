@@ -22,6 +22,7 @@ import {
 } from "#app/features/posts/post-routes";
 import { sanitizePostBody } from "#app/features/posts/post-sanitize.server";
 import { PostFormSchema } from "#app/features/posts/post-schema";
+import { slugFromTitle } from "#app/features/posts/post-slug";
 import type { PostStatusValue } from "#app/features/posts/post-status";
 import type { ParsedVideo } from "#app/features/posts/post-video";
 import {
@@ -32,9 +33,9 @@ import {
 import { requireId } from "#app/lib/id";
 import { invariant } from "#app/lib/invariant";
 import { createActionToast } from "#app/lib/toast";
+import { MAX_UPLOAD_BYTES } from "#app/lib/upload-limits";
 import { prisma } from "#app/server/db.server";
 import { FormError } from "#app/server/form-error.server";
-import { MAX_UPLOAD_BYTES } from "#app/server/limits.server";
 import { logger } from "#app/server/logger.server";
 import { redirectWithToast } from "#app/server/toast.server";
 
@@ -113,6 +114,17 @@ export async function createOrUpdatePostFromForm({
 
   invariant(parsedFormData, "Post form data or request is required.");
 
+  // A new post's slug follows its title unless the editor typed one. The
+  // server derives it, so the browser's copy (or its absence without
+  // JavaScript) never decides the stored slug.
+  const slugFollowsTitle = intent === "create" && parsedFormData.get("slugSource") === "title";
+
+  if (slugFollowsTitle) {
+    const title = parsedFormData.get("title");
+
+    parsedFormData.set("slug", slugFromTitle(typeof title === "string" ? title : ""));
+  }
+
   const submission = parseWithZod(parsedFormData, { schema: PostFormSchema });
 
   if (submission.status !== "success") {
@@ -180,6 +192,7 @@ export async function createOrUpdatePostFromForm({
       processedImages,
       imageAltTextUpdates,
       slug,
+      slugOnConflict: slugFollowsTitle ? "suffix" : "reject",
       status,
       title,
       type,

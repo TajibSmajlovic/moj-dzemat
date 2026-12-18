@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useReducer, useRef, useState, type Dispatch, type ReactNode } from "react";
 import { Form, Link, useFetcher } from "react-router";
 
 import {
@@ -10,9 +10,9 @@ import {
   type FieldMetadata,
 } from "@conform-to/react";
 import { parseWithZod } from "@conform-to/zod/v4";
-import { Bell, Eye, ImagePlus, Pin, Play, Plus, Star, Trash2 } from "lucide-react";
+import { Bell, Eye, Pin, Play, Plus, ScanText, Star, Trash2 } from "lucide-react";
 
-import { Field } from "#app/components/forms/field";
+import { FieldFrame } from "#app/components/forms/field-frame";
 import { FormActions } from "#app/components/forms/form-actions";
 import { SelectField } from "#app/components/forms/select-field";
 import { Alert, AlertDescription } from "#app/components/ui/alert";
@@ -23,53 +23,93 @@ import { Input } from "#app/components/ui/input";
 import { Label } from "#app/components/ui/label";
 import { useFetcherToast } from "#app/components/ui/sonner";
 import { Textarea } from "#app/components/ui/textarea";
+import { FromImageNote } from "#app/features/posts/admin/components/from-image-note";
+import { NewImagesSection } from "#app/features/posts/admin/components/new-images-section";
 import { RichEditor } from "#app/features/posts/admin/components/rich-editor";
+import { checkNewImages } from "#app/features/posts/admin/new-image-checks";
+import { readObituaryName } from "#app/features/posts/admin/obituary-name";
+import {
+  draftSlug,
+  newPostDraft,
+  postDraftReducer,
+  savedPostDraft,
+  type NewImage,
+  type PostDraft,
+  type PostDraftAction,
+} from "#app/features/posts/admin/post-draft";
 import { PostAdminIntents } from "#app/features/posts/admin/post-intents";
-import { adminPostPreviewHref, postImageHref } from "#app/features/posts/post-routes";
+import { POST_TEMPLATES, type TemplateContext } from "#app/features/posts/admin/post-templates";
+import {
+  readingStatusText,
+  useImageReaderEngine,
+  useImageReading,
+  type ReadingState,
+} from "#app/features/posts/admin/use-image-reading";
+import { adminPostPreviewHref, postHref, postImageHref } from "#app/features/posts/post-routes";
 import {
   MAX_IMAGES_PER_POST,
   MAX_IMAGE_ALT_TEXT_LENGTH,
+  MAX_TITLE_LENGTH,
   PostFormSchema,
 } from "#app/features/posts/post-schema";
+import { MAX_SLUG_LENGTH } from "#app/features/posts/post-slug";
 import type { PostStatusValue } from "#app/features/posts/post-status";
-import { POST_TYPES, POST_TYPE_LABEL } from "#app/features/posts/post-type";
+import {
+  POST_TYPES,
+  POST_TYPE_LABEL,
+  isPostType,
+  type PostTypeValue,
+} from "#app/features/posts/post-type";
 import {
   MAX_VIDEOS_PER_POST,
   parseYouTubeUrl,
   youtubeThumbnailUrl,
 } from "#app/features/posts/post-video";
+import { cn } from "#app/lib/cn";
 import { IntentInput } from "#app/lib/intent";
 
 type PostFormImage = { id: string; altText: string | null };
 type PostFormVideo = { id: string; url: string; providerId: string };
 
+type SavedPost = {
+  id: string;
+  title: string;
+  slug: string;
+  type: string;
+  body: string;
+  status: PostStatusValue;
+  createdAt: Date;
+  featured: boolean;
+  pinned: boolean;
+  notifyOnPublish: boolean;
+  images: PostFormImage[];
+  videos?: PostFormVideo[];
+};
+
 type PostFormProps = {
-  /**
-     When present, the form is in "edit" mode: defaults prefill, the
-     intent switches to `update`, and the existing image row is shown
-     with per-image delete buttons.
-   */
-  post?: {
-    id: string;
-    title: string;
-    slug: string;
-    type: string;
-    body: string;
-    status: PostStatusValue;
-    createdAt: Date;
-    featured: boolean;
-    pinned: boolean;
-    notifyOnPublish: boolean;
-    images: PostFormImage[];
-    videos?: PostFormVideo[];
-  };
   lastResult?: SubmissionResult<string[]> | null;
   submitting?: boolean;
   /** When set, 'Odustani' navigates here (post list). */
   cancelTo?: string;
   webPushEnabled: boolean;
   notificationDecisionRecorded?: boolean;
-};
+  /** Lets the page header follow the type select. */
+  onTypeChange?: (type: PostTypeValue) => void;
+} & (
+  | {
+      /** Edit mode: saved values prefill, the intent is `update`, saved images can be deleted. */
+      post: SavedPost;
+      newPost?: never;
+    }
+  | {
+      /** Create mode: the form starts from this type's template. */
+      newPost: { type: PostTypeValue; templateContext: TemplateContext };
+      post?: never;
+    }
+);
+
+type DraftDispatch = Dispatch<PostDraftAction>;
+type PostFields = ReturnType<typeof usePostForm>[1];
 
 /**
    Multipart admin form for create/update on `/admin/objave/nova` and
@@ -78,17 +118,40 @@ type PostFormProps = {
  */
 export function PostForm({
   post,
+  newPost,
   lastResult,
   submitting,
   cancelTo,
   webPushEnabled,
   notificationDecisionRecorded = false,
+  onTypeChange,
 }: PostFormProps) {
-  const isEdit = Boolean(post);
+  const isEdit = post !== undefined;
+  const templateContext = newPost?.templateContext ?? { bankDetails: null, webPushEnabled };
+  const [draft, dispatch] = useReducer(postDraftReducer, undefined, () =>
+    post ? savedPostDraftOf(post) : newPostDraft(newPost.type, newPost.templateContext),
+  );
   const [form, fields] = usePostForm(post, lastResult);
+  const images = useNewImages({
+    draft,
+    dispatch,
+    isEdit,
+    savedCount: post?.images.length ?? 0,
+    savedImages:
+      post && post.images.length > 0 ? (
+        <ul className="grid gap-3 sm:grid-cols-3">
+          {post.images.map((image) => (
+            <ExistingImage key={image.id} postId={post.id} image={image} />
+          ))}
+        </ul>
+      ) : null,
+  });
 
-  const existingCount = post?.images.length ?? 0;
-  const remainingSlots = Math.max(0, MAX_IMAGES_PER_POST - existingCount);
+  const changeType = (type: PostTypeValue) => {
+    dispatch({ kind: "type-changed", type, context: templateContext });
+    images.typeChanged(type);
+    onTypeChange?.(type);
+  };
 
   return (
     <Form
@@ -98,7 +161,8 @@ export function PostForm({
       className="flex flex-col"
     >
       <IntentInput intent={isEdit ? PostAdminIntents.Update : PostAdminIntents.Create} />
-      {isEdit ? <input type="hidden" name="id" value={post!.id} /> : null}
+      {isEdit ? <input type="hidden" name="id" value={post.id} /> : null}
+      {isEdit ? null : <input type="hidden" name="slugSource" value={draft.slugSource} />}
 
       <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
         {form.errors?.length ? (
@@ -107,36 +171,60 @@ export function PostForm({
           </Alert>
         ) : null}
 
-        <PostDetailsFields fields={fields} />
+        <div
+          className={cn(
+            images.obituaryLayout &&
+              "grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start",
+          )}
+        >
+          {images.obituaryLayout ? (
+            <div className="lg:sticky lg:top-4">{images.section}</div>
+          ) : null}
 
-        <PostFlags
-          post={post}
-          webPushEnabled={webPushEnabled}
-          notificationDecisionRecorded={notificationDecisionRecorded}
-        />
+          <div className="min-w-0 space-y-5">
+            <TitleField field={fields.title} draft={draft} dispatch={dispatch} />
+            <SlugField field={fields.slug} draft={draft} dispatch={dispatch} isEdit={isEdit} />
+            <TypeField field={fields.type} type={draft.type} onChange={changeType} />
 
-        <PostBodyField field={fields.body} initialBody={post?.body ?? ""} />
+            <PostFlags
+              post={post}
+              draft={draft}
+              dispatch={dispatch}
+              webPushEnabled={webPushEnabled}
+              notificationDecisionRecorded={notificationDecisionRecorded}
+            />
 
-        <ImagesSection post={post} remainingSlots={remainingSlots} />
-        <VideosSection videos={post?.videos} />
+            <PostBodyField field={fields.body} draft={draft} dispatch={dispatch} />
+
+            {images.obituaryLayout ? null : images.section}
+            <VideosSection videos={post?.videos} />
+          </div>
+        </div>
       </div>
 
-      <PostFormActions post={post} cancelTo={cancelTo} submitting={submitting} />
+      <PostFormActions
+        post={post}
+        draft={draft}
+        webPushEnabled={webPushEnabled}
+        cancelTo={cancelTo}
+        submitting={submitting}
+      />
     </Form>
   );
 }
 
-type FlagToggleProps = {
-  id: string;
-  name?: string;
-  defaultChecked: boolean;
-  icon: React.ReactNode;
-  label: string;
-  disabled?: boolean;
-  describedBy?: string;
-};
+function savedPostDraftOf(post: SavedPost): PostDraft {
+  return savedPostDraft({
+    type: isPostType(post.type) ? post.type : POST_TYPES[0],
+    title: post.title,
+    slug: post.slug,
+    body: post.body,
+    published: post.status === "published",
+    notifyOnPublish: post.notifyOnPublish,
+  });
+}
 
-function usePostForm(post: PostFormProps["post"], lastResult: PostFormProps["lastResult"]) {
+function usePostForm(post: SavedPost | undefined, lastResult: PostFormProps["lastResult"]) {
   return useForm({
     id: "post-form",
     lastResult,
@@ -151,94 +239,421 @@ function usePostForm(post: PostFormProps["post"], lastResult: PostFormProps["las
   });
 }
 
-function PostDetailsFields({ fields }: { fields: ReturnType<typeof usePostForm>[1] }) {
-  return (
-    <>
-      <Field
-        label="Naslov"
-        errors={fields.title.errors}
-        inputProps={{
-          ...getInputProps(fields.title, { type: "text" }),
-          autoComplete: "off",
-          maxLength: 200,
-          placeholder: "Unesite naslov…",
-        }}
-      />
+/**
+   New photos, their checks, and reading them. A new obituary reads its
+   first photo as soon as it is added; other types offer transcription per
+   photo. The obituary form shows its photo first, beside the fields on a
+   laptop.
+ */
+function useNewImages({
+  draft,
+  dispatch,
+  isEdit,
+  savedCount,
+  savedImages,
+}: {
+  draft: PostDraft;
+  dispatch: DraftDispatch;
+  isEdit: boolean;
+  savedCount: number;
+  savedImages: ReactNode;
+}) {
+  const [refusals, setRefusals] = useState<string[]>([]);
+  const nextKeyRef = useRef(0);
+  const obituaryReading = useImageReading();
+  const transcription = useImageReading();
+  const [transcribedKey, setTranscribedKey] = useState<string | null>(null);
+  const readsObituary = (type: PostTypeValue) =>
+    !isEdit && POST_TEMPLATES[type].imageReading === "obituary-name";
+  const obituaryLayout = readsObituary(draft.type);
 
-      <Field
-        label="Dio URL-a"
-        hint="Pojavljuje se u adresi stranice, npr. /objave/hutba-petak."
-        errors={fields.slug.errors}
-        inputProps={{
-          ...getInputProps(fields.slug, { type: "text" }),
-          autoComplete: "off",
-          maxLength: 80,
-        }}
-      />
+  useImageReaderEngine(obituaryLayout);
+  useRevokePreviewsOnUnmount(draft.newImages);
 
-      <SelectField
-        label="Vrsta"
-        errors={fields.type.errors}
-        selectProps={getSelectProps(fields.type)}
-        placeholder="Odaberite vrstu objave"
-      >
-        {POST_TYPES.map((value) => (
-          <option key={value} value={value}>
-            {POST_TYPE_LABEL[value]}
-          </option>
-        ))}
-      </SelectField>
-    </>
+  const readObituary = (image: NewImage | undefined) => {
+    obituaryReading.read(image?.file, (text) => {
+      const name = readObituaryName(text.text);
+
+      if (name && image) dispatch({ kind: "obituary-read", imageKey: image.key, name });
+
+      return name !== null;
+    });
+  };
+
+  const add = (files: File[]) => {
+    const checked = checkNewImages(files, {
+      kept: draft.newImages.map((image) => image.file),
+      slots: MAX_IMAGES_PER_POST - savedCount,
+    });
+
+    setRefusals(checked.refusals);
+
+    const added = checked.accepted.map((file): NewImage => {
+      nextKeyRef.current += 1;
+
+      return {
+        key: `new-image-${nextKeyRef.current}`,
+        file,
+        previewUrl: URL.createObjectURL(file),
+        description: { value: "", origin: "template" },
+      };
+    });
+
+    if (added.length === 0) return;
+
+    dispatch({ kind: "images-added", images: added });
+    if (obituaryLayout && draft.newImages.length === 0) readObituary(added[0]);
+  };
+
+  const remove = (key: string) => {
+    const index = draft.newImages.findIndex((image) => image.key === key);
+    const image = draft.newImages[index];
+
+    if (!image) return;
+
+    URL.revokeObjectURL(image.previewUrl);
+    setRefusals([]);
+    dispatch({ kind: "image-removed", key });
+    if (obituaryLayout && index === 0) readObituary(draft.newImages[1]);
+  };
+
+  const typeChanged = (type: PostTypeValue) => {
+    if (readsObituary(type) === obituaryLayout) return;
+
+    // A photo added before switching to an obituary is its poster; leaving stops the reading.
+    readObituary(readsObituary(type) ? draft.newImages[0] : undefined);
+  };
+
+  const transcribe = (image: NewImage) => {
+    setTranscribedKey(image.key);
+    transcription.read(image.file, (text) => {
+      dispatch({ kind: "text-transcribed", text });
+
+      return text.text.trim().length > 0;
+    });
+  };
+
+  const section = (
+    <NewImagesSection
+      variant={obituaryLayout ? "obituary" : "standard"}
+      newImages={draft.newImages}
+      savedImages={savedImages}
+      savedCount={savedCount}
+      refusals={refusals}
+      status={
+        obituaryLayout ? readingStatusText(obituaryReading.state, OBITUARY_READING_MESSAGES) : null
+      }
+      onAdd={add}
+      onRemove={remove}
+      onDescriptionChange={(key, value) =>
+        dispatch({ kind: "image-description-edited", key, value })
+      }
+      renderReading={
+        obituaryLayout
+          ? undefined
+          : (image) => (
+              <TranscribeControl
+                state={transcribedKey === image.key ? transcription.state : { phase: "idle" }}
+                busy={isBusy(transcription.state)}
+                onTranscribe={() => transcribe(image)}
+              />
+            )
+      }
+    />
+  );
+
+  return { section, obituaryLayout, typeChanged };
+}
+
+function useRevokePreviewsOnUnmount(images: NewImage[]) {
+  const latestRef = useRef(images);
+
+  useEffect(() => {
+    latestRef.current = images;
+  }, [images]);
+
+  useEffect(
+    () => () => {
+      for (const image of latestRef.current) URL.revokeObjectURL(image.previewUrl);
+    },
+    [],
   );
 }
 
-function PostFlags({
-  post,
-  webPushEnabled,
-  notificationDecisionRecorded,
-}: Pick<PostFormProps, "post" | "webPushEnabled" | "notificationDecisionRecorded">) {
+function isBusy(state: ReadingState): boolean {
+  return state.phase === "preparing" || state.phase === "reading";
+}
+
+const OBITUARY_READING_MESSAGES = {
+  reading: "Čitam fotografiju",
+  done: "Ime je pročitano sa fotografije. Provjerite naslov, adresu i opis slike.",
+  failed: "Nisam uspio pročitati ime. Popunite ručno.",
+};
+
+const TRANSCRIPTION_MESSAGES = {
+  reading: "Čitam tekst",
+  done: "Tekst dodan na kraj.",
+  failed: "Nisam uspio pročitati tekst sa slike.",
+};
+
+function TranscribeControl({
+  state,
+  busy,
+  onTranscribe,
+}: {
+  state: ReadingState;
+  busy: boolean;
+  onTranscribe: () => void;
+}) {
   return (
-    <div className="grid items-start gap-x-6 gap-y-4 pt-1 sm:grid-cols-2 xl:grid-cols-4">
-      <FlagToggle
-        id="post-publish"
-        name="publish"
-        defaultChecked={post?.status === "published"}
-        icon={<Eye className="text-primary h-4 w-4" aria-hidden="true" />}
-        label="Objavi odmah"
-      />
-      <PostNotificationFlag
-        post={post}
-        webPushEnabled={webPushEnabled}
-        notificationDecisionRecorded={notificationDecisionRecorded}
-      />
-      <FlagToggle
-        id="post-featured"
-        name="featured"
-        defaultChecked={post?.featured ?? false}
-        icon={<Star className="text-secondary h-4 w-4" aria-hidden="true" />}
-        label="Istaknuto"
-      />
-      <FlagToggle
-        id="post-pinned"
-        name="pinned"
-        defaultChecked={post?.pinned ?? false}
-        icon={<Pin className="text-primary h-4 w-4" aria-hidden="true" />}
-        label="Na vrhu"
-      />
+    <div className="space-y-1">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={busy}
+        onClick={onTranscribe}
+        className="gap-2"
+      >
+        <ScanText className="h-4 w-4" aria-hidden="true" />
+        Prepiši tekst sa slike
+      </Button>
+      <p aria-live="polite" className="text-muted-foreground text-xs">
+        {readingStatusText(state, TRANSCRIPTION_MESSAGES)}
+      </p>
     </div>
   );
 }
 
-function PostNotificationFlag({
+function TitleField({
+  field,
+  draft,
+  dispatch,
+}: {
+  field: PostFields["title"];
+  draft: PostDraft;
+  dispatch: DraftDispatch;
+}) {
+  const { defaultValue, ...inputProps } = getInputProps(field, { type: "text" });
+  const noteId = `${field.id}-from-image`;
+  const fromImage = draft.title.origin === "image";
+
+  return (
+    <FieldFrame
+      id={inputProps.id}
+      label="Naslov"
+      errors={field.errors}
+      describedBy={joinIds(inputProps["aria-describedby"], fromImage ? noteId : undefined)}
+      invalid={inputProps["aria-invalid"]}
+    >
+      {(description) => (
+        <>
+          <Input
+            {...inputProps}
+            {...description}
+            value={draft.title.value}
+            onChange={(event) =>
+              dispatch({ kind: "title-edited", value: event.currentTarget.value })
+            }
+            autoComplete="off"
+            maxLength={MAX_TITLE_LENGTH}
+            placeholder="Unesite naslov…"
+            className={cn(field.errors?.length && "border-destructive")}
+          />
+          {fromImage ? <FromImageNote id={noteId} /> : null}
+        </>
+      )}
+    </FieldFrame>
+  );
+}
+
+/**
+   While a new post is created the slug follows the title; typing a slug
+   stops that until "Napravi iz naslova". A saved post's slug changes only
+   when the editor types a new one.
+ */
+function SlugField({
+  field,
+  draft,
+  dispatch,
+  isEdit,
+}: {
+  field: PostFields["slug"];
+  draft: PostDraft;
+  dispatch: DraftDispatch;
+  isEdit: boolean;
+}) {
+  const { defaultValue, ...inputProps } = getInputProps(field, { type: "text" });
+  const slug = draftSlug(draft);
+  const noteId = `${field.id}-from-image`;
+  const fromImage = draft.slugSource === "title" && draft.title.origin === "image";
+
+  return (
+    <FieldFrame
+      id={inputProps.id}
+      label="Dio URL-a"
+      hint={`Adresa objave: ${slug ? postHref(slug) : "popunite naslov"}`}
+      errors={field.errors}
+      describedBy={joinIds(inputProps["aria-describedby"], fromImage ? noteId : undefined)}
+      invalid={inputProps["aria-invalid"]}
+    >
+      {(description) => (
+        <>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input
+              {...inputProps}
+              {...description}
+              value={slug}
+              onChange={(event) =>
+                dispatch({ kind: "slug-edited", value: event.currentTarget.value })
+              }
+              autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              maxLength={MAX_SLUG_LENGTH}
+              className={cn(field.errors?.length && "border-destructive")}
+            />
+            {!isEdit && draft.slugSource === "manual" ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="shrink-0"
+                onClick={() => dispatch({ kind: "slug-follows-title" })}
+              >
+                Napravi iz naslova
+              </Button>
+            ) : null}
+          </div>
+          {fromImage ? <FromImageNote id={noteId} /> : null}
+        </>
+      )}
+    </FieldFrame>
+  );
+}
+
+function TypeField({
+  field,
+  type,
+  onChange,
+}: {
+  field: PostFields["type"];
+  type: PostTypeValue;
+  onChange: (type: PostTypeValue) => void;
+}) {
+  const { defaultValue, ...selectProps } = getSelectProps(field);
+
+  return (
+    <SelectField
+      label="Vrsta"
+      errors={field.errors}
+      selectProps={{
+        ...selectProps,
+        value: type,
+        onChange: (event) => {
+          const value = event.currentTarget.value;
+
+          if (isPostType(value)) onChange(value);
+        },
+      }}
+    >
+      {POST_TYPES.map((value) => (
+        <option key={value} value={value}>
+          {POST_TYPE_LABEL[value]}
+        </option>
+      ))}
+    </SelectField>
+  );
+}
+
+function joinIds(...ids: (string | undefined)[]): string | undefined {
+  return ids.filter(Boolean).join(" ") || undefined;
+}
+
+type FlagToggleProps = {
+  id: string;
+  name?: string;
+  icon: ReactNode;
+  label: string;
+  disabled?: boolean;
+  describedBy?: string;
+} & (
+  | { defaultChecked: boolean; checked?: never; onCheckedChange?: never }
+  | { checked: boolean; onCheckedChange: (checked: boolean) => void; defaultChecked?: never }
+);
+
+type PostFlagsProps = {
+  post: SavedPost | undefined;
+  draft: PostDraft;
+  dispatch: DraftDispatch;
+  webPushEnabled: boolean;
+  notificationDecisionRecorded: boolean;
+};
+
+function PostFlags({
   post,
+  draft,
+  dispatch,
   webPushEnabled,
   notificationDecisionRecorded,
-}: Pick<PostFormProps, "post" | "webPushEnabled" | "notificationDecisionRecorded">) {
+}: PostFlagsProps) {
+  return (
+    <div className="space-y-3 pt-1">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <FlagToggle
+          id="post-publish"
+          name="publish"
+          checked={draft.publish.value}
+          onCheckedChange={(value) => dispatch({ kind: "flag-edited", flag: "publish", value })}
+          icon={<Eye className="text-primary h-4 w-4" aria-hidden="true" />}
+          label="Objavi odmah"
+        />
+        <PostNotificationFlag
+          post={post}
+          draft={draft}
+          dispatch={dispatch}
+          webPushEnabled={webPushEnabled}
+          notificationDecisionRecorded={notificationDecisionRecorded}
+        />
+        <FlagToggle
+          id="post-featured"
+          name="featured"
+          defaultChecked={post?.featured ?? false}
+          icon={<Star className="text-secondary h-4 w-4" aria-hidden="true" />}
+          label="Istaknuto"
+        />
+        <FlagToggle
+          id="post-pinned"
+          name="pinned"
+          defaultChecked={post?.pinned ?? false}
+          icon={<Pin className="text-primary h-4 w-4" aria-hidden="true" />}
+          label="Na vrhu"
+        />
+      </div>
+
+      <p id={NOTIFY_HELP_ID} className="text-muted-foreground text-xs">
+        {webPushEnabled
+          ? "Obavijest se šalje samo pri prvoj objavi."
+          : "Slanje obavijesti nije uključeno."}
+      </p>
+    </div>
+  );
+}
+
+const NOTIFY_HELP_ID = "post-notify-on-publish-help";
+
+function PostNotificationFlag({
+  post,
+  draft,
+  dispatch,
+  webPushEnabled,
+  notificationDecisionRecorded,
+}: PostFlagsProps) {
   const notificationDisabled =
     !webPushEnabled || post?.status === "published" || notificationDecisionRecorded;
 
   return (
-    <div className="min-w-0 space-y-1">
+    <>
       {notificationDisabled && post?.notifyOnPublish ? (
         <input type="hidden" name="notifyOnPublish" value="on" />
       ) : null}
@@ -246,52 +661,91 @@ function PostNotificationFlag({
       <FlagToggle
         id="post-notify-on-publish"
         name={notificationDisabled ? undefined : "notifyOnPublish"}
-        defaultChecked={post?.notifyOnPublish ?? false}
+        checked={draft.notify.value}
+        onCheckedChange={(value) => dispatch({ kind: "flag-edited", flag: "notify", value })}
         disabled={notificationDisabled}
-        describedBy="post-notify-on-publish-help"
+        describedBy={NOTIFY_HELP_ID}
         icon={<Bell className="text-primary h-4 w-4" aria-hidden="true" />}
         label="Pošalji obavijest"
       />
-
-      <p id="post-notify-on-publish-help" className="text-muted-foreground pl-12 text-xs">
-        {webPushEnabled ? "Šalje se samo pri prvoj objavi." : "Slanje obavijesti nije uključeno."}
-      </p>
-    </div>
+    </>
   );
 }
 
+/**
+   Tiptap reports an update when it loads, because it rewrites the HTML it
+   gets. Only updates after the person types, pastes, drops, or clicks in it
+   count as their edit; until then a template may still replace the body.
+ */
 function PostBodyField({
   field,
-  initialBody,
+  draft,
+  dispatch,
 }: {
   field: FieldMetadata<string>;
-  initialBody: string;
+  draft: PostDraft;
+  dispatch: DraftDispatch;
 }) {
-  const [bodyHtml, setBodyHtml] = useState(initialBody);
+  const touchedRef = useRef(false);
+
+  const markTouched = () => {
+    touchedRef.current = true;
+  };
 
   return (
     <div className="space-y-1.5">
       <Label htmlFor={field.id}>Tekst</Label>
-      <input type="hidden" name={field.name} value={bodyHtml} />
-      <RichEditor
-        id={field.id}
-        label="Tekst"
-        value={bodyHtml}
-        onChange={setBodyHtml}
-        placeholder="Počnite pisati tekst objave…"
-      />
+      <input type="hidden" name={field.name} value={draft.body.value} />
+      <div
+        onKeyDownCapture={markTouched}
+        onBeforeInputCapture={markTouched}
+        onCompositionStartCapture={markTouched}
+        onPasteCapture={markTouched}
+        onDropCapture={markTouched}
+        onPointerDownCapture={markTouched}
+      >
+        <RichEditor
+          id={field.id}
+          label="Tekst"
+          value={draft.body.value}
+          onChange={(value) => {
+            if (touchedRef.current) dispatch({ kind: "body-edited", value });
+          }}
+          placeholder="Počnite pisati tekst objave…"
+        />
+      </div>
       {field.errors?.length ? <p className="text-destructive text-xs">{field.errors[0]}</p> : null}
     </div>
   );
 }
 
+/**
+   On the create page the button names what saving does: "Objavi" publishes,
+   "Sačuvaj" keeps a draft, and a line says when subscribers get notified.
+ */
 function PostFormActions({
   post,
+  draft,
+  webPushEnabled,
   cancelTo,
   submitting,
-}: Pick<PostFormProps, "post" | "cancelTo" | "submitting">) {
+}: {
+  post: SavedPost | undefined;
+  draft: PostDraft;
+  webPushEnabled: boolean;
+  cancelTo?: string;
+  submitting?: boolean;
+}) {
+  const notifiesSubscribers = !post && draft.publish.value && draft.notify.value && webPushEnabled;
+  const saveLabel = post ? "Spremi izmjene" : draft.publish.value ? "Objavi" : "Sačuvaj";
+
   return (
-    <FormActions>
+    <FormActions className="flex-wrap">
+      {notifiesSubscribers ? (
+        <p id="post-submit-note" className="text-muted-foreground mr-auto text-xs">
+          Pretplatnici će dobiti obavijest.
+        </p>
+      ) : null}
       {cancelTo ? (
         <Button type="button" variant="ghost" asChild>
           <Link to={cancelTo}>Odustani</Link>
@@ -305,8 +759,12 @@ function PostFormActions({
           </Link>
         </Button>
       ) : null}
-      <Button type="submit" disabled={submitting}>
-        {submitting ? "Spremanje…" : post ? "Spremi izmjene" : "Sačuvaj"}
+      <Button
+        type="submit"
+        disabled={submitting}
+        aria-describedby={notifiesSubscribers ? "post-submit-note" : undefined}
+      >
+        {submitting ? "Spremanje…" : saveLabel}
       </Button>
     </FormActions>
   );
@@ -315,11 +773,11 @@ function PostFormActions({
 function FlagToggle({
   id,
   name,
-  defaultChecked,
   icon,
   label,
   disabled,
   describedBy,
+  ...checkedState
 }: FlagToggleProps) {
   return (
     <label
@@ -329,156 +787,18 @@ function FlagToggle({
       <Checkbox
         id={id}
         name={name}
-        defaultChecked={defaultChecked}
+        {...("checked" in checkedState && checkedState.onCheckedChange
+          ? {
+              checked: checkedState.checked,
+              onCheckedChange: (value) => checkedState.onCheckedChange(value === true),
+            }
+          : { defaultChecked: checkedState.defaultChecked })}
         disabled={disabled}
         aria-describedby={describedBy}
       />
       {icon}
       <span className="text-nowrap">{label}</span>
     </label>
-  );
-}
-
-type ImagesSectionProps = {
-  post: PostFormProps["post"];
-  remainingSlots: number;
-};
-
-type PendingImagePreview = {
-  file: File;
-  previewUrl: string;
-};
-
-/**
-   Image row rendered inside the main post form. Newly attached files
-   ride along with the main `<form>` submission as `name="images"`; the
-   per-image delete action goes through a `useFetcher` so the admin
-   doesn't lose unsaved body text when they prune an existing image.
- */
-function ImagesSection({ post, remainingSlots }: ImagesSectionProps) {
-  const [pending, setPending] = useState<PendingImagePreview[]>([]);
-
-  useEffect(() => {
-    return () => {
-      for (const image of pending) {
-        URL.revokeObjectURL(image.previewUrl);
-      }
-    };
-  }, [pending]);
-
-  const handleFiles = (list: FileList | null) => {
-    const files = list ? [...list].slice(0, remainingSlots) : [];
-
-    setPending((current) => {
-      for (const image of current) {
-        URL.revokeObjectURL(image.previewUrl);
-      }
-
-      return files.map((file) => ({
-        file,
-        previewUrl: URL.createObjectURL(file),
-      }));
-    });
-  };
-
-  const canAddMore = remainingSlots > 0;
-
-  return (
-    <section aria-label="Slike" className="border-border space-y-3 rounded-md border p-4">
-      <header className="flex items-center justify-between">
-        <h3 className="font-display text-sm font-semibold">Slike</h3>
-        <span className="text-muted-foreground text-xs">
-          {post ? post.images.length : 0}/{MAX_IMAGES_PER_POST} · nije obavezno
-        </span>
-      </header>
-
-      {post && post.images.length > 0 ? (
-        <ul className="grid gap-3 sm:grid-cols-3">
-          {post.images.map((image) => (
-            <ExistingImage key={image.id} postId={post.id} image={image} />
-          ))}
-        </ul>
-      ) : null}
-
-      {canAddMore ? (
-        <div className="space-y-2">
-          <input
-            type="file"
-            name="images"
-            accept="image/jpeg,image/png,image/webp"
-            multiple
-            aria-label="Dodajte slike za objavu"
-            onChange={(event) => handleFiles(event.currentTarget.files)}
-            className="file:bg-muted file:text-foreground hover:file:bg-accent block w-full cursor-pointer text-sm file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:px-3 file:py-1.5 file:text-sm file:font-medium"
-          />
-          <PendingImages pending={pending} remainingSlots={remainingSlots} />
-        </div>
-      ) : (
-        <p className="text-muted-foreground text-xs">
-          Dosegli ste maksimum od {MAX_IMAGES_PER_POST} slika. Obrišite jednu prije dodavanja nove.
-        </p>
-      )}
-    </section>
-  );
-}
-
-function PendingImages({
-  pending,
-  remainingSlots,
-}: {
-  pending: PendingImagePreview[];
-  remainingSlots: number;
-}) {
-  return (
-    <>
-      <p className="text-muted-foreground flex items-center gap-1 text-xs">
-        <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
-        {pending.length === 0
-          ? `Možete dodati do ${remainingSlots} ${remainingSlots === 1 ? "sliku" : "slike"} (JPEG, PNG, WebP).`
-          : `${pending.length} ${pending.length === 1 ? "slika odabrana" : "slike odabrane"}.`}
-      </p>
-
-      {pending.length > 0 ? (
-        <div className="space-y-3 pt-1">
-          <div className="bg-muted/50 border-border flex items-center justify-between rounded-xl border border-dashed px-3 py-2">
-            <p className="text-foreground text-sm font-medium">Pregled prije slanja</p>
-            <span className="text-muted-foreground text-xs">
-              {pending.length}/{remainingSlots} za slanje
-            </span>
-          </div>
-
-          <ul className="grid gap-3 sm:grid-cols-3">
-            {pending.map((image, index) => (
-              <li
-                key={`${image.file.name}-${image.file.lastModified}-${image.file.size}`}
-                className="border-border bg-card overflow-hidden rounded-xl border shadow-sm"
-              >
-                <div className="bg-muted relative aspect-video overflow-hidden">
-                  <img
-                    src={image.previewUrl}
-                    alt={`Pregled slike ${image.file.name}`}
-                    className="h-full w-full object-cover"
-                  />
-                  <div className="bg-primary/90 text-primary-foreground absolute top-2 left-2 rounded-full px-2 py-0.5 text-[11px] font-medium">
-                    Nova slika
-                  </div>
-                </div>
-                <div className="border-border space-y-1 border-t px-3 py-2">
-                  <p className="text-foreground truncate text-sm font-medium">{image.file.name}</p>
-                  <p className="text-muted-foreground text-xs">{formatFileSize(image.file.size)}</p>
-                  <div className="space-y-1 pt-1 text-left">
-                    <Label htmlFor={`new-image-alt-${index}`} className="text-xs">
-                      Opis slike
-                    </Label>
-                    <ImageAltTextarea id={`new-image-alt-${index}`} name="newImageAltText" />
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-    </>
   );
 }
 
@@ -615,14 +935,6 @@ function VideoRow({
       ) : null}
     </li>
   );
-}
-
-function formatFileSize(bytes: number) {
-  if (bytes >= 1024 * 1024) {
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  }
-
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
 function ImageAltTextarea({

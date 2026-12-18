@@ -5,6 +5,7 @@ import {
 } from "#app/features/posts/admin/post-images.server";
 import { reconcilePostVideos } from "#app/features/posts/admin/post-videos.server";
 import { postNotificationResolverHref } from "#app/features/posts/post-routes";
+import { suffixedSlug } from "#app/features/posts/post-slug";
 import type { PostStatusValue } from "#app/features/posts/post-status";
 import type { PostTypeValue } from "#app/features/posts/post-type";
 import type { ParsedVideo } from "#app/features/posts/post-video";
@@ -35,6 +36,12 @@ export type PersistPostArgs = {
   processedImages: ProcessedPostImage[];
   imageAltTextUpdates: ImageAltTextUpdate[];
   slug: string;
+  /**
+     `suffix` stores the next free `slug-2`, `slug-3`, … when the slug is
+     taken; used for slugs the server derived from the title. `reject`
+     returns the slug field error for a slug the editor typed.
+   */
+  slugOnConflict: "suffix" | "reject";
   status: PostStatusValue;
   title: string;
   type: PostTypeValue;
@@ -61,19 +68,26 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
       pinned,
       processedImages,
       imageAltTextUpdates,
-      slug,
+      slugOnConflict,
       status,
       title,
       type,
       videoInputs,
     } = args;
 
-    const clashing = await tx.post.findFirst({
-      where: existingId ? { slug, NOT: { id: existingId } } : { slug },
-      select: { id: true },
-    });
+    const isTaken = async (candidate: string) =>
+      (await tx.post.findFirst({
+        where: existingId ? { slug: candidate, NOT: { id: existingId } } : { slug: candidate },
+        select: { id: true },
+      })) !== null;
 
-    if (clashing) {
+    let slug = args.slug;
+
+    if (slugOnConflict === "suffix") {
+      for (let attempt = 2; await isTaken(slug); attempt += 1) {
+        slug = suffixedSlug(args.slug, attempt);
+      }
+    } else if (await isTaken(slug)) {
       throw new FormError("Ovaj dio URL-a je već zauzet. Odaberite drugi.", {
         fieldErrors: { slug: ["Slug je već zauzet. Odaberite drugi."] },
       });

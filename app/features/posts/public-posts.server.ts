@@ -2,6 +2,7 @@ import type { Prisma } from "#generated/prisma/client";
 
 import type { PostCardData } from "#app/features/posts/post-card-data";
 import { plainExcerpt } from "#app/features/posts/post-excerpt";
+import { POST_TYPE_PARAM } from "#app/features/posts/post-routes";
 import { isPostType, type PostTypeValue } from "#app/features/posts/post-type";
 import { prisma } from "#app/server/db.server";
 
@@ -29,7 +30,7 @@ const publicPostOrderBy: Prisma.PostOrderByWithRelationInput[] = [
 type PublicPostCardRecord = Prisma.PostGetPayload<{ select: typeof publicPostCardSelect }>;
 
 export function getActivePostType(url: URL): PostTypeValue | "all" {
-  const rawType = url.searchParams.get("vrsta");
+  const rawType = url.searchParams.get(POST_TYPE_PARAM);
 
   return isPostType(rawType) ? rawType : "all";
 }

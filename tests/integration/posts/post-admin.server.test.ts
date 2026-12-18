@@ -170,6 +170,73 @@ describe("createOrUpdatePostFromForm", () => {
       expect(all).toHaveLength(1);
     });
 
+    it("derives the slug from the title when the slug follows the title", async () => {
+      const { user } = await createUser();
+      const formData = new FormData();
+
+      formData.set("title", "Rahmetli Međedović (Salih) Adem");
+      formData.set("slug", "");
+      formData.set("slugSource", "title");
+      formData.set("type", "smrtovnica");
+      formData.set("body", "Tekst smrtovnice.");
+      formData.set("publish", "on");
+
+      const response = await createOrUpdatePostFromForm({
+        request: multipartRequest(formData),
+        authorId: user.id,
+        intent: "create",
+      });
+
+      expect((response as Response).headers.get("Location")).toBe(
+        postHref("rahmetli-medjedovic-adem"),
+      );
+    });
+
+    it("adds a number to a slug derived from the title when that slug is taken", async () => {
+      const { user } = await createUser();
+
+      await createPost({ authorId: user.id, slug: "rahmetli-kadric-emina" });
+      await createPost({ authorId: user.id, slug: "rahmetli-kadric-emina-2" });
+
+      const formData = new FormData();
+
+      formData.set("title", "Rahmetli Kadrić (Murat) Emina");
+      formData.set("slug", "nesto-iz-preglednika");
+      formData.set("slugSource", "title");
+      formData.set("type", "smrtovnica");
+      formData.set("body", "Tekst smrtovnice.");
+      formData.set("publish", "on");
+
+      const response = await createOrUpdatePostFromForm({
+        request: multipartRequest(formData),
+        authorId: user.id,
+        intent: "create",
+      });
+
+      expect((response as Response).headers.get("Location")).toBe(
+        postHref("rahmetli-kadric-emina-3"),
+      );
+    });
+
+    it("rejects a title that is only the template start", async () => {
+      const { user } = await createUser();
+      const formData = new FormData();
+
+      formData.set("title", "Rahmetli ");
+      formData.set("slugSource", "title");
+      formData.set("type", "smrtovnica");
+      formData.set("body", "Tekst smrtovnice.");
+
+      const result = await createOrUpdatePostFromForm({
+        request: multipartRequest(formData),
+        authorId: user.id,
+        intent: "create",
+      });
+
+      expect(statusOf(result)).toBe(400);
+      expect((payloadOf(result) as ConformReply).result.error.title?.[0]).toBe("Dopunite naslov.");
+    });
+
     it("returns 400 with field errors when input fails Zod validation", async () => {
       const { user } = await createUser();
       const formData = new FormData();

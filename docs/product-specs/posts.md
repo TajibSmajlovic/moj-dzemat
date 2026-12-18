@@ -44,6 +44,55 @@ them; everyone can read published posts without an account.
 - Slug uniqueness and post, image, alt-text, and video changes are one database
   transaction. A conflict or media failure cannot leave a partial update.
 
+## New post templates
+
+- A new post starts with its type: `/admin/objave/nova` asks what is being
+  published, and `?vrsta=<type>` opens the form for that type. Every type
+  except smrtovnica starts as a draft with notify off. Each type starts with its
+  own values:
+  - Smrtovnica: the title `Rahmetli `, a body with only the El-Bekare 156 ayah
+    and its translation, and publish and notify on. Notify is on only when Web
+    Push is enabled.
+  - Hutba: the title `Hutba - `.
+  - Sergija: an "Uplate" block with the bank details from the contact
+    settings, only when an account is set and shown publicly.
+  - Obavijest and priča: an empty form.
+- Every template value is a suggestion. A template or a photo reading fills a
+  field only while the editor has not changed it or it is blank. Switching the
+  type replaces only values that still come from the old template.
+- A title that is still only the template start, such as `Hutba - `, is refused
+  with "Dopunite naslov."
+- The address follows the title until the editor types one, then stays as
+  typed; "Napravi iz naslova" makes it follow again. Text in brackets is left
+  out, and `rođ.` becomes `rod`. When a followed address is taken, the server
+  adds `-2`, `-3`, and so on; an address the editor typed is never changed and
+  a conflict is reported on the field.
+- The save button names its consequence: "Objavi" when the post goes live,
+  "Sačuvaj" for a draft, and "Spremi izmjene" when editing. When subscribers
+  will be notified, a line under the button says so.
+- Photos are added from the picker, by dropping, or by pasting an image. New
+  photos accumulate up to three, can be removed before saving, and refused files
+  say why: an unsupported format, more than 15 MB, more than three photos, or
+  more than 19 MB of new photos together. Here 1 MB is 1024 × 1024 bytes, the
+  MiB that [SECURITY.md](../SECURITY.md#content-and-upload-safety) uses.
+
+## Reading photos
+
+- Reading runs in the editor's browser with tesseract.js and the Bosnian
+  language data. No photo or text leaves the browser for reading, and nothing
+  is paid for. The reader is only on admin pages. The reasons are recorded in
+  [Photo reading in the editor's browser](../design-docs/photo-reading.md).
+- On an obituary, the first photo is read as soon as it is added. The name is
+  taken from the line after the announcement words, with the father's name in
+  brackets, and fills the title (`Rahmetli <name>`), the address, and the
+  photo description while those fields are untouched. Each filled field shows
+  "Sa slike – provjeri" until the editor changes it. Replacing or removing the
+  photo discards a reading still in progress.
+- On other types, "Prepiši tekst sa slike" adds the text of the first new
+  photo to the end of the body, one paragraph per block of text, and fills the
+  title from the largest line only when the title is empty.
+- A failed reading says so and leaves every field as it was.
+
 ## Notification contract
 
 Only the first transition to published can make a Web Push decision. The
@@ -66,6 +115,10 @@ a saved copy. The full privacy and eviction rules live in
 - Integration tests own public visibility, archive loader, and admin persistence
   contracts.
 - `tests/e2e/posts.spec.ts` owns editor workflows.
+- `tests/e2e/post-templates.spec.ts` owns type templates, the address, new
+  photos, and photo reading, with posters rendered at test time from fictional
+  text. `tests/e2e/pwa/admin-photo-reading.spec.ts` reads a photo under the
+  production policy and checks that public pages never load the reader.
 - `tests/e2e/public.spec.ts` owns the homepage preview and mobile content order.
 - `tests/e2e/public-objave.spec.ts` owns public pagination and filtering.
 - `tests/e2e/post-media.spec.ts` owns image lightbox focus and keyboard

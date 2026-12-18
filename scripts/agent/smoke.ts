@@ -335,7 +335,7 @@ async function inspectBrowser(run: Run, mobile: boolean): Promise<void> {
     await page.getByLabel("Lozinka", { exact: true }).fill(ADMIN_PASSWORD);
     await page.getByRole("button", { name: "Prijavi se" }).click();
     await page.waitForURL("**/admin/objave");
-    await visit("/admin/objave/nova");
+    await visit("/admin/objave/nova?vrsta=obavijest");
     const editor = page.locator('[contenteditable="true"]').first();
 
     await editor.fill("Provjera izolovanog uređivača.");

@@ -3,6 +3,7 @@ import { href } from "react-router";
 import { expect, test } from "@playwright/test";
 
 import {
+  adminNewPostHref,
   adminPostsPageHref,
   postHref,
   postsArchiveHref,
@@ -202,20 +203,19 @@ test.describe("posts", () => {
     const slug = `e2e-objava-slika-${unique}`;
 
     await loginAsAdmin(page);
-    await page.goto(href("/admin/objave/nova"));
+    await page.goto(adminNewPostHref("obavijest"));
     await expect(page).toHaveURL(ADMIN_POST_NEW_URL);
 
     await fillPostForm(page, {
       title,
       slug,
-      type: "obavijest",
       body: "E2E sadržaj sa uploadovanom slikom.",
       publish: true,
     });
 
     await uploadTinyPng(page);
 
-    await page.getByRole("button", { name: "Sačuvaj" }).click();
+    await page.getByRole("button", { name: "Objavi", exact: true }).click();
 
     await expect(page).toHaveURL(new RegExp(`${postHref(slug)}$`));
     await expect(page.locator('img[src^="/slike/"]')).toHaveCount(1);
@@ -249,13 +249,12 @@ test.describe("posts", () => {
     const slug = `e2e-nacrt-${unique}`;
 
     await loginAsAdmin(page);
-    await page.goto(href("/admin/objave/nova"));
+    await page.goto(adminNewPostHref("obavijest"));
     await expect(page).toHaveURL(ADMIN_POST_NEW_URL);
 
     await fillPostForm(page, {
       title,
       slug,
-      type: "obavijest",
       body: "Ovaj tekst je prvo skriven od javnosti.",
     });
 
@@ -347,11 +346,10 @@ test.describe("posts", () => {
     // Now retry from the create form using the slug we just claimed.
     // Conform can't catch this client-side (it has no view of the DB),
     // so the round-trip exercises post-admin.server's slug-conflict path.
-    await page.goto(href("/admin/objave/nova"));
+    await page.goto(adminNewPostHref("obavijest"));
     await fillPostForm(page, {
       title: `Drugi pokušaj ${unique}`,
       slug,
-      type: "obavijest",
       body: "Pokušaj ponovne upotrebe sluga.",
     });
 

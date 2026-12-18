@@ -4,7 +4,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 
 import { PostForm } from "#app/features/posts/admin/components/post-form";
+import { PostTypePicker } from "#app/features/posts/admin/components/post-type-picker";
 import { PostsAdminTable } from "#app/features/posts/admin/components/posts-admin-table";
+import type { TemplateContext } from "#app/features/posts/admin/post-templates";
+import { adminNewPostHref } from "#app/features/posts/post-routes";
+import type { PostTypeValue } from "#app/features/posts/post-type";
 
 import { post, pagination } from "../fixtures/content";
 const meta = {
@@ -14,7 +18,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "The real post list and Conform/Tiptap form. Create validates in the browser and submits to a local action. Edit uses fixed record/media fixtures; Saving demonstrates a pending route. No database, upload endpoint or notification is contacted.",
+          "The real post list, type picker and Conform/Tiptap form. Create starts from the chosen type's template, validates in the browser and submits to a local action. Edit uses fixed record/media fixtures; Saving demonstrates a pending route. No database, upload endpoint, photo reader or notification is contacted.",
       },
     },
   },
@@ -53,15 +57,48 @@ export const Empty: StoryObj = {
   ),
 };
 
-function CreateDemo() {
+const templateContext: TemplateContext = { bankDetails: null, webPushEnabled: true };
+
+export const TypePicker: StoryObj = {
+  render: () => <PostTypePicker typeHref={adminNewPostHref} />,
+};
+
+function CreateDemo({
+  type = "obavijest",
+  context = templateContext,
+}: {
+  type?: PostTypeValue;
+  context?: TemplateContext;
+}) {
   const navigation = useNavigation();
 
   return (
-    <PostForm webPushEnabled submitting={navigation.state !== "idle"} cancelTo="/admin/objave" />
+    <PostForm
+      newPost={{ type, templateContext: context }}
+      webPushEnabled
+      submitting={navigation.state !== "idle"}
+      cancelTo="/admin/objave"
+    />
   );
 }
 
 export const Create: StoryObj = { render: () => <CreateDemo /> };
+// The obituary form preloads the photo reader from the admin server, so it has no story.
+export const CreateSergija: StoryObj = {
+  render: () => (
+    <CreateDemo
+      type="sergija"
+      context={{
+        ...templateContext,
+        bankDetails: {
+          account: "1234567890123456",
+          beneficiary: "Medžlis Islamske zajednice",
+          bankName: "Primjer banka d.d.",
+        },
+      }}
+    />
+  ),
+};
 export const VideoRows: StoryObj = {
   ...Create,
   play: async ({ canvasElement }) => {

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import http from "node:http";
 
-import { MAX_REQUEST_BYTES } from "../../app/server/limits.server";
+import { MAX_REQUEST_BYTES } from "../../app/lib/upload-limits";
 
 function oversizedRequest(baseURL: string, declared: boolean): Promise<number | undefined> {
   return new Promise((resolve, reject) => {

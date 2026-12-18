@@ -11,8 +11,8 @@ describe("slugify", () => {
     expect(slugify("Čaršija šeher")).toBe("carsija-seher");
   });
 
-  it("turns 'đ' and 'Đ' into 'd'", () => {
-    expect(slugify("Džemat Đakovica")).toBe("dzemat-dakovica");
+  it("spells 'đ' and 'Đ' as 'dj'", () => {
+    expect(slugify("Međedović Đakovica")).toBe("medjedovic-djakovica");
   });
 
   it("drops non-alphanumeric runs", () => {
@@ -27,6 +27,13 @@ describe("slugify", () => {
     const longInput = "a".repeat(200);
 
     expect(slugify(longInput)).toHaveLength(80);
+  });
+
+  it("cuts a long slug at a word boundary without a trailing dash", () => {
+    expect(slugify("Hutba - Čovjekov trud na Allahovom putu", { maxLength: 24 })).toBe(
+      "hutba-covjekov-trud-na",
+    );
+    expect(slugify("jedan dva tri", { maxLength: 9 })).toBe("jedan-dva");
   });
 
   it("returns empty string when nothing survives", () => {
