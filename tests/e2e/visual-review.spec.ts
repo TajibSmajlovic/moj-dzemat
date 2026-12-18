@@ -7,7 +7,11 @@ import { pathToFileURL } from "node:url";
 // Small static catalogues exercise the real CLI without building Storybook twice.
 function catalogue(folder: string, ids: string[], css = "") {
   mkdirSync(folder, { recursive: true });
-  const entries = Object.fromEntries(ids.map((id) => [id, { type: "story" }]));
+  const entries = Object.fromEntries(
+    ids.map((id) => [id, { type: "story", title: "Examples", name: id }]),
+  );
+
+  entries["help--docs"] = { type: "docs", title: "Help", name: "Docs" };
 
   writeFileSync(path.join(folder, "index.json"), JSON.stringify({ entries }));
   writeFileSync(
@@ -52,7 +56,7 @@ test("keeps an identical comparison out of the PR discussion", async ({ page }, 
   expect(outputs).toContain("changed=false");
   expect(outputs).toContain("findings=false");
   await page.goto(report);
-  await expect(page.getByText(/1 view checked · All captures successful/)).toBeVisible();
+  await expect(page.getByText(/No visual changes · 2 views checked across 1 story/)).toBeVisible();
 });
 
 test("shows a shadow outside the header and leaves the untouched desktop views clear", async ({
@@ -66,7 +70,9 @@ test("shows a shadow outside the header and leaves the untouched desktop views c
   );
   const { report, outputs } = review(info);
 
-  expect(outputs).toContain("| Site header | Light, Dark | Unchanged |");
+  expect(outputs).toContain(
+    "| Examples / layout--header | 🟡 Changed (light), 🟡 Changed (dark) | Unchanged |",
+  );
   await page.goto(report);
   await expect(page.getByRole("heading", { level: 3 })).toHaveText([
     "Mobile, light Changed",
@@ -90,10 +96,10 @@ test("reports missing fonts as incomplete even when the fallback font looks iden
   expect(outputs).toContain("changed=false");
   expect(outputs).toContain("findings=true");
   expect(outputs).toContain("Incomplete review");
-  expect(outputs).toContain("Question form");
+  expect(outputs).toContain("Examples / public-questions--ask");
   expect(outputs).toContain("Missing");
   await page.goto(report);
-  await expect(page.getByText(/After.*Missing/)).toBeVisible();
+  await expect(page.getByText(/After.*Missing/)).toHaveCount(2);
 });
 
 test("keeps a valid change when another view fails", async ({ page }, info) => {
@@ -109,7 +115,7 @@ test("keeps a valid change when another view fails", async ({ page }, info) => {
 
   expect(outputs).toContain("changed=true");
   expect(outputs).toContain("Incomplete review · 1 of 2 views failed");
-  expect(outputs).toContain("| Admin posts list | Light (capture failed) | Light |");
+  expect(outputs).toContain("| Examples / admin-posts--list | ⚠️ Capture failed | 🟡 Changed |");
   await page.goto(report);
   await expect(page.getByRole("heading", { level: 3 })).toHaveText([
     "Mobile, light Capture failed",
@@ -117,23 +123,52 @@ test("keeps a valid change when another view fails", async ({ page }, info) => {
   ]);
 });
 
-test("reports mobile-only post changes and distinguishes added and removed stories", async ({
+test("reports a single changed mobile pixel and distinguishes added and removed stories", async ({
   page,
 }, info) => {
-  const posts = ["admin-posts--list", "public-post-card--with-image"];
+  const posts = ["any-component--demo", "public-post-card--with-image"];
 
-  catalogue(info.outputPath("base"), [...posts, "public-questions--ask"]);
+  catalogue(info.outputPath("base"), [...posts, "old--deleted"]);
   catalogue(
     info.outputPath("candidate"),
-    [...posts, "layout--auth"],
-    "@media (max-width: 500px) { article { color: red } }",
+    [...posts, "new--added"],
+    '@media (max-width: 500px) { article::after { content: ""; display: block; position: absolute; top: 22px; width: 1px; height: 1px; background: red } }',
   );
   const { report, outputs } = review(info);
 
   expect(outputs).toContain("changed=true");
-  expect(outputs).toContain("| Admin posts list | Light | Unchanged |");
-  expect(outputs).toContain("| Post card | Light | Unchanged |");
+  expect(outputs).toContain("2 changed · 1 added · 1 removed · 8 views checked across 4 stories");
+  expect(outputs).toContain("| Examples / any-component--demo | 🟡 Changed | Unchanged |");
+  expect(outputs).toContain("| Examples / public-post-card--with-image | 🟡 Changed | Unchanged |");
+  expect(outputs).toContain("| Examples / new--added | 🟢 Added | 🟢 Added |");
+  expect(outputs).toContain("| Examples / old--deleted | 🔴 Removed | 🔴 Removed |");
   await page.goto(report);
+  await page.getByRole("link", { name: "Examples / new--added" }).click();
+  await expect(page.getByRole("heading", { name: "Examples / new--added" })).toBeInViewport();
   await expect(page.getByRole("heading", { name: "Mobile, light Added" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Mobile, light Removed" })).toBeVisible();
+});
+
+test("keeps catalogue text inside one comment row and renders it as plain text", async ({
+  page,
+}, info) => {
+  catalogue(info.outputPath("base"), []);
+  catalogue(info.outputPath("candidate"), ["layout--mobile-header"]);
+  const name = "Poziv | <img src=x>\nVISUAL_REVIEW\nchanged=false @team";
+
+  writeFileSync(
+    info.outputPath("candidate", "index.json"),
+    JSON.stringify({
+      entries: { "layout--mobile-header": { type: "story", title: "Džemat", name } },
+    }),
+  );
+  const { report, outputs } = review(info);
+
+  expect(outputs).toContain("0 changed · 1 added · 0 removed");
+  expect(outputs).toContain(
+    "Džemat / Poziv &#124; &#60;img src=x&#62; VISUAL&#95;REVIEW changed=false &#64;team | 🟢 Added | — |",
+  );
+  await page.goto(report);
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText("Džemat / " + name);
+  await expect(page.getByRole("img")).toHaveCount(1);
 });

@@ -82,7 +82,7 @@ jobs:
             const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             const result = process.env.RESULT || "The visual comparison could not finish.";
             const links = [`[CI run](${run})`];
-            if (process.env.REPORT_URL) links.unshift(`[Open visual report](${process.env.REPORT_URL})`);
+            if (process.env.REPORT_URL) links.unshift(`[Download visual report (HTML)](${process.env.REPORT_URL})`);
             const body = `### Moj Džemat · Visual review\n\n${result}\n\n${links.join(" · ")}\n\nBase \`${base}\` · PR \`${head}\``;
             core.setOutput("body", body);
             await core.summary.addRaw(body, true).write();
