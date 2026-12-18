@@ -9,7 +9,7 @@ type FillPostFormOptions = {
   slug?: string;
   type?: PostType;
   body?: string;
-  /** Whether to tick "Objavi odmah". Defaults to false (draft). */
+  /** Sets "Objavi odmah"; left as the type's template set it when omitted. */
   publish?: boolean;
 };
 
@@ -45,8 +45,8 @@ export async function fillPostForm(page: Page, options: FillPostFormOptions) {
       .toContain(options.body);
   }
 
-  if (options.publish === true) {
-    await page.getByLabel("Objavi odmah").click();
+  if (options.publish !== undefined) {
+    await page.getByRole("checkbox", { name: "Objavi odmah" }).setChecked(options.publish);
   }
 }
 

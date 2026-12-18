@@ -1,5 +1,6 @@
 import { prisma } from "#app/server/db.server";
 
+import { ensureAdmin } from "../../tests/e2e/fixtures/seed-admin";
 import { PWA_TEST_POSTS } from "../../tests/e2e/pwa/fixtures";
 
 if (process.env.PWA_TEST_RUN !== "true") {
@@ -13,6 +14,8 @@ if (!databaseUrl?.startsWith("file:") || !databaseUrl.includes("moj-dzemat-pwa-t
 }
 
 try {
+  // The admin reads an obituary photo under the production policy.
+  await ensureAdmin();
   await prisma.post.createMany({
     data: PWA_TEST_POSTS.map((post) => ({
       ...post,

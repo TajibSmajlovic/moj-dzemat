@@ -1,5 +1,6 @@
 import sanitizeHtml from "sanitize-html";
 
+import { bodyAsHtml } from "#app/features/posts/plain-text-html";
 import { normalizeNonBreakingSpaces } from "#app/features/posts/post-excerpt";
 
 /**
@@ -88,31 +89,6 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   // elements is unnecessary because allowedTags already excludes <img>.
 };
 
-const PLAINTEXT_PARAGRAPH_SPLIT_RE = /\n{2,}/;
-
-function looksLikeHtml(value: string): boolean {
-  return value.trimStart().startsWith("<");
-}
-
-function plainTextToHtml(value: string): string {
-  const paragraphs = value
-    .split(PLAINTEXT_PARAGRAPH_SPLIT_RE)
-    .map((paragraph) => paragraph.trim())
-    .filter(Boolean)
-    .map((paragraph) => `<p>${escapeHtml(paragraph).replaceAll("\n", "<br>")}</p>`);
-
-  return paragraphs.join("");
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
-
 /**
  * Canonicalise + sanitize a post body. Returns HTML safe to pass
  * directly to `dangerouslySetInnerHTML`.
@@ -122,7 +98,5 @@ export function sanitizePostBody(rawBody: string): string {
 
   if (!normalized) return "";
 
-  const html = looksLikeHtml(normalized) ? normalized : plainTextToHtml(normalized);
-
-  return sanitizeHtml(html, SANITIZE_OPTIONS).trim();
+  return sanitizeHtml(bodyAsHtml(normalized), SANITIZE_OPTIONS).trim();
 }

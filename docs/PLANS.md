@@ -88,6 +88,8 @@ Do not mark a plan complete because time or context ran out.
 
 ## Active plans
 
+- [Prefill new posts from type templates and obituary photos](exec-plans/active/2026-12-18-post-templates.md)
+
 ## Completed plans
 
 Completed plans are dated historical records. Their starting state, test counts,
