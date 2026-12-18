@@ -41,9 +41,8 @@ listed in its Maintenance section, such as dependencies. -->
 ## Visual Changes
 
 <!-- State what should look different, so reviewers can check the Visual review
-comment against it. Attach screenshots only for what that workflow does not
-capture: whole routes, stories outside its list, and interaction states. Write
-N/A when nothing visible changes. -->
+comment against it. Attach screenshots for whole routes, interaction states
+or other views the workflow misses. Write N/A when nothing visible changes. -->
 
 - Intended changes:
 - Not captured by the Visual review:
