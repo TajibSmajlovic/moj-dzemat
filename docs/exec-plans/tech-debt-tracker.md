@@ -54,7 +54,7 @@ and `prisma`.
 
 The compatible Prisma 7.10.1 update and dependency refresh cleared these Prisma
 findings on 2026-11-15. No Prisma override, downgrade, or release candidate is
-used.
+used. A later `effect` finding in the Prisma CLI is TD-009.
 
 The deprecated prebuild-install helper now enters only through Prisma's SQLite
 adapter. better-sqlite3 13 removed the helper, but
@@ -73,24 +73,47 @@ one better-sqlite3 copy and no prebuild-install, verified with a clean `npm ci`,
 
 ## TD-007: Upstream tooling security findings
 
-**Status:** Accepted pending stable upstream fixes, reviewed on 2026-11-15.
+**Status:** Accepted pending stable upstream fixes, reviewed on 2026-12-18.
 
-**Evidence and impact:** `npm audit --json` reports 14 moderate entries from
-three development-tool advisories, including affected parent packages:
+**Evidence and impact:** Besides the Prisma entries in TD-009, `npm audit --json`
+reports four moderate entries from development-tool advisories, including
+affected parent packages:
 
 - [postcss-selector-parser](https://github.com/advisories/GHSA-rj75-hqrm-r3gf) through Typography.
-- [glob](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) through Storybook's docgen plugin.
-- [minimatch](https://github.com/advisories/GHSA-g3hv-75wg-m249) through docgen, Router fs-routes, TypeScript ESLint, and the accessibility lint plugin.
+- minimatch ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249),
+  [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4), and
+  [GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w)) through
+  Router fs-routes and ESLint.
 
-There are no high or critical findings. `npm audit --omit=dev --json` reports
-zero findings; Typography is a build-only development dependency. The reviewed
-callers process repository-controlled files and patterns, limiting exposure.
-The owner accepts these findings without overrides until stable upstream fixes
-are available. The native-helper install deprecation in TD-003 remains a
-separate warning.
+None of them reaches `npm audit --omit=dev --json`; Typography is a build-only
+development dependency. The reviewed callers process repository-controlled files
+and patterns, limiting exposure. The owner accepts these findings without
+overrides until stable upstream fixes are available. The native-helper install
+deprecation in TD-003 remains a separate warning.
 
 **Exit condition:** Stable upstream updates remove the findings without
 overrides, verified by a clean `npm ci`, both audit commands, and
+`npm run agent:verify`.
+
+## TD-009: Prisma CLI pulls a vulnerable effect release
+
+**Status:** Accepted pending a stable Prisma fix, reviewed on 2026-12-18.
+
+**Evidence and impact:** `npm audit --omit=dev --json` reports three high
+entries, `effect`, `@prisma/config`, and `prisma`, from one advisory:
+[ReDoS in Schema.TemplateLiteral](https://github.com/advisories/GHSA-7589-6fvf-x4pw),
+which affects `effect` 3.22.0 and older. Prisma 7.10.1, the newest stable
+release, pins `effect` 3.20.0 through `@prisma/config`. Prisma 8 is still a
+release candidate, and npm's only automatic fix downgrades to Prisma 6.12.0.
+
+Exposure is low. `@prisma/config` reads only the repository's
+`prisma.config.ts`, and its bundle does not reference `Schema.TemplateLiteral`.
+In production, the Prisma CLI runs only during the image build and for
+`prisma migrate deploy` at boot; application code does not import `effect`. The owner accepts the finding
+without an override or downgrade.
+
+**Exit condition:** A stable Prisma release depends on `effect` newer than
+3.22.0, verified by a clean `npm ci`, both audit commands, and
 `npm run agent:verify`.
 
 ## Resolved items

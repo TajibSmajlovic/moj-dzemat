@@ -1,0 +1,3 @@
+# Gitignored files Claude Code copies from the main checkout into each new
+# worktree. Run `npm run setup` in the worktree afterwards.
+.env

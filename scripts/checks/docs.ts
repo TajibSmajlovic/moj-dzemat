@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 
 import { withoutCodeFences } from "./markdown";
 import { checkPlanDocument, PLAN_DOCUMENT } from "./plan-metadata";
+import { STORY_COVERAGE, uncoveredComponents } from "./story-coverage";
 
 const requiredDocuments = [
   ".github/SECURITY.md",
@@ -214,6 +215,17 @@ export function checkAgentDocs(
         });
       }
     }
+  }
+
+  if (checkedDocuments.has(STORY_COVERAGE) && fs.existsSync(path.join(rootDir, STORY_COVERAGE))) {
+    findings.push(
+      ...uncoveredComponents(rootDir).map((file) => ({
+        file: STORY_COVERAGE,
+        line: 1,
+        kind: "uncovered-component",
+        detail: `Add a row for ${file}: link its story, or say why it has none.`,
+      })),
+    );
   }
 
   return findings;

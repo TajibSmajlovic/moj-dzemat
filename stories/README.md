@@ -39,8 +39,10 @@ base in Chromium. It checks 15 views across nine stories.
 
 The Actions summary lists affected stories. Open the linked report for before
 and after screenshots and, when the dimensions match, a pixel diff. A dash in
-the summary means the workflow skipped that viewport. For whole-page changes,
-include route screenshots in the PR's Visual Evidence section.
+the summary means the workflow skipped that viewport. The PR's Visual Changes
+section states the intended differences, so reviewers can check the report
+against them. Attach screenshots there only for what this workflow does not
+capture: whole routes, stories outside the table above, and interaction states.
 
 Visual changes alone pass the check. A failed capture, such as a missing font
 or image, marks the review incomplete and fails the comparison. The report

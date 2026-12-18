@@ -2,9 +2,9 @@
   "name": "moj-dzemat",
   "version": "1.0.0",
   "private": true,
-  "description": "Lightweight community publishing app for Bosnian-Herzegovinian d\u017eemats: public posts, admin panel, SQLite + Fly.io.",
+  "description": "Lightweight community publishing app for Bosnian-Herzegovinian džemats: public posts, admin panel, SQLite + Fly.io.",
   "license": "MIT",
-  "author": "Tajib Smajlovi\u0107",
+  "author": "Tajib Smajlović",
   "homepage": "https://github.com/TajibSmajlovic/moj-dzemat#readme",
   "repository": {
     "type": "git",
@@ -24,6 +24,7 @@
     "node": ">=24.0.0 <25"
   },
   "scripts": {
+    "setup": "node --import tsx scripts/setup.ts",
     "dev": "tsx watch --env-file=.env server/index.ts",
     "build": "node --import tsx scripts/build.ts",
     "build:e2e": "node --import tsx scripts/build.ts --include-dev-routes",

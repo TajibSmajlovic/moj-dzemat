@@ -66,14 +66,23 @@ Complete a plan in the same session that checks its last acceptance criterion:
 
 1. Replace milestone state with the actual result.
 2. Record exact verification results and remaining limitations.
-3. Run `npm run plan:complete -- docs/exec-plans/active/YYYY-MM-DD-name.md`.
+3. Move what must outlive the plan to a maintained home, because readers treat
+   completed plans as history:
+   - Decisions that explain current behavior, such as why a dependency was
+     chosen or a security policy relaxed, go to the design document, guide, or
+     product specification that owns the area. When none fits, add a design
+     document to [the design index](design-docs/index.md).
+   - Accepted limitations that still require future work go to the
+     [tech-debt tracker](exec-plans/tech-debt-tracker.md).
+   - Problems found outside the plan's scope go to GitHub issues. Propose them
+     to the owner, who decides whether to file them.
+4. Run `npm run plan:complete -- docs/exec-plans/active/YYYY-MM-DD-name.md`.
    It refuses while any acceptance criterion is open. Otherwise it sets
    `Status: completed` and today's `Updated` date, moves the file to
    `completed/`, moves its entry to the top of Completed plans on this page,
    rewrites links to the old path, and removes an empty `active/` folder.
    Nothing is staged.
-4. Update the tech-debt tracker for accepted limitations that still require
-   future work, then run `npm run docs:check`.
+5. Run `npm run docs:check`.
 
 Do not mark a plan complete because time or context ran out.
 

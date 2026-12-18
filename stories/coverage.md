@@ -1,9 +1,9 @@
 # Component coverage
 
-This maps all 78 current TSX modules in `app/components/` and `app/features/`
-(the investigation counted 75 before three shared components were added).
-A module can contain several exports; compositions demonstrate low-level pieces
-in their useful context. Keep this table aligned when adding visual modules.
+This maps every TSX module in `app/components/` and `app/features/`.
+`npm run docs:check` fails when a module has no row or a row links to a module
+that no longer exists. A module can contain several exports; compositions
+demonstrate low-level pieces in their useful context.
 The nonvisual modules below retain their app tests and must not acquire live
 side effects inside a public example.
 

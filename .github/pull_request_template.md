@@ -7,7 +7,12 @@
 
 ## Scope and Risk
 
+<!-- Review docs/exec-plans/tech-debt-tracker.md when the change touches an area
+listed in its Maintenance section, such as dependencies. -->
+
 - Affected areas:
+- Dependencies added or upgraded, and why:
+- Tech-debt tracker entries added, changed, or resolved:
 - Main risks or failure modes:
 
 ## Verification
@@ -33,9 +38,12 @@
 - Special deploy steps:
 - Rollback:
 
-## Visual Evidence
+## Visual Changes
 
-<!-- Required for visible UI changes. Otherwise write N/A. -->
+<!-- State what should look different, so reviewers can check the Visual review
+comment against it. Attach screenshots only for what that workflow does not
+capture: whole routes, stories outside its list, and interaction states. Write
+N/A when nothing visible changes. -->
 
-- Desktop:
-- Mobile:
+- Intended changes:
+- Not captured by the Visual review:
