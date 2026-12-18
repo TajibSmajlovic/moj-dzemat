@@ -203,4 +203,37 @@ describe("agent documentation checker", () => {
       docs.checkAgentDocs(root, ["AGENTS.md", "docs/PLANS.md", document]).map((f) => f.kind),
     ).toEqual(["missing-active-plan-owner", "missing-active-plan-date"]);
   });
+
+  it("keeps the Storybook coverage table aligned with component modules", () => {
+    const root = fixture({
+      "package.json": JSON.stringify({ scripts: {} }),
+      "stories/coverage.md": [
+        "| Component module | Example source |",
+        "| --- | --- |",
+        "| [app/components/card.tsx](../app/components/card.tsx) | No standalone story |",
+        "| [app/components/removed.tsx](../app/components/removed.tsx) | No standalone story |",
+        "",
+      ].join("\n"),
+      "app/components/card.tsx": "",
+      "app/components/card.test.tsx": "",
+      "app/features/posts/components/post-form.tsx": "",
+      "app/features/posts/post.server.ts": "",
+    });
+
+    expect(docs.checkAgentDocs(root, ["stories/coverage.md"])).toEqual([
+      {
+        file: "stories/coverage.md",
+        line: 4,
+        kind: "broken-link",
+        detail: "Local link target does not exist: ../app/components/removed.tsx",
+      },
+      {
+        file: "stories/coverage.md",
+        line: 1,
+        kind: "uncovered-component",
+        detail:
+          "Add a row for app/features/posts/components/post-form.tsx: link its story, or say why it has none.",
+      },
+    ]);
+  });
 });

@@ -41,9 +41,10 @@ changing dependencies between these areas.
 - Prisma 7 with SQLite
 - Vitest and Playwright
 
-Use `npm ci` for a clean dependency install. Copy `.env.example` to `.env` for
-the normal developer server. Never expose environment values in output, logs,
-fixtures, or committed files.
+Use `npm ci` for a clean dependency install. Run `npm run setup` once in every
+new checkout or worktree: it creates `.env` from `.env.example` when missing,
+generates Prisma and route types, and migrates and seeds the local database.
+Never expose environment values in output, logs, fixtures, or committed files.
 
 For parallel code changes or runtimes, use one Git worktree per task and one
 runtime per worktree. Builds share `build/`, and React Router dev servers rewrite

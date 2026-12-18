@@ -1,5 +1,3 @@
-// @vitest-environment node
-
 import { createECDH } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 

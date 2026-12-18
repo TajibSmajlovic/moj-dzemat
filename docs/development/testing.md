@@ -111,7 +111,9 @@ source code. Group related unit and integration tests in a shallow domain
 subfolder such as `tests/unit/pwa` or `tests/integration/pwa`; keep one-off
 shared tests at the existing directory root.
 
-Unit and integration tests run through Vitest projects. Use the existing helpers:
+Unit and integration tests run through Vitest projects in the Node environment.
+A unit test that needs `window`, `document`, or other DOM globals starts with
+`// @vitest-environment happy-dom`. Use the existing helpers:
 
 - `tests/factories.ts` for database rows when a factory exists.
 - `tests/helpers/route.ts` to call loaders and actions, and
