@@ -34,6 +34,7 @@ function callAction(id: string, formData: FormData, context: AdminRouteContext) 
 
 function answerForm(answer: string) {
   const formData = new FormData();
+
   formData.set("answer", answer);
 
   return formData;
@@ -68,6 +69,7 @@ describe("admin Q&A answer route", () => {
     const { context } = await createAdminSession();
 
     let thrown: unknown;
+
     try {
       await callLoader("missing-question", context);
     } catch (error) {
@@ -91,6 +93,7 @@ describe("admin Q&A answer route", () => {
     expect((result as Response).headers.get("Set-Cookie")).toMatch(/mdz_toast=/);
 
     const stored = await prisma.question.findUniqueOrThrow({ where: { id: question.id } });
+
     expect(stored.answer).toBe("Sabah je prema vaktiji.");
     expect(stored.answeredAt).toBeInstanceOf(Date);
 
@@ -108,6 +111,7 @@ describe("admin Q&A answer route", () => {
 
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-05-03T10:00:00.000Z"));
+
     try {
       const result = await callAction(question.id, answerForm("Novi odgovor."), context);
 
@@ -118,6 +122,7 @@ describe("admin Q&A answer route", () => {
     }
 
     const stored = await prisma.question.findUniqueOrThrow({ where: { id: question.id } });
+
     expect(stored.answer).toBe("Novi odgovor.");
     expect(stored.answeredAt?.getTime()).toBeGreaterThan(oldAnsweredAt.getTime());
   });
@@ -133,6 +138,7 @@ describe("admin Q&A answer route", () => {
     }
 
     const stored = await prisma.question.findUniqueOrThrow({ where: { id: question.id } });
+
     expect(stored.answer).toBeNull();
     expect(stored.answeredAt).toBeNull();
   });
@@ -141,6 +147,7 @@ describe("admin Q&A answer route", () => {
     const { context } = await createAdminSession();
 
     let thrown: unknown;
+
     try {
       await callAction("missing-question", answerForm("Validan odgovor."), context);
     } catch (error) {

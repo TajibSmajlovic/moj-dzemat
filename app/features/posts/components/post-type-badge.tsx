@@ -36,6 +36,7 @@ const TYPE_OVERLAY: Record<PostTypeValue, string> = {
 
 export function PostTypeBadge({ type, className, variant = "default" }: PostTypeBadgeProps) {
   const Icon = POST_TYPE_ICON[type];
+
   if (variant === "overlay") {
     return (
       <span

@@ -28,6 +28,7 @@ for (const viewport of [
 
         try {
           const data = Buffer.from(TINY_PNG_BASE64, "base64");
+
           await prisma.postImage.createMany({
             data: Array.from({ length: imageCount }, (_, index) => ({
               postId: post.id,
@@ -43,11 +44,13 @@ for (const viewport of [
 
           await page.goto(postHref(post.slug));
           const opener = page.getByRole("button", { name: "Otvori sliku 1: Slika zajednice 1" });
+
           await opener.focus();
           await page.keyboard.press("Enter");
 
           const dialog = page.getByRole("dialog", { name: "Pregled slike preko cijelog ekrana" });
           const close = dialog.getByRole("button", { name: "Zatvori prikaz slike" });
+
           await expect(dialog).toBeVisible();
           await expect(close).toBeFocused();
 
@@ -74,6 +77,7 @@ for (const viewport of [
             const secondOpener = page.getByRole("button", {
               name: "Otvori sliku 2: Slika zajednice 2",
             });
+
             await secondOpener.click();
             await expect(close).toBeFocused();
             await close.click();

@@ -1,4 +1,5 @@
 const YOUTUBE_PROVIDER = "youtube";
+
 type VideoProvider = typeof YOUTUBE_PROVIDER;
 
 export const MAX_VIDEOS_PER_POST = 3;
@@ -22,6 +23,7 @@ function extractYouTubeId(url: URL): string | null {
 
   if (host === "youtu.be") {
     const id = url.pathname.slice(1).split("/", 1)[0];
+
     if (!id) return null;
 
     return id;
@@ -34,6 +36,7 @@ function extractYouTubeId(url: URL): string | null {
 
     if (url.pathname.startsWith("/embed/")) {
       const id = url.pathname.slice("/embed/".length).split("/", 1)[0];
+
       if (!id) return null;
 
       return id;
@@ -45,9 +48,11 @@ function extractYouTubeId(url: URL): string | null {
 
 export function parseYouTubeUrl(raw: string): ParsedVideo | null {
   const trimmed = raw.trim();
+
   if (!trimmed) return null;
 
   let url: URL;
+
   try {
     url = new URL(trimmed);
   } catch {
@@ -57,6 +62,7 @@ export function parseYouTubeUrl(raw: string): ParsedVideo | null {
   if (url.protocol !== "http:" && url.protocol !== "https:") return null;
 
   const id = extractYouTubeId(url);
+
   if (!id || !YOUTUBE_ID_RE.test(id)) return null;
 
   return { provider: YOUTUBE_PROVIDER, videoId: id, url: youtubeWatchUrl(id) };
@@ -68,6 +74,7 @@ export function youtubeWatchUrl(videoId: string): string {
 
 export function youtubeEmbedUrl(videoId: string, options: { autoplay?: boolean } = {}): string {
   const params = new URLSearchParams({ rel: "0", modestbranding: "1" });
+
   if (options.autoplay) params.set("autoplay", "1");
 
   return `https://www.youtube-nocookie.com/embed/${videoId}?${params.toString()}`;

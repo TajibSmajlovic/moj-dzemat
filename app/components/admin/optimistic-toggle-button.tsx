@@ -44,6 +44,7 @@ export function OptimisticToggleIconButton({
   className,
 }: OptimisticToggleIconButtonProps) {
   const fetcher = useFetcher();
+
   useFetcherToast(fetcher);
 
   const optimisticActive =

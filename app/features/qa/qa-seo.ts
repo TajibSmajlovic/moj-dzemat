@@ -1,5 +1,6 @@
 export function qaExcerpt(text: string, max = 160): string {
   const normalized = text.replaceAll(/\s+/g, " ").trim();
+
   if (normalized.length <= max) return normalized;
 
   return `${normalized.slice(0, max).trimEnd()}…`;

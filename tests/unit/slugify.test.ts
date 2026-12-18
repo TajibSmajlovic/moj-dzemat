@@ -25,6 +25,7 @@ describe("slugify", () => {
 
   it("caps length at 80 characters", () => {
     const longInput = "a".repeat(200);
+
     expect(slugify(longInput)).toHaveLength(80);
   });
 

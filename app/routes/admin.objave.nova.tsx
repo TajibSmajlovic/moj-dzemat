@@ -22,6 +22,7 @@ export function meta(_args: Route.MetaArgs) {
 
 export function loader({ context }: Route.LoaderArgs) {
   context.get(adminUserContext);
+
   return { webPushEnabled: env().WEB_PUSH_ENABLED };
 }
 
@@ -30,6 +31,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   const formData = await parsePostFormData(request);
   const intent = formData.get("intent");
+
   invariantResponse(intent === PostAdminIntents.Create, "Nepodržana radnja.");
 
   return createOrUpdatePostFromForm({

@@ -33,6 +33,7 @@ export async function startOfflineShell({
   retry,
 }: StartOfflineShellOptions): Promise<void> {
   const root = document.querySelector<HTMLElement>("#offline-app");
+
   if (!root) throw new Error("The offline shell root is missing.");
 
   try {
@@ -66,6 +67,7 @@ function renderOfflineContent(
   if (requestedSnapshot) {
     document.title = `${requestedSnapshot.title} · Bez interneta`;
     root.replaceChildren(renderSavedPost(document, requestedSnapshot, retry));
+
     return;
   }
 
@@ -97,11 +99,14 @@ function renderSavedPost(
 ): HTMLElement {
   const container = createElement(document, "div", "offline-article-shell");
   const backLink = createElement(document, "a", "offline-back-link", "Sačuvane objave");
+
   backLink.href = "/";
 
   const copyStatus = createElement(document, "section", "offline-copy-status");
+
   copyStatus.setAttribute("aria-label", "Status sačuvane objave");
   const copyDetails = createElement(document, "div", "offline-copy-details");
+
   copyDetails.append(
     createElement(document, "strong", "offline-copy-label", "Sačuvana verzija"),
     createElement(
@@ -123,13 +128,16 @@ function renderSavedPost(
     "offline-published-date",
     `Objavljeno ${formatTimestamp(snapshot.publishedAt)}`,
   );
+
   publishedDate.dateTime = snapshot.publishedAt;
   metadata.append(typeBadge, publishedDate);
   article.append(title, metadata);
 
   const mediaGuidance = getMediaGuidance(snapshot);
+
   if (mediaGuidance) {
     const mediaPlaceholder = createElement(document, "section", "offline-media-placeholder");
+
     mediaPlaceholder.setAttribute("aria-label", "Medijski sadržaj nije dostupan");
     mediaPlaceholder.append(
       createElement(document, "p", "offline-media-title", mediaGuidance.title),
@@ -139,6 +147,7 @@ function renderSavedPost(
   }
 
   const body = createElement(document, "div", "offline-prose");
+
   // The public post writer sanitizes body HTML before persistence, and the
   // complete strict snapshot schema is validated immediately before rendering.
   // eslint-disable-next-line unicorn/no-unsafe-dom-html -- sanitized on write and schema-validated here
@@ -170,6 +179,7 @@ function renderSavedPostList(
       "offline-route-notice",
       "Tražena stranica nije sačuvana za čitanje bez interneta. Prikazujemo objave dostupne na ovom uređaju.",
     );
+
     routeNotice.setAttribute("role", "status");
     container.append(routeNotice);
   }
@@ -178,7 +188,9 @@ function renderSavedPostList(
 
   const savedSection = createElement(document, "section", "offline-saved-section");
   const heading = createElement(document, "div", "offline-section-heading");
+
   heading.append(createElement(document, "h1", "offline-section-title", "Sačuvane objave"));
+
   if (snapshots.length > 0) {
     heading.append(
       createElement(
@@ -189,10 +201,12 @@ function renderSavedPostList(
       ),
     );
   }
+
   savedSection.append(heading);
 
   if (snapshots.length === 0) {
     const emptyState = createElement(document, "div", "offline-empty-state");
+
     emptyState.append(
       createElement(
         document,
@@ -226,8 +240,10 @@ function renderSavedPostList(
 
 function renderConnectionStatus(document: Document, retry: () => void): HTMLElement {
   const connection = createElement(document, "section", "offline-connection");
+
   connection.setAttribute("aria-label", "Status veze");
   const copy = createElement(document, "div", "offline-connection-copy");
+
   copy.append(
     createElement(document, "p", "offline-connection-title", "Trenutno niste povezani na internet"),
     createElement(
@@ -245,6 +261,7 @@ function renderConnectionStatus(document: Document, retry: () => void): HTMLElem
 function renderSavedPostListItem(document: Document, snapshot: PostSnapshot): HTMLLIElement {
   const item = createElement(document, "li", "offline-post-item");
   const link = createElement(document, "a", "offline-post-link");
+
   link.href = `/objave/${snapshot.slug}`;
 
   const title = createElement(document, "h2", "offline-post-title", snapshot.title);
@@ -255,6 +272,7 @@ function renderSavedPostListItem(document: Document, snapshot: PostSnapshot): HT
     "offline-post-meta",
     `Sačuvano ${formatTimestamp(snapshot.snapshotRefreshedAt)}`,
   );
+
   savedDate.dateTime = snapshot.snapshotRefreshedAt;
   footer.append(savedDate, createElement(document, "span", "offline-post-cta", "Pročitaj →"));
   link.append(createPostTypeBadge(document, snapshot, "offline-post-badge"), title, footer);
@@ -277,6 +295,7 @@ function renderClearActions(
 ): HTMLElement {
   const area = createElement(document, "div", "offline-clear-area");
   const status = createElement(document, "p", "offline-action-status");
+
   status.setAttribute("role", "status");
 
   const showDefaultAction = () => {
@@ -286,6 +305,7 @@ function renderClearActions(
       "offline-button offline-button-ghost-danger",
       "Obriši sve",
     );
+
     clearButton.type = "button";
     clearButton.dataset.offlineAction = "clear";
     clearButton.addEventListener("click", showConfirmation);
@@ -306,6 +326,7 @@ function renderClearActions(
       "offline-button offline-button-outline",
       "Odustani",
     );
+
     cancelButton.type = "button";
     cancelButton.dataset.offlineAction = "clear-cancel";
     cancelButton.addEventListener("click", showDefaultAction);
@@ -316,6 +337,7 @@ function renderClearActions(
       "offline-button offline-button-danger",
       "Potvrdi brisanje",
     );
+
     confirmButton.type = "button";
     confirmButton.dataset.offlineAction = "clear-confirm";
     confirmButton.addEventListener("click", () => {
@@ -343,12 +365,15 @@ function renderClearActions(
 
 function renderStorageFallback(root: HTMLElement, document: Document, retry: () => void): void {
   const container = createElement(document, "div", "offline-stack");
+
   container.append(renderConnectionStatus(document, retry));
 
   const savedSection = createElement(document, "section", "offline-saved-section");
   const heading = createElement(document, "div", "offline-section-heading");
+
   heading.append(createElement(document, "h1", "offline-section-title", "Sačuvane objave"));
   const emptyState = createElement(document, "div", "offline-empty-state");
+
   emptyState.append(
     createElement(
       document,
@@ -373,6 +398,7 @@ function createRetryButton(
     `offline-button offline-button-${variant}`,
     variant === "outline" ? "Provjeri vezu" : "Pokušaj ponovo",
   );
+
   button.type = "button";
   button.dataset.offlineAction = "retry";
   button.addEventListener("click", retry);
@@ -386,6 +412,7 @@ function createPostTypeBadge(
   className = "offline-article-badge",
 ): HTMLSpanElement {
   const badge = createElement(document, "span", className, POST_TYPE_LABEL[snapshot.type]);
+
   badge.dataset.postType = snapshot.type;
 
   return badge;
@@ -398,6 +425,7 @@ function createElement<K extends keyof HTMLElementTagNameMap>(
   text?: string,
 ): HTMLElementTagNameMap[K] {
   const element = document.createElement(tagName);
+
   element.className = className;
   if (text !== undefined) element.textContent = text;
 
@@ -406,6 +434,7 @@ function createElement<K extends keyof HTMLElementTagNameMap>(
 
 function getRequestedPostSlug(pathname: string): string | undefined {
   const match = /^\/objave\/([^/]+)\/?$/.exec(pathname);
+
   if (!match?.[1]) return undefined;
 
   try {
@@ -424,12 +453,14 @@ function getMediaGuidance(
       description: "Medijski sadržaj ove objave možete pogledati kada ponovo uspostavite vezu.",
     };
   }
+
   if (snapshot.hasImageMedia) {
     return {
       title: "Slike nisu dostupne bez interneta",
       description: "Slike iz ove objave možete pogledati kada ponovo uspostavite vezu.",
     };
   }
+
   if (snapshot.hasVideoMedia) {
     return {
       title: "Video nije dostupan bez interneta",

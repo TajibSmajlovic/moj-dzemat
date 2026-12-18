@@ -9,7 +9,9 @@ const ONE_YEAR_SECONDS = 365 * DAY_SECONDS;
 
 function toResponseBody(data: Uint8Array | Buffer): Uint8Array<ArrayBuffer> {
   const bytes = new Uint8Array(data.byteLength);
+
   bytes.set(data);
+
   return bytes;
 }
 

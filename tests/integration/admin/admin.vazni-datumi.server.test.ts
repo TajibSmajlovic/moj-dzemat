@@ -29,6 +29,13 @@ const ENDPOINT = testUrl(href("/admin/vazni-datumi"));
 const callAction = (formData: FormData, context: AdminRouteContext) =>
   runAction(importantDatesAction, { url: ENDPOINT, formData, context });
 
+function callReminderAction(formData: FormData, context: AdminRouteContext) {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-17T10:00:00Z"));
+
+  return callAction(formData, context);
+}
+
 function updateForm(id: string, date: string, reminder?: string): FormData {
   const formData = new FormData();
 
@@ -193,11 +200,6 @@ describe("admin important dates route", () => {
   describe("reminder schedule", () => {
     const remindersOn = { WEB_PUSH_ENABLED: true, REMINDER_WAKE_SECRET: "x".repeat(32) };
 
-    beforeEach(() => {
-      vi.useFakeTimers({ toFake: ["Date"] });
-      vi.setSystemTime(new Date("2026-12-17T10:00:00Z"));
-    });
-
     afterEach(() => {
       vi.useRealTimers();
       environment.overrides = {};
@@ -214,7 +216,7 @@ describe("admin important dates route", () => {
         },
       });
 
-      const result = await callAction(updateForm(existing.id, "2026-12-10"), context);
+      const result = await callReminderAction(updateForm(existing.id, "2026-12-10"), context);
 
       expect(statusOf(result)).toBe(302);
       expect(await prisma.importantDate.findUnique({ where: { id: existing.id } })).toMatchObject({
@@ -230,7 +232,10 @@ describe("admin important dates route", () => {
         data: { title: "Iftar", date: new Date("2026-12-01T00:00:00Z"), reminder: "same" },
       });
 
-      const result = await callAction(updateForm(existing.id, "2026-12-02", "same"), context);
+      const result = await callReminderAction(
+        updateForm(existing.id, "2026-12-02", "same"),
+        context,
+      );
 
       expect(statusOf(result)).toBe(302);
       expect(await prisma.importantDate.findUnique({ where: { id: existing.id } })).toMatchObject({
@@ -245,7 +250,10 @@ describe("admin important dates route", () => {
         data: { title: "Iftar", date: new Date("2026-12-25T00:00:00Z") },
       });
 
-      const result = await callAction(updateForm(existing.id, "2026-12-17", "same"), context);
+      const result = await callReminderAction(
+        updateForm(existing.id, "2026-12-17", "same"),
+        context,
+      );
 
       expect(statusOf(result)).toBe(400);
       expect(payloadOf<ConformReply>(result).result.error.reminder).toEqual([
@@ -259,7 +267,10 @@ describe("admin important dates route", () => {
         data: { title: "Iftar", date: new Date("2026-12-25T00:00:00Z") },
       });
 
-      const result = await callAction(updateForm(existing.id, "2026-12-20", "previous"), context);
+      const result = await callReminderAction(
+        updateForm(existing.id, "2026-12-20", "previous"),
+        context,
+      );
 
       expect(statusOf(result)).toBe(302);
       expect(await prisma.importantDate.findUnique({ where: { id: existing.id } })).toMatchObject({

@@ -12,8 +12,10 @@ type PasswordFieldProps = {
   errors?: string[];
   inputProps: ComponentProps<typeof Input>;
 };
+
 export function PasswordField({ label, hint, errors, inputProps }: PasswordFieldProps) {
   const [shown, setShown] = useState(false);
+
   return (
     <FieldFrame
       id={inputProps.id}

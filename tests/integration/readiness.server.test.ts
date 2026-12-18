@@ -20,6 +20,7 @@ describe("readiness route", () => {
 
   it("returns 503 when the database is unavailable", async () => {
     const error = new Error("database unavailable");
+
     vi.spyOn(prisma, "$queryRaw").mockRejectedValueOnce(error);
     const loggerWarn = vi.spyOn(logger, "warn").mockImplementation(() => logger);
 

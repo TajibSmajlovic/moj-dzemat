@@ -85,16 +85,20 @@ export async function loader({ url }: Route.LoaderArgs) {
 
 export async function action({ request }: Route.ActionArgs) {
   const formData = await request.formData();
+
   assertHoneypot(formData);
 
   const ip = getClientIp(request);
   const limit = qaQuestionLimiter.check(ip);
+
   if (!limit.ok) {
     logger.warn("qa submission rate limited");
+
     return data({ result: null, ok: false, rateLimited: true } as const, { status: 429 });
   }
 
   const submission = parseWithZod(formData, { schema: QaSubmitSchema });
+
   if (submission.status !== "success") {
     return data({ result: submission.reply(), ok: false, rateLimited: false } as const, {
       status: 400,
@@ -120,6 +124,7 @@ export default function QaIndexPage({ actionData, loaderData }: Route.ComponentP
   useEffect(() => {
     const shouldOpen = location.hash === `#${QA_ASK_HASH}` || Boolean(actionData && !actionData.ok);
     const isMobile = matchMedia("(max-width: 1023px)").matches;
+
     if (!shouldOpen || !isMobile) return;
 
     const frame = requestAnimationFrame(() => setMobileFormOpen(true));

@@ -10,6 +10,7 @@ type FieldProps = {
   errors?: string[];
   inputProps: ComponentProps<typeof Input>;
 };
+
 export function Field({ label, hint, errors, inputProps }: FieldProps) {
   return (
     <FieldFrame

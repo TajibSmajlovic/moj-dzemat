@@ -26,10 +26,12 @@ afterEach(() => {
 
 function fixturePlan(contents?: string): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "moj-dzemat-plans-"));
+
   fixtureRoots.push(root);
 
   if (contents !== undefined) {
     const activeDir = path.join(root, "docs", "exec-plans", "active");
+
     fs.mkdirSync(activeDir, { recursive: true });
     fs.writeFileSync(path.join(activeDir, "plan.md"), contents);
   }
@@ -72,6 +74,7 @@ describe("active execution plan maintenance", () => {
     const root = fixturePlan(
       "# Plan\n```text\nStatus: active\nOwner: maintainer\nUpdated: 2026-08-16\n```\n",
     );
+
     expect(maintenance.checkActivePlans(root, now).map((finding) => finding.kind)).toEqual([
       "invalid-active-plan-status",
       "missing-active-plan-owner",

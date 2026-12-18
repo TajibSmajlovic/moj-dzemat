@@ -126,6 +126,7 @@
     "@storybook/addon-docs": "11.0.5",
     "@storybook/addon-vitest": "11.0.5",
     "@storybook/react-vite": "11.0.5",
+    "@stylistic/eslint-plugin": "^6.1.0",
     "@tailwindcss/typography": "^0.5.19",
     "@tailwindcss/vite": "^4.3.4",
     "@types/compression": "^1.8.1",

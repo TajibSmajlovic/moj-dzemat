@@ -110,6 +110,7 @@ export function RichEditor({
     const url = prompt("Adresa linka:", previousUrl);
 
     if (url === null) return; // cancelled
+
     if (url === "") {
       editor.chain().focus().extendMarkRange("link").unsetLink().run();
     } else {

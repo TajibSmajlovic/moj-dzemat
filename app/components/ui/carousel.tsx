@@ -41,9 +41,11 @@ const CarouselContext = React.createContext<CarouselContextValue | null>(null);
 
 function useCarousel(): CarouselContextValue {
   const context = React.use(CarouselContext);
+
   if (!context) {
     throw new Error("useCarousel must be used within a <Carousel />");
   }
+
   return context;
 }
 
@@ -66,6 +68,7 @@ function Carousel({
       if (!api) return () => undefined;
       api.on("reInit", onChange);
       api.on("select", onChange);
+
       return () => {
         api.off("select", onChange);
         api.off("reInit", onChange);
@@ -133,6 +136,7 @@ function Carousel({
 
 function CarouselContent({ className, ...props }: React.ComponentProps<"div">) {
   const { carouselRef, orientation } = useCarousel();
+
   return (
     <div ref={carouselRef} className="overflow-hidden rounded-2xl">
       <div
@@ -145,6 +149,7 @@ function CarouselContent({ className, ...props }: React.ComponentProps<"div">) {
 
 function CarouselItem({ className, ...props }: React.ComponentProps<"div">) {
   const { orientation } = useCarousel();
+
   return (
     <div
       role="group"
@@ -166,6 +171,7 @@ function CarouselPrevious({
   ...props
 }: React.ComponentProps<typeof Button>) {
   const { orientation, scrollPrev, canScrollPrev } = useCarousel();
+
   return (
     <Button
       variant={variant}
@@ -194,6 +200,7 @@ function CarouselNext({
   ...props
 }: React.ComponentProps<typeof Button>) {
   const { orientation, scrollNext, canScrollNext } = useCarousel();
+
   return (
     <Button
       variant={variant}

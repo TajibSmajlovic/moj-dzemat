@@ -14,6 +14,7 @@ export type DzematLocation = {
 };
 
 const GOOGLE_MAPS_BASE_URL = "https://www.google.com/maps";
+
 export const DEFAULT_GOOGLE_MAPS_EMBED_ZOOM = "17";
 
 function normalizeOptionalString(value?: string | null): string | undefined {

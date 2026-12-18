@@ -10,6 +10,7 @@ export type AdminRouteContext = RouterContextProvider;
 
 function createAdminContext(user: CurrentUser) {
   const context = new RouterContextProvider();
+
   context.set(adminUserContext, user);
 
   return context;

@@ -10,9 +10,11 @@ export function findRepositoryRoot(startDirectory: string): string {
     }
 
     const parent = path.dirname(current);
+
     if (parent === current) {
       throw new Error(`Could not find the repository root from ${startDirectory}`);
     }
+
     current = parent;
   }
 }

@@ -4,6 +4,7 @@ import { requiredString } from "#app/lib/form-schema";
 
 const QA_QUESTION_MIN_LENGTH = 5;
 const QA_ANSWER_MIN_LENGTH = 5;
+
 export const QA_QUESTION_MAX_LENGTH = 1000;
 export const QA_ANSWER_MAX_LENGTH = 5000;
 

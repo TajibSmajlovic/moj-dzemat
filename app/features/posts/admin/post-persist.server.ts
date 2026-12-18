@@ -150,6 +150,7 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
     }
 
     let notificationDecision: PublicationDecision = "not-applicable";
+
     if (shouldStampPublishedAt) {
       notificationDecision = await recordFirstPublicationDecision(
         tx,

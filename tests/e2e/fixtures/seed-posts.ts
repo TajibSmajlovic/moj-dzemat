@@ -53,6 +53,7 @@ export const POSTS_TITLES = SEEDED_POSTS.map((post) => post.title) as [string, .
  */
 export async function ensurePosts() {
   const missing = await missingSeededPosts();
+
   if (missing.length === 0) return;
 
   const admin = await prisma.user.findUniqueOrThrow({

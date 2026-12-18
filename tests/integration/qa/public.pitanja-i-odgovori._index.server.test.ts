@@ -24,6 +24,7 @@ type QaSubmitPayload = {
 
 function questionForm(question: string) {
   const formData = new FormData();
+
   formData.set("question", question);
 
   return withHoneypot(formData);
@@ -55,6 +56,7 @@ describe("public Q&A index route", () => {
       answer: "Stariji javni odgovor.",
       answeredAt: new Date("2026-05-18T10:00:00.000Z"),
     });
+
     await createQuestion({
       question: "Sakriveno javno pitanje?",
       answer: "Sakriven javni odgovor.",
@@ -83,6 +85,7 @@ describe("public Q&A index route", () => {
 
   it("keeps earlier questions when loading more pages", async () => {
     const totalItems = 25;
+
     await createAnsweredQuestions(totalItems);
 
     const result = expectData(await callLoader(qaIndexLoader, { url: `${ENDPOINT}?page=2` }));
@@ -139,6 +142,7 @@ describe("public Q&A index route", () => {
     expect((result as Response).headers.get("Location")).toBe(href("/pitanja-i-odgovori/hvala"));
 
     const rows = await prisma.question.findMany();
+
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       question,
@@ -150,9 +154,11 @@ describe("public Q&A index route", () => {
 
   it("rejects submissions that fail the honeypot check", async () => {
     const formData = new FormData();
+
     formData.set("question", "Ovo pitanje nema honeypot token.");
 
     let thrown: unknown;
+
     try {
       await callAction(qaIndexAction, {
         url: ENDPOINT,

@@ -55,6 +55,7 @@ export function parseIntent<T extends IntentMap>(
   field: string = INTENT_FIELD,
 ): IntentOf<T> {
   const raw = formData.get(field);
+
   if (isIntent(raw, intents)) return raw;
   throw new Response("Nepodržana radnja.", { status: 400 });
 }

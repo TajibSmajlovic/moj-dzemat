@@ -49,5 +49,6 @@ afterEach(async () => {
 
 afterAll(async () => {
   const { prisma } = await import("#app/server/db.server");
+
   await prisma.$disconnect();
 });

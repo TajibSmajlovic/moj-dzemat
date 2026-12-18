@@ -33,6 +33,7 @@ describe("public Q&A detail route", () => {
     });
 
     let thrown: unknown;
+
     try {
       await loadQuestion(question.id);
     } catch (error) {
@@ -51,6 +52,7 @@ describe("public Q&A detail route", () => {
     });
 
     let thrown: unknown;
+
     try {
       await loadQuestion(question.id);
     } catch (error) {
@@ -75,6 +77,7 @@ describe("public Q&A detail route", () => {
         answeredAt: new Date(base - index * 60_000),
       });
     }
+
     await createQuestion({
       question: "Sakriveno povezano pitanje?",
       answer: "Sakriven odgovor.",

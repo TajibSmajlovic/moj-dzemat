@@ -98,6 +98,7 @@ type ContactSectionProps = ContactPageContentProps & {
 
 function hasLeadershipDetails(info: CommunityInfoRecord): boolean {
   const hasImam = info.showImam && Boolean(info.imamName ?? info.imamPhone ?? info.imamEmail);
+
   return hasImam || (info.showBoard && Boolean(info.boardNote));
 }
 
@@ -143,6 +144,7 @@ function ContactDetails({ info, motionProps }: ContactSectionProps) {
 function LeadershipDetails({ info, motionProps }: ContactSectionProps) {
   const hasImam = info.showImam && Boolean(info.imamName ?? info.imamPhone ?? info.imamEmail);
   const hasBoard = info.showBoard && Boolean(info.boardNote);
+
   return (
     <motion.section
       aria-labelledby="contact-people-heading"

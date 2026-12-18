@@ -25,6 +25,7 @@ const preview: Preview = {
               animation.playState === "running" &&
               animation.effect?.getTiming().iterations !== Infinity,
           );
+
         return expect(running).toHaveLength(0);
       },
       { timeout: 5000 },
@@ -34,6 +35,7 @@ const preview: Preview = {
         const fading = [...document.querySelectorAll<HTMLElement>('[style*="opacity"]')].filter(
           (element) => {
             const bounds = element.getBoundingClientRect();
+
             return (
               // Radix checkbox inputs remain transparent behind the visible control.
               !(element instanceof HTMLInputElement) &&
@@ -48,6 +50,7 @@ const preview: Preview = {
             );
           },
         );
+
         return expect(fading).toHaveLength(0);
       },
       { timeout: 5000 },

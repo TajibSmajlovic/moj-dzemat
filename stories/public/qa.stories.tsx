@@ -8,6 +8,7 @@ import { QaQuestionForm } from "#app/features/qa/components/qa-question-form";
 
 import { question, honeypot } from "../fixtures/content";
 const meta = { title: "Public/Questions" } satisfies Meta;
+
 export default meta;
 export const Answers: StoryObj = {
   render: () => (
@@ -25,6 +26,7 @@ export const Answers: StoryObj = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+
     await userEvent.click(canvas.getByText(question.question));
     await waitFor(() => expect(canvas.getByText(question.answer)).toBeVisible());
     await userEvent.click(canvas.getByText(question.question));

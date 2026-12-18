@@ -43,6 +43,7 @@ function getToastToneForAction(action: ToastAction): ToastTone {
 export function getToastTypeForAction(action: ToastAction): Toast["type"] {
   if (action === "error") return "error";
   if (action === "message") return "message";
+
   return "success";
 }
 
@@ -50,6 +51,7 @@ export function resolveToastTone(input: Pick<ToastInput, "tone" | "type">): Toas
   if (input.tone) return input.tone;
   if (input.type === "error") return "destructive";
   if (input.type === "success") return "primary";
+
   return "neutral";
 }
 

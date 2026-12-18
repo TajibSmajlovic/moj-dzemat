@@ -18,6 +18,7 @@ import {
 describe("toIsoDate", () => {
   it("round-trips a Date through ISO", () => {
     const d = new Date("2026-04-17T10:00:00Z");
+
     expect(toIsoDate(d)).toBe("2026-04-17T10:00:00.000Z");
   });
 

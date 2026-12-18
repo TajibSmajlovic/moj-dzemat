@@ -30,6 +30,7 @@ function deletePwaDatabase(): Promise<void> {
       request = indexedDB.deleteDatabase(PWA_DATABASE_NAME);
     } catch {
       resolve();
+
       return;
     }
 

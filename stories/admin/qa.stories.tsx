@@ -9,6 +9,7 @@ const meta = {
   title: "Admin/Questions",
   parameters: { demo: { path: "/admin/pitanja-i-odgovori" } },
 } satisfies Meta;
+
 export default meta;
 export const PendingList: StoryObj = {
   render: () => (

@@ -30,9 +30,11 @@ describe("navigation progress", () => {
   it("skips quick and superseded navigations but shows a slow public navigation", async () => {
     const first = pendingLoader();
     const second = pendingLoader();
+
     renderProgress(first.promise, second.promise);
 
     let firstNavigation: Promise<void> | undefined;
+
     act(() => {
       firstNavigation = router.navigate("/objave");
     });
@@ -64,6 +66,7 @@ describe("navigation progress", () => {
 
   it("keeps the bar visible for the minimum time after a load finishes", async () => {
     const load = pendingLoader();
+
     renderProgress(load.promise);
     act(() => {
       void router.navigate("/objave");
@@ -83,6 +86,7 @@ describe("navigation progress", () => {
   it("keeps an already visible bar while another navigation is loading", async () => {
     const first = pendingLoader();
     const second = pendingLoader();
+
     renderProgress(first.promise, second.promise);
     act(() => {
       void router.navigate("/objave");
@@ -127,10 +131,12 @@ function pendingLoader() {
   const promise = new Promise<null>((resolve) => {
     complete = () => resolve(null);
   });
+
   return {
     promise,
     finish: () => {
       complete();
+
       return promise;
     },
   };

@@ -112,9 +112,11 @@ export function selectPostSnapshotIdsToEvict(
   }
 
   const overflow = snapshots.length - limit;
+
   if (overflow <= 0) return [];
 
   const oldestFirst = [...snapshots];
+
   // Keep ES2022 browser compatibility while sorting only the defensive copy.
   oldestFirst.sort(compareSnapshotsByLastViewed);
 

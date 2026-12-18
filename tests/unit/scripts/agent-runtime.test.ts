@@ -19,6 +19,7 @@ const temporaryPaths: string[] = [];
 
 beforeAll(async () => {
   const runtimeUrl = pathToFileURL(path.resolve("scripts/agent/runtime.ts")).href;
+
   runtime = (await import(runtimeUrl)) as RuntimeModule;
 });
 
@@ -40,10 +41,12 @@ describe("agent runtime ownership", () => {
   it("rejects manifests whose state path is a symlink", () => {
     const actual = fs.mkdtempSync(path.join(os.tmpdir(), "moj-dzemat-agent-real-"));
     const symlink = path.join(os.tmpdir(), `moj-dzemat-agent-link-${process.pid}-${Date.now()}`);
+
     temporaryPaths.push(symlink, actual);
     // Junctions exercise the same path check without Windows symlink privileges.
     fs.symlinkSync(actual, symlink, process.platform === "win32" ? "junction" : "dir");
     const manifestPath = path.join(symlink, "manifest.json");
+
     fs.writeFileSync(
       path.join(actual, "manifest.json"),
       JSON.stringify({ state_path: symlink, pid: process.pid }),
@@ -54,8 +57,10 @@ describe("agent runtime ownership", () => {
 
   it("rejects structurally incomplete manifests", () => {
     const statePath = fs.mkdtempSync(path.join(os.tmpdir(), "moj-dzemat-agent-invalid-"));
+
     temporaryPaths.push(statePath);
     const manifestPath = path.join(statePath, "manifest.json");
+
     fs.writeFileSync(manifestPath, JSON.stringify({ state_path: statePath }));
 
     expect(() => runtime.loadOwnedManifest(manifestPath)).toThrow(/missing run_id/);
@@ -64,8 +69,10 @@ describe("agent runtime ownership", () => {
 
 function writeManifest(overrides: Record<string, unknown> = {}): string {
   const statePath = fs.mkdtempSync(path.join(os.tmpdir(), "moj-dzemat-agent-manifest-"));
+
   temporaryPaths.push(statePath);
   const manifestPath = path.join(statePath, "manifest.json");
+
   fs.writeFileSync(
     manifestPath,
     JSON.stringify({
@@ -79,12 +86,14 @@ function writeManifest(overrides: Record<string, unknown> = {}): string {
       ...overrides,
     }),
   );
+
   return manifestPath;
 }
 
 describe("runtime manifest validation", () => {
   it("reads a complete owned manifest", () => {
     const result = runtime.loadOwnedManifest(writeManifest());
+
     expect(result.manifest).toMatchObject({
       run_id: "agent-test",
       url: "http://127.0.0.1:12345",

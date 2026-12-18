@@ -36,6 +36,7 @@ const RuntimeManifestSchema = z.looseObject({
   started_at: z.string(),
   pid: z.number().int().positive(),
 });
+
 type RuntimeManifest = z.infer<typeof RuntimeManifestSchema>;
 
 type LogFilters = {
@@ -72,13 +73,16 @@ export function matchesLogFilters(
   };
   const matchesFields = (["level", "requestId", "component"] as const).every((key) => {
     const expected = filters[key];
+
     return !expected || values[key] === expected;
   });
+
   return matchesFields && matchesLogText(rawLine, filters.text);
 }
 
 function logLevel(value: unknown): string | undefined {
   if (typeof value === "number") return logLevels.get(value);
+
   return typeof value === "string" ? value : undefined;
 }
 
@@ -95,6 +99,7 @@ export function loadOwnedManifest(manifestPath: string): {
   const statePath = ownedManifestDirectory(manifest, absoluteManifest);
 
   const checkedManifest = parseManifest(manifest);
+
   checkLogPaths(checkedManifest, statePath);
 
   return { manifest: checkedManifest, manifestPath: absoluteManifest };
@@ -104,13 +109,17 @@ function ownedManifestDirectory(manifest: unknown, absoluteManifest: string): st
   if (!manifest || typeof manifest !== "object") {
     throw new Error("Runtime manifest must contain a JSON object.");
   }
+
   if (!("state_path" in manifest)) {
     throw new Error("Refusing runtime operation: state_path is outside the owned temp namespace.");
   }
+
   const statePath = ownedStateDirectory(manifest.state_path);
+
   if (absoluteManifest !== path.join(statePath, "manifest.json")) {
     throw new Error("Refusing runtime operation: manifest must be inside its declared state_path.");
   }
+
   return statePath;
 }
 
@@ -118,8 +127,10 @@ function ownedStateDirectory(candidate: unknown): string {
   if (typeof candidate !== "string" || !isOwnedStatePath(candidate)) {
     throw new Error("Refusing runtime operation: state_path is outside the owned temp namespace.");
   }
+
   const statePath = path.resolve(candidate);
   const stateStat = fs.lstatSync(statePath);
+
   if (!stateStat.isDirectory() || stateStat.isSymbolicLink()) {
     throw new Error("Refusing runtime operation: state_path must be a real directory.");
   }
@@ -130,6 +141,7 @@ function ownedStateDirectory(candidate: unknown): string {
 function checkLogPaths(manifest: RuntimeManifest, statePath: string): void {
   for (const logPath of [manifest.log_path, manifest.process_log_path]) {
     const relative = path.relative(statePath, path.resolve(logPath));
+
     if (relative.startsWith("..") || path.isAbsolute(relative)) {
       throw new Error("Refusing runtime operation: a log path is outside state_path.");
     }
@@ -138,8 +150,10 @@ function checkLogPaths(manifest: RuntimeManifest, statePath: string): void {
 
 function parseManifest(value: unknown): RuntimeManifest {
   const result = RuntimeManifestSchema.safeParse(value);
+
   if (result.success) return result.data;
   const field = result.error.issues[0]?.path[0];
+
   if (field === "pid") throw new Error("Runtime manifest contains an invalid pid.");
   throw new TypeError(`Runtime manifest is missing ${String(field)}.`);
 }
@@ -180,6 +194,7 @@ async function startRuntime(options: {
       detached: process.platform !== "win32",
       stdio: ["ignore", processLog, processLog],
     }));
+
     fs.closeSync(processLog);
     await once(child, "spawn", { signal: options.signal });
 
@@ -188,6 +203,7 @@ async function startRuntime(options: {
     }
 
     const manifest = startingManifest({ statePath, runId, url, pid: child.pid });
+
     fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, { mode: 0o600 });
 
     console.log(`AGENT_RUNTIME_MANIFEST=${manifestPath}`);
@@ -234,6 +250,7 @@ async function migrateAndSeed(
       ["--import", "tsx", path.join(projectRoot, "scripts", "agent", "seed.ts")],
     ],
   ] as const;
+
   for (const [name, args] of steps) {
     signal.throwIfAborted();
     console.log(`[agent-runtime] ${name}`);
@@ -246,9 +263,11 @@ async function migrateAndSeed(
     await once(owned.child, "spawn", { signal });
     await once(owned.child, "exit", { signal });
     const code = owned.child.exitCode;
+
     if (code !== 0) throw new Error(`${name} failed with code ${String(code)}.`);
     owned.child = null;
   }
+
   signal.throwIfAborted();
 }
 
@@ -267,6 +286,7 @@ function startingManifest({
   const logPath = path.join(statePath, "app.ndjson");
   const processLogPath = path.join(statePath, "process.log");
   const manifestPath = path.join(statePath, "manifest.json");
+
   return {
     version: 1,
     status: "starting",
@@ -307,7 +327,9 @@ async function cleanupStartup({
       });
     }
   }
+
   printStartupFailureLogs(processLogPath, logPath);
+
   if (keepStateOnFailure) {
     console.error(`Startup state retained at ${statePath}`);
   } else {
@@ -370,12 +392,14 @@ async function waitForRuntime({
 
   while (Date.now() < deadline) {
     signal.throwIfAborted();
+
     if (child.exitCode !== null || child.signalCode !== null) {
       throw new Error(`Server exited before readiness: ${child.signalCode ?? child.exitCode}.`);
     }
 
     try {
       await checkReadiness(url, runId, signal);
+
       return;
     } catch (error) {
       signal.throwIfAborted();
@@ -392,7 +416,9 @@ async function checkReadiness(url: string, runId: string, signal: AbortSignal): 
     const response = await fetch(`${url}${endpoint}`, {
       signal: AbortSignal.any([signal, AbortSignal.timeout(2000)]),
     });
+
     if (!response.ok) throw new Error(`${endpoint} returned ${response.status}`);
+
     if (response.headers.get("x-agent-run-id") !== runId) {
       throw new Error(`${endpoint} returned the wrong runtime identity`);
     }
@@ -405,6 +431,7 @@ async function stopRuntime(manifestPath: string, keepState: boolean): Promise<vo
 
   if (alive) {
     const identity = await runtimeIdentity(manifest.url);
+
     if (identity !== manifest.run_id) {
       throw new Error(
         `Refusing to stop pid ${manifest.pid}: endpoint identity does not match ${manifest.run_id}.`,
@@ -427,6 +454,7 @@ async function runtimeIdentity(url: string): Promise<string | null> {
     const response = await fetch(`${url}/resources/healthcheck`, {
       signal: AbortSignal.timeout(2000),
     });
+
     return response.headers.get("x-agent-run-id");
   } catch {
     return null;
@@ -436,10 +464,12 @@ async function runtimeIdentity(url: string): Promise<string | null> {
 async function stopProcess(pid: number): Promise<void> {
   terminateKnownChild(pid);
   await waitForExit(pid, 10_000);
+
   if (processIsAlive(pid)) {
     terminateKnownChild(pid, "SIGKILL");
     await waitForExit(pid, 2000);
   }
+
   if (processIsAlive(pid)) throw new Error(`Owned runtime pid ${pid} did not stop.`);
 }
 
@@ -454,6 +484,7 @@ function terminateKnownChild(pid: number, signal: NodeJS.Signals = "SIGTERM"): v
 function processIsAlive(pid: number): boolean {
   try {
     process.kill(pid, 0);
+
     return true;
   } catch (error) {
     if (isMissingProcessError(error)) return false;
@@ -467,6 +498,7 @@ function isMissingProcessError(error: unknown): boolean {
 
 async function waitForExit(pid: number, timeoutMs: number): Promise<void> {
   const deadline = Date.now() + timeoutMs;
+
   while (Date.now() < deadline && processIsAlive(pid)) await delay(100);
 }
 
@@ -477,14 +509,18 @@ function delay(milliseconds: number): Promise<void> {
 function reserveLoopbackPort(): Promise<number> {
   return new Promise((resolve, reject) => {
     const server = net.createServer();
+
     server.addListener("error", reject);
     server.listen(0, "127.0.0.1", () => {
       const address = server.address();
+
       if (!address || typeof address === "string") {
         server.close();
         reject(new Error("Could not reserve a loopback port."));
+
         return;
       }
+
       server.close((error) => (error ? reject(error) : resolve(address.port)));
     });
   });
@@ -494,6 +530,7 @@ function printStartupFailureLogs(processLogPath: string, logPath: string): void 
   for (const candidate of [processLogPath, logPath]) {
     if (!fs.existsSync(candidate)) continue;
     const lines = fs.readFileSync(candidate, "utf8").trim().split("\n").slice(-40).join("\n");
+
     if (lines) console.error(`\nLast lines from ${candidate}:\n${lines}`);
   }
 }
@@ -501,6 +538,7 @@ function printStartupFailureLogs(processLogPath: string, logPath: string): void 
 function printLogs(manifestPath: string, filters: LogFilters): void {
   const { manifest } = loadOwnedManifest(manifestPath);
   let offset = printLogRange(manifest.log_path, 0, filters);
+
   if (!filters.follow) return;
 
   fs.watchFile(manifest.log_path, { interval: 250 }, () => {
@@ -527,9 +565,11 @@ function printLogRange(logPath: string, offset: number, filters: LogFilters): nu
 function printLogLine(rawLine: string, filters: LogFilters): void {
   try {
     const entry = JSON.parse(rawLine) as Record<string, unknown>;
+
     if (matchesLogFilters(entry, rawLine, filters)) console.log(rawLine);
   } catch {
     if ([filters.level, filters.requestId, filters.component].some(Boolean)) return;
+
     if (matchesLogText(rawLine, filters.text)) {
       console.log(rawLine);
     }
@@ -542,13 +582,17 @@ function parseArguments(argv: readonly string[]): { command: string; options: Ru
 
   for (let index = 0; index < rest.length; index += 1) {
     const argument = rest[index];
+
     if (!argument?.startsWith("--")) throw new Error(`Unexpected argument: ${argument}`);
     const name = argument.slice(2).replaceAll("-", "_");
+
     if (["follow", "keep_state", "keep_state_on_failure"].includes(name)) {
       options[name] = true;
       continue;
     }
+
     const value = rest[index + 1];
+
     options[name] = argumentValue(argument, value);
     index += 1;
   }
@@ -558,6 +602,7 @@ function parseArguments(argv: readonly string[]): { command: string; options: Ru
 
 function argumentValue(argument: string, value: string | undefined): string {
   if (!value || value.startsWith("--")) throw new Error(`${argument} requires a value.`);
+
   return value;
 }
 
@@ -567,15 +612,21 @@ function textOption(value: string | boolean | undefined): string | undefined {
 
 async function startCommand(options: RuntimeOptions): Promise<void> {
   const timeoutMs = Number(textOption(options.timeout_ms) ?? 120_000);
-  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1)
+
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1) {
     throw new Error("--timeout-ms must be a positive integer.");
+  }
+
   const controller = new AbortController();
+
   const cancel = (signal: NodeJS.Signals) => {
     process.exitCode = signal === "SIGINT" ? 130 : 143;
     controller.abort(new Error(`Runtime startup cancelled by ${signal}.`));
   };
+
   process.on("SIGINT", cancel);
   process.on("SIGTERM", cancel);
+
   try {
     await startRuntime({
       keepStateOnFailure: Boolean(options.keep_state_on_failure),
@@ -593,14 +644,20 @@ async function main(): Promise<void> {
 
   if (command === "start") {
     await startCommand(options);
+
     return;
   }
+
   const manifestPath = textOption(options.manifest);
+
   if (!manifestPath) throw new Error(`${command} requires --manifest <path>.`);
+
   if (command === "stop") {
     await stopRuntime(manifestPath, Boolean(options.keep_state));
+
     return;
   }
+
   if (command === "logs") {
     printLogs(manifestPath, {
       level: textOption(options.level),
@@ -609,6 +666,7 @@ async function main(): Promise<void> {
       text: textOption(options.text),
       follow: Boolean(options.follow),
     });
+
     return;
   }
 
@@ -616,6 +674,7 @@ async function main(): Promise<void> {
 }
 
 const entrypoint = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href : null;
+
 if (entrypoint === import.meta.url) {
   exitOnUnsupportedNode();
   main().catch((error) => {

@@ -81,6 +81,7 @@ export function PublicViewTransitionProvider({ children }: { children: React.Rea
 
     if (navigation.state !== "idle") {
       navigationStartedForTokenRef.current = intent.token;
+
       return;
     }
 
@@ -105,6 +106,7 @@ export function PublicViewTransitionProvider({ children }: { children: React.Rea
 
   const handlePopState = useEffectEvent(() => {
     const targetUrl = `${globalThis.location.pathname}${globalThis.location.search}${globalThis.location.hash}`;
+
     if (intentRef.current?.targetUrl === targetUrl) return;
 
     if (

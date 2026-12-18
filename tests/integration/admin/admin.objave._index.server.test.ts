@@ -29,6 +29,7 @@ async function createOrderedPosts(authorId: string, count: number) {
 
   for (let index = 0; index < count; index += 1) {
     const timestamp = new Date(base - index * 60_000);
+
     posts.push(
       await createPost({
         authorId,
@@ -49,6 +50,7 @@ describe("admin posts list route", () => {
 
   beforeEach(async () => {
     const { user, context: adminContext } = await createAdminSession();
+
     userId = user.id;
     context = adminContext;
   });
@@ -97,6 +99,7 @@ describe("admin posts list route", () => {
 
     it("returns the later page slice for the requested page", async () => {
       const totalItems = ADMIN_POSTS_PAGE_SIZE + 5;
+
       await createOrderedPosts(userId, totalItems);
 
       const result = expectData(await callLoader(`${ENDPOINT}?page=2`, context));
@@ -157,21 +160,27 @@ describe("admin posts list route", () => {
       const target = posts.at(-1)!;
 
       const toggleFeatured = new FormData();
+
       toggleFeatured.set("intent", "toggle-featured");
       toggleFeatured.set("id", target.id);
 
       const featuredResult = await callAction(toggleFeatured, context);
+
       expect(featuredResult).toMatchObject({ ok: true });
       const featuredPost = await prisma.post.findUnique({ where: { id: target.id } });
+
       expect(featuredPost?.featured).toBe(true);
 
       const togglePinned = new FormData();
+
       togglePinned.set("intent", "toggle-pinned");
       togglePinned.set("id", target.id);
 
       const pinnedResult = await callAction(togglePinned, context);
+
       expect(pinnedResult).toMatchObject({ ok: true });
       const pinnedPost = await prisma.post.findUnique({ where: { id: target.id } });
+
       expect(pinnedPost?.pinned).toBe(true);
     });
 
@@ -183,22 +192,28 @@ describe("admin posts list route", () => {
       });
 
       const publish = new FormData();
+
       publish.set("intent", "toggle-status");
       publish.set("id", draft.id);
 
       const publishResult = await callAction(publish, context);
+
       expect(publishResult).toMatchObject({ ok: true });
       const publishedPost = await prisma.post.findUnique({ where: { id: draft.id } });
+
       expect(publishedPost?.status).toBe("published");
       expect(publishedPost?.publishedAt.getTime()).toBeGreaterThan(draft.publishedAt.getTime());
 
       const unpublish = new FormData();
+
       unpublish.set("intent", "toggle-status");
       unpublish.set("id", draft.id);
 
       const unpublishResult = await callAction(unpublish, context);
+
       expect(unpublishResult).toMatchObject({ ok: true });
       const hiddenPost = await prisma.post.findUnique({ where: { id: draft.id } });
+
       expect(hiddenPost?.status).toBe("draft");
     });
 
@@ -207,17 +222,21 @@ describe("admin posts list route", () => {
       const target = posts.at(-1)!;
 
       const beforeDelete = expectData(await callLoader(`${ENDPOINT}?page=2`, context));
+
       expect(beforeDelete.posts.map((post) => post.id)).toEqual([target.id]);
 
       const formData = new FormData();
+
       formData.set("intent", "delete");
       formData.set("id", target.id);
 
       const actionResult = await callAction(formData, context);
+
       expect(actionResult).toMatchObject({ ok: true });
       expect(await prisma.post.findUnique({ where: { id: target.id } })).toBeNull();
 
       const afterDelete = await callLoader(`${ENDPOINT}?page=2`, context);
+
       expect(afterDelete).toBeInstanceOf(Response);
       expect((afterDelete as Response).status).toBe(302);
       expect((afterDelete as Response).headers.get("Location")).toBe(href("/admin/objave"));

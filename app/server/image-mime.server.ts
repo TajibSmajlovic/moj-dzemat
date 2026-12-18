@@ -25,6 +25,7 @@ const JPEG_MIME_ALIASES = new Set(["image/jpg", "image/pjpeg", "image/x-citrix-j
  */
 function normalizeClientMime(raw: string): string {
   const t = raw.trim().toLowerCase();
+
   if (JPEG_MIME_ALIASES.has(t)) {
     return "image/jpeg";
   }
@@ -61,6 +62,7 @@ export function sniffImageMime(buffer: Buffer): AllowedImageMime | null {
       buffer.subarray(offset, offset + bytes.length).equals(bytes),
     ),
   );
+
   return signature?.mime ?? null;
 }
 
@@ -72,6 +74,7 @@ export function sniffImageMime(buffer: Buffer): AllowedImageMime | null {
  */
 export function resolveImageMime(clientMime: string, buffer: Buffer): AllowedImageMime | null {
   const normalized = normalizeClientMime(clientMime || "");
+
   if (isAllowedImageMime(normalized)) return normalized;
 
   return sniffImageMime(buffer);

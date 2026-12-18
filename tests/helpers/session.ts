@@ -8,6 +8,7 @@ import { commitSession, getSession } from "#app/features/auth/session.server";
  */
 export async function sessionCookieFor(userId: string): Promise<string> {
   const session = await getSession(null);
+
   session.set("userId", userId);
   const cookieHeader = await commitSession(session);
 

@@ -71,9 +71,11 @@ test.describe("kontakt", () => {
         javaScriptEnabled: false,
         serviceWorkers: "block",
       });
+
       try {
         await omitExternalMap(context);
         const reader = await context.newPage();
+
         await reader.goto(href("/kontakt"));
         await expect(reader.getByRole("link", { name: uniquePhone })).toBeVisible();
         await expect(reader.getByText("BA39 1290 0794 0102 8494")).toBeVisible();

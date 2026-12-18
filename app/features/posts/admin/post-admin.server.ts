@@ -110,9 +110,11 @@ export async function createOrUpdatePostFromForm({
   intent,
 }: CreateOrUpdateArgs) {
   const parsedFormData = formData ?? (request ? await parsePostFormData(request) : null);
+
   invariant(parsedFormData, "Post form data or request is required.");
 
   const submission = parseWithZod(parsedFormData, { schema: PostFormSchema });
+
   if (submission.status !== "success") {
     return data({ result: submission.reply() }, { status: 400 });
   }
@@ -128,6 +130,7 @@ export async function createOrUpdatePostFromForm({
     pinned,
   } = submission.value;
   const body = sanitizePostBody(rawBody);
+
   if (!body) {
     return data(
       {
@@ -159,6 +162,7 @@ export async function createOrUpdatePostFromForm({
         { status: 400 },
       );
     }
+
     throw error;
   }
 
@@ -217,6 +221,7 @@ export async function createOrUpdatePostFromForm({
         { status: 400 },
       );
     }
+
     if (isSlugConflict(error)) {
       logger.warn({ authorId, intent, slug }, "post save rejected because of duplicate slug");
 

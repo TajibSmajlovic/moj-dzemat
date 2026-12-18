@@ -76,11 +76,13 @@ test.describe("Q&A", () => {
     await page.goto(href("/admin/pitanja"));
 
     const adminNav = page.getByRole("navigation", { name: "Admin sekcije" });
+
     await expect(
       adminNav.getByRole("link", { name: /Pitanja, \d+ neodgovorenih pitanja/ }),
     ).toBeVisible();
 
     const pendingRow = page.getByRole("row").filter({ hasText: question });
+
     await expect(pendingRow).toBeVisible();
     await pendingRow.getByRole("link", { name: "Odgovori" }).click();
 
@@ -111,6 +113,7 @@ test.describe("Q&A", () => {
     await page.goto(adminQaHref({ tab: "odgovorena" }));
 
     const answeredRow = page.getByRole("row").filter({ hasText: seededQuestion.question });
+
     await expect(answeredRow).toBeVisible();
     await answeredRow.getByRole("button", { name: "Sakrij" }).click();
 
@@ -123,6 +126,7 @@ test.describe("Q&A", () => {
     );
 
     const hiddenDetail = await page.goto(qaQuestionHref(questionId));
+
     expect(hiddenDetail?.status()).toBe(404);
     await expect(page.getByRole("heading", { name: "Sadržaj nije pronađen" })).toBeVisible();
 
@@ -130,6 +134,7 @@ test.describe("Q&A", () => {
     await page.goto(adminQaHref({ tab: "odgovorena" }));
 
     const hiddenRow = page.getByRole("row").filter({ hasText: seededQuestion.question });
+
     await expect(hiddenRow).toBeVisible();
     await hiddenRow.getByRole("button", { name: "Prikaži" }).click();
 
@@ -146,6 +151,7 @@ test.describe("Q&A", () => {
     await page.goto(`${href("/pitanja-i-odgovori")}?page=2`);
 
     const answeredQuestions = page.getByRole("region", { name: "Odgovorena pitanja" });
+
     await expect(answeredQuestions.locator("details")).toHaveCount(QA_PAGE_TWO_VISIBLE_COUNT);
     await expect(page.getByRole("link", { name: "Učitaj još" })).toBeVisible();
 
@@ -167,12 +173,15 @@ test.describe("Q&A", () => {
     const jsonLdScripts = await page
       .locator('script[type="application/ld+json"]')
       .allTextContents();
+
     expect(jsonLdScripts.some((content) => content.includes('"@type":"FAQPage"'))).toBe(true);
 
     const sitemap = await request.get(href("/sitemap.xml"));
+
     expect(sitemap.ok()).toBe(true);
 
     const body = await sitemap.text();
+
     expect(body).toContain(href("/pitanja-i-odgovori"));
     expect(body).toContain(questionHref);
   });

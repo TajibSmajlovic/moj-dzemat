@@ -8,6 +8,7 @@ import { pathToFileURL } from "node:url";
 function catalogue(folder: string, ids: string[], css = "") {
   mkdirSync(folder, { recursive: true });
   const entries = Object.fromEntries(ids.map((id) => [id, { type: "story" }]));
+
   writeFileSync(path.join(folder, "index.json"), JSON.stringify({ entries }));
   writeFileSync(
     path.join(folder, "iframe.html"),
@@ -37,7 +38,9 @@ function review(info: TestInfo, expectedStatus = 0) {
     ],
     { encoding: "utf8", env: { ...process.env, GITHUB_OUTPUT: output }, timeout: 25_000 },
   );
+
   expect(result.status, result.stderr).toBe(expectedStatus);
+
   return { report: pathToFileURL(report).href, outputs: readFileSync(output, "utf8") };
 }
 
@@ -45,6 +48,7 @@ test("keeps an identical comparison out of the PR discussion", async ({ page }, 
   catalogue(info.outputPath("base"), ["public-questions--ask"]);
   catalogue(info.outputPath("candidate"), ["public-questions--ask"]);
   const { report, outputs } = review(info);
+
   expect(outputs).toContain("changed=false");
   expect(outputs).toContain("findings=false");
   await page.goto(report);
@@ -61,6 +65,7 @@ test("shows a shadow outside the header and leaves the untouched desktop views c
     "@media (max-width: 500px) { article { box-shadow: 0 18px red } }",
   );
   const { report, outputs } = review(info);
+
   expect(outputs).toContain("| Site header | Light, Dark | Unchanged |");
   await page.goto(report);
   await expect(page.getByRole("heading", { level: 3 })).toHaveText([
@@ -81,6 +86,7 @@ test("reports missing fonts as incomplete even when the fallback font looks iden
     '@font-face { font-family: Missing; src: url("./missing.woff2") } body { font-family: Missing, serif }',
   );
   const { report, outputs } = review(info, 1);
+
   expect(outputs).toContain("changed=false");
   expect(outputs).toContain("findings=true");
   expect(outputs).toContain("Incomplete review");
@@ -100,6 +106,7 @@ test("keeps a valid change when another view fails", async ({ page }, info) => {
      @media (min-width: 501px) { article { color: blue } }`,
   );
   const { report, outputs } = review(info, 1);
+
   expect(outputs).toContain("changed=true");
   expect(outputs).toContain("Incomplete review · 1 of 2 views failed");
   expect(outputs).toContain("| Admin posts list | Light (capture failed) | Light |");
@@ -114,6 +121,7 @@ test("reports mobile-only post changes and distinguishes added and removed stori
   page,
 }, info) => {
   const posts = ["admin-posts--list", "public-post-card--with-image"];
+
   catalogue(info.outputPath("base"), [...posts, "public-questions--ask"]);
   catalogue(
     info.outputPath("candidate"),
@@ -121,6 +129,7 @@ test("reports mobile-only post changes and distinguishes added and removed stori
     "@media (max-width: 500px) { article { color: red } }",
   );
   const { report, outputs } = review(info);
+
   expect(outputs).toContain("changed=true");
   expect(outputs).toContain("| Admin posts list | Light | Unchanged |");
   expect(outputs).toContain("| Post card | Light | Unchanged |");

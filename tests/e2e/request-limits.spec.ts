@@ -21,8 +21,10 @@ function oversizedRequest(baseURL: string, declared: boolean): Promise<number | 
         response.once("end", () => resolve(response.statusCode));
       },
     );
+
     request.on("error", reject);
     request.setTimeout(10_000, () => request.destroy(new Error("No early body-limit response")));
+
     // Deliberately omit end(): rejection must not wait for the rest of the body.
     if (declared) {
       request.flushHeaders();

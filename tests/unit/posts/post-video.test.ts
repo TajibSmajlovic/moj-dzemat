@@ -43,6 +43,7 @@ describe("post-video", () => {
 
   it("builds YouTube embed URLs", () => {
     const url = youtubeEmbedUrl(VIDEO_ID);
+
     expect(url).toContain(`youtube-nocookie.com/embed/${VIDEO_ID}`);
     expect(url).toContain("rel=0");
     expect(url).toContain("modestbranding=1");

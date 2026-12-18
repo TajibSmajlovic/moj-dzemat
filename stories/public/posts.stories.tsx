@@ -12,6 +12,7 @@ import { POST_TYPES, isPostType } from "#app/features/posts/post-type";
 
 import { post } from "../fixtures/content";
 const meta = { title: "Public/Posts" } satisfies Meta;
+
 export default meta;
 export const Types: StoryObj = {
   render: () => (
@@ -38,9 +39,11 @@ export const Featured: StoryObj = {
     </div>
   ),
 };
+
 function FiltersDemo() {
   const location = useLocation();
   const value = new URLSearchParams(location.search).get("vrsta");
+
   return (
     <>
       <PostFilter active={isPostType(value) ? value : "all"} destination="archive" />
@@ -48,10 +51,12 @@ function FiltersDemo() {
     </>
   );
 }
+
 export const Filters: StoryObj = {
   render: () => <FiltersDemo />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+
     await userEvent.click(canvas.getByRole("link", { name: "Hutbe" }));
     await waitFor(() =>
       expect(canvas.getByRole("link", { name: "Hutbe" })).toHaveAttribute("aria-current", "page"),
@@ -93,6 +98,7 @@ export const Lightbox: StoryObj = {
   ...Article,
   play: async ({ canvasElement }) => {
     const opener = within(canvasElement).getByRole("button", { name: /Otvori sliku 1/ });
+
     await userEvent.click(opener);
     await waitFor(() => expect(within(document.body).getByRole("dialog")).toBeVisible());
     await userEvent.keyboard("{Escape}");

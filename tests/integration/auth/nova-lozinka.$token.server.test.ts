@@ -26,6 +26,7 @@ function sha1Suffix(password: string) {
 
 function passwordForm(password: string, confirmPassword = password) {
   const formData = new FormData();
+
   formData.set("password", password);
   formData.set("confirmPassword", confirmPassword);
 
@@ -78,9 +79,11 @@ describe("new password route", () => {
         release = resolve;
       });
       let checks = 0;
+
       vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
         if (++checks === 2) release();
         await ready;
+
         return new Response("ABCDEF:1");
       });
       const passwords = ["first-competing-password", "second-competing-password"];
@@ -89,21 +92,26 @@ describe("new password route", () => {
           callAction(token, passwordForm(value)).catch((error: unknown) => error),
         ),
       );
+
       expect(results.map((result) => statusOf(result))).toEqual(expect.arrayContaining([302, 400]));
       const winner = results.findIndex((result) => statusOf(result) === 302);
       const row = await prisma.password.findUniqueOrThrow({ where: { userId: user.id } });
+
       expect(await verifyPassword(passwords[winner]!, row.hash)).toBe(true);
       expect(await verifyPassword(passwords[1 - winner]!, row.hash)).toBe(false);
       const cookie = (results[winner] as Response).headers.getSetCookie().at(-1)?.split(";", 1)[0];
       const session = await getSession(cookie);
+
       expect(session.get("userId")).toBe(user.id);
       const oldSession = await getSession(oldCookie);
+
       expect(oldSession.get("userId")).toBeUndefined();
       expect(await prisma.session.count({ where: { userId: user.id } })).toBe(1);
       await expect(
         callAction(token, passwordForm("sequential-replay-password")),
       ).rejects.toMatchObject({ status: 400 });
       const retainedSession = await getSession(cookie);
+
       expect(retainedSession.get("userId")).toBe(user.id);
     },
   );
@@ -115,6 +123,7 @@ describe("new password route", () => {
       const token = await resetTokenForUser(user.id);
       const lookup = vi.spyOn(globalThis, "fetch");
       const result = await callAction(token, passwordForm(password));
+
       expect(statusOf(result)).toBe(400);
       expect(payloadOf<NewPasswordPayload>(result).result.error?.password?.[0]).toContain(
         "72 bajta",
@@ -134,22 +143,27 @@ describe("new password route", () => {
   it("sets the password, starts a session, and redirects for a valid token", async () => {
     const { user } = await createUser({ password: null });
     const token = await resetTokenForUser(user.id);
+
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("ABCDEF:1", { status: 200 }));
 
     const result = await callAction(token, passwordForm("brand-new-password"));
 
     expect(result).toBeInstanceOf(Response);
     const response = result as Response;
+
     expect(response.status).toBe(302);
     expect(response.headers.get("Location")).toBe(href("/admin/objave"));
 
     const passwordRow = await prisma.password.findUnique({ where: { userId: user.id } });
+
     expect(passwordRow).not.toBeNull();
     expect(await verifyPassword("brand-new-password", passwordRow!.hash)).toBe(true);
 
     const sessionCookie = response.headers.getSetCookie().at(-1)?.split(";", 1)[0];
+
     expect(sessionCookie).toBeTruthy();
     const session = await getSession(sessionCookie);
+
     expect(session.get("userId")).toBe(user.id);
   });
 
@@ -158,6 +172,7 @@ describe("new password route", () => {
     const oldCookie = await sessionCookieFor(user.id);
     const oldSession = await getSession(oldCookie);
     const token = await resetTokenForUser(user.id);
+
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("ABCDEF:1", { status: 200 }));
 
     const result = await callAction(token, passwordForm("brand-new-password"));
@@ -167,6 +182,7 @@ describe("new password route", () => {
 
     const newCookie = (result as Response).headers.getSetCookie().at(-1)?.split(";", 1)[0];
     const newSession = await getSession(newCookie);
+
     expect(newSession.id).not.toBe(oldSession.id);
     expect(newSession.get("userId")).toBe(user.id);
   });
@@ -199,6 +215,7 @@ describe("new password route", () => {
     const { user } = await createUser();
     const token = await resetTokenForUser(user.id);
     const password = "publicly-breached-password";
+
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(`${sha1Suffix(password)}:99\n`, {
         status: 200,
@@ -215,6 +232,7 @@ describe("new password route", () => {
 
   it("throws 400 when the token is invalid", async () => {
     let thrown: unknown;
+
     try {
       await callAction("not.a.jwt", passwordForm("brand-new-password"));
     } catch (error) {

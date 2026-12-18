@@ -24,12 +24,14 @@ const meta = {
     },
   },
 } satisfies Meta<typeof WebPushCard>;
+
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Ready: Story = {
   parameters: { demo: { pushState: "ready" } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+
     await userEvent.click(canvas.getByRole("button", { name: "Uključi obavijesti" }));
     await waitFor(() => expect(canvas.getByRole("button", { name: "Isključi" })).toBeVisible());
     await userEvent.click(canvas.getByRole("button", { name: "Isključi" }));
@@ -45,6 +47,7 @@ export const InstallRequired: Story = {
   parameters: { demo: { pushState: "install-required" } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+
     await userEvent.click(canvas.getByRole("button", { name: "Kako uključiti" }));
     await waitFor(() => expect(canvas.getByText("Dodaj na početni ekran")).toBeVisible());
   },
@@ -56,17 +59,20 @@ export const Busy: Story = { parameters: { demo: { pushState: "synchronizing" } 
 
 function PromptDemo() {
   const [visible, setVisible] = useState(true);
+
   return visible ? (
     <WebPushPromptView onDismiss={() => setVisible(false)} />
   ) : (
     <p>Ponuda je zatvorena u ovom primjeru.</p>
   );
 }
+
 export const Prompt: Story = {
   parameters: { demo: { pushState: "ready" }, layout: "fullscreen" },
   render: () => <PromptDemo />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+
     await userEvent.click(canvas.getByRole("button", { name: "Zatvori ponudu za obavijesti" }));
     await expect(canvas.getByText("Ponuda je zatvorena u ovom primjeru.")).toBeVisible();
   },

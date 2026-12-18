@@ -59,6 +59,7 @@ export function BackButton({
     if (!canPop) {
       publicViewTransition?.beginSection(fallback);
       void navigate(fallback);
+
       return;
     }
 

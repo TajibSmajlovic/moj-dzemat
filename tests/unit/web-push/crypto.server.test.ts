@@ -29,15 +29,18 @@ function setBaseEnv(key = Buffer.alloc(32, 7).toString("base64url")) {
 
 async function importCrypto() {
   vi.resetModules();
+
   return import("#app/features/web-push/crypto.server");
 }
 
 afterEach(() => {
   for (const key of MANAGED_KEYS) {
     const original = ORIGINAL_VALUES.get(key);
+
     if (original === undefined) delete process.env[key];
     else process.env[key] = original;
   }
+
   vi.resetModules();
 });
 
@@ -74,12 +77,14 @@ describe("Web Push subscription encryption", () => {
   it("reads with an older key and requests re-encryption with the primary key", async () => {
     const oldKey = Buffer.alloc(32, 3).toString("base64url");
     const newKey = Buffer.alloc(32, 4).toString("base64url");
+
     setBaseEnv(oldKey);
     const oldCrypto = await importCrypto();
     const encrypted = await oldCrypto.encryptSubscription(subscription);
 
     process.env.WEB_PUSH_ENCRYPTION_KEYS = `${newKey},${oldKey}`;
     const rotatedCrypto = await importCrypto();
+
     await expect(rotatedCrypto.decryptSubscription(encrypted)).resolves.toEqual({
       subscription,
       needsReencryption: true,

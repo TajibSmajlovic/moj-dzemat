@@ -22,6 +22,7 @@ describe("Web Push subscription validation", () => {
 
     expect(isPublicIpAddress("8.8.8.8")).toBe(true);
     expect(isPublicIpAddress("2606:4700:4700::1111")).toBe(true);
+
     for (const address of [
       "127.0.0.1",
       "10.0.0.1",
@@ -60,6 +61,7 @@ describe("Web Push subscription validation", () => {
   it("requires HTTPS port 443 without credentials or fragments", async () => {
     const { validateAndResolveEndpoint } =
       await import("#app/features/web-push/subscription.server");
+
     await expect(
       // eslint-disable-next-line unicorn/prefer-https -- plain HTTP must be rejected
       validateAndResolveEndpoint("http://push.example.com", resolvePublicAddress),
@@ -78,6 +80,7 @@ describe("Web Push subscription validation", () => {
     const { parseBrowserSubscription } = await import("#app/features/web-push/subscription.server");
     const now = new Date("2026-08-09T12:00:00.000Z");
     const ecdh = createECDH("prime256v1");
+
     ecdh.setPrivateKey(Buffer.alloc(32, 1));
     const valid = {
       endpoint: "https://push.example.com/send/id",
@@ -129,6 +132,7 @@ describe("Web Push subscription validation", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ value: "x".repeat(17 * 1024) }),
     });
+
     await expect(readLimitedJson(oversized)).rejects.toMatchObject({ status: 413 });
   });
 });

@@ -84,6 +84,7 @@ export async function getCommunityInfo(): Promise<CommunityInfoRecord> {
   }
 
   const value = await fetchCommunityInfo();
+
   cache = { value, expiresAt: now + TTL_MS };
 
   return value;
@@ -111,6 +112,7 @@ export async function saveCommunityInfo(
   });
 
   invalidateCommunityInfo();
+
   return row;
 }
 

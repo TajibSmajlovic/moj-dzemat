@@ -20,8 +20,10 @@ describe("invariant", () => {
 
   it("supports a callback message that is only invoked on failure", () => {
     let called = 0;
+
     const message = () => {
       called += 1;
+
       return "lazy";
     };
 
@@ -49,6 +51,7 @@ describe("invariantResponse", () => {
 
   it("throws a 400 Response by default with the message as the body", async () => {
     let thrown: unknown;
+
     try {
       invariantResponse(false, "Neispravan zahtjev.");
     } catch (error) {
@@ -57,12 +60,14 @@ describe("invariantResponse", () => {
 
     expect(thrown).toBeInstanceOf(Response);
     const response = thrown as Response;
+
     expect(response.status).toBe(400);
     expect(await response.text()).toBe("Neispravan zahtjev.");
   });
 
   it("honours a custom status and headers via responseInit", async () => {
     let thrown: unknown;
+
     try {
       invariantResponse(false, "Not found", {
         status: 404,
@@ -73,6 +78,7 @@ describe("invariantResponse", () => {
     }
 
     const response = thrown as Response;
+
     expect(response.status).toBe(404);
     expect(response.headers.get("X-Test")).toBe("yes");
     expect(await response.text()).toBe("Not found");
@@ -80,8 +86,10 @@ describe("invariantResponse", () => {
 
   it("supports a callback message that is only invoked on failure", () => {
     let called = 0;
+
     const message = () => {
       called += 1;
+
       return "lazy";
     };
 
@@ -89,6 +97,7 @@ describe("invariantResponse", () => {
     expect(called).toBe(0);
 
     let thrown: unknown;
+
     try {
       invariantResponse(false, message);
     } catch (error) {

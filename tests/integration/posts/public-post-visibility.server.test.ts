@@ -34,6 +34,7 @@ const callImageLoader = (id: string, cookie?: string) =>
 describe("public post visibility", () => {
   it("shows published posts and hides drafts from the homepage", async () => {
     const { user } = await createUser();
+
     await createPost({
       authorId: user.id,
       title: "Javna objava",
@@ -66,6 +67,7 @@ describe("public post visibility", () => {
         answeredAt: new Date(base - index * 60_000),
       });
     }
+
     await createQuestion({
       question: "Sakriveno pitanje?",
       answer: "Sakriven odgovor.",
@@ -108,6 +110,7 @@ describe("public post visibility", () => {
 
   it("orders public posts by published date after pinned status", async () => {
     const { user } = await createUser();
+
     await createPost({
       authorId: user.id,
       title: "Recently created, older publish date",
@@ -132,6 +135,7 @@ describe("public post visibility", () => {
 
   it("returns 404 for a draft on the public detail route", async () => {
     const { user } = await createUser();
+
     await createPost({
       authorId: user.id,
       title: "Sakriven nacrt",
@@ -150,6 +154,7 @@ describe("public post visibility", () => {
 
   it("omits drafts from the sitemap", async () => {
     const { user } = await createUser();
+
     await createPost({ authorId: user.id, slug: "javna-objava", status: "published" });
     await createPost({ authorId: user.id, slug: "sakriven-nacrt", status: "draft" });
 
@@ -221,6 +226,7 @@ describe("public post visibility", () => {
     });
 
     const publishedResponse = await callImageLoader(publishedImage.id);
+
     expect(publishedResponse.status).toBe(200);
     expect(publishedResponse.headers.get("Cache-Control")).toBe(
       `public, max-age=${365 * DAY_SECONDS}, immutable`,
@@ -238,6 +244,7 @@ describe("public post visibility", () => {
       draftImage.id,
       await sessionCookieFor(user.id),
     );
+
     expect(draftAdminResponse.status).toBe(200);
     expect(draftAdminResponse.headers.get("Cache-Control")).toBe("private, no-store");
   });

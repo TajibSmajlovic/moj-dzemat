@@ -7,8 +7,10 @@ import { ymdToUtcDate } from "#app/lib/date";
 import { prisma } from "#app/server/db.server";
 
 let seq = 0;
+
 function unique(prefix: string) {
   seq += 1;
+
   return `${prefix}-${Date.now()}-${seq}`;
 }
 
@@ -30,8 +32,10 @@ export async function createUser(options: CreateUserOptions = {}) {
   const user = await prisma.user.create({ data: { email, name } });
 
   const password = options.password === undefined ? "testtest123" : options.password;
+
   if (password !== null) {
     const hash = await bcrypt.hash(password, 4);
+
     await prisma.password.create({ data: { userId: user.id, hash } });
   }
 
@@ -54,6 +58,7 @@ type CreatePostOptions = {
 export async function createPost(options: CreatePostOptions = {}) {
   const title = options.title ?? `Objava ${unique("p")}`;
   const slug = options.slug ?? unique("post").toLowerCase();
+
   return prisma.post.create({
     data: {
       title,
@@ -93,6 +98,7 @@ type CreateImportantDateOptions = {
 
 export async function createImportantDate(options: CreateImportantDateOptions = {}) {
   const date = ymdToUtcDate(options.date ?? "2026-06-16");
+
   if (!date) throw new Error(`Invalid factory date: ${options.date}`);
 
   return prisma.importantDate.create({
@@ -175,6 +181,7 @@ export async function createCommunityInfo(options: CreateCommunityInfoOptions = 
     bankNote: options.bankNote === undefined ? "Svrha: članarina" : options.bankNote,
     boardNote: options.boardNote === undefined ? null : options.boardNote,
   };
+
   return prisma.communityInfo.upsert({
     where: { id: COMMUNITY_INFO_ID },
     create: { id: COMMUNITY_INFO_ID, ...data },

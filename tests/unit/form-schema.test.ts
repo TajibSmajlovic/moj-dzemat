@@ -9,7 +9,9 @@ describe("requiredString", () => {
     expect(schema.parse("  hello  ")).toBe("hello");
 
     const empty = schema.safeParse(" ".repeat(3));
+
     expect(empty.success).toBe(false);
+
     if (!empty.success) {
       expect(empty.error.issues[0]?.message).toBe("Polje je obavezno.");
     }
@@ -27,7 +29,9 @@ describe("requiredString", () => {
     const schema = requiredString("Polje je obavezno.");
 
     const missing = schema.safeParse(undefined);
+
     expect(missing.success).toBe(false);
+
     if (!missing.success) {
       expect(missing.error.issues[0]?.message).toBe("Polje je obavezno.");
     }
@@ -39,13 +43,17 @@ describe("emailField", () => {
     const schema = emailField();
 
     const missing = schema.safeParse(undefined);
+
     expect(missing.success).toBe(false);
+
     if (!missing.success) {
       expect(missing.error.issues[0]?.message).toBe("E-mail je obavezan.");
     }
 
     const invalid = schema.safeParse("not-an-email");
+
     expect(invalid.success).toBe(false);
+
     if (!invalid.success) {
       expect(invalid.error.issues[0]?.message).toBe("Unesite ispravnu e-mail adresu.");
     }
@@ -61,10 +69,13 @@ describe("emailField", () => {
     const invalid = schema.safeParse("nope");
 
     expect(missing.success).toBe(false);
+
     if (!missing.success) {
       expect(missing.error.issues[0]?.message).toBe("Required!");
     }
+
     expect(invalid.success).toBe(false);
+
     if (!invalid.success) {
       expect(invalid.error.issues[0]?.message).toBe("Bad!");
     }
@@ -80,7 +91,9 @@ describe("passwordField", () => {
     const schema = passwordField();
 
     const empty = schema.safeParse("");
+
     expect(empty.success).toBe(false);
+
     if (!empty.success) {
       expect(empty.error.issues[0]?.message).toBe("Lozinka je obavezna.");
     }
@@ -93,7 +106,9 @@ describe("passwordField", () => {
     });
 
     const tooShort = schema.safeParse("abc");
+
     expect(tooShort.success).toBe(false);
+
     if (!tooShort.success) {
       expect(tooShort.error.issues[0]?.message).toBe("Najmanje 10 znakova.");
     }
@@ -103,7 +118,9 @@ describe("passwordField", () => {
     const schema = passwordField({ minLength: 10, requiredMessage: "Obavezno!" });
 
     const tooShort = schema.safeParse("abc");
+
     expect(tooShort.success).toBe(false);
+
     if (!tooShort.success) {
       expect(tooShort.error.issues[0]?.message).toBe("Obavezno!");
     }

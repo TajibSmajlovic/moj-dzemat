@@ -14,20 +14,25 @@ describe("session.server", () => {
   it("round-trips a userId via commit/get", async () => {
     const { user } = await createUser();
     const session = await getSession(null);
+
     session.set("userId", user.id);
 
     const cookie = await commitSession(session);
+
     expect(cookie).toMatch(/mdz_session=/);
 
     const parsed = await getSession(cookie);
+
     expect(parsed.get("userId")).toBe(user.id);
 
     const rows = await prisma.session.findMany({ where: { userId: user.id } });
+
     expect(rows).toHaveLength(1);
   });
 
   it("returns null data for unknown session ids without throwing", async () => {
     const parsed = await getSession("mdz_session=not-a-real-id");
+
     expect(parsed.get("userId")).toBeUndefined();
   });
 });

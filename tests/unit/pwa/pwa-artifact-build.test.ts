@@ -16,6 +16,7 @@ const temporaryDirectories: string[] = [];
 
 function temporaryDirectory(): string {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "moj-dzemat-pwa-build-"));
+
   temporaryDirectories.push(directory);
 
   return directory;

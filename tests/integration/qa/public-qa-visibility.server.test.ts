@@ -50,6 +50,7 @@ describe("public Q&A visibility helpers", () => {
     await expect(countPublicAnsweredQuestions()).resolves.toBe(2);
 
     const questions = await getPublicAnsweredQuestions();
+
     expect(questions.map((question) => question.id)).toEqual([newer.id, older.id]);
     expect(questions.map((question) => question.answer)).toEqual([
       "Noviji javni odgovor.",
@@ -86,6 +87,7 @@ describe("public Q&A visibility helpers", () => {
     ]);
 
     const related = await getRelatedPublicQuestions({ excludeId: first.id, take: 5 });
+
     expect(related.map((question) => question.id)).toEqual([second.id, third.id]);
   });
 
