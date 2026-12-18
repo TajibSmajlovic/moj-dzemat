@@ -27,22 +27,25 @@ local state do not overlap.
 ## Review visual changes
 
 The advisory **Visual review** workflow compares the PR merge candidate with its
-base in Chromium. It checks 15 views across nine stories.
+base in Chromium. It reads both Storybook indexes and matches stories by ID.
+New stories join automatically. A removed ID appears as removed, so a renamed
+ID produces one removal and one addition. Docs pages have no captures.
 
-| Stories                                                  | Mobile (390 px) | Desktop (1440 px) |
-| -------------------------------------------------------- | --------------- | ----------------- |
-| Site header                                              | Light and dark  | Light and dark    |
-| Post card, admin posts list                              | Light           | Light             |
-| Post details, question form, Q&A answers, sign-in layout | Light           | —                 |
-| Post editor                                              | —               | Light             |
-| Theme colors                                             | —               | Light and dark    |
+Each story runs on mobile (390 px) and desktop (1440 px) in the light theme.
+The mobile menu interaction only runs on mobile. The header also runs in the
+dark theme at both widths, and the color palette runs in dark mode on desktop.
+The workflow captures the final state after any play function. If screenshots
+differ, it repeats the comparison once in fresh pages. An exact match on the
+second pass is logged in Actions and stays out of the comment. Any persistent
+difference counts, even a single pixel. Capture failures still fail the check.
 
-The Actions summary lists affected stories. Open the linked report for before
-and after screenshots and, when the dimensions match, a pixel diff. A dash in
-the summary means the workflow skipped that viewport. The PR's Visual Changes
-section states the intended differences, so reviewers can check the report
-against them. Attach screenshots there only for what this workflow does not
-capture: whole routes, stories outside the table above, and interaction states.
+The PR comment counts changed, added and removed stories once each. It lists
+only affected stories, with extra rows folded after the first ten. A dash
+means that viewport was skipped. Download the HTML report to jump to a story,
+compare before and after screenshots, and see a pixel diff when dimensions
+match. A new story has only an after image and a removed story only a before
+image. Describe the intended changes in the PR and attach screenshots for
+whole routes or interaction states the report misses.
 
 Visual changes alone pass the check. A failed capture, such as a missing font
 or image, marks the review incomplete and fails the comparison. The report
@@ -59,6 +62,7 @@ own checkout, then run this from the candidate checkout:
 npm run review:storybook -- ../moj-dzemat-base/build/storybook build/storybook
 ```
 
+Set `STORYBOOK_BROWSER_CHANNEL=chrome` to run the comparison in Google Chrome.
 Open `test-results/visual-review.html`. The report uses the existing catalogue's
 fictional data and needs no app server or credentials. Run
 `npm run test:e2e -- visual-review.spec.ts` to check the comparison and reporting
