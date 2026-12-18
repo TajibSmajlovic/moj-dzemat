@@ -11,8 +11,9 @@ export async function truncateAllTables() {
   const { prisma } = await import("#app/server/db.server");
 
   // Order matters: children first so FK cascades don't surprise us.
+  await prisma.reminderClock.deleteMany();
   await prisma.pushDelivery.deleteMany();
-  await prisma.postNotification.deleteMany();
+  await prisma.pushNotification.deleteMany();
   await prisma.pushSubscription.deleteMany();
   await prisma.postImage.deleteMany();
   await prisma.postVideo.deleteMany();

@@ -196,6 +196,24 @@ test.describe("posts", () => {
     await expect(page.getByRole("heading", { level: 3, name: title })).toHaveCount(0);
   });
 
+  test("new posts start checked and changing type preserves a deliberate opt-out", async ({
+    page,
+  }) => {
+    await loginAsAdmin(page);
+    await page.goto(href("/admin/objave/nova"));
+    const checkbox = page.locator("#post-notify-on-publish");
+
+    await expect(checkbox).toBeChecked();
+    await checkbox.click();
+
+    for (const type of ["hutba", "smrtovnica", "sergija", "price", "obavijest"]) {
+      await page.getByLabel("Vrsta").selectOption(type);
+      await expect(checkbox).not.toBeChecked();
+    }
+
+    await page.getByRole("button", { name: "Sačuvaj" }).click();
+    await expect(checkbox).not.toBeChecked();
+  });
   test("admin can upload and remove a post image through admin flow", async ({ page }) => {
     const unique = Date.now();
     const title = `E2E objava sa slikom ${unique}`;

@@ -6,12 +6,16 @@ import { isIP } from "node:net";
 import { z } from "zod";
 
 import {
+  decryptSubscription,
   encryptSubscription,
   endpointHash,
   isVersionedEndpointHash,
   type StoredPushSubscription,
 } from "#app/features/web-push/crypto.server";
 import { prisma } from "#app/server/db.server";
+import { env } from "#app/server/env.server";
+
+import { categories, type Preferences } from "./preferences";
 
 const WEB_PUSH_REQUEST_LIMIT = 16 * 1024;
 const DNS_TIMEOUT_MS = 5000;
@@ -233,6 +237,7 @@ export function requireExactOrigin(request: Request): void {
 
 export async function upsertPushSubscription(
   input: BrowserPushSubscription,
+  mode: "legacy" | "sync" | Preferences,
   resolver: AddressResolver = resolveAddresses,
 ) {
   try {
@@ -253,14 +258,50 @@ export async function upsertPushSubscription(
   });
   const expiresAt = input.expirationTime === null ? null : new Date(input.expirationTime);
 
-  const record = await prisma.pushSubscription.upsert({
-    where: { endpointHash: hash },
-    create: { endpointHash: hash, encryptedSubscription, expiresAt },
-    update: { encryptedSubscription, expiresAt },
-    select: { id: true, endpointHash: true, createdAt: true },
-  });
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.pushSubscription.findUnique({ where: { endpointHash: hash } });
 
-  return record;
+    if (existing) {
+      const { subscription } = await decryptSubscription(existing.encryptedSubscription);
+
+      if (subscription.auth !== input.auth || subscription.p256dh !== input.p256dh) {
+        throw new Response(null, { status: 403 });
+      }
+    } else if (mode === "sync") throw new Response(null, { status: 404 });
+    const preferences = typeof mode === "string" ? undefined : mode;
+
+    if (preferences?.dates && !existing?.dates && !env().REMINDER_WAKE_SECRET) {
+      throw new Response(null, { status: 400 });
+    }
+
+    const record = await tx.pushSubscription.upsert({
+      where: { endpointHash: hash },
+      create: { endpointHash: hash, encryptedSubscription, expiresAt, ...preferences },
+      update: { encryptedSubscription, expiresAt, ...preferences },
+      select: { posts: true, dates: true, announcements: true },
+    });
+
+    if (existing && preferences) {
+      const disabled = categories.filter((key) => !preferences[key]);
+
+      await tx.pushDelivery.updateMany({
+        where: {
+          subscriptionId: existing.id,
+          notification: { category: { in: disabled } },
+          status: { in: ["pending", "sending", "retry"] },
+        },
+        data: {
+          status: "cancelled",
+          resultCode: "cancelled",
+          cancelledAt: new Date(),
+          leaseOwner: null,
+          leaseExpiresAt: null,
+        },
+      });
+    }
+
+    return record;
+  });
 }
 
 export async function deletePushSubscription(hash: unknown): Promise<void> {

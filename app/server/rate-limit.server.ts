@@ -85,6 +85,11 @@ export const qaQuestionLimiter = createRateLimiter({
   max: 5,
 });
 
+export const reminderLimiter = createRateLimiter({
+  name: "reminders",
+  windowMs: MINUTE_MS,
+  max: 10,
+});
 export const webPushSubscriptionLimiter = createRateLimiter({
   name: "web-push-subscription",
   windowMs: MINUTE_MS,

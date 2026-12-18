@@ -44,7 +44,18 @@ Editors create, edit, and delete dated community items. A date is stored as UTC
 midnight for a calendar day so display does not shift across time zones. Annual
 items are projected onto the current year without changing the stored source
 date. The homepage shows only upcoming occurrences in the current calendar
-year, ordered nearest first.
+year, ordered nearest first. A reminder link can also show the matching
+1 January occurrence on 31 December.
+
+Reminders start off. When the clock is configured, editors can choose 18:00
+the previous day or 09:00 on the day in Europe/Sarajevo. The optional message
+has a 240-character limit. The default message shows the occurrence date.
+Fixed yearly dates repeat once per eligible year. A one-off date reminds once
+per event day, so moving it to another day schedules a new reminder. Enter
+moving religious dates separately. Removing or changing a reminder cancels
+obsolete work. A past event keeps its reminder choice without a send time;
+an upcoming event whose chosen time has passed asks for another choice.
+Editors decide whether an additional post about that occasion adds value.
 
 ### Contact and community information
 
@@ -60,6 +71,14 @@ Editors create, edit, activate, deactivate, and delete announcement messages.
 At most one announcement is active: activating one deactivates the others in
 the same write flow. Public pages show the newest active row. Writes invalidate
 the process-local read cache.
+
+An editor may explicitly send one alert on activation. The choice starts
+unchecked, including on list activation. Silent activation leaves the option
+available on a later activation. A requested alert consumes the opportunity
+even with no subscribers. Create another banner for a fresh alert. Edits
+and removal never send. Replacing, hiding, deleting or changing the message
+cancels outstanding delivery. Tapping an alert expands the matching active
+banner so visitors can read a long message in full.
 
 ## Feedback and failure behavior
 

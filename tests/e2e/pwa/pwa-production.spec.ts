@@ -65,6 +65,26 @@ test.describe("production PWA", () => {
     const scope = await waitForAppPwaControl(page);
 
     expect(new URL(scope).pathname).toBe(PWA_SCOPE);
+    const capabilities = await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.ready;
+      const channel = new MessageChannel();
+      const reply = new Promise<unknown>((resolve) => {
+        channel.port1.addEventListener(
+          "message",
+          (event: MessageEvent<unknown>) => resolve(event.data),
+          { once: true },
+        );
+        channel.port1.start();
+      });
+
+      registration.active?.postMessage({ type: "WEB_PUSH_CAPABILITIES", version: 1 }, [
+        channel.port2,
+      ]);
+
+      return reply;
+    });
+
+    expect(capabilities).toEqual({ supported: true, version: 1, categories: true });
   });
 
   test("captures a post after a direct document navigation", async ({ page }) => {

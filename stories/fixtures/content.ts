@@ -38,6 +38,9 @@ export const announcement = {
   message: "Dobro došli! Sve informacije u ovom prikazu su izmišljeni primjeri.",
   isActive: true,
   createdAt: date,
+  updatedAt: date,
+  notified: false,
+  canNotify: false,
 };
 export const importantDate = {
   id: "demo-date",
@@ -45,6 +48,9 @@ export const importantDate = {
   date: new Date("2026-10-10T00:00:00Z"),
   description: "Druženje i razgovor o novim aktivnostima.",
   recursYearly: true,
+  reminder: "none" as const,
+  reminderMessage: null,
+  nextReminderAt: null,
   createdAt: date,
 };
 export const contact = {

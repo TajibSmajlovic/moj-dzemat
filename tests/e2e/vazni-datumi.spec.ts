@@ -28,6 +28,12 @@ test.describe("admin / važni datumi", () => {
     await sheet.getByLabel("Naslov").fill(title);
     await sheet.getByLabel("Datum").fill(YEAR_END_DATE);
     await sheet.getByLabel("Ponavlja se svake godine").click();
+    const reminder = sheet.getByRole("combobox", { name: "Kada poslati" });
+
+    await expect(reminder).toHaveValue("none");
+    await reminder.selectOption("previous");
+    await expect(sheet.getByText(/po sarajevskom vremenu/)).toContainText("18:00");
+    await sheet.getByLabel("Poruka podsjetnika").fill("Okupljanje u 10 sati.");
     await sheet.getByLabel("Opis (nije obavezno)").fill("E2E opis za važan datum.");
     await sheet.getByRole("button", { name: "Sačuvaj" }).click();
 
@@ -53,6 +59,7 @@ test.describe("admin / važni datumi", () => {
 
     await expect(editSheet).toBeVisible();
     await expect(editSheet.getByLabel("Ponavlja se svake godine")).toBeChecked();
+    await expect(editSheet.getByLabel("Poruka podsjetnika")).toHaveValue("Okupljanje u 10 sati.");
     const editedTitle = `${title} (izmijenjen)`;
 
     await editSheet.getByLabel("Naslov").fill(editedTitle);

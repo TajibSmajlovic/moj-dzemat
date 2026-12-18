@@ -1,4 +1,4 @@
-import type { Prisma } from "#generated/prisma/client";
+import type { Prisma, PushCategory, PushNotification } from "#generated/prisma/client";
 import type { LookupOptions } from "node:dns";
 import https from "node:https";
 import type { LookupFunction } from "node:net";
@@ -9,6 +9,7 @@ import {
   encryptSubscription,
   type StoredPushSubscription,
 } from "#app/features/web-push/crypto.server";
+import { remindersEnabled } from "#app/features/web-push/reminder-clock.server";
 import {
   PushEndpointResolutionError,
   resolveAddresses,
@@ -88,7 +89,9 @@ async function sendClaimedDelivery(
     include: { notification: true, subscription: true },
   });
 
-  if (!delivery) return "done";
+  if (!delivery) {
+    return "done";
+  }
 
   if (delivery.notification.deadlineAt <= now) {
     await failDelivery(delivery.id, owner, now, "expired", null);
@@ -96,23 +99,67 @@ async function sendClaimedDelivery(
     return "done";
   }
 
-  const post = await prisma.post.findUnique({
-    where: { id: delivery.notification.postId },
-    select: { status: true },
-  });
+  const prepared = await prepareSubscription(delivery, owner, now);
 
-  if (post?.status !== "published") {
-    await prisma.$transaction((tx) => cancelNotification(tx, delivery.notification.id, now));
+  if (!prepared) {
+    return "done";
+  }
+
+  const { category, sourceId } = delivery.notification;
+
+  if (!(await SOURCE_STILL_PUBLIC[category](sourceId))) {
+    await prisma.$transaction((tx) => cancelNotification(tx, delivery.notification.id, new Date()));
 
     return "done";
   }
 
-  const prepared = await prepareSubscription(delivery, owner, now);
+  // Preparing can take seconds; re-read so a lost lease or a changed choice wins.
+  const checkedAt = new Date();
+  const current = await prisma.pushDelivery.findFirst({
+    where: {
+      id: delivery.id,
+      status: "sending",
+      leaseOwner: owner,
+      leaseExpiresAt: { gt: checkedAt },
+      notification: { status: "pending" },
+    },
+    select: { subscription: true },
+  });
 
-  if (!prepared) return "done";
+  if (!current) {
+    return "done";
+  }
 
-  return sendPreparedDelivery(delivery, prepared, owner, now);
+  if (!stillSubscribed(current.subscription, category, checkedAt)) {
+    await failDelivery(delivery.id, owner, checkedAt, "expired", null);
+
+    return "done";
+  }
+
+  return sendPreparedDelivery(delivery, prepared, owner, checkedAt);
 }
+
+function stillSubscribed(
+  subscription: DeliveryWithRelations["subscription"],
+  category: PushCategory,
+  now: Date,
+): boolean {
+  if (subscription?.[category] !== true) {
+    return false;
+  }
+
+  return !subscriptionExpired(subscription, now);
+}
+
+/** Whether the thing a notification announces is still something visitors can see. */
+const SOURCE_STILL_PUBLIC: Record<PushCategory, (id: string) => Promise<boolean>> = {
+  posts: async (id) => (await prisma.post.count({ where: { id, status: "published" } })) > 0,
+  announcements: async (id) =>
+    (await prisma.siteAnnouncement.count({ where: { id, isActive: true } })) > 0,
+  dates: async (id) =>
+    remindersEnabled() &&
+    (await prisma.importantDate.count({ where: { id, reminder: { not: "none" } } })) > 0,
+};
 
 async function sendPreparedDelivery(
   delivery: DeliveryWithRelations,
@@ -392,9 +439,9 @@ async function cancelNotification(
       leaseExpiresAt: null,
     },
   });
-  await tx.postNotification.updateMany({
+  await tx.pushNotification.updateMany({
     where: { id, status: "pending" },
-    data: { status: "cancelled", cancelledAt: now },
+    data: { status: "cancelled", body: null, cancelledAt: now },
   });
 }
 
@@ -407,22 +454,10 @@ async function sendWebPushRequest({
   subscription: StoredPushSubscription;
   address: ResolvedPublicAddress;
   ttl: number;
-  notification: {
-    postId: string;
-    titleSnapshot: string;
-    resolverPathSnapshot: string;
-  };
+  notification: PushNotification;
 }): Promise<{ statusCode: number; retryAfter: string | null }> {
   const environment = env();
-  const topic = `md-${Buffer.from(notification.postId).toString("base64url").slice(0, 29)}`;
-  const tag = `md-post-${Buffer.from(notification.postId).toString("base64url").slice(0, 32)}`;
-  const payload = JSON.stringify({
-    v: 1,
-    title: `${dzemat.name}: nova objava`.slice(0, 160),
-    body: notification.titleSnapshot.slice(0, 240),
-    url: notification.resolverPathSnapshot,
-    tag,
-  });
+  const { payload, topic } = pushMessage(notification);
   const details = generateRequestDetails(
     {
       endpoint: subscription.endpoint,
@@ -440,6 +475,44 @@ async function sendWebPushRequest({
       },
     },
   );
+
+  return postToPushService(details, address);
+}
+
+/**
+ * The encrypted message body and replacement topic. Posts keep the version 1
+ * payload, which carries its own URL; dates and announcements use version 2,
+ * from which the service worker builds the URL.
+ */
+function pushMessage(notification: PushNotification): { payload: string; topic: string } {
+  const post = notification.category === "posts";
+  const suffix = Buffer.from(post ? notification.sourceId : notification.id).toString("base64url");
+  const tag = post ? "md-post-" + suffix.slice(0, 32) : "md-" + notification.id;
+  const message = post
+    ? {
+        v: 1,
+        title: (dzemat.name + ": nova objava").slice(0, 160),
+        body: notification.titleSnapshot.slice(0, 240),
+        url: notification.resolverPathSnapshot,
+        tag,
+      }
+    : {
+        v: 2,
+        kind: notification.category,
+        id: notification.sourceId,
+        day: notification.eventDay,
+        title: notification.titleSnapshot,
+        body: notification.body,
+        tag,
+      };
+
+  return { payload: JSON.stringify(message), topic: "md-" + suffix.slice(0, 29) };
+}
+
+function postToPushService(
+  details: ReturnType<typeof generateRequestDetails>,
+  address: ResolvedPublicAddress,
+): Promise<{ statusCode: number; retryAfter: string | null }> {
   const endpointUrl = new URL(details.endpoint);
 
   return new Promise((resolve, reject) => {
@@ -452,12 +525,11 @@ async function sendWebPushRequest({
         lookup: createPinnedAddressLookup(address),
       },
       (response) => {
+        const retryAfter = response.headers["retry-after"];
+
         resolve({
           statusCode: response.statusCode ?? 0,
-          retryAfter:
-            typeof response.headers["retry-after"] === "string"
-              ? response.headers["retry-after"]
-              : null,
+          retryAfter: typeof retryAfter === "string" ? retryAfter : null,
         });
         response.destroy();
       },
@@ -468,7 +540,11 @@ async function sendWebPushRequest({
 
     request.on("close", () => clearTimeout(timer));
     request.on("error", reject);
-    if (details.body) request.write(details.body);
+
+    if (details.body) {
+      request.write(details.body);
+    }
+
     request.end();
   });
 }

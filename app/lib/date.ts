@@ -179,9 +179,14 @@ export function isValidYmd(value: unknown): value is string {
 
 // Today's calendar day in the site timezone, as "YYYY-MM-DD".
 export function getTodayYmd(): string {
-  const ymd = getSiteCalendarYmd(new Date());
+  return getSiteYmd(new Date());
+}
 
-  if (!ymd) return ""; // unreachable: `new Date()` is always valid
+// The site-timezone calendar day of an instant, as "YYYY-MM-DD".
+export function getSiteYmd(value: Date): string {
+  const ymd = getSiteCalendarYmd(value);
+
+  if (!ymd) return ""; // unreachable for a valid Date
 
   return `${ymd.year}-${pad2(ymd.month)}-${pad2(ymd.day)}`;
 }

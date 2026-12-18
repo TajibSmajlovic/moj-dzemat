@@ -38,6 +38,9 @@ domain-specific.
   server.
 - Use the existing field, password, select, form-action, honeypot, intent, and
   toast patterns before creating another form abstraction.
+- Use the shared `Checkbox` for every checkbox, and `CheckboxField` for an
+  option that needs an explanation or its own errors. Native checkbox inputs
+  do not follow the theme.
 - Return field-level errors for correctable input and explicit route failures
   for missing or unauthorized resources.
 - Protect destructive and state-changing admin actions with the existing intent

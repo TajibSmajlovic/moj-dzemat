@@ -1,7 +1,9 @@
+import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+import { generateVAPIDKeys } from "web-push";
 
 import { exitOnUnsupportedNode } from "./checks/node-version";
 import { runTasks } from "./checks/runner";
@@ -19,8 +21,14 @@ try {
 
   fs.closeSync(fs.openSync(databasePath, "wx"));
 
+  const keys = generateVAPIDKeys();
   const environment = {
     ...process.env,
+    WEB_PUSH_ENABLED: "true",
+    WEB_PUSH_VAPID_PUBLIC_KEY: keys.publicKey,
+    WEB_PUSH_VAPID_PRIVATE_KEY: keys.privateKey,
+    WEB_PUSH_ENCRYPTION_KEYS: randomBytes(32).toString("base64url"),
+    REMINDER_WAKE_SECRET: randomBytes(32).toString("hex"),
     NODE_ENV: "test",
     DATABASE_URL: `file:${databasePath.replaceAll("\\", "/")}`,
     APP_URL: appUrl,

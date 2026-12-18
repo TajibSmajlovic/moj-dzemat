@@ -16,7 +16,8 @@ import {
   THEME_STORAGE_KEY,
 } from "#app/features/theme/theme";
 import { getThemePreference } from "#app/features/theme/theme.server";
-import { kickWebPushDispatcher } from "#app/features/web-push/dispatcher.server";
+import { remindersEnabled } from "#app/features/web-push/reminder-clock.server";
+import { resumeNotifications } from "#app/features/web-push/reminders.server";
 import { env } from "#app/server/env.server";
 import { getToast } from "#app/server/toast.server";
 
@@ -61,7 +62,7 @@ export const links: Route.LinksFunction = () => [
 ];
 
 export async function loader({ request }: Route.LoaderArgs) {
-  kickWebPushDispatcher();
+  resumeNotifications();
 
   const { toast, headers } = await getToast(request);
   const environment = env();
@@ -72,6 +73,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       siteUrl: environment.APP_URL,
       webPush: {
         enabled: environment.WEB_PUSH_ENABLED,
+        datesEnabled: remindersEnabled(),
         vapidPublicKey: environment.WEB_PUSH_ENABLED
           ? environment.WEB_PUSH_VAPID_PUBLIC_KEY
           : undefined,

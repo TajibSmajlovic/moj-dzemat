@@ -14,7 +14,7 @@ vi.mock("#app/features/web-push/delivery.server", () => ({
 }));
 vi.mock("#app/server/db.server", () => ({
   prisma: {
-    postNotification: {
+    pushNotification: {
       findMany: mocks.findNotifications,
       updateMany: vi.fn(),
     },

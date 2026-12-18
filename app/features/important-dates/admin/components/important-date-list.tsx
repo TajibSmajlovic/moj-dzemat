@@ -1,11 +1,12 @@
 import { Link } from "react-router";
 
-import { CalendarOff, Pencil, RefreshCw } from "lucide-react";
+import { BellRing, CalendarOff, Pencil, RefreshCw } from "lucide-react";
 
 import { AdminPanel } from "#app/components/admin/admin-panel";
 import { DeleteRecordButton } from "#app/components/admin/delete-record-button";
 import { EmptyState } from "#app/components/admin/empty-state";
 import { IconActionButton } from "#app/components/admin/icon-action-button";
+import { Badge } from "#app/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -15,9 +16,11 @@ import {
   TableRow,
 } from "#app/components/ui/table";
 import { ImportantDateIntents } from "#app/features/important-dates/admin/important-date-intents";
+import type { ReminderTiming } from "#app/features/important-dates/important-date-schema";
 import { cn } from "#app/lib/cn";
 import {
   dateToYmd,
+  formatDateTimeLong,
   formatYmdDayMonth,
   formatYmdLong,
   getTodayYmd,
@@ -30,6 +33,10 @@ export type ImportantDateRow = {
   date: Date;
   description: string | null;
   recursYearly: boolean;
+  reminder: ReminderTiming;
+  reminderMessage: string | null;
+  /** The next scheduled send; `null` without a reminder or once no occurrence is left. */
+  nextReminderAt: Date | null;
   createdAt: Date;
 };
 
@@ -95,6 +102,7 @@ export function ImportantDateList({ importantDates, deletingId, getEditHref }: P
                         {formatImportantDate(importantDate, todayYmd)}
                       </time>
                       {importantDate.recursYearly ? <YearlyBadge /> : null}
+                      <ReminderBadge nextReminderAt={importantDate.nextReminderAt} />
                       {status === "past" ? <PastBadge label="Prošlo" /> : null}
                       {status === "past-this-year" ? <PastBadge label="Prošlo ove godine" /> : null}
                     </div>
@@ -154,6 +162,7 @@ function ImportantDateMobileCard({
           <time dateTime={ymd}>{formatImportantDate(importantDate, todayYmd)}</time>
         </span>
         {importantDate.recursYearly ? <YearlyBadge /> : null}
+        <ReminderBadge nextReminderAt={importantDate.nextReminderAt} />
         {status === "past" ? <PastBadge label="Prošlo" /> : null}
         {status === "past-this-year" ? <PastBadge label="Prošlo ove godine" /> : null}
       </div>
@@ -261,5 +270,18 @@ function ImportantDateActions({ importantDate, getEditHref, mobile = false }: Ac
         className={actionClassName}
       />
     </div>
+  );
+}
+
+function ReminderBadge({ nextReminderAt }: { nextReminderAt: Date | null }) {
+  if (!nextReminderAt) {
+    return null;
+  }
+
+  return (
+    <Badge className="bg-primary/10 text-primary">
+      <BellRing className="h-3.5 w-3.5" aria-hidden="true" />
+      Podsjetnik {formatDateTimeLong(nextReminderAt)}
+    </Badge>
   );
 }

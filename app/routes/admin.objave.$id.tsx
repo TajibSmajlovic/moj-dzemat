@@ -61,7 +61,10 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   const id = requireId(params.id);
   const [post, notification] = await Promise.all([
     prisma.post.findUnique({ where: { id }, select: POST_FORM_SELECT }),
-    prisma.postNotification.findUnique({ where: { postId: id }, select: { id: true } }),
+    prisma.pushNotification.findUnique({
+      where: { decisionKey: "posts:" + id },
+      select: { id: true },
+    }),
   ]);
 
   invariantResponse(post, "Objava nije pronađena.", { status: 404 });

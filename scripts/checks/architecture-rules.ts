@@ -29,6 +29,7 @@ export type ArchitectureViolation = ImportEdge & {
 const CROSS_FEATURE_CONTRACTS = new Map<string, Set<string>>([
   ["pwa", new Set(["app/features/posts/post-contract"])],
   ["posts", new Set(["app/features/web-push/post-publication.server"])],
+  ["web-push", new Set(["app/features/important-dates/reminder-contract.server"])],
 ]);
 
 // Files React Router or a fork's deployment needs directly in `app/`, with the

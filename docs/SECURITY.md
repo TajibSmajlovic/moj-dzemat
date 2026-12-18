@@ -92,8 +92,11 @@ test-only flags. Environment validation rejects them when enabled in production.
   values in source, fixtures, runtime manifests, screenshots, or task output.
 - Session and password-reset secrets support zero-downtime key rotation. The
   first configured value signs new data and all configured values verify it.
-- Web Push subscriptions are encrypted at rest; only a one-way endpoint hash is
-  queryable. Rotation and retention details live in
+- Web Push endpoint and key material are encrypted at rest. A one-way endpoint
+  hash and three category switches are queryable. Settings changes require
+  matching subscription keys and an exact origin. The reminder clock uses a
+  separate bearer secret for empty POST requests. It receives no content,
+  subscriber details or delivery credentials. Rotation and retention details live in
   [the Web Push guide](design-docs/web-push.md#privacy-and-retention).
 - Pino redacts credentials, tokens, cookies, email addresses, recipients, IP
   addresses, and common nested forms of those values. Keep operational ids only

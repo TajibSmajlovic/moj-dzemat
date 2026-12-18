@@ -4,9 +4,12 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+
+import { preferenceSchema, postsOnly, type Preferences } from "./preferences";
 
 const STORAGE_KEY = "mdz:web-push:v1";
 const SYNC_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -27,17 +30,21 @@ export type WebPushState =
   | "synchronizing"
   | "disabling";
 
-type WebPushConfig = { enabled: boolean; vapidPublicKey?: string };
+type WebPushConfig = { enabled: boolean; vapidPublicKey?: string; datesEnabled?: boolean };
 type StoredSyncState = {
   v: 1;
   currentHash?: string;
   syncedAt?: number;
+  preferences?: Preferences;
   cleanupHash?: string;
 };
 
 type WebPushContextValue = {
   state: WebPushState;
-  enable: () => Promise<void>;
+  enable: (preferences: Preferences) => Promise<void>;
+  preferences: Preferences;
+  categoriesEnabled: boolean;
+  datesEnabled: boolean;
   disable: () => Promise<void>;
   retry: () => Promise<void>;
 };
@@ -53,9 +60,25 @@ export function WebPushProvider({
 }) {
   const [state, setState] = useState<WebPushState>("initializing");
 
+  const [categoriesEnabled, setCategoriesEnabled] = useState(false);
+  const [preferences, setPreferences] = useState(postsOnly);
+  const pendingRef = useRef<Preferences | null>(null);
+  const update = useCallback((next: WebPushState) => {
+    const shown = shownPreferences(next, pendingRef.current);
+
+    if (SETTLED_STATES.has(next)) {
+      pendingRef.current = null;
+    }
+
+    if (shown) {
+      setPreferences(shown);
+    }
+
+    setState(next);
+  }, []);
   const inspect = useCallback(
-    (forceSync = false) => inspectPush(config.enabled, setState, forceSync),
-    [config.enabled],
+    (forceSync = false) => inspectPush(config.enabled, update, forceSync, setCategoriesEnabled),
+    [config.enabled, update],
   );
 
   useEffect(() => {
@@ -74,15 +97,58 @@ export function WebPushProvider({
   }, [config.enabled, inspect]);
 
   const enable = useCallback(
-    () => enablePush({ enabled: config.enabled, vapidPublicKey: config.vapidPublicKey }, setState),
-    [config.enabled, config.vapidPublicKey],
-  );
-  const disable = useCallback(() => disablePush(config.enabled, setState), [config.enabled]);
+    (choices: Preferences) => {
+      pendingRef.current = choices;
 
-  const retry = useCallback(async () => inspect(true), [inspect]);
-  const value = useMemo(() => ({ state, enable, disable, retry }), [state, enable, disable, retry]);
+      return enablePush(
+        { enabled: config.enabled, vapidPublicKey: config.vapidPublicKey },
+        update,
+        choices,
+      );
+    },
+    [config.enabled, config.vapidPublicKey, update],
+  );
+  const disable = useCallback(() => {
+    pendingRef.current = null;
+
+    return disablePush(config.enabled, update);
+  }, [config.enabled, update]);
+
+  const retry = useCallback(
+    async () => (pendingRef.current ? enable(pendingRef.current) : inspect(true)),
+    [enable, inspect],
+  );
+  const value = useMemo(
+    () => ({
+      state,
+      enable,
+      disable,
+      retry,
+      preferences,
+      categoriesEnabled,
+      datesEnabled: Boolean(config.datesEnabled),
+    }),
+    [state, enable, disable, retry, preferences, categoriesEnabled, config.datesEnabled],
+  );
 
   return <WebPushContext value={value}>{children}</WebPushContext>;
+}
+
+// States that end an enable attempt, so its choices are no longer pending.
+const SETTLED_STATES = new Set<WebPushState>(["enabled", "ready", "denied"]);
+
+/** The choices the card shows on reaching `next`, or `null` to keep the current ones. */
+function shownPreferences(next: WebPushState, pending: Preferences | null): Preferences | null {
+  if (next === "enabled") {
+    return readStoredState().preferences ?? postsOnly;
+  }
+
+  if (next === "ready") {
+    return postsOnly;
+  }
+
+  // Keep what the visitor just chose so a retry does not lose it.
+  return next === "enable-failed" ? pending : null;
 }
 
 export function useWebPush(): WebPushContextValue {
@@ -99,6 +165,7 @@ async function inspectPush(
   enabled: boolean,
   setState: SetPushState,
   forceSync: boolean,
+  setCategoriesEnabled: (enabled: boolean) => void,
 ): Promise<void> {
   const initial = initialPushState(enabled);
 
@@ -124,7 +191,7 @@ async function inspectPush(
     return;
   }
 
-  if (!(await activeWorkerSupportsPush(registration))) {
+  if (!(await activeWorkerSupportsPush(registration, setCategoriesEnabled))) {
     setState("unsupported");
 
     return;
@@ -171,7 +238,7 @@ async function inspectActiveSubscription(
     return;
   }
 
-  const synchronizationDue = isSyncDue(stored, hash, forceSync);
+  const synchronizationDue = !stored.preferences || isSyncDue(stored, hash, forceSync);
 
   if (!synchronizationDue) {
     await retryPendingCleanup();
@@ -183,7 +250,26 @@ async function inspectActiveSubscription(
   setState("synchronizing");
 
   try {
-    await synchronizeSubscription(subscription, hash);
+    const rotated = stored.currentHash && stored.currentHash !== hash;
+
+    if (rotated && !stored.preferences) {
+      setState("ready");
+
+      return;
+    }
+
+    const found = await synchronizeSubscription(
+      subscription,
+      hash,
+      rotated ? stored.preferences : undefined,
+    );
+
+    if (!found) {
+      setState("ready");
+
+      return;
+    }
+
     setState("enabled");
   } catch {
     setState("retry");
@@ -199,7 +285,11 @@ function isSyncDue(stored: StoredSyncState, hash: string, forceSync: boolean): b
   );
 }
 
-async function enablePush(config: WebPushConfig, setState: SetPushState): Promise<void> {
+async function enablePush(
+  config: WebPushConfig,
+  setState: SetPushState,
+  choices: Preferences,
+): Promise<void> {
   if (!config.enabled || !config.vapidPublicKey) return;
   if (!isBrowserCapable()) return;
   setState("enabling");
@@ -236,7 +326,7 @@ async function enablePush(config: WebPushConfig, setState: SetPushState): Promis
     const hash = await endpointHash(subscription.endpoint);
 
     setState("synchronizing");
-    await synchronizeSubscription(subscription, hash);
+    await synchronizeSubscription(subscription, hash, choices);
     setState("enabled");
   } catch {
     setState(await enableFailureState());
@@ -321,7 +411,10 @@ function isStandaloneWebApp(): boolean {
   return iosNavigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 }
 
-async function activeWorkerSupportsPush(registration: ServiceWorkerRegistration): Promise<boolean> {
+async function activeWorkerSupportsPush(
+  registration: ServiceWorkerRegistration,
+  setCategoriesEnabled?: (enabled: boolean) => void,
+): Promise<boolean> {
   const worker = registration.active ?? navigator.serviceWorker.controller;
 
   if (!worker) return false;
@@ -337,6 +430,7 @@ async function activeWorkerSupportsPush(registration: ServiceWorkerRegistration)
           ? (event.data as Record<string, unknown>)
           : null;
 
+      setCategoriesEnabled?.(message?.categories === true);
       resolve(message?.supported === true && message.version === WORKER_PROTOCOL_VERSION);
     });
     channel.port1.start();
@@ -368,39 +462,57 @@ async function endpointHash(endpoint: string): Promise<string> {
 async function synchronizeSubscription(
   subscription: PushSubscription,
   hash: string,
-): Promise<void> {
+  choices?: Preferences,
+): Promise<boolean> {
   await retryPendingCleanup();
   const previous = readStoredState();
   const response = await fetch("/resources/web-push/subscription", {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(subscription.toJSON()),
+    body: JSON.stringify({ ...subscription.toJSON(), sync: true, preferences: choices }),
   });
 
-  if (response.status !== 204) throw new Error("Subscription synchronization failed");
+  if (!choices && response.status === 404) {
+    return false;
+  }
 
-  writeStoredState({
-    v: 1,
-    currentHash: hash,
-    syncedAt: Date.now(),
-    ...(previous.cleanupHash &&
-      previous.cleanupHash !== hash && { cleanupHash: previous.cleanupHash }),
-  });
+  if (!response.ok) {
+    throw new Error("Subscription synchronization failed");
+  }
+
+  const preferences =
+    response.status === 204
+      ? (previous.preferences ?? postsOnly)
+      : preferenceSchema.parse(await response.json());
+
+  await recordSynchronized(previous, hash, preferences);
+
+  return true;
+}
+
+/** Stores the synced choices, then removes the server copy of a replaced endpoint. */
+async function recordSynchronized(
+  previous: StoredSyncState,
+  hash: string,
+  preferences: Preferences,
+): Promise<void> {
+  const synced: StoredSyncState = { v: 1, currentHash: hash, preferences, syncedAt: Date.now() };
+  const pendingCleanup = previous.cleanupHash === hash ? undefined : previous.cleanupHash;
+
+  writeStoredState(pendingCleanup ? { ...synced, cleanupHash: pendingCleanup } : synced);
+
   const obsoleteHash = previous.currentHash === hash ? previous.cleanupHash : previous.currentHash;
 
-  if (obsoleteHash && obsoleteHash !== hash) {
-    try {
-      await deleteServerSubscription(obsoleteHash);
-      writeStoredState({ v: 1, currentHash: hash, syncedAt: Date.now() });
-    } catch {
-      writeStoredState({
-        v: 1,
-        currentHash: hash,
-        syncedAt: Date.now(),
-        cleanupHash: obsoleteHash,
-      });
-    }
+  if (!obsoleteHash || obsoleteHash === hash) {
+    return;
   }
+
+  const deleted = await deleteServerSubscription(obsoleteHash)
+    .then(() => true)
+    .catch(() => false);
+
+  // A failed delete keeps the hash so the next visit retries the cleanup.
+  writeStoredState(deleted ? synced : { ...synced, cleanupHash: obsoleteHash });
 }
 
 async function removeRevokedSubscription(subscription: PushSubscription): Promise<void> {
@@ -456,6 +568,7 @@ async function retryPendingCleanup(): Promise<void> {
     await deleteServerSubscription(stored.cleanupHash);
     writeStoredState({
       v: 1,
+      preferences: stored.preferences,
       ...(stored.currentHash && { currentHash: stored.currentHash }),
       ...(stored.syncedAt && { syncedAt: stored.syncedAt }),
     });
@@ -484,6 +597,7 @@ function readStoredState(): StoredSyncState {
 
     return {
       v: 1,
+      preferences: preferenceSchema.safeParse(value.preferences).data,
       ...(isEndpointHash(value.currentHash) && { currentHash: value.currentHash }),
       ...(typeof value.syncedAt === "number" && { syncedAt: value.syncedAt }),
       ...(isEndpointHash(value.cleanupHash) && { cleanupHash: value.cleanupHash }),

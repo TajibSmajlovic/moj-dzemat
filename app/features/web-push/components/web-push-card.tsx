@@ -1,40 +1,60 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 
-import { Bell, BellOff, CircleAlert, LoaderCircle, Smartphone } from "lucide-react";
+import {
+  Bell,
+  BellOff,
+  CircleAlert,
+  LoaderCircle,
+  Smartphone,
+  type LucideIcon,
+} from "lucide-react";
 
 import { Button } from "#app/components/ui/button";
+import { Checkbox } from "#app/components/ui/checkbox";
+import { categories, postsOnly, type Preferences } from "#app/features/web-push/preferences";
 import { useWebPush, type WebPushState } from "#app/features/web-push/web-push";
 import { cn } from "#app/lib/cn";
 
-export function WebPushCard({
-  compact = false,
-  onPrimaryAction,
-  onDismiss,
-}: {
+type Category = (typeof categories)[number];
+type PushControls = ReturnType<typeof useWebPush>;
+
+const CATEGORY_LABEL: Record<Category, string> = {
+  posts: "Nove objave",
+  dates: "Važni datumi",
+  announcements: "Važna obavještenja",
+};
+const BUSY_STATES = new Set<WebPushState>(["enabling", "synchronizing", "disabling"]);
+// States in which a visitor picks categories before turning notifications on.
+const CHOOSING_STATES = new Set<WebPushState>(["ready", "enable-failed"]);
+const DISABLE_STATES = new Set<WebPushState>(["enabled", "paused", "retry"]);
+
+type CardProps = {
   compact?: boolean;
   onPrimaryAction?: (state: WebPushState) => void;
   onDismiss?: () => void;
-}) {
-  const { state, enable, disable, retry } = useWebPush();
+};
+
+export function WebPushCard({ compact = false, onPrimaryAction, onDismiss }: CardProps) {
+  const push = useWebPush();
+  const choices = useChoices(push);
   const [showIosHelp, setShowIosHelp] = useState(false);
+  const { state } = push;
 
-  if (state === "initializing" || state === "hidden") return null;
+  if (state === "initializing" || state === "hidden") {
+    return null;
+  }
 
+  const titleId = compact ? "web-push-prompt-title" : "web-push-card-title";
   const content = STATE_CONTENT[state];
-  const busy = ["enabling", "synchronizing", "disabling"].includes(state);
-  const primaryAction = primaryActionFor(state, {
-    enable,
-    retry,
-    showHelp: () => setShowIosHelp((value) => !value),
-  });
-  const canDisable = state === "enabled" || state === "paused" || state === "retry";
 
   return (
     <section
-      aria-labelledby={compact ? "web-push-prompt-title" : "web-push-card-title"}
+      aria-labelledby={titleId}
       className={cn(
         "border-border bg-card shadow-sm",
-        compact ? "rounded-2xl border p-4 pr-14" : "rounded-2xl border p-4 sm:p-5",
+        compact
+          ? "max-h-[80dvh] overflow-y-auto rounded-2xl border p-4 pr-14"
+          : "rounded-2xl border p-4 sm:p-5",
       )}
     >
       <div className="flex items-start gap-3">
@@ -43,64 +63,32 @@ export function WebPushCard({
         </div>
         <div className="min-w-0 flex-1">
           <h2
-            id={compact ? "web-push-prompt-title" : "web-push-card-title"}
+            id={titleId}
             className="font-display text-foreground text-base font-semibold sm:text-lg"
           >
             {content.title}
           </h2>
           <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
-            {content.description}
+            {cardDescription(push, choices.editing)}
           </p>
 
-          {showIosHelp && state === "install-required" ? (
-            <div className="bg-muted/60 text-foreground mt-3 rounded-xl p-3 text-sm leading-relaxed">
-              U Safariju dodirnite <strong>Dijeli</strong>, zatim{" "}
-              <strong>Dodaj na početni ekran</strong>. Otvorite Moj Džemat s početnog ekrana i ovdje
-              uključite obavijesti.
-            </div>
+          {choices.visible ? (
+            <ChoiceList
+              choices={choices.current}
+              showDates={push.datesEnabled || push.preferences.dates}
+              onChange={choices.change}
+            />
           ) : null}
+          {showIosHelp && state === "install-required" ? <IosInstallHelp /> : null}
 
-          {primaryAction || canDisable || onDismiss ? (
-            <div className="mt-4 flex flex-wrap gap-2">
-              {primaryAction ? (
-                <Button
-                  type="button"
-                  size={compact ? "sm" : "default"}
-                  onClick={() => {
-                    onPrimaryAction?.(state);
-                    void primaryAction.run();
-                  }}
-                  disabled={busy}
-                  className="min-h-11 rounded-full px-5"
-                >
-                  {primaryAction.label}
-                </Button>
-              ) : null}
-              {canDisable ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size={compact ? "sm" : "default"}
-                  onClick={() => void disable()}
-                  disabled={busy}
-                  className="min-h-11 rounded-full px-5"
-                >
-                  Isključi
-                </Button>
-              ) : null}
-              {onDismiss ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size={compact ? "sm" : "default"}
-                  onClick={onDismiss}
-                  className="min-h-11 rounded-full px-4"
-                >
-                  Ne sada
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
+          <CardActions
+            push={push}
+            choices={choices}
+            compact={compact}
+            onShowHelp={() => setShowIosHelp((value) => !value)}
+            onPrimaryAction={onPrimaryAction}
+            onDismiss={onDismiss}
+          />
 
           <p className="sr-only" aria-live="polite" aria-atomic="true">
             {content.title}. {content.description}
@@ -111,14 +99,230 @@ export function WebPushCard({
   );
 }
 
+function cardDescription(push: PushControls, editing: boolean): string {
+  if (editing) {
+    return "Odaberite obavijesti koje želite primati.";
+  }
+
+  if (push.state !== "enabled") {
+    return STATE_CONTENT[push.state].description;
+  }
+
+  // The enabled card names what this device receives.
+  return categories
+    .filter((key) => push.preferences[key])
+    .map((key) => CATEGORY_LABEL[key])
+    .join(" · ");
+}
+
+/** The categories a visitor is choosing, before they are saved. */
+function useChoices({ state, preferences, categoriesEnabled, enable, disable }: PushControls) {
+  const [editingRequested, setEditingRequested] = useState(false);
+  const [draft, setDraft] = useState<Preferences | null>(null);
+  const current = draft ?? (state === "ready" ? postsOnly : preferences);
+  const anySelected = categories.some((key) => current[key]);
+  // Opening the editor first re-synchronizes, so it shows once the device is enabled again.
+  const editing = editingRequested && state === "enabled";
+
+  const close = () => {
+    setEditingRequested(false);
+    setDraft(null);
+  };
+
+  return {
+    current,
+    anySelected,
+    editing,
+    visible: categoriesEnabled && (CHOOSING_STATES.has(state) || editing),
+    change: (key: Category, checked: boolean) => setDraft({ ...current, [key]: checked }),
+    open: () => {
+      setDraft(null);
+      setEditingRequested(true);
+    },
+    close,
+    save: async () => {
+      await (anySelected ? enable(current) : disable());
+      close();
+    },
+  };
+}
+
+type Choices = ReturnType<typeof useChoices>;
+
+function ChoiceList({
+  choices,
+  showDates,
+  onChange,
+}: {
+  choices: Preferences;
+  showDates: boolean;
+  onChange: (key: Category, checked: boolean) => void;
+}) {
+  const id = useId();
+  const shown = categories.filter((key) => key !== "dates" || showDates);
+
+  return (
+    <fieldset className="mt-3 space-y-1">
+      <legend className="sr-only">Vrste obavijesti</legend>
+      {shown.map((key) => (
+        <div key={key} className="flex min-h-11 items-center gap-3">
+          <Checkbox
+            id={`${id}-${key}`}
+            checked={choices[key]}
+            onCheckedChange={(value) => onChange(key, value === true)}
+          />
+          <label
+            htmlFor={`${id}-${key}`}
+            className="flex min-h-11 flex-1 cursor-pointer items-center text-sm font-medium"
+          >
+            {CATEGORY_LABEL[key]}
+          </label>
+        </div>
+      ))}
+    </fieldset>
+  );
+}
+
+function IosInstallHelp() {
+  return (
+    <div className="bg-muted/60 text-foreground mt-3 rounded-xl p-3 text-sm leading-relaxed">
+      U Safariju dodirnite <strong>Dijeli</strong>, zatim <strong>Dodaj na početni ekran</strong>.
+      Otvorite Moj Džemat s početnog ekrana i ovdje uključite obavijesti.
+    </div>
+  );
+}
+
+function CardActions({
+  push,
+  choices,
+  compact,
+  onShowHelp,
+  onPrimaryAction,
+  onDismiss,
+}: {
+  push: PushControls;
+  choices: Choices;
+  compact: boolean;
+  onShowHelp: () => void;
+  onPrimaryAction?: (state: WebPushState) => void;
+  onDismiss?: () => void;
+}) {
+  const size = compact ? "sm" : "default";
+  const primaryAction = primaryActionFor(push.state, {
+    enable: choices.save,
+    retry: push.retry,
+    showHelp: onShowHelp,
+  });
+
+  return (
+    <div className="mt-4 flex flex-wrap gap-2 empty:hidden">
+      {primaryAction ? (
+        <Button
+          type="button"
+          size={size}
+          onClick={() => {
+            onPrimaryAction?.(push.state);
+            void primaryAction.run();
+          }}
+          disabled={BUSY_STATES.has(push.state) || (choices.visible && !choices.anySelected)}
+          className="min-h-11 rounded-full px-5"
+        >
+          {primaryAction.label}
+        </Button>
+      ) : null}
+      <SubscriptionButtons push={push} choices={choices} size={size} />
+      {onDismiss ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size={size}
+          onClick={onDismiss}
+          className="min-h-11 rounded-full px-4"
+        >
+          Ne sada
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+/** Editing the chosen categories and turning an existing subscription off. */
+function SubscriptionButtons({
+  push,
+  choices,
+  size,
+}: {
+  push: PushControls;
+  choices: Choices;
+  size: "sm" | "default";
+}) {
+  if (choices.editing) {
+    return (
+      <>
+        <Button
+          type="button"
+          size={size}
+          className="min-h-11 rounded-full px-5"
+          onClick={() => void choices.save()}
+        >
+          {choices.anySelected ? "Sačuvaj izmjene" : "Isključi sve"}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size={size}
+          className="min-h-11 rounded-full px-5"
+          onClick={choices.close}
+        >
+          Odustani
+        </Button>
+      </>
+    );
+  }
+
+  return (
+    <>
+      {push.state === "enabled" && push.categoriesEnabled ? (
+        <Button
+          type="button"
+          size={size}
+          className="min-h-11 rounded-full px-5"
+          onClick={() => {
+            choices.open();
+            // Re-synchronize first so the editor starts from the server's choices.
+            void push.retry();
+          }}
+        >
+          Uredi postavke
+        </Button>
+      ) : null}
+      {DISABLE_STATES.has(push.state) ? (
+        <Button
+          type="button"
+          variant="outline"
+          size={size}
+          onClick={() => {
+            choices.close();
+            void push.disable();
+          }}
+          disabled={BUSY_STATES.has(push.state)}
+          className="min-h-11 rounded-full px-5"
+        >
+          Isključi
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
 const STATE_CONTENT = {
   ready: {
-    title: "Saznajte kada objavimo nešto novo",
+    title: "Primajte obavijesti džemata",
     description: "Bez računa i bez praćenja otvaranja. Možete isključiti bilo kada.",
   },
   enabled: {
     title: "Obavijesti su uključene na ovom uređaju",
-    description: "Obavijestit ćemo vas samo o novim objavama.",
+    description: "Primat ćete odabrane obavijesti.",
   },
   paused: {
     title: "Obavijesti su privremeno pauzirane",
@@ -156,22 +360,24 @@ const STATE_CONTENT = {
   hidden: { title: "Obavijesti", description: "" },
 } satisfies Record<WebPushState, { title: string; description: string }>;
 
+const STATE_ICON: Partial<Record<WebPushState, LucideIcon>> = {
+  "install-required": Smartphone,
+  denied: CircleAlert,
+  unsupported: CircleAlert,
+  "enable-failed": CircleAlert,
+  paused: BellOff,
+};
+
 function StateIcon({ state }: { state: WebPushState }) {
-  if (["enabling", "synchronizing", "disabling"].includes(state)) {
+  if (BUSY_STATES.has(state)) {
     return (
       <LoaderCircle className="size-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
     );
   }
 
-  if (state === "install-required") return <Smartphone className="size-5" aria-hidden="true" />;
+  const Icon = STATE_ICON[state] ?? Bell;
 
-  if (state === "denied" || state === "unsupported" || state === "enable-failed") {
-    return <CircleAlert className="size-5" aria-hidden="true" />;
-  }
-
-  if (state === "paused") return <BellOff className="size-5" aria-hidden="true" />;
-
-  return <Bell className="size-5" aria-hidden="true" />;
+  return <Icon className="size-5" aria-hidden="true" />;
 }
 
 function primaryActionFor(

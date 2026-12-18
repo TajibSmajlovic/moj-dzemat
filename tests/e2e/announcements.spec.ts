@@ -31,6 +31,10 @@ test.describe("admin / obavijesna traka", () => {
     await expect(sheet).toBeVisible();
     await sheet.getByLabel("Poruka").fill(uniqueMessage);
     await sheet.getByLabel("Aktivna").check();
+    const notify = sheet.getByRole("checkbox", { name: "Pošalji obavijest pretplatnicima" });
+
+    await expect(notify).not.toBeChecked();
+    await notify.check();
 
     await sheet.getByRole("button", { name: "Sačuvaj" }).click();
 
@@ -45,11 +49,26 @@ test.describe("admin / obavijesna traka", () => {
     await expect(newRow.getByText("Aktivna", { exact: true })).toBeVisible();
     await expect(seedRow.getByText("Neaktivna")).toBeVisible();
 
-    // 3. Toggle the seed back on. The route action is symmetrical -
-    //    flipping the seed active deactivates our brand new row.
     await seedRow.getByRole("button", { name: "Aktiviraj" }).click();
+    const activation = page.getByRole("dialog");
+
+    await expect(
+      activation.getByRole("checkbox", { name: "Pošalji obavijest pretplatnicima" }),
+    ).not.toBeChecked();
+    await activation.getByRole("button", { name: "Spremi izmjene" }).click();
+    await expect(activation).toBeHidden();
 
     await expect(seedRow.getByText("Aktivna", { exact: true })).toBeVisible();
+    await expect(newRow.getByText("Neaktivna")).toBeVisible();
+
+    // A requested send consumes this banner even with no subscribers.
+    await newRow.getByRole("button", { name: "Aktiviraj" }).click();
+    await expect(newRow.getByText("Aktivna", { exact: true })).toBeVisible();
+    await expect(activation).toBeHidden();
+    await seedRow.getByRole("button", { name: "Aktiviraj" }).click();
+    await activation.getByRole("checkbox", { name: "Pošalji obavijest pretplatnicima" }).check();
+    await activation.getByRole("button", { name: "Spremi izmjene" }).click();
+    await expect(activation).toBeHidden();
     await expect(newRow.getByText("Neaktivna")).toBeVisible();
 
     // 4. Delete the test row through the confirm dialog (Odustani branch

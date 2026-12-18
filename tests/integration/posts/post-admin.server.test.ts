@@ -509,9 +509,11 @@ describe("createOrUpdatePostFromForm", () => {
         authorId: user.id,
         status: "published",
       });
-      const notification = await prisma.postNotification.create({
+      const notification = await prisma.pushNotification.create({
         data: {
-          postId: post.id,
+          sourceId: post.id,
+          category: "posts",
+          decisionKey: "posts:" + post.id,
           status: "pending",
           titleSnapshot: post.title,
           resolverPathSnapshot: `/objave/otvori/${post.id}`,
@@ -543,7 +545,7 @@ describe("createOrUpdatePostFromForm", () => {
       await expect(prisma.post.findUnique({ where: { id: post.id } })).resolves.toMatchObject({
         status: "draft",
       });
-      const storedNotification = await prisma.postNotification.findUnique({
+      const storedNotification = await prisma.pushNotification.findUnique({
         where: { id: notification.id },
       });
       const storedDelivery = await prisma.pushDelivery.findUnique({

@@ -4,9 +4,11 @@ import { dateToYmd, getYmdBadgeParts } from "#app/lib/date";
 
 type Props = {
   dates: PublicImportantDate[];
+  selectedId?: string | null;
+  selectedDay?: string | null;
 };
 
-export function ImportantDatesHomeSection({ dates }: Props) {
+export function ImportantDatesHomeSection({ dates, selectedId, selectedDay }: Props) {
   if (dates.length === 0) {
     return null;
   }
@@ -34,7 +36,11 @@ export function ImportantDatesHomeSection({ dates }: Props) {
 
         <ul className="border-border/60 bg-card divide-border/60 divide-y rounded-lg border shadow-xs">
           {dates.map((entry) => (
-            <ImportantDateRow key={entry.id} entry={entry} />
+            <ImportantDateRow
+              key={entry.id}
+              entry={entry}
+              selected={entry.id === selectedId && dateToYmd(entry.date) === selectedDay}
+            />
           ))}
         </ul>
       </div>
@@ -42,12 +48,15 @@ export function ImportantDatesHomeSection({ dates }: Props) {
   );
 }
 
-function ImportantDateRow({ entry }: { entry: PublicImportantDate }) {
+function ImportantDateRow({ entry, selected }: { entry: PublicImportantDate; selected: boolean }) {
   const ymd = dateToYmd(entry.date);
   const badge = getYmdBadgeParts(ymd);
 
   return (
-    <li className="flex items-start gap-4 p-4 sm:p-5">
+    <li
+      id={selected ? "vazan-datum" : undefined}
+      className={cn("flex scroll-mt-32 items-start gap-4 p-4 sm:p-5", selected && "bg-primary/5")}
+    >
       {badge ? (
         <time
           dateTime={ymd}
@@ -70,7 +79,12 @@ function ImportantDateRow({ entry }: { entry: PublicImportantDate }) {
           {entry.title}
         </h3>
         {entry.description ? (
-          <p className="text-muted-foreground line-clamp-2 text-sm leading-6 text-pretty">
+          <p
+            className={cn(
+              "text-muted-foreground text-sm leading-6 text-pretty",
+              !selected && "line-clamp-2",
+            )}
+          >
             {entry.description}
           </p>
         ) : null}

@@ -46,6 +46,10 @@ them; everyone can read published posts without an account.
 
 ## Notification contract
 
+When sending is enabled, new posts start with **Pošalji obavijest** checked
+for every post type. Changing type keeps the editor’s choice. Existing drafts
+keep their saved value. Unchecking the box opts out for this post.
+
 Only the first transition to published can make a Web Push decision. The
 decision is recorded permanently as queued or skipped. Editing, unpublishing,
 deleting, or republishing cannot generate a second notification. Delivery

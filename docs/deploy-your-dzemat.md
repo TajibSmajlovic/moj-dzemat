@@ -59,7 +59,10 @@ Production runs on [Fly.io](https://fly.io) with LiteFS and one machine.
    [environment reference](development/local-development.md#environment)
    describes each value. Cloudflare Web Analytics and Web Push are optional;
    follow the [Web Push rollout guide](design-docs/web-push.md) before enabling
-   push notifications.
+   push notifications. For date reminders, set your own HTTPS origin and
+   Worker name in `ops/reminder-clock/wrangler.toml` before following
+   [the clock setup](design-docs/web-push.md#optional-reminder-clock).
+   Leave `REMINDER_WAKE_SECRET` unset to run without scheduled reminders.
 4. `APP_URL` is the canonical public origin. Production redirects every other
    host to it, so point your domain at the app with `fly certs add <domain>`
    before using that domain in `APP_URL`.

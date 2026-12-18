@@ -3,4 +3,4 @@ export {
   cancelPostNotificationWork,
   recordFirstPublicationDecision,
   type PublicationDecision,
-} from "#app/features/web-push/post-notification.server";
+} from "#app/features/web-push/notification.server";
