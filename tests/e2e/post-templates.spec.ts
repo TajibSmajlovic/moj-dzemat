@@ -1,8 +1,10 @@
 import { href } from "react-router";
 
 import { expect, test } from "@playwright/test";
+import sharp from "sharp";
 
 import { adminNewPostHref, postHref } from "../../app/features/posts/post-routes";
+import { prisma } from "../../app/server/db.server";
 import { TINY_PNG_BASE64 } from "../helpers/png";
 import { loginAsAdmin } from "./utils/admin";
 import { fillPostForm } from "./utils/post-form";
@@ -16,13 +18,20 @@ import { ADMIN_POST_PREVIEW_URL } from "./utils/posts";
 // The first read loads the OCR engine (about 2.5 MB) into the browser.
 const READING_TIMEOUT = 60_000;
 
-function png(name: string) {
-  return { name, mimeType: "image/png", buffer: Buffer.from(TINY_PNG_BASE64, "base64") };
-}
+const draftSlug = "slike-za-pregled";
+const obituarySlug = "rahmetli-becirevic-hadzi-adem-ado";
 
 test.describe("new post templates", () => {
   test.beforeEach(async ({ page }) => {
     await loginAsAdmin(page);
+  });
+
+  test.afterEach(async () => {
+    await prisma.post.deleteMany({ where: { slug: { in: [draftSlug, obituarySlug] } } });
+  });
+
+  test.afterAll(async () => {
+    await prisma.$disconnect();
   });
 
   test("a new post starts from the chosen type's template", async ({ page }) => {
@@ -49,9 +58,8 @@ test.describe("new post templates", () => {
     await expect(page.getByRole("textbox", { name: "Naslov" })).toHaveValue("Rahmetli ");
     await expect(page.getByRole("checkbox", { name: "Objavi odmah" })).toBeChecked();
     await expect(page.getByRole("button", { name: "Objavi", exact: true })).toBeVisible();
-    // The body the editor typed stays; only template values give way.
-    await expect(page.locator('input[type="hidden"][name="body"]')).toHaveValue(
-      "<p>Tekst hutbe.</p>",
+    await expect(page.getByRole("textbox", { name: "Tekst", exact: true })).toHaveText(
+      "Tekst hutbe.",
     );
   });
 
@@ -73,26 +81,54 @@ test.describe("new post templates", () => {
   });
 
   test("photos accumulate, can be removed, and refused files say why", async ({ page }) => {
-    const unique = Date.now();
+    const second = await sharp({
+      create: { width: 48, height: 24, channels: 3, background: "green" },
+    })
+      .png()
+      .toBuffer();
     const images = page.locator('input[type="file"][name="images"]');
 
     await page.goto(adminNewPostHref("obavijest"));
-    await fillPostForm(page, { title: `Slike ${unique}`, body: "Tekst sa slikama." });
+    await fillPostForm(page, {
+      title: "Slike za pregled",
+      slug: draftSlug,
+      body: "Tekst sa slikama.",
+    });
 
-    await images.setInputFiles(png("prva.png"));
+    await images.setInputFiles({
+      name: "prva.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(TINY_PNG_BASE64, "base64"),
+    });
     await images.setInputFiles([
-      png("druga.png"),
+      { name: "druga.png", mimeType: "image/png", buffer: second },
       { name: "IMG_0001.HEIC", mimeType: "image/heic", buffer: Buffer.from("heic") },
     ]);
 
     await expect(page.getByText("IMG_0001.HEIC: Ovaj format nije podržan.")).toBeVisible();
     await expect(page.getByRole("img", { name: /^Pregled slike/ })).toHaveCount(2);
 
-    await page.getByRole("button", { name: "Ukloni sliku prva.png" }).click();
-    await expect(page.getByRole("img", { name: /^Pregled slike/ })).toHaveCount(1);
+    await page.setViewportSize({ width: 820, height: 1024 });
+    const read = page.getByRole("button", { name: "Prepiši tekst sa slike" }).first();
 
+    await read.scrollIntoViewIfNeeded();
+    await expect(read).toBeInViewport({ ratio: 1 });
+    await page.getByRole("button", { name: "Ukloni sliku prva.png" }).click();
+    await expect(page.getByRole("img", { name: "Pregled slike druga.png" })).toBeVisible();
+    await page.getByLabel("Opis slike").fill("Druga fotografija");
+
+    // Rejecting a later selection must not replace the accepted file during submit.
+    await images.setInputFiles({
+      name: "druga.heic",
+      mimeType: "image/heic",
+      buffer: Buffer.from("heic"),
+    });
+    await expect(page.getByText(/druga\.heic: Ovaj format/)).toBeVisible();
     await page.getByRole("button", { name: "Sačuvaj" }).click();
     await expect(page).toHaveURL(ADMIN_POST_PREVIEW_URL);
+    const photo = page.getByRole("main").getByRole("img", { name: "Druga fotografija" });
+
+    await expect(photo).toHaveJSProperty("naturalWidth", 48);
     await expect(page.locator('main img[src^="/slike/"]')).toHaveCount(1);
   });
 
@@ -124,7 +160,7 @@ test.describe("new post templates", () => {
     await expect(page.getByText("Sa slike – provjeri")).toHaveCount(1);
 
     await page.getByRole("button", { name: "Objavi", exact: true }).click();
-    await expect(page).toHaveURL(new RegExp(`${postHref("rahmetli-becirevic-hadzi-adem-ado")}$`));
+    await expect(page).toHaveURL(new RegExp(`${postHref(obituarySlug)}$`));
     await expect(
       page.getByRole("img", { name: "Smrtovnica – rahmetli Bećirević (Salih) hadži Adem" }),
     ).toBeVisible();
@@ -145,8 +181,8 @@ test.describe("new post templates", () => {
     await expect(page.getByText("Tekst dodan na kraj.")).toBeVisible({ timeout: READING_TIMEOUT });
 
     await expect(page.getByRole("textbox", { name: "Naslov" })).toHaveValue("Mevlud");
-    await expect(page.locator('input[type="hidden"][name="body"]')).toHaveValue(
-      /^<p>Uvod\.<\/p>.*MEVLUD.*Petak, 19\. decembra u 19 sati/s,
+    await expect(page.getByRole("textbox", { name: "Tekst", exact: true })).toHaveText(
+      /^Uvod\..*MEVLUD.*Petak, 19\. decembra u 19 sati/s,
     );
   });
 });

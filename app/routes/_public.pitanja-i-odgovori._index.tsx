@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { data, href, Link, redirect } from "react-router";
 
 import { parseWithZod } from "@conform-to/zod/v4";
@@ -9,6 +9,7 @@ import { PageMain } from "#app/components/layout/page-main";
 import { Button } from "#app/components/ui/button";
 import {
   Sheet,
+  SheetTrigger,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -117,6 +118,19 @@ export async function action({ request }: Route.ActionArgs) {
 export default function QaIndexPage({ actionData, loaderData }: Route.ComponentProps) {
   const { questions, pagination } = loaderData;
   const [mobileFormOpen, setMobileFormOpen] = useState(false);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const ask = (
+    <SheetTrigger asChild>
+      <Button
+        type="button"
+        size="lg"
+        className="mt-4 h-auto min-h-12 w-full max-w-md rounded-full whitespace-normal shadow-sm lg:hidden"
+      >
+        <MessageCircleQuestion className="size-4" aria-hidden="true" />
+        Postavi pitanje
+      </Button>
+    </SheetTrigger>
+  );
   const suppressRouteMotion = useSuppressPublicRouteMotion();
   const softFadeMotion = useEntranceMotion(softFade, suppressRouteMotion);
   const sectionRevealMotion = useEntranceMotion(sectionReveal, suppressRouteMotion);
@@ -136,120 +150,126 @@ export default function QaIndexPage({ actionData, loaderData }: Route.ComponentP
     <>
       <QaPageJsonLd items={questions} />
 
-      <PageMain>
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(340px,380px)] lg:items-start">
-          <motion.section {...softFadeMotion} className="space-y-6">
-            <div className="space-y-5">
-              <div className="space-y-2">
-                <p className="text-secondary text-xs font-semibold tracking-[0.14em] uppercase">
-                  Pitanja džematlija
-                </p>
-                <h1 className="font-display text-foreground text-2xl leading-tight font-semibold text-balance sm:text-3xl">
-                  Pitanja i odgovori
-                </h1>
-                <p className="text-muted-foreground max-w-2xl text-sm leading-6 sm:text-base sm:leading-7">
-                  Pošaljite svoje pitanje ili pogledajte odgovore na ranija pitanja džematlija.
-                </p>
-              </div>
-
-              <div className="border-border/60 bg-card/70 hidden gap-4 rounded-lg border p-4 shadow-xs sm:grid sm:grid-cols-2">
-                <div className="flex gap-3">
-                  <div className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-md">
-                    <MessageCircleQuestion className="size-4" aria-hidden="true" />
-                  </div>
-                  <div>
-                    <h2 className="text-foreground text-sm font-semibold">Jedno pitanje</h2>
-                    <p className="text-muted-foreground mt-1 text-sm leading-6">
-                      Forma prima samo tekst pitanja, bez imena, e-maila ili drugih podataka.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex gap-3">
-                  <div className="bg-secondary/10 text-secondary flex size-9 shrink-0 items-center justify-center rounded-md">
-                    <ShieldCheck className="size-4" aria-hidden="true" />
-                  </div>
-                  <div>
-                    <h2 className="text-foreground text-sm font-semibold">Pregled prije objave</h2>
-                    <p className="text-muted-foreground mt-1 text-sm leading-6">
-                      Odgovor postaje javan tek kada ga admin pregleda i objavi.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {questions.length > 0 ? (
-              <section aria-label="Odgovorena pitanja" className="space-y-5">
-                <QaAccordion questions={questions} />
-
-                {pagination.hasNextPage ? (
-                  <div className="flex justify-center pt-1">
-                    <Button asChild size="lg" className="rounded-full px-6 shadow-sm">
-                      <Link
-                        to={qaListHref({ page: pagination.page + 1 })}
-                        preventScrollReset
-                        prefetch="intent"
-                      >
-                        Učitaj još
-                        <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                      </Link>
-                    </Button>
-                  </div>
-                ) : null}
-              </section>
-            ) : (
-              <div className="border-border/60 bg-card rounded-lg border p-6 text-center shadow-xs sm:p-8">
-                <p className="text-muted-foreground text-sm leading-6 sm:text-base">
-                  Još nema odgovorenih pitanja. Budite prvi koji će postaviti pitanje.
-                </p>
-              </div>
-            )}
-          </motion.section>
-
-          <motion.aside
-            {...sectionRevealMotion}
-            id={QA_ASK_HASH}
-            className="border-border/70 bg-card hidden max-h-[calc(100svh-7rem)] scroll-mt-24 overflow-y-auto rounded-lg border p-4 shadow-sm sm:p-5 lg:sticky lg:top-24 lg:block"
-          >
-            <div className="mb-4 space-y-1.5">
-              <h2 className="font-display text-foreground text-xl leading-tight font-semibold">
-                Postavite pitanje
-              </h2>
-              <p className="text-muted-foreground text-sm leading-6">
-                Kratko i jasno pitanje najlakše je pregledati i odgovoriti.
-              </p>
-            </div>
-
-            <QaQuestionForm
-              honeypot={loaderData.honeypot}
-              lastResult={actionData?.result ?? null}
-              rateLimited={actionData?.rateLimited ?? false}
-            />
-          </motion.aside>
-        </div>
-      </PageMain>
-
-      <div className="fixed inset-x-4 bottom-4 z-30 lg:hidden">
-        <Button
-          type="button"
-          size="lg"
-          className="h-12 w-full rounded-full shadow-lg"
-          onClick={() => setMobileFormOpen(true)}
-        >
-          <MessageCircleQuestion className="size-4" aria-hidden="true" />
-          Postavi pitanje
-        </Button>
-      </div>
-
       <Sheet open={mobileFormOpen} onOpenChange={setMobileFormOpen}>
+        <PageMain>
+          <div className="grid grid-cols-1 gap-8 wrap-anywhere lg:grid-cols-[minmax(0,1fr)_minmax(340px,380px)] lg:items-start">
+            <motion.section {...softFadeMotion} className="space-y-6">
+              <div className="space-y-5">
+                <div className="space-y-2">
+                  <p className="text-gold-foreground text-xs font-semibold tracking-[0.14em] uppercase">
+                    Pitanja džematlija
+                  </p>
+                  <h1 className="font-display text-foreground text-2xl leading-tight font-semibold text-balance sm:text-3xl">
+                    Pitanja i odgovori
+                  </h1>
+                  <p className="text-muted-foreground max-w-2xl text-sm leading-6 sm:text-base sm:leading-7">
+                    Pošaljite svoje pitanje ili pogledajte odgovore na ranija pitanja džematlija.
+                  </p>
+                </div>
+
+                <div className="border-border/60 bg-card/70 hidden gap-4 rounded-lg border p-4 shadow-xs sm:grid sm:grid-cols-2">
+                  <div className="flex gap-3">
+                    <div className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-md">
+                      <MessageCircleQuestion className="size-4" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <h2 className="text-foreground text-sm font-semibold">Jedno pitanje</h2>
+                      <p className="text-muted-foreground mt-1 text-sm leading-6">
+                        Forma prima samo tekst pitanja, bez imena, e-maila ili drugih podataka.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-3">
+                    <div className="bg-secondary/10 text-secondary flex size-9 shrink-0 items-center justify-center rounded-md">
+                      <ShieldCheck className="size-4" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <h2 className="text-foreground text-sm font-semibold">
+                        Pregled prije objave
+                      </h2>
+                      <p className="text-muted-foreground mt-1 text-sm leading-6">
+                        Odgovor postaje javan tek kada ga admin pregleda i objavi.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {questions.length > 0 ? (
+                <section
+                  aria-label="Odgovorena pitanja"
+                  className="space-y-5 [&:has(:focus-visible)_.sticky:not(:focus-within)]:static"
+                >
+                  <QaAccordion questions={questions} />
+
+                  {pagination.hasNextPage ? (
+                    <div className="flex justify-center pt-1">
+                      <Button asChild size="lg" className="rounded-full px-6 shadow-sm">
+                        <Link
+                          to={qaListHref({ page: pagination.page + 1 })}
+                          preventScrollReset
+                          prefetch="intent"
+                        >
+                          Učitaj još
+                          <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                        </Link>
+                      </Button>
+                    </div>
+                  ) : null}
+                  <div className="sticky bottom-[calc(var(--public-bar)+0.75rem)] z-30 flex justify-center lg:hidden">
+                    {ask}
+                  </div>
+                </section>
+              ) : (
+                <div className="border-border/60 bg-card rounded-lg border p-6 text-center shadow-xs sm:p-8">
+                  <MessageCircleQuestion
+                    className="text-primary mx-auto mb-3 size-9"
+                    aria-hidden="true"
+                  />
+                  <p className="text-muted-foreground text-sm leading-6 sm:text-base">
+                    Još nema odgovorenih pitanja. Budite prvi koji će postaviti pitanje.
+                  </p>
+                  {ask}
+                </div>
+              )}
+            </motion.section>
+
+            <motion.aside
+              {...sectionRevealMotion}
+              id={QA_ASK_HASH}
+              className="border-border/70 bg-card hidden max-h-[calc(100svh-9rem)] scroll-mt-32 overflow-y-auto rounded-lg border p-4 shadow-sm sm:p-5 lg:sticky lg:top-32 lg:block"
+            >
+              <div className="mb-4 space-y-1.5">
+                <h2 className="font-display text-foreground text-xl leading-tight font-semibold">
+                  Postavite pitanje
+                </h2>
+                <p className="text-muted-foreground text-sm leading-6">
+                  Kratko i jasno pitanje najlakše je pregledati i odgovoriti.
+                </p>
+              </div>
+
+              <QaQuestionForm
+                honeypot={loaderData.honeypot}
+                lastResult={actionData?.result ?? null}
+                rateLimited={actionData?.rateLimited ?? false}
+              />
+            </motion.aside>
+          </div>
+        </PageMain>
+
         <SheetContent
           side="bottom"
-          className="max-h-[92dvh] gap-0 overflow-y-auto rounded-t-2xl p-0 lg:hidden"
-          onOpenAutoFocus={(e) => e.preventDefault()}
+          className="max-h-[92dvh] gap-0 overflow-y-auto rounded-t-2xl p-0"
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            titleRef.current?.focus();
+          }}
         >
           <SheetHeader className="border-border border-b px-5 py-4 text-left">
-            <SheetTitle className="font-display text-xl">Postavite pitanje</SheetTitle>
+            <SheetTitle ref={titleRef} tabIndex={-1} className="font-display text-xl outline-none">
+              Postavite pitanje
+            </SheetTitle>
             <SheetDescription>
               Kratko i jasno pitanje najlakše je pregledati i odgovoriti.
             </SheetDescription>

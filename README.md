@@ -6,7 +6,7 @@ džemats.
 <a href="https://mojdzematdonjemostre.ba/">
   <picture>
     <source media="(max-width: 640px)" srcset="docs/images/readme-hero-mobile.png" />
-    <img src="docs/images/readme-hero.png" alt="Moj Džemat public posts on desktop, mobile homepage, and administrative post editor" />
+    <img src="docs/images/readme-hero.png" alt="Moj Džemat public posts on desktop, the post editor on a tablet, and the mobile homepage with bottom navigation" />
   </picture>
 </a>
 

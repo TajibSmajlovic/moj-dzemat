@@ -20,6 +20,7 @@ import {
   ADMIN_POSTS_INDEX_PAGE_TWO_URL,
   ADMIN_POSTS_PAGE_TWO_URL,
   ADMIN_POSTS_URL,
+  adminPostItem,
   createPostThroughAdmin,
   openDeleteDialogForPost,
 } from "./utils/posts";
@@ -33,6 +34,13 @@ test.describe("posts", () => {
   // files assert against the full seed. Restoring here keeps the fixture
   // whole no matter which test ran, or which one failed part way through.
   test.afterEach(async () => {
+    if (test.info().status !== "passed") {
+      await prisma.post.updateMany({
+        where: { slug: SEEDED_POSTS[0].slug },
+        data: { featured: false },
+      });
+    }
+
     await deleteUnseededPosts();
     await ensurePosts();
   });
@@ -43,9 +51,6 @@ test.describe("posts", () => {
 
   test("admin can navigate paginated post results", async ({ page }) => {
     await loginAsAdmin(page);
-    await page.goto(href("/admin/objave"));
-
-    await expect(page).toHaveURL(ADMIN_POSTS_URL);
     await expect(
       page.getByRole("link", { name: FIRST_PAGE_NEWEST_TITLE, exact: true }),
     ).toBeVisible();
@@ -72,35 +77,25 @@ test.describe("posts", () => {
     ).toBeVisible();
   });
 
-  test("admin can toggle featured state from the list with optimistic UI", async ({ page }) => {
+  test("admin can turn featured status on and off from the post list", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await loginAsAdmin(page);
-    await page.goto(href("/admin/objave"));
 
-    // POSTS_TITLES[0] is the newest seeded post and lives on page 1.
-    // Toggle it on then back off so the post-test DB state matches the seed.
-    const targetTitle = POSTS_TITLES[0];
+    const post = adminPostItem(page, FIRST_PAGE_NEWEST_TITLE);
+    const feature = post.getByRole("button", { name: "Istakni", exact: true });
+    const unfeature = post.getByRole("button", { name: "Ukloni istaknuto" });
 
-    if (!targetTitle) {
-      throw new Error("Expected at least one seeded post to toggle.");
-    }
-
-    const targetRow = page.getByRole("row").filter({ hasText: targetTitle });
-
-    await expect(targetRow).toBeVisible();
-
-    await targetRow.getByRole("button", { name: "Istakni" }).click();
+    await feature.click();
     await expect(page.getByText("Objava istaknuta.")).toBeVisible();
-    await expect(targetRow.getByRole("button", { name: "Ukloni istaknuto" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await expect(unfeature).toHaveAttribute("aria-pressed", "true");
 
-    await targetRow.getByRole("button", { name: "Ukloni istaknuto" }).click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload();
+    await expect(post.getByText("Istaknuto", { exact: true })).toBeVisible();
+    await unfeature.click();
     await expect(page.getByText("Uklonjeno iz istaknutih.")).toBeVisible();
-    await expect(targetRow.getByRole("button", { name: "Istakni" })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
+    await page.reload();
+    await expect(feature).toHaveAttribute("aria-pressed", "false");
   });
 
   test("admin confirms deletion through the custom dialog", async ({ page }) => {
@@ -153,19 +148,6 @@ test.describe("posts", () => {
         await expect(page.getByText("Stranica 2 od 2")).toHaveCount(0);
       }
     }
-  });
-
-  test("admin can create a post", async ({ page }) => {
-    const unique = Date.now();
-    const title = `E2E objava ${unique}`;
-    const slug = `e2e-objava-${unique}`;
-
-    await loginAsAdmin(page);
-    await createPostThroughAdmin(page, { title, slug });
-
-    await expect(page.getByText("Objava je uspješno dodana.")).toBeVisible();
-    await expect(page.getByRole("heading", { name: title })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Uredi" })).toBeVisible();
   });
 
   test("admin can publish a typed post and public visitors can find it through filters", async ({
@@ -226,8 +208,6 @@ test.describe("posts", () => {
     await expect(lightbox.locator('img[src^="/slike/"]')).toBeVisible();
     await lightbox.getByRole("button", { name: "Zatvori prikaz slike" }).click();
     await expect(lightbox).toBeHidden();
-    await expect(page.getByRole("link", { name: "Uredi" })).toBeVisible();
-
     await page.getByRole("link", { name: "Uredi" }).click();
     await expect(page).toHaveURL(ADMIN_POST_EDIT_URL);
     await expect(page.locator('img[src^="/slike/"]')).toHaveCount(1);
@@ -241,6 +221,8 @@ test.describe("posts", () => {
 
     await expect(page.getByText("Slika obrisana.")).toBeVisible();
     await expect(page.locator('img[src^="/slike/"]')).toHaveCount(0);
+    await page.getByRole("link", { name: "Odustani" }).click();
+    await expect(page).toHaveURL(/\/admin\/objave$/);
   });
 
   test("admin can draft, preview, and publish post", async ({ page }) => {
@@ -275,12 +257,7 @@ test.describe("posts", () => {
     await page.goto(href("/admin/objave"));
     await expect(page.getByRole("link", { name: title, exact: true })).toBeVisible();
 
-    const statusBadge = page
-      .getByRole("row")
-      .filter({ has: page.getByRole("link", { name: title, exact: true }) })
-      .getByText("Neobjavljeno");
-
-    await expect(statusBadge).toBeVisible();
+    await expect(adminPostItem(page, title).getByText("Neobjavljeno")).toBeVisible();
 
     await page.getByRole("link", { name: title, exact: true }).click();
     await expect(page).toHaveURL(ADMIN_POST_EDIT_URL);
@@ -295,6 +272,7 @@ test.describe("posts", () => {
 
     expect(publishedDetail?.status()).toBe(200);
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await expect(page.getByText("Ovaj tekst je prvo skriven od javnosti.")).toBeVisible();
   });
 
   test("logged-in admin can edit a post from the public detail page", async ({ page }) => {
@@ -307,7 +285,8 @@ test.describe("posts", () => {
     await loginAsAdmin(page);
     await createPostThroughAdmin(page, { title, slug });
 
-    await expect(page.getByRole("link", { name: "Uredi" })).toBeVisible();
+    await expect(page.getByText("Objava je uspješno dodana.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
     await page.getByRole("link", { name: "Uredi" }).click();
 
     await expect(page).toHaveURL(ADMIN_POST_EDIT_URL);
@@ -322,6 +301,7 @@ test.describe("posts", () => {
 
     await expect(page).toHaveURL(new RegExp(`${postHref(updatedSlug)}$`));
     await expect(page.getByRole("heading", { name: updatedTitle })).toBeVisible();
+    await expect(page.getByText("Ažurirani E2E sadržaj objave.")).toBeVisible();
     await expect(page.getByText("Objava je uspješno ažurirana.")).toBeVisible();
     await expect(page.getByRole("link", { name: "Uredi" })).toBeVisible();
 
@@ -336,33 +316,21 @@ test.describe("posts", () => {
   test("creating a post with an already-taken slug shows an inline server-side error", async ({
     page,
   }) => {
-    const unique = Date.now();
-    const title = `E2E sukob ${unique}`;
-    const slug = `e2e-sukob-${unique}`;
+    const slug = SEEDED_POSTS[0].slug;
 
     await loginAsAdmin(page);
-    await createPostThroughAdmin(page, { title, slug });
-
-    // Now retry from the create form using the slug we just claimed.
-    // Conform can't catch this client-side (it has no view of the DB),
-    // so the round-trip exercises post-admin.server's slug-conflict path.
     await page.goto(adminNewPostHref("obavijest"));
     await fillPostForm(page, {
-      title: `Drugi pokušaj ${unique}`,
+      title: "Drugi pokušaj",
       slug,
       body: "Pokušaj ponovne upotrebe sluga.",
     });
 
     await page.getByRole("button", { name: "Sačuvaj" }).click();
 
-    // We stayed on the create page (no redirect), the slug field has
-    // the conflict message, and the chosen title was preserved (Conform
-    // re-renders defaultValue from lastResult).
     await expect(page).toHaveURL(ADMIN_POST_NEW_URL);
     await expect(page.getByText("Slug je već zauzet. Odaberite drugi.")).toBeVisible();
-    await expect(page.getByRole("textbox", { name: "Naslov" })).toHaveValue(
-      `Drugi pokušaj ${unique}`,
-    );
+    await expect(page.getByRole("textbox", { name: "Naslov" })).toHaveValue("Drugi pokušaj");
   });
 });
 

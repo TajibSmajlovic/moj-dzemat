@@ -17,12 +17,16 @@ export const ADMIN_POST_NEW_URL = new RegExp(
 export const ADMIN_POST_EDIT_URL = new RegExp(`${href("/admin/objave")}/[^/]+$`);
 export const ADMIN_POST_PREVIEW_URL = new RegExp(`${href("/admin/objave")}/[^/]+/pregled$`);
 
-export async function openDeleteDialogForPost(page: Page, title: string) {
-  const postRow = page.getByRole("row").filter({
-    has: page.getByRole("link", { name: title, exact: true }),
-  });
+export function adminPostItem(page: Page, title: string) {
+  const postLink = page.getByRole("link", { name: title, exact: true });
 
-  await postRow.getByRole("button", { name: `Obriši "${title}"`, exact: true }).click();
+  return page.getByRole("row").or(page.getByRole("article")).filter({ has: postLink });
+}
+
+export async function openDeleteDialogForPost(page: Page, title: string) {
+  await adminPostItem(page, title)
+    .getByRole("button", { name: `Obriši "${title}"`, exact: true })
+    .click();
 }
 
 export async function createPostThroughAdmin(

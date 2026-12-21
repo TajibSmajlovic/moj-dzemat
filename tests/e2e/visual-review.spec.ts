@@ -5,7 +5,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 // Small static catalogues exercise the real CLI without building Storybook twice.
-function catalogue(folder: string, ids: string[], css = "") {
+function catalogue(folder: string, ids: string[], css = "", portal = "") {
   mkdirSync(folder, { recursive: true });
   const entries = Object.fromEntries(
     ids.map((id) => [id, { type: "story", title: "Examples", name: id }]),
@@ -18,6 +18,7 @@ function catalogue(folder: string, ids: string[], css = "") {
     path.join(folder, "iframe.html"),
     `<!doctype html><style>body { margin: 0 } ${css}</style>
     <div id="storybook-root"><article>Example</article></div>
+    ${portal}
     <script>
       const params = new URLSearchParams(location.search);
       const root = document.documentElement;
@@ -71,15 +72,94 @@ test("shows a shadow outside the header and leaves the untouched desktop views c
   const { report, outputs } = review(info);
 
   expect(outputs).toContain(
-    "| Examples / layout--header | 🟡 Changed (light), 🟡 Changed (dark) | Unchanged |",
+    "| Examples / layout--header | 🟡 Changed (light), 🟡 Changed (dark) | Unchanged | Unchanged |",
   );
   await page.goto(report);
   await expect(page.getByRole("heading", { level: 3 })).toHaveText([
     "Mobile, light Changed",
     "Mobile, dark Changed",
   ]);
+  await page.getByRole("link", { name: "Mobile · dark" }).click();
+  await expect(page.locator(":target")).toHaveText(
+    "Examples / layout--header Mobile, dark Changed",
+  );
+  await expect(page.locator(":target")).toBeInViewport();
   await page.getByText("Pixel diff", { exact: true }).first().click();
   await expect(page.getByAltText("Pixel diff screenshot").first()).toBeVisible();
+});
+
+test("explains a tablet-only resize of the post editor", async ({ page }, info) => {
+  const stories = ["admin-posts--edit"];
+  const original = "article { height: 48px }";
+
+  catalogue(info.outputPath("base"), stories, original);
+  catalogue(
+    info.outputPath("candidate"),
+    stories,
+    original + " @media (width: 820px) { article { height: 80px } }",
+  );
+  const { report, outputs } = review(info);
+
+  expect(outputs).toContain(
+    "| Examples / admin-posts--edit | Unchanged | 🟡 Changed | Unchanged |",
+  );
+  await page.goto(report);
+  await page.getByRole("link", { name: "Tablet" }).click();
+  await expect(page.locator(":target")).toHaveText(
+    "Examples / admin-posts--edit Tablet, light Changed",
+  );
+  await expect(
+    page.getByText(/Before 820 × 80 px.*After 820 × 112 px.*sizes differ/),
+  ).toBeVisible();
+  await expect(page.getByAltText("Pixel diff screenshot")).toHaveCount(0);
+});
+
+test("captures the open gallery down to the bottom of each viewport", async ({ page }, info) => {
+  const stories = ["public-posts--open-lightbox"];
+  const overlay = '<div role="dialog" style="position: fixed; inset: 0"></div>';
+  const article = "article { height: 2000px }";
+
+  catalogue(info.outputPath("base"), stories, article, overlay);
+  catalogue(
+    info.outputPath("candidate"),
+    stories,
+    article + ' [role="dialog"] { border-bottom: 1px solid red }',
+    overlay,
+  );
+  const { report, outputs } = review(info);
+
+  expect(outputs).toContain(
+    "| Examples / public-posts--open-lightbox | 🟡 Changed | 🟡 Changed | 🟡 Changed |",
+  );
+  await page.goto(report);
+  const screenshots = page.getByAltText("After screenshot");
+
+  await expect(screenshots).toHaveCount(3);
+  expect(
+    await screenshots.evaluateAll((images: HTMLImageElement[]) =>
+      images.map((image) => [image.naturalWidth, image.naturalHeight]),
+    ),
+  ).toEqual([
+    [390, 844],
+    [820, 1180],
+    [1440, 1000],
+  ]);
+});
+
+test("includes the fixed bottom bar in mobile navigation comparisons", async ({ page }, info) => {
+  const stories = ["layout--mobile-header"];
+
+  catalogue(info.outputPath("base"), stories);
+  catalogue(
+    info.outputPath("candidate"),
+    stories,
+    "article::after { content: ''; position: fixed; inset: auto 0 0; height: 48px; background: green }",
+  );
+  const { report, outputs } = review(info);
+
+  expect(outputs).toContain("| Examples / layout--mobile-header | 🟡 Changed | — | — |");
+  await page.goto(report);
+  await expect(page.getByRole("heading", { level: 3 })).toHaveText("Mobile, light Changed");
 });
 
 test("reports missing fonts as incomplete even when the fallback font looks identical", async ({
@@ -114,11 +194,15 @@ test("keeps a valid change when another view fails", async ({ page }, info) => {
   const { report, outputs } = review(info, 1);
 
   expect(outputs).toContain("changed=true");
-  expect(outputs).toContain("Incomplete review · 1 of 2 views failed");
-  expect(outputs).toContain("| Examples / admin-posts--list | ⚠️ Capture failed | 🟡 Changed |");
+  expect(outputs).toContain("Incomplete review · 1 of 3 views failed");
+  expect(outputs).toContain(
+    "| Examples / admin-posts--list | ⚠️ Capture failed | 🟡 Changed | 🟡 Changed |",
+  );
   await page.goto(report);
+  await expect(page.getByRole("navigation").getByText("Capture failed")).toBeVisible();
   await expect(page.getByRole("heading", { level: 3 })).toHaveText([
     "Mobile, light Capture failed",
+    "Tablet, light Changed",
     "Desktop, light Changed",
   ]);
 });
@@ -138,10 +222,12 @@ test("reports a single changed mobile pixel and distinguishes added and removed 
 
   expect(outputs).toContain("changed=true");
   expect(outputs).toContain("2 changed · 1 added · 1 removed · 8 views checked across 4 stories");
-  expect(outputs).toContain("| Examples / any-component--demo | 🟡 Changed | Unchanged |");
-  expect(outputs).toContain("| Examples / public-post-card--with-image | 🟡 Changed | Unchanged |");
-  expect(outputs).toContain("| Examples / new--added | 🟢 Added | 🟢 Added |");
-  expect(outputs).toContain("| Examples / old--deleted | 🔴 Removed | 🔴 Removed |");
+  expect(outputs).toContain("| Examples / any-component--demo | 🟡 Changed | — | Unchanged |");
+  expect(outputs).toContain(
+    "| Examples / public-post-card--with-image | 🟡 Changed | — | Unchanged |",
+  );
+  expect(outputs).toContain("| Examples / new--added | 🟢 Added | — | 🟢 Added |");
+  expect(outputs).toContain("| Examples / old--deleted | 🔴 Removed | — | 🔴 Removed |");
   await page.goto(report);
   await page.getByRole("link", { name: "Examples / new--added" }).click();
   await expect(page.getByRole("heading", { name: "Examples / new--added" })).toBeInViewport();
@@ -166,9 +252,18 @@ test("keeps catalogue text inside one comment row and renders it as plain text",
 
   expect(outputs).toContain("0 changed · 1 added · 0 removed");
   expect(outputs).toContain(
-    "Džemat / Poziv &#124; &#60;img src=x&#62; VISUAL&#95;REVIEW changed=false &#64;team | 🟢 Added | — |",
+    "Džemat / Poziv &#124; &#60;img src=x&#62; VISUAL&#95;REVIEW changed=false &#64;team | 🟢 Added | — | — |",
   );
+  await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(report);
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText("Džemat / " + name);
+  const index = page.getByRole("navigation");
+
+  await expect(index.getByRole("link").first()).toHaveText("Džemat / " + name);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await index.getByRole("link", { name: "Mobile" }).click();
+  await expect(page.locator(":target")).toHaveText("Džemat / " + name + " Mobile, light Added");
+  await expect(page.getByRole("heading", { level: 2, name: /Džemat/ })).toHaveText(
+    "Džemat / " + name,
+  );
   await expect(page.getByRole("img")).toHaveCount(1);
 });

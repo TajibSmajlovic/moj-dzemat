@@ -17,7 +17,7 @@ export function QaHomePreview({ questions }: QaHomePreviewProps) {
       aria-labelledby="qa-home-preview-heading"
       className="border-border/60 mt-8 border-t border-b py-8 sm:mt-10 sm:py-10"
     >
-      <div className="grid gap-6 lg:grid-cols-[0.9fr_2fr] lg:gap-8">
+      <div className="grid grid-cols-1 gap-6 wrap-anywhere lg:grid-cols-[0.9fr_2fr] lg:gap-8">
         <div className="space-y-3">
           <p className="text-gold-foreground text-xs font-semibold tracking-[0.14em] uppercase">
             Odgovori na vaša pitanja
@@ -63,7 +63,11 @@ export function QaHomePreview({ questions }: QaHomePreviewProps) {
 
       {questions.length > 0 ? (
         <div className="mt-6 flex justify-center sm:mt-8">
-          <Button asChild size="lg" className="rounded-full px-6 shadow-sm">
+          <Button
+            asChild
+            size="lg"
+            className="h-auto min-h-10 max-w-full rounded-full px-6 text-balance whitespace-normal shadow-sm"
+          >
             <PublicTransitionLink to={href("/pitanja-i-odgovori")} prefetch="intent">
               Pogledaj sva pitanja
               <ArrowRight className="h-4 w-4" aria-hidden="true" />

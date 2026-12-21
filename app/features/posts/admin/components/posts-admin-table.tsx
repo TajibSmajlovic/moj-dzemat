@@ -64,14 +64,14 @@ export function PostsAdminTable({ posts, pagination, deletingId, getPageHref }: 
   }
 
   return (
-    <AdminPanel className="md:bg-card overflow-visible rounded-none border-0 bg-transparent shadow-none md:overflow-hidden md:rounded-2xl md:border md:shadow-sm">
-      <div className="grid gap-3 md:hidden">
+    <AdminPanel className="@container overflow-visible rounded-none border-0 bg-transparent shadow-none">
+      <div className="grid gap-3 @2xl:grid-cols-2 @min-[62rem]:hidden">
         {posts.map((post) => (
           <PostMobileCard key={post.id} post={post} deleting={deletingId === post.id} />
         ))}
       </div>
 
-      <div className="hidden overflow-x-auto md:block">
+      <div className="bg-card hidden overflow-hidden rounded-2xl border shadow-sm @min-[62rem]:block">
         <Table className="table-fixed">
           <TableHeader>
             <TableRow className="bg-muted/50">
@@ -87,7 +87,7 @@ export function PostsAdminTable({ posts, pagination, deletingId, getPageHref }: 
           <TableBody>
             {posts.map((post) => (
               <TableRow key={post.id} className={deletingId === post.id ? "opacity-50" : undefined}>
-                <TableCell className="max-w-0">
+                <TableCell className="whitespace-normal">
                   <div className="flex min-w-0 items-center gap-2">
                     {post.featured ? (
                       <Star
@@ -103,7 +103,7 @@ export function PostsAdminTable({ posts, pagination, deletingId, getPageHref }: 
                     ) : null}
                     <Link
                       to={adminPostHref(post.id)}
-                      className="hover:text-primary min-w-0 truncate font-medium transition-colors"
+                      className="hover:text-primary min-w-0 font-medium text-pretty wrap-anywhere transition-colors"
                     >
                       {post.title}
                     </Link>
@@ -165,7 +165,7 @@ function PostMobileCard({ post, deleting }: { post: PostRow; deleting: boolean }
         to={adminPostHref(post.id)}
         className="font-display hover:text-primary mt-3 block min-w-0 text-lg leading-tight font-semibold text-pretty transition-colors"
       >
-        <span className="line-clamp-2">{post.title}</span>
+        <span className="wrap-anywhere">{post.title}</span>
       </Link>
       <p className="text-muted-foreground mt-1 truncate text-xs">/{post.slug}</p>
 

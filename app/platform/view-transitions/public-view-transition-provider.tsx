@@ -27,7 +27,7 @@ type SectionIntent = {
 type PublicViewTransitionContextValue = {
   sectionKey: string;
   sectionPending: boolean;
-  beginSection: (targetUrl: string) => void;
+  beginSection: (targetUrl: string, returnFocusId?: string) => void;
 };
 
 const PublicViewTransitionContext = createContext<PublicViewTransitionContextValue | null>(null);
@@ -35,11 +35,20 @@ const PublicViewTransitionContext = createContext<PublicViewTransitionContextVal
 export function PublicViewTransitionProvider({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const navigation = useNavigation();
+  const focusByEntryRef = useRef(new Map<string, string>());
   const nextTokenRef = useRef(0);
   const navigationStartedForTokenRef = useRef<number | null>(null);
   const [intent, setIntent] = useState<SectionIntent | null>(null);
   const intentRef = useRef<SectionIntent | null>(intent);
   const [sectionKey, setSectionKey] = useState(location.key);
+
+  useEffect(() => {
+    const id = focusByEntryRef.current.get(location.key);
+
+    if (id) {
+      document.querySelector<HTMLElement>(`#${CSS.escape(id)}`)?.focus({ preventScroll: true });
+    }
+  }, [location.key]);
 
   // A new key in the destination render makes the outgoing and incoming pages
   // separate exit and enter snapshots. Only section navigations change it, so
@@ -55,7 +64,8 @@ export function PublicViewTransitionProvider({ children }: { children: React.Rea
   }, []);
 
   const beginSection = useCallback(
-    (targetUrl: string) => {
+    (targetUrl: string, returnFocusId?: string) => {
+      if (returnFocusId) focusByEntryRef.current.set(location.key, returnFocusId);
       replaceIntent({
         targetUrl,
         token: ++nextTokenRef.current,

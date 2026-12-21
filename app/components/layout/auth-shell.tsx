@@ -36,9 +36,15 @@ export function PublicAuthShell({
   const formMotion = useEntranceMotion(sectionReveal);
 
   return (
-    <div className="bg-background text-foreground relative flex min-h-screen flex-col">
-      <AnnouncementBar announcement={announcement} />
-      <SiteHeader />
+    <div className="public-shell bg-background text-foreground relative flex min-h-screen flex-col">
+      <SiteHeader
+        announcement={
+          <AnnouncementBar
+            className="public-announcement-shell relative"
+            announcement={announcement}
+          />
+        }
+      />
 
       <main className="flex flex-1 flex-col">
         <section className="from-cream-dark/45 via-background to-background sm:from-cream-dark/55 flex flex-1 bg-linear-to-b">

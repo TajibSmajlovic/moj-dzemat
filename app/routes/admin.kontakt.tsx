@@ -76,6 +76,7 @@ export default function AdminKontaktPage({ actionData, loaderData }: Route.Compo
       />
 
       <ContactForm
+        key={info.updatedAt.getTime()}
         info={info}
         lastResult={actionData && "result" in actionData ? actionData.result : null}
         submitting={submitting}

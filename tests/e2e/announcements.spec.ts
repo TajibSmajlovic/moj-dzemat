@@ -2,27 +2,44 @@ import { href } from "react-router";
 
 import { expect, test } from "@playwright/test";
 
+import { prisma } from "../../app/server/db.server";
 import { SEEDED_ANNOUNCEMENT_MESSAGE } from "./fixtures/seed-announcements";
 import { loginAsAdmin } from "./utils/admin";
 
+const path = href("/admin/obavijesna-traka");
+const uniqueMessage = `E2E poruka ${Date.now()}`;
+
 test.describe("admin / obavijesna traka", () => {
+  test.afterEach(async ({ page }, { status }) => {
+    if (status === "passed") return;
+
+    // Use the admin actions so the server drops its cached public message.
+    const seed = await prisma.siteAnnouncement.findFirstOrThrow({
+      where: { message: SEEDED_ANNOUNCEMENT_MESSAGE },
+    });
+    const created = await prisma.siteAnnouncement.findFirst({ where: { message: uniqueMessage } });
+
+    async function restore(intent: "toggle" | "delete", id: string) {
+      const response = await page.request.post(path, { form: { intent, id }, maxRedirects: 0 });
+
+      await expect(response).toBeOK();
+    }
+
+    if (!seed.isActive) await restore("toggle", seed.id);
+    if (created) await restore("delete", created.id);
+  });
+
   test("create + toggle + delete enforces the single-active invariant through the UI", async ({
     page,
   }) => {
     await loginAsAdmin(page);
 
-    await page.goto(href("/admin/obavijesna-traka"));
+    await page.goto(path);
     await expect(page.getByRole("heading", { name: "Obavijesna traka" })).toBeVisible();
 
-    // Sanity: the seed row from globalSetup is the lone active row.
-    // `exact: true` so the badge "Aktivna" doesn't also match "Neaktivna".
     const seedRow = page.getByRole("row").filter({ hasText: SEEDED_ANNOUNCEMENT_MESSAGE });
 
-    await expect(seedRow).toBeVisible();
     await expect(seedRow.getByText("Aktivna", { exact: true })).toBeVisible();
-
-    // 1. Open the "new" sheet, fill the form, mark it active, save.
-    const uniqueMessage = `E2E poruka ${Date.now()}`;
 
     await page.getByRole("button", { name: "Nova poruka" }).click();
 
@@ -34,34 +51,25 @@ test.describe("admin / obavijesna traka", () => {
 
     await sheet.getByRole("button", { name: "Sačuvaj" }).click();
 
-    // After redirectWithToast we land back on the list with the new row.
-    await expect(page).toHaveURL(new RegExp(`${href("/admin/obavijesna-traka")}$`));
+    await expect(page).toHaveURL(path);
     const newRow = page.getByRole("row").filter({ hasText: uniqueMessage });
 
-    await expect(newRow).toBeVisible();
-
-    // 2. Single-active invariant: the newly active row pushed the seed
-    //    into "Neaktivna".
     await expect(newRow.getByText("Aktivna", { exact: true })).toBeVisible();
     await expect(seedRow.getByText("Neaktivna")).toBeVisible();
 
-    // 3. Toggle the seed back on. The route action is symmetrical -
-    //    flipping the seed active deactivates our brand new row.
     await seedRow.getByRole("button", { name: "Aktiviraj" }).click();
 
     await expect(seedRow.getByText("Aktivna", { exact: true })).toBeVisible();
     await expect(newRow.getByText("Neaktivna")).toBeVisible();
 
-    // 4. Delete the test row through the confirm dialog (Odustani branch
-    //    is already covered by the post-delete test in posts.spec.ts).
     await newRow.getByRole("button", { name: "Obriši" }).click();
     const confirm = page.getByRole("alertdialog");
 
     await expect(confirm.getByRole("heading", { name: "Obrisati poruku na traci?" })).toBeVisible();
     await confirm.getByRole("button", { name: "Obriši poruku" }).click();
 
-    // Back to the seed: one active row, so public.spec's bar assertion holds.
-    await expect(page.getByRole("row").filter({ hasText: uniqueMessage })).toHaveCount(0);
+    await expect(page.getByText("Poruka na traci je obrisana.")).toBeVisible();
+    await expect(newRow).toHaveCount(0);
     await expect(seedRow.getByText("Aktivna", { exact: true })).toBeVisible();
   });
 });

@@ -1,10 +1,21 @@
 import { useEffect, useRef, useState, type ComponentType } from "react";
 
-import { Building2, Check, Clock3, Copy, Landmark, Mail, Phone, UserRound } from "lucide-react";
+import {
+  Building2,
+  Check,
+  Clock3,
+  Copy,
+  Landmark,
+  Mail,
+  Navigation,
+  Phone,
+  UserRound,
+} from "lucide-react";
 import { motion } from "motion/react";
 
 import { Button } from "#app/components/ui/button";
 import type { CommunityInfoRecord } from "#app/features/contact/contact";
+import { DZEMAT_LOCATION } from "#app/lib/maps";
 import { sectionReveal, softFade, useEntranceMotion } from "#app/lib/motion";
 import { copyText } from "#app/platform/clipboard";
 import { useSuppressPublicRouteMotion } from "#app/platform/view-transitions/public-view-transition-provider";
@@ -69,6 +80,7 @@ export function ContactPageContent({ info }: ContactPageContentProps) {
             Saznajte više o našem džematu i pronađite najvažnije kontakt podatke na jednom mjestu.
           </p>
 
+          <ContactShortcuts info={info} />
           {info.showAbout && info.aboutText ? (
             <p className="border-border/70 text-foreground/85 mt-6 max-w-3xl border-t pt-5 text-base leading-7 text-pretty wrap-anywhere whitespace-pre-line">
               {info.aboutText}
@@ -88,6 +100,51 @@ export function ContactPageContent({ info }: ContactPageContentProps) {
       ) : null}
 
       {hasBank ? <BankDetails info={info} suppressRouteMotion={suppressRouteMotion} /> : null}
+    </div>
+  );
+}
+
+const shortcutClass =
+  "group/shortcut min-h-11 rounded-full max-sm:h-auto max-sm:whitespace-normal max-sm:wrap-anywhere max-sm:not-only:min-h-16 max-sm:not-only:flex-col max-sm:not-only:gap-1 max-sm:not-only:rounded-2xl max-sm:has-[>svg]:px-1";
+
+function ContactShortcuts({ info }: ContactPageContentProps) {
+  const directions = info.showLocation && DZEMAT_LOCATION?.directionsUrl;
+  const email = info.showContact && info.contactEmail;
+  const phone = info.showContact && info.contactPhone;
+
+  if (!directions && !phone && !email) return null;
+
+  return (
+    <div className="mt-4 grid auto-cols-fr grid-flow-col gap-2 sm:flex sm:flex-wrap">
+      {phone && (
+        <Button asChild variant="outline" className={shortcutClass}>
+          <a href={telHref(phone)}>
+            <Phone aria-hidden="true" className="size-5 sm:size-4" />
+            Pozovi
+          </a>
+        </Button>
+      )}
+      {email && (
+        <Button asChild variant="outline" className={shortcutClass}>
+          <a href={`mailto:${email}`}>
+            <Mail aria-hidden="true" className="size-5 sm:size-4" />
+            <span aria-hidden="true" className="group-only/shortcut:hidden sm:hidden">
+              E-mail
+            </span>
+            <span className="max-sm:group-not-only/shortcut:sr-only">Pošalji e-mail</span>
+          </a>
+        </Button>
+      )}
+      {directions && (
+        <Button asChild className={shortcutClass}>
+          <a href={directions} target="_blank" rel="noopener noreferrer">
+            <Navigation aria-hidden="true" className="size-5 sm:size-4" />
+            <span>
+              Upute<span className="max-sm:group-not-only/shortcut:sr-only"> do džamije</span>
+            </span>
+          </a>
+        </Button>
+      )}
     </div>
   );
 }

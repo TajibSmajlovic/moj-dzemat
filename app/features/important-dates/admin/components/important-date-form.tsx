@@ -1,5 +1,3 @@
-import { Form } from "react-router";
-
 import {
   getFormProps,
   getInputProps,
@@ -9,6 +7,7 @@ import {
 } from "@conform-to/react";
 import { parseWithZod } from "@conform-to/zod/v4";
 
+import { EditorForm } from "#app/components/forms/editor-form";
 import { Field } from "#app/components/forms/field";
 import { FormActions } from "#app/components/forms/form-actions";
 import { Button } from "#app/components/ui/button";
@@ -56,7 +55,7 @@ export function ImportantDateForm({ importantDate, lastResult, submitting, onCan
     : undefined;
 
   return (
-    <Form method="post" {...getFormProps(form)} className="flex h-full flex-col">
+    <EditorForm method="post" {...getFormProps(form)} className="flex h-full flex-col">
       <IntentInput
         intent={importantDate ? ImportantDateIntents.Update : ImportantDateIntents.Create}
       />
@@ -119,7 +118,7 @@ export function ImportantDateForm({ importantDate, lastResult, submitting, onCan
         </div>
       </div>
 
-      <FormActions>
+      <FormActions sticky>
         <Button type="button" variant="ghost" onClick={onCancel}>
           Odustani
         </Button>
@@ -127,6 +126,6 @@ export function ImportantDateForm({ importantDate, lastResult, submitting, onCan
           {submitting ? "Spremanje…" : importantDate ? "Spremi izmjene" : "Sačuvaj"}
         </Button>
       </FormActions>
-    </Form>
+    </EditorForm>
   );
 }

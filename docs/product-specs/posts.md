@@ -12,11 +12,16 @@ them; everyone can read published posts without an account.
 - Pinned posts sort before other posts, then newer publication, creation, and id
   values provide deterministic order.
 - At most five published featured posts appear in the featured collection.
+  Multiple items share one background. The eight-second rotation starts paused
+  with reduced motion and stops on focus or manual navigation. A single item
+  has no playback controls.
 - The homepage previews six posts. Older posts remain available in the archive,
   with upcoming dates shown before the Q&A preview below the feed.
 - Media lightboxes contain keyboard focus, support arrow-key navigation, and
   restore focus to the opener when closed. They lock background scrolling, stay
   above the announcement bar, and close with Escape or the close control.
+  Zoomed photos scroll within the viewer. At normal scale, swipe horizontally
+  between photos or down to dismiss.
 - Archive pagination uses progressive "Učitaj više" links, revealing ten more
   posts at a time. Invalid page values are treated as page one without a
   redirect. A page beyond the end of a nonempty archive redirects to its last

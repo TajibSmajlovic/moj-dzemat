@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import { prisma } from "../../app/server/db.server";
 import { ensureAdmin } from "./fixtures/seed-admin";
 import { POSTS_TITLES } from "./fixtures/seed-posts";
-import { ADMIN_EMAIL, loginAsAdmin } from "./utils/admin";
+import { ADMIN_EMAIL, loginAsAdmin, submitAdminLogin } from "./utils/admin";
 import { resetPasswordViaDevInbox } from "./utils/reset-password";
 
 test.describe("auth", () => {
@@ -13,15 +13,20 @@ test.describe("auth", () => {
     await prisma.$disconnect();
   });
 
-  test("unauthenticated access is redirected to login", async ({ page }) => {
-    await page.goto(href("/admin/objave"));
-    await expect(page).toHaveURL(new RegExp(String.raw`${href("/prijava")}\?redirectTo=`));
+  test("login returns the editor to the requested page of posts", async ({ page }) => {
+    const destination = "/admin/objave?page=2";
+
+    await page.goto(destination);
+    await expect(page).toHaveURL(
+      (url) => url.pathname === "/prijava" && url.searchParams.get("redirectTo") === destination,
+    );
+    await submitAdminLogin(page);
+    await expect(page).toHaveURL(destination);
+    await expect(page.getByText("Stranica 2 od 2")).toBeVisible();
   });
 
   test("admin can log in and see the post list", async ({ page }) => {
     await loginAsAdmin(page);
-
-    await expect(page).toHaveURL(new RegExp(`${href("/admin/objave")}$`));
     await expect(page.getByRole("heading", { name: "Objave" })).toBeVisible();
     await expect(page.getByRole("link", { name: POSTS_TITLES[0], exact: true })).toBeVisible();
   });

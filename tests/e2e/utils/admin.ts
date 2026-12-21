@@ -24,11 +24,14 @@ function requireEnv(name: string): string {
 export const ADMIN_EMAIL = requireEnv("E2E_ADMIN_EMAIL");
 const ADMIN_PASSWORD = requireEnv("E2E_ADMIN_PASSWORD");
 
-export async function loginAsAdmin(page: Page) {
-  await page.goto(href("/prijava"));
+export async function submitAdminLogin(page: Page) {
   await page.getByLabel("E-mail").fill(ADMIN_EMAIL);
   await page.getByLabel("Lozinka").fill(ADMIN_PASSWORD);
   await page.getByRole("button", { name: "Prijavi se" }).click();
+}
 
-  await expect(page).toHaveURL(new RegExp(`${href("/admin/objave")}$`));
+export async function loginAsAdmin(page: Page) {
+  await page.goto(href("/prijava"));
+  await submitAdminLogin(page);
+  await expect(page).toHaveURL(href("/admin/objave"));
 }

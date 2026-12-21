@@ -1,4 +1,4 @@
-import { chromium, expect, type Browser } from "@playwright/test";
+import { chromium, expect, type Browser, type Locator, type Page } from "@playwright/test";
 import express from "express";
 import { once } from "node:events";
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
@@ -16,15 +16,33 @@ import {
 
 const viewports = {
   Mobile: { width: 390, height: 844 },
+  Tablet: { width: 820, height: 1180 },
   Desktop: { width: 1440, height: 1000 },
 };
+
+const openLightbox = "public-posts--open-lightbox";
+const tabletStories = new Set([
+  "layout--header",
+  "public-posts--featured-carousel",
+  openLightbox,
+  "admin-posts--list",
+  "admin-posts--create",
+  "admin-posts--create-sergija",
+  "admin-posts--publication-feedback",
+  "admin-posts--edit",
+  "admin-posts--validation",
+  "admin-community--contact",
+]);
 
 function storyViews(id: string): View[] {
   const views: View[] = [["Mobile", "light"]];
 
-  // The mobile menu interaction needs its small-screen trigger.
+  // The bottom navigation is available only on small screens.
   if (id === "layout--mobile-header") return views;
   if (id === "layout--header") views.push(["Mobile", "dark"]);
+
+  if (tabletStories.has(id)) views.push(["Tablet", "light"]);
+
   views.push(["Desktop", "light"]);
   if (id === "layout--header" || id === "foundations--colors") views.push(["Desktop", "dark"]);
 
@@ -166,11 +184,12 @@ async function capture({
   view: View;
 }): Promise<Capture> {
   if (!stories.has(id)) return { kind: "missing" };
-  const focus =
-    id === "public-post-card--with-image" ? "#storybook-root article" : "#storybook-root";
   const [size, theme] = view;
   const page = await browser.newPage({
-    viewport: viewports[size],
+    viewport:
+      size === "Tablet" && id === "admin-posts--list"
+        ? { width: 912, height: 1024 }
+        : viewports[size],
     deviceScaleFactor: 1,
     colorScheme: theme,
     reducedMotion: "reduce",
@@ -215,7 +234,7 @@ async function capture({
     }
 
     reason = "Story is not visible";
-    const subject = page.locator(focus);
+    const subject = captureSubject(page, id);
 
     await expect(subject).toBeVisible({ timeout: 5000 });
     reason = "Images did not finish loading";
@@ -265,26 +284,7 @@ async function capture({
     }
 
     reason = "Could not take a screenshot";
-    const clip = await subject.evaluate((element) => {
-      // Shadows and outlines extend beyond the element's bounding box.
-      const margin = 32;
-      const { left, right, top, bottom } = element.getBoundingClientRect();
-      const x = Math.max(0, Math.floor(left + scrollX - margin));
-      const y = Math.max(0, Math.floor(top + scrollY - margin));
-
-      return {
-        x,
-        y,
-        width: Math.ceil(right + scrollX + margin) - x,
-        height: Math.ceil(bottom + scrollY + margin) - y,
-      };
-    });
-    const png = await page.screenshot({
-      animations: "disabled",
-      timeout: 5000,
-      fullPage: true,
-      clip,
-    });
+    const png = await screenshot(page, subject, id, size);
 
     if (pageErrors.length) {
       throw new AggregateError(pageErrors, "Storybook preview raised an error");
@@ -298,6 +298,49 @@ async function capture({
   } finally {
     await page.close();
   }
+}
+
+function captureSubject(page: Page, id: string) {
+  if (id === openLightbox) return page.getByRole("dialog");
+  if (id === "public-post-card--with-image") return page.locator("#storybook-root article");
+
+  return page.locator("#storybook-root");
+}
+
+async function screenshot(page: Page, subject: Locator, id: string, size: View[0]) {
+  const options = { animations: "disabled", timeout: 5000 } as const;
+
+  // The gallery lives in a fixed portal above the article.
+  if (id === openLightbox) return page.screenshot(options);
+
+  // The fixed bottom bar is outside the header's bounding box.
+  const includeBottomBar =
+    size !== "Desktop" &&
+    [
+      "layout--header",
+      "layout--active-navigation",
+      "layout--mobile-header",
+      "layout--page",
+    ].includes(id);
+
+  if (includeBottomBar) return page.screenshot({ ...options, fullPage: true });
+
+  const clip = await subject.evaluate((element) => {
+    // Shadows and outlines extend beyond the element's bounding box.
+    const margin = 32;
+    const { left, right, top, bottom } = element.getBoundingClientRect();
+    const x = Math.max(0, Math.floor(left + scrollX - margin));
+    const y = Math.max(0, Math.floor(top + scrollY - margin));
+
+    return {
+      x,
+      y,
+      width: Math.ceil(right + scrollX + margin) - x,
+      height: Math.ceil(bottom + scrollY + margin) - y,
+    };
+  });
+
+  return page.screenshot({ ...options, fullPage: true, clip });
 }
 
 // Asset names appear in HTML, Markdown and the Actions output file.
@@ -341,26 +384,31 @@ async function compare({
   const { width, height } = current.info;
   const sameSize = old.info.width === width && old.info.height === height;
 
-  if (sameSize && old.data.equals(current.data)) return;
-
-  if (sameSize) {
-    const diff = Buffer.from(current.data);
-
-    for (let i = 0; i < diff.length; i += 4) {
-      if (old.data.readUInt32BE(i) === current.data.readUInt32BE(i)) {
-        diff[i + 3] = 64;
-      } else {
-        diff.writeUInt32BE(0xe3_1b_65_ff, i);
-      }
-    }
-
-    figures.push({
-      label: "Pixel diff",
-      png: await sharp(diff, { raw: { width, height, channels: 4 } })
-        .png()
-        .toBuffer(),
-    });
+  if (!sameSize) {
+    return {
+      kind: "Changed",
+      figures,
+      sizes: { before: [old.info.width, old.info.height], after: [width, height] },
+    };
   }
+
+  if (old.data.equals(current.data)) return;
+  const diff = Buffer.from(current.data);
+
+  for (let i = 0; i < diff.length; i += 4) {
+    if (old.data.readUInt32BE(i) === current.data.readUInt32BE(i)) {
+      diff[i + 3] = 64;
+    } else {
+      diff.writeUInt32BE(0xe3_1b_65_ff, i);
+    }
+  }
+
+  figures.push({
+    label: "Pixel diff",
+    png: await sharp(diff, { raw: { width, height, channels: 4 } })
+      .png()
+      .toBuffer(),
+  });
 
   return { kind: "Changed", figures };
 }

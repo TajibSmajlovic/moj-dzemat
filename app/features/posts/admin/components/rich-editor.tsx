@@ -36,6 +36,7 @@ type RichEditorProps = {
   /** Fired on every content change with the current HTML string. */
   onChange: (html: string) => void;
   label: string;
+  describedBy?: string;
   /** Maps to Tiptap's `editable`. */
   disabled?: boolean;
   /** Placeholder shown when the editor is empty. */
@@ -52,6 +53,7 @@ export function RichEditor({
   value,
   onChange,
   label,
+  describedBy,
   disabled = false,
   placeholder = "Počnite pisati…",
   id = "",
@@ -76,7 +78,7 @@ export function RichEditor({
     content: value,
     editable: !disabled,
     onUpdate({ editor: e }) {
-      onChange(e.getHTML());
+      onChange(e.isEmpty ? "" : e.getHTML());
     },
     editorProps: {
       transformPastedHTML(html) {
@@ -85,6 +87,7 @@ export function RichEditor({
       attributes: {
         id,
         "aria-label": label,
+        ...(describedBy && { "aria-describedby": describedBy }),
         "aria-multiline": "true",
         class:
           "prose prose-stone prose-headings:text-foreground prose-a:text-primary prose-strong:text-foreground prose-blockquote:border-primary/30 dark:prose-invert dark:prose-a:text-primary max-w-none min-h-[240px] px-4 py-3 focus:outline-none " +

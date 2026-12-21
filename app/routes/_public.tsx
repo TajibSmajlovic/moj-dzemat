@@ -37,12 +37,16 @@ export default function PublicLayout({ loaderData }: Route.ComponentProps) {
   return (
     <PublicViewTransitionProvider>
       <WebPushProvider config={rootData?.webPush ?? { enabled: false }}>
-        <div className="bg-background text-foreground relative flex min-h-screen flex-col">
-          <AnnouncementBar
-            announcement={loaderData.announcement}
-            className="public-announcement-shell"
+        <div className="public-shell bg-background text-foreground relative flex min-h-dvh flex-col">
+          <SiteHeader
+            announcement={
+              <AnnouncementBar
+                announcement={loaderData.announcement}
+                className="public-announcement-shell relative"
+              />
+            }
+            adminHref={loaderData.isAdminLoggedIn ? href("/admin") : href("/prijava")}
           />
-          <SiteHeader adminHref={loaderData.isAdminLoggedIn ? href("/admin") : href("/prijava")} />
 
           <PublicSectionViewTransition>
             <div className="flex flex-1 flex-col">

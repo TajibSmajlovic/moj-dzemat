@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef, useState, type Dispatch, type ReactNode } from "react";
-import { Form, Link, useFetcher } from "react-router";
+import { Link, useFetcher } from "react-router";
 
 import {
   getFormProps,
@@ -12,6 +12,7 @@ import {
 import { parseWithZod } from "@conform-to/zod/v4";
 import { Bell, Eye, Pin, Play, Plus, ScanText, Star, Trash2 } from "lucide-react";
 
+import { EditorForm } from "#app/components/forms/editor-form";
 import { FieldFrame } from "#app/components/forms/field-frame";
 import { FormActions } from "#app/components/forms/form-actions";
 import { SelectField } from "#app/components/forms/select-field";
@@ -139,7 +140,7 @@ export function PostForm({
     savedCount: post?.images.length ?? 0,
     savedImages:
       post && post.images.length > 0 ? (
-        <ul className="grid gap-3 sm:grid-cols-3">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13.5rem),1fr))] gap-3">
           {post.images.map((image) => (
             <ExistingImage key={image.id} postId={post.id} image={image} />
           ))}
@@ -154,17 +155,28 @@ export function PostForm({
   };
 
   return (
-    <Form
+    <EditorForm
       method="post"
       {...getFormProps(form)}
+      trackField={(name, value) => {
+        if (name === "videoUrl") return typeof value === "string" && value.trim() !== "";
+        if (name === "slugSource") return false;
+
+        // Deleting a saved image persists immediately, separately from the post.
+        if (name.startsWith("imageAltText:")) {
+          return post?.images.some((image) => name === `imageAltText:${image.id}`) ?? false;
+        }
+
+        return true;
+      }}
       encType="multipart/form-data"
-      className="flex flex-col"
+      className="@container flex flex-col"
     >
       <IntentInput intent={isEdit ? PostAdminIntents.Update : PostAdminIntents.Create} />
       {isEdit ? <input type="hidden" name="id" value={post.id} /> : null}
       {isEdit ? null : <input type="hidden" name="slugSource" value={draft.slugSource} />}
 
-      <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+      <div className="flex-1 space-y-5 px-4 py-5 sm:px-6 sm:py-6">
         {form.errors?.length ? (
           <Alert variant="destructive">
             <AlertDescription>{form.errors[0]}</AlertDescription>
@@ -173,12 +185,14 @@ export function PostForm({
 
         <div
           className={cn(
-            images.obituaryLayout &&
-              "grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start",
+            "grid min-w-0 grid-cols-1 items-start gap-6",
+            images.obituaryLayout
+              ? "@3xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+              : "@3xl:grid-cols-[minmax(0,1fr)_17rem]",
           )}
         >
           {images.obituaryLayout ? (
-            <div className="lg:sticky lg:top-4">{images.section}</div>
+            <div className="@3xl:sticky @3xl:top-24">{images.section}</div>
           ) : null}
 
           <div className="min-w-0 space-y-5">
@@ -186,6 +200,18 @@ export function PostForm({
             <SlugField field={fields.slug} draft={draft} dispatch={dispatch} isEdit={isEdit} />
             <TypeField field={fields.type} type={draft.type} onChange={changeType} />
 
+            <PostBodyField field={fields.body} draft={draft} dispatch={dispatch} />
+
+            {images.obituaryLayout ? null : images.section}
+            <VideosSection videos={post?.videos} />
+          </div>
+          <section
+            className={cn(
+              "bg-muted/40 rounded-xl border p-4",
+              images.obituaryLayout ? "@3xl:col-start-2" : "@3xl:sticky @3xl:top-24",
+            )}
+          >
+            <h2 className="font-display mb-3 text-lg font-semibold">Postavke objave</h2>
             <PostFlags
               post={post}
               draft={draft}
@@ -193,23 +219,19 @@ export function PostForm({
               webPushEnabled={webPushEnabled}
               notificationDecisionRecorded={notificationDecisionRecorded}
             />
-
-            <PostBodyField field={fields.body} draft={draft} dispatch={dispatch} />
-
-            {images.obituaryLayout ? null : images.section}
-            <VideosSection videos={post?.videos} />
-          </div>
+          </section>
         </div>
       </div>
 
       <PostFormActions
+        notificationDecisionRecorded={notificationDecisionRecorded}
         post={post}
         draft={draft}
         webPushEnabled={webPushEnabled}
         cancelTo={cancelTo}
         submitting={submitting}
       />
-    </Form>
+    </EditorForm>
   );
 }
 
@@ -233,8 +255,15 @@ function usePostForm(post: SavedPost | undefined, lastResult: PostFormProps["las
       : undefined,
     shouldValidate: "onBlur",
     shouldRevalidate: "onInput",
-    onValidate({ formData }) {
-      return parseWithZod(formData, { schema: PostFormSchema });
+    onValidate({ form, formData }) {
+      const submission = parseWithZod(formData, { schema: PostFormSchema });
+
+      // Conform can focus native inputs, but the HTML field is hidden behind Tiptap.
+      if (submission.status === "error" && Object.keys(submission.error ?? {})[0] === "body") {
+        form.querySelector<HTMLElement>('[contenteditable="true"]')?.focus();
+      }
+
+      return submission;
     },
   });
 }
@@ -413,7 +442,7 @@ function TranscribeControl({
         size="sm"
         disabled={busy}
         onClick={onTranscribe}
-        className="gap-2"
+        className="h-auto min-h-10 max-w-full gap-2 whitespace-normal"
       >
         <ScanText className="h-4 w-4" aria-hidden="true" />
         Prepiši tekst sa slike
@@ -597,9 +626,12 @@ function PostFlags({
   webPushEnabled,
   notificationDecisionRecorded,
 }: PostFlagsProps) {
+  const [featured, setFeatured] = useState(post?.featured ?? false);
+  const [pinned, setPinned] = useState(post?.pinned ?? false);
+
   return (
     <div className="space-y-3 pt-1">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-x-4 gap-y-1">
         <FlagToggle
           id="post-publish"
           name="publish"
@@ -618,19 +650,26 @@ function PostFlags({
         <FlagToggle
           id="post-featured"
           name="featured"
-          defaultChecked={post?.featured ?? false}
+          checked={featured}
+          onCheckedChange={setFeatured}
           icon={<Star className="text-secondary h-4 w-4" aria-hidden="true" />}
           label="Istaknuto"
         />
         <FlagToggle
           id="post-pinned"
           name="pinned"
-          defaultChecked={post?.pinned ?? false}
+          checked={pinned}
+          onCheckedChange={setPinned}
           icon={<Pin className="text-primary h-4 w-4" aria-hidden="true" />}
           label="Na vrhu"
         />
       </div>
 
+      {featured && pinned && (
+        <p role="status" className="text-primary text-sm font-medium">
+          Objava će imati obje oznake. Među objavama na vrhu novije se prikazuju prve.
+        </p>
+      )}
       <p id={NOTIFY_HELP_ID} className="text-muted-foreground text-xs">
         {webPushEnabled
           ? "Obavijest se šalje samo pri prvoj objavi."
@@ -707,6 +746,7 @@ function PostBodyField({
         <RichEditor
           id={field.id}
           label="Tekst"
+          describedBy={field.errorId}
           value={draft.body.value}
           onChange={(value) => {
             if (touchedRef.current) dispatch({ kind: "body-edited", value });
@@ -714,7 +754,9 @@ function PostBodyField({
           placeholder="Počnite pisati tekst objave…"
         />
       </div>
-      {field.errors?.length ? <p className="text-destructive text-xs">{field.errors[0]}</p> : null}
+      <p id={field.errorId} aria-live="polite" className="text-destructive text-xs empty:hidden">
+        {field.errors?.[0]}
+      </p>
     </div>
   );
 }
@@ -724,6 +766,7 @@ function PostBodyField({
    "Sačuvaj" keeps a draft, and a line says when subscribers get notified.
  */
 function PostFormActions({
+  notificationDecisionRecorded,
   post,
   draft,
   webPushEnabled,
@@ -735,17 +778,25 @@ function PostFormActions({
   webPushEnabled: boolean;
   cancelTo?: string;
   submitting?: boolean;
+  notificationDecisionRecorded: boolean;
 }) {
-  const notifiesSubscribers = !post && draft.publish.value && draft.notify.value && webPushEnabled;
+  const notifiesSubscribers =
+    post?.status !== "published" &&
+    !notificationDecisionRecorded &&
+    draft.publish.value &&
+    draft.notify.value &&
+    webPushEnabled;
   const saveLabel = post ? "Spremi izmjene" : draft.publish.value ? "Objavi" : "Sačuvaj";
 
   return (
-    <FormActions className="flex-wrap">
-      {notifiesSubscribers ? (
-        <p id="post-submit-note" className="text-muted-foreground mr-auto text-xs">
-          Pretplatnici će dobiti obavijest.
-        </p>
-      ) : null}
+    <FormActions sticky className="flex-wrap gap-1.5 px-2 py-2 sm:px-4 sm:py-3">
+      <p
+        id="post-submit-note"
+        role="status"
+        className="text-muted-foreground mr-auto w-full px-1 text-xs @3xl:w-auto"
+      >
+        {notifiesSubscribers ? "Pretplatnici će dobiti obavijest." : "Obavijest se neće poslati."}
+      </p>
       {cancelTo ? (
         <Button type="button" variant="ghost" asChild>
           <Link to={cancelTo}>Odustani</Link>
@@ -759,11 +810,7 @@ function PostFormActions({
           </Link>
         </Button>
       ) : null}
-      <Button
-        type="submit"
-        disabled={submitting}
-        aria-describedby={notifiesSubscribers ? "post-submit-note" : undefined}
-      >
+      <Button type="submit" disabled={submitting} aria-describedby="post-submit-note">
         {submitting ? "Spremanje…" : saveLabel}
       </Button>
     </FormActions>
@@ -782,7 +829,7 @@ function FlagToggle({
   return (
     <label
       htmlFor={id}
-      className="flex cursor-pointer items-center gap-2 text-sm font-medium has-disabled:cursor-not-allowed has-disabled:opacity-70"
+      className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium has-disabled:cursor-not-allowed has-disabled:opacity-70"
     >
       <Checkbox
         id={id}

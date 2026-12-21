@@ -125,7 +125,7 @@ export default function AdminEditPost({ actionData, loaderData }: Route.Componen
   const submitting = isSubmittingIntent(navigation, PostAdminIntents.Update);
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
+    <main className="mx-auto max-w-5xl px-3 py-6 sm:px-4 sm:py-8">
       <AdminPageHeader
         className="mb-6"
         backTo={href("/admin/objave")}

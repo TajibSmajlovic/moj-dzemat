@@ -112,14 +112,19 @@ export const MobileHeader: StoryObj = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    await userEvent.click(canvas.getByRole("button", { name: "Otvori meni" }));
     const navigation = canvas.getByRole("navigation", { name: "Mobilna navigacija" });
 
-    await waitFor(() => expect(navigation).toBeVisible());
+    await expect(within(navigation).getAllByRole("link")).toHaveLength(4);
+    await expect(canvas.getByRole("link", { name: "Prijava za administratore" })).toHaveAttribute(
+      "href",
+      "/prijava",
+    );
     await userEvent.click(within(navigation).getByRole("link", { name: "Kontakt" }));
-    await expect(canvas.getByRole("button", { name: "Otvori meni" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
+    await waitFor(() =>
+      expect(within(navigation).getByRole("link", { name: "Kontakt" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      ),
     );
   },
 };

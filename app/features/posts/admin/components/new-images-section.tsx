@@ -60,9 +60,10 @@ export function NewImagesSection({
 
     const files = new DataTransfer();
 
+    // A rejected selection also replaces the native file list, even if previews stay unchanged.
     for (const image of newImages) files.items.add(image.file);
     input.files = files.files;
-  }, [newImages]);
+  }, [newImages, refusals]);
 
   usePastedImages(canAddMore ? onAdd : null);
 
@@ -118,7 +119,14 @@ export function NewImagesSection({
       />
 
       {newImages.length > 0 ? (
-        <ul className={cn("grid gap-3", obituary ? "grid-cols-1" : "sm:grid-cols-3")}>
+        <ul
+          className={cn(
+            "grid gap-3",
+            obituary
+              ? "grid-cols-1"
+              : "grid-cols-[repeat(auto-fill,minmax(min(100%,13.5rem),1fr))]",
+          )}
+        >
           {newImages.map((image, index) => (
             <NewImageCard
               key={image.key}

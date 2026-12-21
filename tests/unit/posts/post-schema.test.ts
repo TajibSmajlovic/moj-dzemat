@@ -10,24 +10,26 @@ describe("PostFormSchema", () => {
     body: "Tijelo objave.",
   };
 
-  it("accepts a valid payload", () => {
-    const result = PostFormSchema.safeParse(valid);
-
-    expect(result.success).toBe(true);
+  it("accepts the form and leaves all unchecked options off", () => {
+    expect(PostFormSchema.parse(valid)).toEqual({
+      ...valid,
+      slugSource: "manual",
+      publish: false,
+      notifyOnPublish: false,
+      featured: false,
+      pinned: false,
+    });
   });
 
   it("rejects a slug with uppercase letters", () => {
     const result = PostFormSchema.safeParse({ ...valid, slug: "Prva-Objava" });
 
-    expect(result.success).toBe(false);
-    if (result.success) return;
-
-    const issue = result.error.issues.find((i) => i.path[0] === "slug");
+    const issue = result.error?.issues.find((item) => item.path[0] === "slug");
 
     expect(issue?.message).toMatch(/mala slova/);
   });
 
-  it("rejects a slug with leading or trailing dashes", () => {
+  it("rejects a slug with leading, trailing or consecutive dashes", () => {
     const badSlugs = ["-hello", "hello-", "foo--bar"];
 
     for (const slug of badSlugs) {
@@ -50,66 +52,49 @@ describe("PostFormSchema", () => {
     expect(result.success).toBe(false);
   });
 
-  it("does not accept the server-managed publishedAt field", () => {
-    const result = PostFormSchema.safeParse({
-      ...valid,
-      publishedAt: "2026-04-17T15:30",
-    });
+  it("strips a publication date supplied by the editor", () => {
+    const result = PostFormSchema.parse({ ...valid, publishedAt: "2026-04-17T15:30" });
 
-    expect(result.success).toBe(true);
-
-    if (result.success) {
-      expect("publishedAt" in result.data).toBe(false);
-    }
+    expect(result).not.toHaveProperty("publishedAt");
+    expect(result.title).toBe("Prva objava");
   });
 
-  describe("checkbox shim", () => {
-    it("defaults to false when the field is omitted", () => {
-      const result = PostFormSchema.safeParse(valid);
-
-      expect(result.success).toBe(true);
-
-      if (!result.success) {
-        return;
-      }
-
-      expect(result.data.publish).toBe(false);
-      expect(result.data.notifyOnPublish).toBe(false);
-      expect(result.data.featured).toBe(false);
-      expect(result.data.pinned).toBe(false);
-    });
-
-    it("treats the literal 'on' as true (matching the browser checkbox encoding)", () => {
-      const result = PostFormSchema.safeParse({
+  describe("browser checkboxes", () => {
+    it("accepts all four checked options together", () => {
+      const options = PostFormSchema.parse({
         ...valid,
         publish: "on",
-        featured: "on",
         pinned: "on",
+        featured: "on",
         notifyOnPublish: "on",
       });
 
-      expect(result.success).toBe(true);
+      expect(options).toMatchObject({
+        publish: true,
+        pinned: true,
+        featured: true,
+        notifyOnPublish: true,
+      });
+    });
 
-      if (!result.success) {
-        return;
+    it("keeps each checked option independent", () => {
+      const unchecked = { publish: false, pinned: false, featured: false, notifyOnPublish: false };
+
+      for (const name of Object.keys(unchecked)) {
+        const result = PostFormSchema.parse({ ...valid, [name]: "on" });
+
+        expect(result).toMatchObject({ ...unchecked, [name]: true });
       }
-
-      expect(result.data.publish).toBe(true);
-      expect(result.data.featured).toBe(true);
-      expect(result.data.pinned).toBe(true);
-      expect(result.data.notifyOnPublish).toBe(true);
     });
 
     it("rejects values other than 'on' or undefined", () => {
-      // 'off' is not how browsers encode an unchecked box (they omit the field
-      // entirely), so accepting it would mask a real submission bug.
-      expect(PostFormSchema.safeParse({ ...valid, publish: "off" }).success).toBe(false);
-      expect(PostFormSchema.safeParse({ ...valid, featured: "off" }).success).toBe(false);
-      expect(PostFormSchema.safeParse({ ...valid, publish: true }).success).toBe(false);
-      expect(PostFormSchema.safeParse({ ...valid, featured: true }).success).toBe(false);
-      expect(PostFormSchema.safeParse({ ...valid, pinned: false }).success).toBe(false);
-      expect(PostFormSchema.safeParse({ ...valid, pinned: 1 }).success).toBe(false);
-      expect(PostFormSchema.safeParse({ ...valid, notifyOnPublish: "off" }).success).toBe(false);
+      for (const field of ["publish", "pinned", "featured", "notifyOnPublish"]) {
+        for (const value of ["off", true, false, 1]) {
+          const result = PostFormSchema.safeParse({ ...valid, [field]: value });
+
+          expect(result.error?.issues[0]?.path).toEqual([field]);
+        }
+      }
     });
   });
 });

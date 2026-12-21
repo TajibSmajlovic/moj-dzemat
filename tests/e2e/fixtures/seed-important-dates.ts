@@ -14,7 +14,7 @@ const E2E_CURRENT_YEAR = Number(getTodayYmd().slice(0, 4));
 
 // December 31 is always in the current public window. The recurring source
 // starts in the current year so this remains valid even when run on that day.
-const SEEDED_IMPORTANT_DATES = [
+export const SEEDED_IMPORTANT_DATES = [
   {
     key: "future",
     title: "E2E važan nadolazeći datum",

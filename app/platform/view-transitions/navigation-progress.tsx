@@ -3,8 +3,8 @@ import { useNavigation } from "react-router";
 
 import { isPublicPathname } from "#app/platform/view-transitions/view-transition-model";
 
-const NAVIGATION_PROGRESS_DELAY_MS = 200;
-const NAVIGATION_PROGRESS_MIN_VISIBLE_MS = 140;
+const NAVIGATION_PROGRESS_DELAY_MS = 1000;
+const NAVIGATION_PROGRESS_MIN_VISIBLE_MS = 400;
 
 export function NavigationProgress() {
   const navigation = useNavigation();
@@ -37,7 +37,7 @@ export function NavigationProgress() {
     const hideTimer = setTimeout(() => setVisible(false), remaining);
 
     return () => clearTimeout(hideTimer);
-  }, [isPublicGetNavigation, visible]);
+  }, [isPublicGetNavigation, navigation.location?.key, visible]);
 
   return (
     <div

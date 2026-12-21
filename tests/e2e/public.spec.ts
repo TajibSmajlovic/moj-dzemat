@@ -8,6 +8,7 @@ import { DZEMAT_LOCATION } from "../../app/lib/maps";
 import { SOCIAL_LINKS } from "../../app/lib/social-links";
 import { SEEDED_ANNOUNCEMENT_MESSAGE } from "./fixtures/seed-announcements";
 import { POSTS_TITLES, SEEDED_POSTS } from "./fixtures/seed-posts";
+import { expectNoHorizontalOverflow } from "./utils/layout";
 
 function seededPostOfType(type: (typeof SEEDED_POSTS)[number]["type"]) {
   const post = SEEDED_POSTS.find((seededPost) => seededPost.type === type);
@@ -65,9 +66,7 @@ test.describe("public", () => {
 
     expect(dates?.y).toBeLessThan(questions!.y);
     expect(questions?.y).toBeLessThan(3 * 844);
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
-    ).toBe(false);
+    await expectNoHorizontalOverflow(page);
 
     await page.getByRole("link", { name: "Pogledaj sve objave" }).click();
     await expect(page).toHaveURL(href("/objave"));
@@ -98,7 +97,7 @@ test.describe("public", () => {
       );
     }
 
-    await expect(banner.getByRole("link", { name: "Admin" })).toBeVisible();
+    await expect(banner.getByRole("link", { name: "Prijava za administratore" })).toBeVisible();
   });
 
   test("filter query string scopes the feed", async ({ page }) => {

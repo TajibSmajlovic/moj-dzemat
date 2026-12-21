@@ -50,19 +50,34 @@ export function PostFilter({ active, destination = "home" }: PostFilterProps) {
   }, []);
 
   useEffect(() => {
-    updateEdgeFade();
-
     const node = scrollRef.current;
 
     if (!node) return;
+
+    const revealActive = () => {
+      const link = node.querySelector<HTMLAnchorElement>('[aria-current="page"]');
+
+      if (link) {
+        const bounds = node.getBoundingClientRect();
+        const selected = link.getBoundingClientRect();
+        const left = selected.left - bounds.left - 32;
+        const right = selected.right - bounds.right + 32;
+
+        node.scrollLeft += Math.min(0, left) + Math.max(0, right);
+      }
+
+      updateEdgeFade();
+    };
+
+    revealActive();
     if (typeof ResizeObserver === "undefined") return;
 
-    const resizeObserver = new ResizeObserver(updateEdgeFade);
+    const resizeObserver = new ResizeObserver(revealActive);
 
     resizeObserver.observe(node);
 
     return () => resizeObserver.disconnect();
-  }, [updateEdgeFade]);
+  }, [active, updateEdgeFade]);
 
   return (
     <nav aria-label="Filtriranje objava" className="relative -mx-4 sm:mx-0">
@@ -71,7 +86,7 @@ export function PostFilter({ active, destination = "home" }: PostFilterProps) {
         onScroll={updateEdgeFade}
         className="[scrollbar-width:none] overflow-x-auto px-4 pb-1 [-ms-overflow-style:none] sm:px-0 [&::-webkit-scrollbar]:hidden"
       >
-        <div className="flex w-max min-w-full gap-2 sm:w-auto sm:min-w-0 sm:flex-wrap">
+        <div className="flex w-max min-w-full gap-2">
           {tabs.map((tab) => {
             const targetHref =
               tab.value === "all" ? basePath : `${basePath}?vrsta=${encodeURIComponent(tab.value)}`;
@@ -90,7 +105,7 @@ export function PostFilter({ active, destination = "home" }: PostFilterProps) {
                   prefetch="intent"
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-balance transition-[background-color,color,box-shadow] sm:px-4 sm:py-2",
+                    "inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-balance transition-[background-color,color,box-shadow] sm:px-4 sm:py-2",
                     "focus-visible:ring-ring focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
                     isActive
                       ? "bg-primary text-primary-foreground shadow-md"
@@ -108,14 +123,14 @@ export function PostFilter({ active, destination = "home" }: PostFilterProps) {
       <div
         aria-hidden="true"
         className={cn(
-          "from-background pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-linear-to-r to-transparent transition-opacity duration-200 sm:hidden",
+          "from-background pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-linear-to-r to-transparent transition-opacity duration-200 sm:hidden",
           edgeFade.left ? "opacity-100" : "opacity-0",
         )}
       />
       <div
         aria-hidden="true"
         className={cn(
-          "from-background pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-linear-to-l to-transparent transition-opacity duration-200 sm:hidden",
+          "from-background pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-linear-to-l to-transparent transition-opacity duration-200 sm:hidden",
           edgeFade.right ? "opacity-100" : "opacity-0",
         )}
       />

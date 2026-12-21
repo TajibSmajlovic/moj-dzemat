@@ -290,3 +290,44 @@
     scroll-behavior: auto !important;
   }
 }
+
+@layer components {
+  .featured-panel {
+    background:
+      radial-gradient(circle at top right, hsl(var(--secondary) / 0.18), transparent 13rem),
+      radial-gradient(circle at bottom left, hsl(var(--emerald-glow) / 0.18), transparent 12rem),
+      hsl(var(--featured-background));
+  }
+  .public-shell {
+    --public-bar: calc(4.5rem + env(safe-area-inset-bottom));
+    padding-bottom: var(--public-bar);
+  }
+  .public-mobile-nav {
+    display: grid;
+    min-height: 3.625rem;
+  }
+  body:has([role="dialog"][data-state="open"]) .public-mobile-nav {
+    display: none;
+  }
+  html:has(.admin-shell) {
+    scroll-padding-block: 5rem calc(8rem + env(safe-area-inset-bottom));
+  }
+  html:has(.public-shell) {
+    scroll-padding-block: 8rem calc(5rem + env(safe-area-inset-bottom));
+  }
+  @media (width >= 64rem) {
+    .public-shell {
+      --public-bar: 0px;
+    }
+  }
+  @media (width < 40rem), (width < 64rem) and (height < 54rem) {
+    .public-site-header[data-tucked="true"]:not(:focus-within, :has([role="progressbar"])) {
+      translate: 0 -105%;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .public-site-header {
+        transition: translate 180ms ease-out;
+      }
+    }
+  }
+}
