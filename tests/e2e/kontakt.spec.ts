@@ -1,7 +1,8 @@
 import { href } from "react-router";
 
-import { expect, test, type BrowserContext } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
+import { DZEMAT_LOCATION } from "../../app/lib/maps";
 import { loginAsAdmin } from "./utils/admin";
 
 async function omitExternalMap(context: BrowserContext) {
@@ -95,6 +96,54 @@ test.describe("kontakt", () => {
 
     await page.goto(href("/"));
     await expect(page.getByRole("heading", { name: "Informacije o džematu" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Pogledaj kontakt" })).toBeVisible();
+    const openContact = page.getByRole("link", { name: "Pogledaj kontakt" });
+
+    await expect(openContact).toBeVisible();
+    await openContact.click();
+    await checkMobileShortcuts(page, uniquePhone);
   });
 });
+
+async function checkMobileShortcuts(page: Page, phone: string) {
+  const shortcuts = page.locator("main header");
+
+  await expect(shortcuts).toHaveCSS("opacity", "1");
+
+  await expect(shortcuts.getByRole("link", { name: "Pozovi" })).toHaveAttribute(
+    "href",
+    `tel:${phone}`,
+  );
+  await expect(shortcuts.getByRole("link", { name: "Pošalji e-mail" })).toHaveAttribute(
+    "href",
+    "mailto:kontakt-e2e@example.com",
+  );
+
+  if (DZEMAT_LOCATION) {
+    await expect(shortcuts.getByRole("link", { name: "Upute do džamije" })).toHaveAttribute(
+      "href",
+      DZEMAT_LOCATION.directionsUrl,
+    );
+  }
+
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const buttons = await shortcuts.getByRole("link").evaluateAll((links) =>
+      links.map((link) => {
+        const { top, width, height, right } = link.getBoundingClientRect();
+
+        return { top, width, height, right };
+      }),
+    );
+
+    const first = buttons[0];
+
+    if (!first) throw new Error("Expected public contact actions");
+
+    for (const button of buttons) {
+      expect(button.top).toBe(first.top);
+      expect(button.width).toBeCloseTo(first.width, 1);
+      expect(button.height).toBeGreaterThanOrEqual(44);
+      expect(button.right).toBeLessThanOrEqual(width);
+    }
+  }
+}

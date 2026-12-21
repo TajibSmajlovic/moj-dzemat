@@ -92,15 +92,24 @@ function Carousel({
 
   const handleKeyDown = React.useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
-      if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        scrollPrev();
-      } else if (event.key === "ArrowRight") {
-        event.preventDefault();
-        scrollNext();
+      if (!api || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+
+      event.preventDefault();
+      api.plugins().autoplay?.stop();
+      const slides = api.slideNodes();
+      const fromSlide =
+        event.target instanceof Node && slides[api.selectedScrollSnap()]?.contains(event.target);
+
+      if (event.key === "ArrowLeft") api.scrollPrev();
+      else api.scrollNext();
+
+      if (fromSlide) {
+        slides[api.selectedScrollSnap()]
+          ?.querySelector<HTMLElement>("a[href], button:enabled")
+          ?.focus({ preventScroll: true });
       }
     },
-    [scrollPrev, scrollNext],
+    [api],
   );
 
   React.useEffect(() => {
@@ -176,13 +185,7 @@ function CarouselPrevious({
     <Button
       variant={variant}
       size={size}
-      className={cn(
-        "absolute h-8 w-8 rounded-full",
-        orientation === "horizontal"
-          ? "top-1/2 -left-4 -translate-y-1/2 sm:-left-12"
-          : "-top-12 -translate-x-1/2 rotate-90",
-        className,
-      )}
+      className={cn("size-11 rounded-full", orientation === "vertical" && "rotate-90", className)}
       disabled={!canScrollPrev}
       onClick={scrollPrev}
       {...props}
@@ -205,13 +208,7 @@ function CarouselNext({
     <Button
       variant={variant}
       size={size}
-      className={cn(
-        "absolute h-8 w-8 rounded-full",
-        orientation === "horizontal"
-          ? "top-1/2 -right-4 -translate-y-1/2 sm:-right-12"
-          : "-bottom-12 left-1/2 -translate-x-1/2 rotate-90",
-        className,
-      )}
+      className={cn("size-11 rounded-full", orientation === "vertical" && "rotate-90", className)}
       disabled={!canScrollNext}
       onClick={scrollNext}
       {...props}
@@ -222,4 +219,4 @@ function CarouselNext({
   );
 }
 
-export { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious };
+export { useCarousel, Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious };

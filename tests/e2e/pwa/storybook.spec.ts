@@ -86,7 +86,8 @@ test("loads stories under an existing app worker without changing app preference
     entries: Record<string, { id: string; type: string }>;
   };
 
-  await page.goto("/");
+  // Start the same root worker without the home page's lazy Google Maps frame.
+  await page.goto("/objave");
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await expect
@@ -133,6 +134,7 @@ test("loads stories under an existing app worker without changing app preference
     "data-story-ready",
     "ui-disclosure--native-accordion",
   );
+  expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
   const summary = page.locator("summary").first();
 
   await summary.focus();

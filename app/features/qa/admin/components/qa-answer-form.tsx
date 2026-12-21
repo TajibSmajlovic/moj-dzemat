@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { Form, Link } from "react-router";
+import { Link } from "react-router";
 
 import { getFormProps, getTextareaProps, useForm, type SubmissionResult } from "@conform-to/react";
 import { parseWithZod } from "@conform-to/zod/v4";
 import { Save } from "lucide-react";
 
+import { EditorForm } from "#app/components/forms/editor-form";
 import { FormActions } from "#app/components/forms/form-actions";
 import { Button } from "#app/components/ui/button";
 import { Label } from "#app/components/ui/label";
@@ -45,7 +46,7 @@ export function QaAnswerForm({ question, lastResult, submitting, cancelTo }: QaA
   );
 
   return (
-    <Form method="post" {...getFormProps(form)} className="flex flex-col">
+    <EditorForm method="post" {...getFormProps(form)} className="flex flex-col">
       <div className="space-y-5 px-5 py-4">
         <div className="flex flex-wrap items-center gap-2">
           <QaQuestionStatusBadge question={question} />
@@ -96,7 +97,7 @@ export function QaAnswerForm({ question, lastResult, submitting, cancelTo }: QaA
         </div>
       </div>
 
-      <FormActions>
+      <FormActions sticky>
         <Button type="button" variant="ghost" asChild>
           <Link to={cancelTo}>Odustani</Link>
         </Button>
@@ -105,6 +106,6 @@ export function QaAnswerForm({ question, lastResult, submitting, cancelTo }: QaA
           {submitting ? "Spremanje…" : "Spremi odgovor"}
         </Button>
       </FormActions>
-    </Form>
+    </EditorForm>
   );
 }

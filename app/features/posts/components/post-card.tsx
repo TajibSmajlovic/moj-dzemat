@@ -1,3 +1,4 @@
+import { ViewTransition } from "react";
 import { NavigationType, useNavigationType } from "react-router";
 
 import { Pin } from "lucide-react";
@@ -48,16 +49,26 @@ export function PostCard({ post, priority }: PostCardProps) {
 
       {thumbnail ? (
         <div className="relative isolate aspect-video w-full overflow-hidden rounded-t-xl">
-          <img
-            src={thumbnail}
-            alt=""
-            width={756}
-            height={425}
-            loading={priority ? "eager" : "lazy"}
-            decoding="async"
-            fetchPriority={priority ? "high" : undefined}
-            className="h-full w-full rounded-t-xl object-cover transition-transform duration-500 ease-out group-hover:will-change-transform motion-reduce:transition-none sm:group-hover:scale-[1.012] motion-reduce:sm:group-hover:scale-100"
-          />
+          <ViewTransition
+            name={post.type === "smrtovnica" ? "auto" : `post-photo-${post.thumbnailId}`}
+            default="none"
+            share={post.type === "smrtovnica" ? "none" : "post-photo"}
+          >
+            <img
+              src={thumbnail}
+              alt=""
+              width={756}
+              height={425}
+              loading={priority ? "eager" : "lazy"}
+              decoding="async"
+              fetchPriority={priority ? "high" : undefined}
+              className={
+                post.type === "smrtovnica"
+                  ? "bg-muted/50 h-full w-full rounded-t-xl object-contain"
+                  : "h-full w-full rounded-t-xl object-cover transition-transform duration-500 ease-out group-hover:will-change-transform motion-reduce:transition-none sm:group-hover:scale-[1.012] motion-reduce:sm:group-hover:scale-100"
+              }
+            />
+          </ViewTransition>
           <div className="post-card-transition-decoration pointer-events-none absolute top-2.5 left-2.5 z-20 transition-opacity duration-100 ease-out motion-reduce:transition-none sm:top-3 sm:left-3">
             <PostTypeBadge
               type={post.type}
@@ -80,6 +91,7 @@ export function PostCard({ post, priority }: PostCardProps) {
 
         <h3 className="font-display group-hover:text-primary text-foreground mb-1.5 line-clamp-2 text-base font-semibold text-balance wrap-break-word transition-colors sm:mb-2 sm:text-lg">
           <PublicTransitionLink
+            id={`post-card-${post.slug}`}
             to={href}
             prefetch="intent"
             state={{ fromList: true }}
@@ -91,20 +103,20 @@ export function PostCard({ post, priority }: PostCardProps) {
 
         <p
           className={`text-muted-foreground mb-3 text-sm leading-relaxed wrap-break-word hyphens-auto sm:mb-4 ${
-            thumbnail ? "line-clamp-2" : "line-clamp-9 sm:line-clamp-8"
+            thumbnail ? "line-clamp-2" : "line-clamp-5 sm:line-clamp-6"
           }`}
         >
           {post.excerpt}
         </p>
 
-        <div className="mt-auto flex items-center justify-between pt-1.5 sm:pt-2">
+        <div className="mt-auto flex flex-wrap items-center justify-between pt-1.5 sm:pt-2">
           <time
             dateTime={toIsoDate(post.publishedAt)}
-            className="text-muted-foreground text-[11px] sm:text-xs"
+            className="text-muted-foreground text-xs sm:text-sm"
           >
             {formatDateLong(post.publishedAt)}
           </time>
-          <div className="flex items-center">
+          <div className="ml-auto flex items-center">
             <button
               type="button"
               onClick={() => shareOnFacebook(href)}

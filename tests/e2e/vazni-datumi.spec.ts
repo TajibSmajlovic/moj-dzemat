@@ -3,6 +3,8 @@ import { href } from "react-router";
 import { expect, test } from "@playwright/test";
 
 import { getTodayYmd } from "../../app/lib/date";
+import { prisma } from "../../app/server/db.server";
+import { SEEDED_IMPORTANT_DATES } from "./fixtures/seed-important-dates";
 import { loginAsAdmin } from "./utils/admin";
 
 const CURRENT_YEAR = Number(getTodayYmd().slice(0, 4));
@@ -10,6 +12,16 @@ const YEAR_END_DATE = `${CURRENT_YEAR}-12-31`;
 const NEXT_YEAR_DATE = `${CURRENT_YEAR + 1}-01-01`;
 
 test.describe("admin / važni datumi", () => {
+  const title = "E2E godišnji datum";
+  const editedTitle = `${title} (izmijenjen)`;
+  const nextYearTitle = "E2E datum naredne godine";
+
+  test.afterEach(async () => {
+    await prisma.importantDate.deleteMany({
+      where: { title: { in: [title, editedTitle, nextYearTitle] } },
+    });
+  });
+
   test("create + edit + delete keeps a yearly date in sync with the home page", async ({
     page,
   }) => {
@@ -17,8 +29,6 @@ test.describe("admin / važni datumi", () => {
 
     await page.goto(href("/admin/vazni-datumi"));
     await expect(page.getByRole("heading", { name: "Važni datumi" })).toBeVisible();
-
-    const title = `E2E godišnji datum ${Date.now()}`;
 
     await page.getByRole("link", { name: "Novi datum" }).click();
 
@@ -34,7 +44,6 @@ test.describe("admin / važni datumi", () => {
     await expect(page).toHaveURL(new RegExp(`${href("/admin/vazni-datumi")}$`));
     const newRow = page.getByRole("row").filter({ hasText: title });
 
-    await expect(newRow).toBeVisible();
     await expect(newRow.getByText("Svake godine")).toBeVisible();
 
     await page.goto(href("/"));
@@ -53,7 +62,6 @@ test.describe("admin / važni datumi", () => {
 
     await expect(editSheet).toBeVisible();
     await expect(editSheet.getByLabel("Ponavlja se svake godine")).toBeChecked();
-    const editedTitle = `${title} (izmijenjen)`;
 
     await editSheet.getByLabel("Naslov").fill(editedTitle);
     await editSheet.getByRole("button", { name: "Spremi izmjene" }).click();
@@ -75,38 +83,30 @@ test.describe("admin / važni datumi", () => {
     await expect(confirm.getByRole("heading", { name: "Obrisati važan datum?" })).toBeVisible();
     await confirm.getByRole("button", { name: "Obriši datum" }).click();
 
-    await expect(page.getByRole("row").filter({ hasText: editedTitle })).toHaveCount(0);
+    await expect(page.getByText("Važan datum je obrisan.")).toBeVisible();
+    await expect(editedRow).toHaveCount(0);
+    await page.goto(href("/"));
+    await expect(homeSection.getByText(SEEDED_IMPORTANT_DATES[0].title)).toBeVisible();
+    await expect(homeSection.getByText(editedTitle)).toHaveCount(0);
   });
 
   test("keeps a one-time date from next year out of the current home page", async ({ page }) => {
     await loginAsAdmin(page);
     await page.goto(href("/admin/vazni-datumi"));
 
-    const title = `E2E datum naredne godine ${Date.now()}`;
-
     await page.getByRole("link", { name: "Novi datum" }).click();
 
     const sheet = page.getByRole("dialog").filter({ hasText: "Novi datum" });
 
-    await sheet.getByLabel("Naslov").fill(title);
+    await sheet.getByLabel("Naslov").fill(nextYearTitle);
     await sheet.getByLabel("Datum").fill(NEXT_YEAR_DATE);
     await sheet.getByRole("button", { name: "Sačuvaj" }).click();
 
-    const row = page.getByRole("row").filter({ hasText: title });
-
-    await expect(row).toBeVisible();
-
+    await expect(page.getByRole("row").filter({ hasText: nextYearTitle })).toBeVisible();
     await page.goto(href("/"));
-    await expect(page.getByRole("region", { name: "Važni datumi" }).getByText(title)).toHaveCount(
-      0,
-    );
+    const homeSection = page.getByRole("region", { name: "Važni datumi" });
 
-    await page.goto(href("/admin/vazni-datumi"));
-    await page
-      .getByRole("row")
-      .filter({ hasText: title })
-      .getByRole("button", { name: "Obriši" })
-      .click();
-    await page.getByRole("alertdialog").getByRole("button", { name: "Obriši datum" }).click();
+    await expect(homeSection.getByText(SEEDED_IMPORTANT_DATES[0].title)).toBeVisible();
+    await expect(homeSection.getByText(nextYearTitle)).toHaveCount(0);
   });
 });

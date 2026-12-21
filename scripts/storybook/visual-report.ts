@@ -1,4 +1,4 @@
-export type View = [size: "Mobile" | "Desktop", theme: "light" | "dark"];
+export type View = [size: "Mobile" | "Tablet" | "Desktop", theme: "light" | "dark"];
 export type Figure = { label: "Before" | "After" | "Pixel diff"; png: Buffer };
 export type Finding = { figures: Figure[] } & (
   { kind: "Added" | "Removed" | "Changed" } | { kind: "Capture failed"; reasons: string[] }
@@ -55,9 +55,9 @@ function comment(summary: string, affected: StoryReview[], reasons: string[]) {
 
   const rows = affected.map(
     (story) =>
-      `| ${label(story.name)} | ${status(story, "Mobile")} | ${status(story, "Desktop")} |`,
+      `| ${label(story.name)} | ${status(story, "Mobile")} | ${status(story, "Tablet")} | ${status(story, "Desktop")} |`,
   );
-  const header = ["| Story | Mobile | Desktop |", "| --- | --- | --- |"];
+  const header = ["| Story | Mobile | Tablet | Desktop |", "| --- | --- | --- | --- |"];
   const visible = 10;
 
   if (rows.length) lines.push("", ...header, ...rows.slice(0, visible));
@@ -80,11 +80,11 @@ function comment(summary: string, affected: StoryReview[], reasons: string[]) {
 function storySections(affected: StoryReview[]) {
   const rows = affected.map(
     (story, i) =>
-      `<tr><th scope="row"><a href="#story-${i}">${label(story.name)}</a></th><td>${status(story, "Mobile")}</td><td>${status(story, "Desktop")}</td></tr>`,
+      `<tr><th scope="row"><a href="#story-${i}">${label(story.name)}</a></th><td>${status(story, "Mobile")}</td><td>${status(story, "Tablet")}</td><td>${status(story, "Desktop")}</td></tr>`,
   );
   const index =
     rows.length > 1
-      ? `<table aria-label="Affected stories"><thead><tr><th>Story</th><th>Mobile</th><th>Desktop</th></tr></thead><tbody>${rows.join("")}</tbody></table>`
+      ? `<table aria-label="Affected stories"><thead><tr><th>Story</th><th>Mobile</th><th>Tablet</th><th>Desktop</th></tr></thead><tbody>${rows.join("")}</tbody></table>`
       : "";
   const sections = affected.map(
     ({ name, findings }, i) =>

@@ -1,5 +1,3 @@
-import { Form } from "react-router";
-
 import {
   getFormProps,
   getInputProps,
@@ -10,6 +8,7 @@ import {
 } from "@conform-to/react";
 import { parseWithZod } from "@conform-to/zod/v4";
 
+import { EditorForm } from "#app/components/forms/editor-form";
 import { Field } from "#app/components/forms/field";
 import { FormActions } from "#app/components/forms/form-actions";
 import { TextareaField } from "#app/components/forms/textarea-field";
@@ -88,7 +87,7 @@ export function ContactForm({ info, lastResult, submitting }: Props) {
   const [form, fields] = useContactForm(info, lastResult);
 
   return (
-    <Form method="post" {...getFormProps(form)} className="space-y-8">
+    <EditorForm method="post" {...getFormProps(form)} className="space-y-8">
       <IntentInput intent={ContactIntents.Save} />
 
       <AboutFields fields={fields} />
@@ -116,7 +115,7 @@ export function ContactForm({ info, lastResult, submitting }: Props) {
           {submitting ? "Spremanje…" : "Spremi izmjene"}
         </Button>
       </FormActions>
-    </Form>
+    </EditorForm>
   );
 }
 

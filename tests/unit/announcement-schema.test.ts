@@ -4,31 +4,23 @@ import { AnnouncementFormSchema } from "#app/features/announcements/announcement
 
 describe("AnnouncementFormSchema", () => {
   it("accepts a valid announcement and trims the message", () => {
-    const result = AnnouncementFormSchema.safeParse({
+    const result = AnnouncementFormSchema.parse({
       message: "  Džuma namaz u 13:00  ",
     });
 
-    expect(result.success).toBe(true);
-
-    if (result.success) {
-      expect(result.data).toEqual({
-        message: "Džuma namaz u 13:00",
-        isActive: false,
-      });
-    }
+    expect(result).toEqual({
+      message: "Džuma namaz u 13:00",
+      isActive: false,
+    });
   });
 
   it("treats the browser checkbox value as active", () => {
-    const result = AnnouncementFormSchema.safeParse({
+    const result = AnnouncementFormSchema.parse({
       message: "Džuma namaz u 13:00",
       isActive: "on",
     });
 
-    expect(result.success).toBe(true);
-
-    if (result.success) {
-      expect(result.data.isActive).toBe(true);
-    }
+    expect(result.isActive).toBe(true);
   });
 
   it("rejects missing, too-short, and overly-long messages", () => {

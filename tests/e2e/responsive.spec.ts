@@ -1,0 +1,258 @@
+import { expect, test } from "@playwright/test";
+
+import { prisma } from "../../app/server/db.server";
+import { ensurePosts, POSTS_TITLES, SEEDED_POSTS } from "./fixtures/seed-posts";
+import { loginAsAdmin } from "./utils/admin";
+
+test.use({ viewport: { width: 820, height: 1180 } });
+
+test("the active announcement stays visible while reading", async ({ page }) => {
+  await page.goto("/");
+  const announcement = page.getByRole("region", { name: "Obavijest zajednice" });
+
+  await expect(announcement).toBeInViewport({ ratio: 1 });
+  await page.mouse.wheel(0, 650);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(250);
+  await expect(announcement).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("banner")).toBeInViewport({ ratio: 1 });
+});
+
+test("question sheet keeps keyboard focus and returns it to the reader", async ({ page }) => {
+  await page.goto("/pitanja-i-odgovori");
+  const ask = page.getByRole("button", { name: "Postavi pitanje", exact: true });
+
+  await ask.press("Enter");
+  const dialog = page.getByRole("dialog");
+
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(dialog.locator(":focus")).toHaveCount(1);
+  await expect(page.locator('nav[aria-label="Mobilna navigacija"]')).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(ask).toBeFocused();
+  await expect(page.getByRole("navigation", { name: "Mobilna navigacija" })).toBeVisible();
+});
+
+test("the floating question action leaves a keyboard-focused question accessible", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 400 });
+  await page.goto("/pitanja-i-odgovori");
+  const summaries = page.getByRole("region", { name: "Odgovorena pitanja" }).locator("summary");
+  const next = summaries.nth(1);
+
+  await summaries.first().focus();
+  await next.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+
+    window.scrollBy(0, box.top + box.height / 2 - window.innerHeight + 108);
+  });
+  await page.keyboard.press("Tab");
+  await expect(next).toBeFocused();
+  await expect
+    .poll(() =>
+      next.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+
+        return element.contains(hit);
+      }),
+    )
+    .toBe(true);
+});
+
+test("mobile reading keeps the four public links and admin access within reach", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/");
+  const bar = page.getByRole("navigation", { name: "Mobilna navigacija" });
+
+  await expect(
+    page.getByRole("contentinfo").getByRole("navigation", { name: "Društvene mreže" }),
+  ).toBeVisible();
+  await expect(bar.getByRole("link")).toHaveText(["Početna", "Objave", "Pitanja", "Kontakt"]);
+  await expect(page.getByRole("link", { name: "Prijava za administratore" })).toHaveAttribute(
+    "href",
+    "/prijava",
+  );
+  await bar.getByRole("link", { name: "Kontakt" }).click();
+  await expect(page).toHaveURL(/\/kontakt$/);
+  await expect(bar.getByRole("link", { name: "Kontakt" })).toHaveAttribute("aria-current", "page");
+});
+
+test("the obituary filter and the reader's place survive a round trip", async ({ page }) => {
+  await ensurePosts();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/objave?vrsta=smrtovnica");
+  const filter = page.getByRole("link", { name: "Smrtovnice", exact: true });
+
+  await expect(filter).toBeInViewport({ ratio: 1 });
+  const card = page.getByRole("heading", { level: 3 }).first().getByRole("link");
+
+  await card.click();
+  await page.getByRole("button", { name: "Nazad na listu" }).click();
+  await expect(page).toHaveURL(/\/objave\?vrsta=smrtovnica$/);
+  await expect(filter).toHaveAttribute("aria-current", "page");
+  await expect(card).toBeFocused();
+  await expect(card).toBeInViewport();
+  await page.goForward();
+  await expect(page.getByRole("button", { name: "Nazad na listu" })).toBeVisible();
+  await page.goBack();
+  await expect(card).toBeFocused();
+});
+
+test.describe("featured and pinned posts", () => {
+  const posts = SEEDED_POSTS.slice(0, 2);
+  const where = { slug: { in: posts.map(({ slug }) => slug) } };
+
+  test.beforeEach(async () => {
+    await ensurePosts();
+    await prisma.post.updateMany({ where, data: { featured: true, pinned: true } });
+  });
+  test.afterEach(async () => {
+    await prisma.post.updateMany({ where, data: { featured: false, pinned: false } });
+  });
+  test("tablet readers can reach both slideshow arrows", async ({ page }) => {
+    await page.goto("/");
+    const next = page.getByRole("button", { name: "Sljedeći slajd" });
+
+    await expect(next).toBeEnabled();
+    await expect(next).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("button", { name: "Prethodni slajd" })).toBeInViewport({
+      ratio: 1,
+    });
+    await next.click();
+    await expect(page.getByRole("button", { name: "Pokreni automatsku izmjenu" })).toBeVisible();
+    await expect(page.getByText("2 / 2")).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(next).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("button", { name: "Pokreni automatsku izmjenu" })).toBeVisible();
+  });
+  test("manual keyboard navigation stops rotation and the controls fit enlarged text", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto("/");
+    const pause = page.getByRole("button", { name: "Pauziraj automatsku izmjenu" });
+    const play = page.getByRole("button", { name: "Pokreni automatsku izmjenu" });
+
+    await pause.focus();
+    await play.press("Space");
+    await pause.press("ArrowRight");
+    await expect(page.getByText("2 / 2")).toBeVisible();
+    await expect(play).toBeVisible();
+
+    for (const size of ["150%", "200%"]) {
+      await page.locator("html").evaluate((element, value) => {
+        element.style.fontSize = value;
+      }, size);
+      await expect(page.getByRole("button", { name: "Sljedeći slajd" })).toBeInViewport({
+        ratio: 1,
+      });
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    }
+  });
+
+  test("tablet editors can identify the post even with both flags", async ({ page }) => {
+    await loginAsAdmin(page);
+
+    for (const width of [864, 900, 912]) {
+      await page.setViewportSize({ width, height: 1024 });
+      const post = page.getByRole("link", { name: POSTS_TITLES[0], exact: true });
+
+      await expect(post).toBeVisible();
+      const box = await post.boundingBox();
+
+      expect(box?.width).toBeGreaterThan(120);
+    }
+  });
+});
+
+test("public links stay accessible from a narrow phone to landscape tablet and desktop", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  for (const [width, height] of [
+    [320, 640],
+    [390, 844],
+    [768, 1024],
+    [820, 1180],
+    [1024, 768],
+    [1180, 820],
+    [1440, 900],
+    [1920, 1080],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const navigation = page.getByRole("navigation", {
+      name: width < 1024 ? "Mobilna navigacija" : "Glavna navigacija",
+    });
+
+    await expect(navigation.getByRole("link")).toHaveCount(4);
+
+    for (const link of await navigation.getByRole("link").all()) {
+      await expect(link).toBeInViewport({ ratio: 1 });
+    }
+
+    await expect(page.getByRole("link", { name: "Prijava za administratore" })).toBeInViewport({
+      ratio: 1,
+    });
+  }
+});
+
+test("an editor can reach an obituary from the lock and upload before typing", async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Otvori admin panel" }).click();
+  await page.getByRole("link", { name: "Nova objava", exact: true }).first().click();
+  await page.getByRole("link", { name: /^Smrtovnica/ }).click();
+  const photo = page.getByText("Dodajte fotografiju smrtovnice");
+  const title = page.getByRole("textbox", { name: "Naslov" });
+
+  await expect(photo).toBeInViewport();
+  const uploadBottom = await photo.evaluate((element) => element.getBoundingClientRect().bottom);
+  const titleTop = await title.evaluate((element) => element.getBoundingClientRect().top);
+
+  expect(uploadBottom).toBeLessThan(titleTop);
+  const chooser = page.waitForEvent("filechooser");
+
+  await photo.click();
+  const filePicker = await chooser;
+
+  expect(filePicker.isMultiple()).toBe(true);
+  await expect(page.getByRole("button", { name: "Objavi", exact: true })).toBeInViewport();
+  await page.getByRole("link", { name: "Odustani" }).click();
+  await expect(page).toHaveURL(/\/admin\/objave$/);
+});
+
+test("editors keep unsaved changes and can discard them explicitly", async ({ page }) => {
+  await loginAsAdmin(page);
+  const trigger = page.getByRole("button", { name: /Admin meni/ });
+
+  await trigger.click();
+  const panel = page.getByRole("dialog", { name: "Admin panel" });
+
+  await expect(panel).toBeVisible();
+  await expect
+    .poll(async () => {
+      const box = await panel.boundingBox();
+
+      return box?.x;
+    })
+    .toBe(0);
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await page.goto("/admin/objave/nova?vrsta=obavijest");
+  const cancel = page.getByRole("link", { name: "Odustani" });
+  const title = page.getByRole("textbox", { name: "Naslov" });
+
+  await title.fill("Sačuvaj ovu izmjenu");
+  await cancel.click();
+  await page.getByRole("button", { name: "Nastavi uređivati" }).click();
+  await expect(title).toHaveValue("Sačuvaj ovu izmjenu");
+  await cancel.click();
+  await page.getByRole("button", { name: "Odbaci izmjene" }).click();
+  await expect(page).toHaveURL(/\/admin\/objave$/);
+});

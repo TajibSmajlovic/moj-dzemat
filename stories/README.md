@@ -32,8 +32,9 @@ New stories join automatically. A removed ID appears as removed, so a renamed
 ID produces one removal and one addition. Docs pages have no captures.
 
 Each story runs on mobile (390 px) and desktop (1440 px) in the light theme.
-The mobile menu interaction only runs on mobile. The header also runs in the
+The bottom navigation interaction only runs on mobile. The header also runs in the
 dark theme at both widths, and the color palette runs in dark mode on desktop.
+Tablet checks cover the header and featured carousel at 820 px and the admin post list at 912 px in light mode.
 The workflow captures the final state after any play function. If screenshots
 differ, it repeats the comparison once in fresh pages. An exact match on the
 second pass is logged in Actions and stays out of the comment. Any persistent

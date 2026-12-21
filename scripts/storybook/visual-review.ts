@@ -16,15 +16,21 @@ import {
 
 const viewports = {
   Mobile: { width: 390, height: 844 },
+  Tablet: { width: 820, height: 1180 },
   Desktop: { width: 1440, height: 1000 },
 };
 
 function storyViews(id: string): View[] {
   const views: View[] = [["Mobile", "light"]];
 
-  // The mobile menu interaction needs its small-screen trigger.
+  // The bottom navigation is available only on small screens.
   if (id === "layout--mobile-header") return views;
   if (id === "layout--header") views.push(["Mobile", "dark"]);
+
+  if (["layout--header", "public-posts--featured-carousel", "admin-posts--list"].includes(id)) {
+    views.push(["Tablet", "light"]);
+  }
+
   views.push(["Desktop", "light"]);
   if (id === "layout--header" || id === "foundations--colors") views.push(["Desktop", "dark"]);
 
@@ -170,7 +176,10 @@ async function capture({
     id === "public-post-card--with-image" ? "#storybook-root article" : "#storybook-root";
   const [size, theme] = view;
   const page = await browser.newPage({
-    viewport: viewports[size],
+    viewport:
+      size === "Tablet" && id === "admin-posts--list"
+        ? { width: 912, height: 1024 }
+        : viewports[size],
     deviceScaleFactor: 1,
     colorScheme: theme,
     reducedMotion: "reduce",
@@ -279,11 +288,20 @@ async function capture({
         height: Math.ceil(bottom + scrollY + margin) - y,
       };
     });
+    // The fixed bottom bar is outside the header's bounding box.
+    const includeBottomBar =
+      size !== "Desktop" &&
+      [
+        "layout--header",
+        "layout--active-navigation",
+        "layout--mobile-header",
+        "layout--page",
+      ].includes(id);
     const png = await page.screenshot({
       animations: "disabled",
       timeout: 5000,
       fullPage: true,
-      clip,
+      ...(!includeBottomBar && { clip }),
     });
 
     if (pageErrors.length) {

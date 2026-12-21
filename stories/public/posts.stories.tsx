@@ -3,7 +3,7 @@ import { useLocation } from "react-router";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
-import { FeaturedHeroCard } from "#app/features/posts/components/featured-hero-card";
+import { FeaturedPosts } from "#app/features/posts/components/featured-posts";
 import { PostDetailArticle } from "#app/features/posts/components/post-detail-article";
 import { PostFilter } from "#app/features/posts/components/post-filter";
 import { PostTypeBadge } from "#app/features/posts/components/post-type-badge";
@@ -35,9 +35,35 @@ export const OverlayBadges: StoryObj = {
 export const Featured: StoryObj = {
   render: () => (
     <div className="max-w-3xl">
-      <FeaturedHeroCard post={post} />
+      <FeaturedPosts posts={[post]} />
     </div>
   ),
+};
+
+export const FeaturedCarousel: StoryObj = {
+  render: () => (
+    <FeaturedPosts
+      posts={[
+        post,
+        {
+          ...post,
+          slug: "uredjenje-dvorista",
+          title: "Uređenje džamijskog dvorišta",
+          excerpt: "U subotu od devet sati sadimo cvijeće i uređujemo staze.",
+        },
+      ]}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    const next = canvas.getByRole("button", { name: "Sljedeći slajd" });
+
+    await waitFor(() => expect(next).toBeEnabled());
+    await userEvent.click(next);
+    await expect(await canvas.findByText("2 / 2")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Pokreni automatsku izmjenu" })).toBeVisible();
+  },
 };
 
 function FiltersDemo() {

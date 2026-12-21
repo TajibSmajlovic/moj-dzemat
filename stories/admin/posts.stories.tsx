@@ -75,7 +75,7 @@ function CreateDemo({
   return (
     <PostForm
       newPost={{ type, templateContext: context }}
-      webPushEnabled
+      webPushEnabled={context.webPushEnabled}
       submitting={navigation.state !== "idle"}
       cancelTo="/admin/objave"
     />
@@ -83,6 +83,37 @@ function CreateDemo({
 }
 
 export const Create: StoryObj = { render: () => <CreateDemo /> };
+export const PublicationFeedback: StoryObj = {
+  ...Create,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const publish = canvas.getByRole("checkbox", { name: "Objavi odmah" });
+
+    await expect(canvas.getByText("Obavijest se neće poslati.")).toBeVisible();
+    await userEvent.click(publish);
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Pošalji obavijest" }));
+    await expect(canvas.getByText("Pretplatnici će dobiti obavijest.")).toBeVisible();
+    await userEvent.click(publish);
+    await expect(canvas.getByText("Obavijest se neće poslati.")).toBeVisible();
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Istaknuto" }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Na vrhu" }));
+    await expect(
+      canvas.getByText(
+        "Objava će imati obje oznake. Među objavama na vrhu novije se prikazuju prve.",
+      ),
+    ).toBeVisible();
+  },
+};
+export const NotificationsDisabled: StoryObj = {
+  render: () => <CreateDemo context={{ ...templateContext, webPushEnabled: false }} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Objavi odmah" }));
+    await expect(canvas.getByRole("checkbox", { name: "Pošalji obavijest" })).toBeDisabled();
+    await expect(canvas.getByText("Obavijest se neće poslati.")).toBeVisible();
+  },
+};
 // The obituary form preloads the photo reader from the admin server, so it has no story.
 export const CreateSergija: StoryObj = {
   render: () => (
@@ -134,6 +165,12 @@ export const VideoRows: StoryObj = {
 };
 export const Edit: StoryObj = {
   render: () => <PostForm post={post} webPushEnabled cancelTo="/admin/objave" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await expect(canvas.getByRole("checkbox", { name: "Pošalji obavijest" })).toBeDisabled();
+    await expect(canvas.getByText("Obavijest se neće poslati.")).toBeVisible();
+  },
 };
 export const Saving: StoryObj = {
   render: () => <PostForm post={post} webPushEnabled submitting cancelTo="/admin/objave" />,

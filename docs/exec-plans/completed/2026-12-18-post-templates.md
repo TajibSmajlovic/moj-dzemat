@@ -1,7 +1,7 @@
 # Prefill new posts from type templates and obituary photos
 
-Status: active
-Updated: 2026-12-18
+Status: completed
+Updated: 2026-12-21
 Owner: Claude (agent), with product decisions from Tajib
 
 ## Objective
@@ -17,8 +17,7 @@ Tajib settled the product decisions on 2026-12-18 in a question-by-question
 interview. A second, critical review on the same day checked the plan against
 the app's look and feel, UI/UX practice, the OCR library's source, and the test
 suite; its corrections are folded in below. The implementation followed on the
-same day on the local branch `feat/post-templates`; nothing is committed and no
-PR exists. Where the implementation changed a decision, the section below says
+same day on `feat/post-templates` and merged into `master` in [PR #208](https://github.com/TajibSmajlovic/moj-dzemat/pull/208). Where the implementation changed a decision, the section below says
 so and gives the reason.
 
 ## Decisions and reasons
@@ -371,8 +370,7 @@ milestone 8.
 6. **"Prepiši tekst sa slike".** Status: done.
 7. **Save button.** Status: done.
    - Label and notification line from the publish and notify checkboxes.
-8. **Tests, specs, stories, and verification.** Status: done, except Tajib's
-   iPhone check after deployment.
+8. **Tests, specs, stories, and verification.** Status: done.
    - Move existing e2e and integration tests to `?vrsta=` URLs and to the new
      save button label, and add e2e tests for the picker, templates, slug,
      images, reading, transcription, and the save button.
@@ -431,7 +429,7 @@ milestone 8.
 - [x] `docs/product-specs/posts.md` and `docs/SECURITY.md` describe templates,
       slug rules, local OCR, and the admin CSP exception.
 - [x] `npm run agent:verify` passes.
-- [ ] After deployment, Tajib reads an obituary photo on an iPhone, including
+- [x] After deployment, Tajib reads an obituary photo on an iPhone, including
       the camera option of the photo button.
 
 ## Verification results (2026-12-18)
@@ -455,7 +453,7 @@ milestone 8.
   the HTTPS site: WebKit drops the `Secure` session cookie on
   `http://127.0.0.1`, and it applies `upgrade-insecure-requests` there, which
   Chromium does not. The test files for that run stayed outside the
-  repository. Tajib's iPhone check after deployment is still open.
+  repository. Tajib confirmed that both the camera picker and photo-based field completion worked on his iPhone after deployment.
 
 ## Test data and privacy
 
@@ -476,7 +474,7 @@ production; manual filling keeps working.
   benchmark used native Tesseract on a Mac; milestone 1 re-measures accuracy.
 - Safari's CSP model for dedicated workers is not documented as clearly as
   Chrome's and Firefox's. Serving the worker under `/admin` covers both models,
-  but it still needs the WebKit run and Tajib's iPhone check.
+  and the WebKit run and iPhone check are recorded above.
 - `Permissions-Policy: camera=()` governs `getUserMedia`, not the file picker,
   according to MDN and a WebKit bug discussion; confirm the camera option on a
   real phone.

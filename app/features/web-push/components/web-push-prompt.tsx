@@ -52,7 +52,7 @@ export function WebPushPrompt() {
 
 export function WebPushPromptView({ onDismiss }: { onDismiss: () => void }) {
   return (
-    <aside className="fixed right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 z-40 sm:right-auto sm:left-4 sm:w-[23rem]">
+    <aside className="fixed right-3 bottom-[calc(var(--public-bar,0px)+max(0.75rem,env(safe-area-inset-bottom)))] left-3 z-40 sm:right-auto sm:left-4 sm:w-[23rem]">
       <div className="relative">
         <Button
           type="button"

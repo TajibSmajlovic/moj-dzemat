@@ -30,7 +30,7 @@ export function PublicTransitionLink({
 
     if (alreadyAtDestination) return;
 
-    transition?.beginSection(targetUrl);
+    transition?.beginSection(targetUrl, event.currentTarget.id);
   };
 
   return <Link {...props} to={to} relative={relative} target={target} onClick={handleClick} />;

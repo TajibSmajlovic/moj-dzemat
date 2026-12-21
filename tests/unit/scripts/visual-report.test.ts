@@ -17,9 +17,10 @@ it("keeps every affected story reachable when the comment folds the long list", 
   expect(preview).toContain(
     "12 changed · 0 added · 0 removed · 24 views checked across 12 stories",
   );
-  expect(preview).toContain("| Example 10 | Unchanged | 🟡 Changed |");
+  expect(preview).toContain("| Story | Mobile | Tablet | Desktop |");
+  expect(preview).toContain("| Example 10 | Unchanged | — | 🟡 Changed |");
   expect(preview).not.toContain("Example 11");
   expect(more).toContain("Show 2 more");
-  expect(more).toContain("| Example 11 | Unchanged | 🟡 Changed |");
-  expect(more).toContain("| Example 12 | Unchanged | 🟡 Changed |");
+  expect(more).toContain("| Example 11 | Unchanged | — | 🟡 Changed |");
+  expect(more).toContain("| Example 12 | Unchanged | — | 🟡 Changed |");
 });

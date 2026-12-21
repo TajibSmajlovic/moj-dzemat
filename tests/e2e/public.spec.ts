@@ -98,7 +98,7 @@ test.describe("public", () => {
       );
     }
 
-    await expect(banner.getByRole("link", { name: "Admin" })).toBeVisible();
+    await expect(banner.getByRole("link", { name: "Prijava za administratore" })).toBeVisible();
   });
 
   test("filter query string scopes the feed", async ({ page }) => {

@@ -1,4 +1,4 @@
-import { type RefObject, useRef, useState } from "react";
+import { ViewTransition, type RefObject, useRef, useState } from "react";
 
 import { ChevronLeft, ChevronRight, Maximize2, Pin, X } from "lucide-react";
 import { motion } from "motion/react";
@@ -11,6 +11,7 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "#app/components/ui/carousel";
+import { GalleryPhoto } from "#app/features/posts/components/gallery-photo";
 import { PostArticleJsonLd } from "#app/features/posts/components/post-article-json-ld";
 import { PostTypeBadge } from "#app/features/posts/components/post-type-badge";
 import { YouTubeFacade } from "#app/features/posts/components/youtube-facade";
@@ -88,12 +89,18 @@ export function PostDetailArticle({
           </div>
         </div>
 
-        {media.length > 0 ? <PostMediaCarousel media={media} fallbackAlt={post.title} /> : null}
+        {media.length > 0 ? (
+          <PostMediaCarousel
+            poster={post.type === "smrtovnica"}
+            media={media}
+            fallbackAlt={post.title}
+          />
+        ) : null}
 
         <div className="bg-border mb-8 h-px" />
 
         <div
-          className="prose prose-stone prose-headings:text-foreground prose-a:text-primary prose-strong:text-foreground prose-blockquote:border-primary/30 prose-blockquote:text-muted-foreground dark:prose-invert dark:prose-a:text-primary text-foreground/85 max-w-none min-w-0 leading-relaxed wrap-break-word"
+          className="prose prose-stone prose-headings:text-foreground prose-a:text-primary prose-strong:text-foreground prose-blockquote:border-primary/30 prose-blockquote:text-muted-foreground dark:prose-invert dark:prose-a:text-primary text-foreground/90 prose-a:underline-offset-4 prose-blockquote:pl-5 mx-auto max-w-prose min-w-0 leading-[1.8] wrap-anywhere"
           // eslint-disable-next-line @eslint-react/dom-no-dangerously-set-innerhtml -- sanitized on write
           dangerouslySetInnerHTML={{ __html: bodyHtml }}
         />
@@ -117,7 +124,15 @@ function buildMedia(post: PostDetailPost): MediaItem[] {
   ];
 }
 
-const PostMediaCarousel = ({ media, fallbackAlt }: { media: MediaItem[]; fallbackAlt: string }) => {
+const PostMediaCarousel = ({
+  media,
+  fallbackAlt,
+  poster,
+}: {
+  poster: boolean;
+  media: MediaItem[];
+  fallbackAlt: string;
+}) => {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const openerRef = useRef<HTMLButtonElement | null>(null);
 
@@ -146,6 +161,7 @@ const PostMediaCarousel = ({ media, fallbackAlt }: { media: MediaItem[]; fallbac
     item.kind === "image" ? (
       <ExpandableImage
         image={item.image}
+        poster={poster}
         index={index}
         fallbackAlt={fallbackAlt}
         onOpen={openLightbox}
@@ -170,8 +186,10 @@ const PostMediaCarousel = ({ media, fallbackAlt }: { media: MediaItem[]; fallbac
               <CarouselItem key={item.key}>{renderItem(item, index)}</CarouselItem>
             ))}
           </CarouselContent>
-          <CarouselPrevious />
-          <CarouselNext />
+          <div className="mt-3 flex justify-center gap-3">
+            <CarouselPrevious />
+            <CarouselNext />
+          </div>
         </Carousel>
       )}
 
@@ -192,12 +210,14 @@ const PostMediaCarousel = ({ media, fallbackAlt }: { media: MediaItem[]; fallbac
 
 function ExpandableImage({
   image,
+  poster,
   index,
   fallbackAlt,
   onOpen,
   priority = false,
 }: {
   image: PostDetailImage;
+  poster: boolean;
   index: number;
   fallbackAlt: string;
   onOpen: (index: number, opener: HTMLButtonElement) => void;
@@ -214,16 +234,26 @@ function ExpandableImage({
       onClick={(event) => onOpen(index, event.currentTarget)}
       className="focus-visible:ring-ring group relative block w-full cursor-zoom-in overflow-hidden rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
     >
-      <img
-        src={postImageHref(image.id)}
-        alt={formatImageAlt(image, index, fallbackAlt)}
-        width={image.width ?? undefined}
-        height={image.height ?? undefined}
-        loading={priority ? "eager" : "lazy"}
-        decoding="async"
-        fetchPriority={priority ? "high" : undefined}
-        className="aspect-video h-full w-full rounded-xl object-cover transition-transform duration-300 ease-out group-hover:scale-[1.015] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-      />
+      <ViewTransition
+        name={poster ? "auto" : `post-photo-${image.id}`}
+        default="none"
+        share={poster ? "none" : "post-photo"}
+      >
+        <img
+          src={postImageHref(image.id)}
+          alt={formatImageAlt(image, index, fallbackAlt)}
+          width={image.width ?? undefined}
+          height={image.height ?? undefined}
+          loading={priority ? "eager" : "lazy"}
+          decoding="async"
+          fetchPriority={priority ? "high" : undefined}
+          className={
+            poster
+              ? "h-auto w-full rounded-xl object-contain"
+              : "aspect-video h-full w-full rounded-xl object-cover transition-transform duration-300 ease-out group-hover:scale-[1.015] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          }
+        />
+      </ViewTransition>
       <span
         aria-hidden="true"
         className="bg-background/90 text-foreground ring-border/60 absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium opacity-0 shadow-sm ring-1 backdrop-blur-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
@@ -313,7 +343,7 @@ function MediaLightbox({
                 <button
                   type="button"
                   aria-label={closeLabel}
-                  className="border-lightbox-foreground/15 bg-lightbox-foreground/10 text-lightbox-foreground/90 hover:bg-lightbox-foreground/20 focus-visible:ring-ring focus-visible:ring-offset-lightbox inline-flex h-10 w-10 items-center justify-center rounded-full border shadow-sm backdrop-blur-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+                  className="border-lightbox-foreground/15 bg-lightbox-foreground/10 text-lightbox-foreground/90 hover:bg-lightbox-foreground/20 focus-visible:ring-ring focus-visible:ring-offset-lightbox inline-flex size-11 items-center justify-center rounded-full border shadow-sm backdrop-blur-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -322,14 +352,13 @@ function MediaLightbox({
 
             <div className="flex h-full items-center justify-center px-0 pt-14 pb-10 sm:px-12">
               {item.kind === "image" ? (
-                <motion.img
+                <GalleryPhoto
                   key={item.image.id}
                   src={postImageHref(item.image.id)}
                   alt={formatImageAlt(item.image, activeIndex, fallbackAlt)}
-                  initial={{ opacity: 0, scale: 0.98 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={motionTransitions.lightbox}
-                  className="ring-lightbox-foreground/10 max-h-full max-w-full rounded-lg object-contain shadow-[0_24px_80px_rgba(0,0,0,0.45)] ring-1"
+                  onPrevious={onPrevious}
+                  onNext={onNext}
+                  onClose={onClose}
                 />
               ) : (
                 <iframe
@@ -363,7 +392,7 @@ function MediaLightbox({
             ) : null}
 
             {item.kind === "image" && item.image.altText ? (
-              <p className="text-lightbox-foreground/80 absolute inset-x-4 bottom-4 text-center text-sm">
+              <p className="text-lightbox-foreground/80 absolute inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] line-clamp-2 text-center text-sm">
                 {item.image.altText}
               </p>
             ) : null}
@@ -400,7 +429,7 @@ function LightboxNavButton({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className={`border-lightbox-foreground/15 bg-lightbox-foreground/10 text-lightbox-foreground/90 hover:bg-lightbox-foreground/20 focus-visible:ring-ring focus-visible:ring-offset-lightbox absolute top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border shadow-sm backdrop-blur-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 sm:h-11 sm:w-11 ${
+      className={`border-lightbox-foreground/15 bg-lightbox-foreground/10 text-lightbox-foreground/90 hover:bg-lightbox-foreground/20 focus-visible:ring-ring focus-visible:ring-offset-lightbox absolute top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full border shadow-sm backdrop-blur-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
         direction === "previous" ? "left-3 sm:left-5" : "right-3 sm:right-5"
       }`}
     >

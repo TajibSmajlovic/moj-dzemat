@@ -24,9 +24,9 @@ export function QaAccordion({ questions, className }: QaAccordionProps) {
       items={questions}
       getItemId={(item) => item.id}
       className={className}
-      itemClassName="group border-border bg-card rounded-lg border px-4 py-3 shadow-xs transition-[border-color,background-color,box-shadow] duration-300 ease-out open:shadow-sm"
+      itemClassName="group @container border-border bg-card rounded-lg border px-4 py-3 shadow-xs transition-[border-color,background-color,box-shadow] duration-300 ease-out open:shadow-sm"
       triggerClassName="flex w-full cursor-pointer items-start gap-3 text-left"
-      contentClassName="text-muted-foreground mt-3 flex flex-col gap-3 pl-5 motion-safe:group-open:animate-in motion-safe:group-open:fade-in-0 motion-safe:group-open:slide-in-from-top-1 motion-safe:group-open:duration-300"
+      contentClassName="text-foreground mt-3 flex max-w-prose flex-col gap-3 pl-5 @max-[13rem]:pl-0 leading-relaxed wrap-anywhere motion-safe:group-open:animate-in motion-safe:group-open:fade-in-0 motion-safe:group-open:slide-in-from-top-1 motion-safe:group-open:duration-300"
       renderTrigger={(item) => (
         <>
           <span

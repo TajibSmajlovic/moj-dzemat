@@ -1,5 +1,5 @@
-import { useRef } from "react";
-import { Form, href, Link, NavLink, Outlet } from "react-router";
+import { useState } from "react";
+import { Form, href, Link, NavLink, Outlet, useLocation } from "react-router";
 
 import {
   ArrowLeft,
@@ -9,12 +9,20 @@ import {
   HelpCircle,
   LogOut,
   Newspaper,
+  PanelLeft,
   type LucideIcon,
 } from "lucide-react";
 
 import { SiteLogo } from "#app/components/icons/site-logo";
 import { SegmentErrorBoundary } from "#app/components/layout/segment-error-boundary";
 import { Button } from "#app/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "#app/components/ui/sheet";
 import { adminAuthMiddleware } from "#app/features/auth/admin-auth-middleware.server";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import { countAdminQuestions } from "#app/features/qa/qa.server";
@@ -49,92 +57,153 @@ export async function loader({ context }: Route.LoaderArgs) {
 export default function AdminLayout({ loaderData }: Route.ComponentProps) {
   const { user, pendingQuestionCount, hasActiveAnnouncement } = loaderData;
 
-  return (
-    <div className="bg-background min-h-screen">
-      <header className="border-border/60 bg-background/80 sticky top-0 z-30 border-b backdrop-blur-lg">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4">
-          <div className="flex items-center gap-4">
-            <Link
-              to={href("/")}
-              aria-label="Nazad na javnu stranicu"
-              className="text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-            </Link>
-            <div className="flex items-center gap-3">
-              <SiteLogo />
+  const { pathname } = useLocation();
+  const navigation = { pendingQuestionCount, hasActiveAnnouncement };
 
-              <div>
-                <h1 className="font-display text-foreground text-lg leading-tight font-bold">
-                  Admin panel
-                </h1>
-                <p className="text-muted-foreground hidden max-w-[18rem] text-xs text-balance sm:block sm:max-w-none">
+  return (
+    <div className="admin-shell bg-background min-h-dvh min-[72rem]:grid min-[72rem]:grid-cols-[15rem_minmax(0,1fr)]">
+      <aside className="bg-card border-border sticky top-0 hidden h-dvh overflow-y-auto border-r px-3 py-6 min-[72rem]:block">
+        <div className="mb-8 flex items-center gap-2 px-2">
+          <SiteLogo />
+          <span className="font-display text-lg font-bold">Admin panel</span>
+        </div>
+        <AdminNavigation {...navigation} />
+      </aside>
+      <div className="min-w-0">
+        <header className="border-border/60 bg-background/95 sticky top-0 z-30 border-b backdrop-blur-lg">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-1 px-2 py-2 sm:gap-3 sm:px-4 sm:py-3">
+            <div className="flex min-w-0 items-center gap-1 sm:gap-3">
+              <MobileAdminMenu key={pathname} {...navigation} />
+              <Button asChild variant="ghost" size="icon" className="size-11 shrink-0">
+                <Link to={href("/")} aria-label="Nazad na javnu stranicu" title="Javna stranica">
+                  <ArrowLeft className="size-5" aria-hidden="true" />
+                </Link>
+              </Button>
+              <div className="min-w-0">
+                <h1 className="font-display text-sm font-bold sm:text-lg">Admin panel</h1>
+                <p className="text-muted-foreground hidden truncate text-xs md:block">
                   Upravljanje za {SITE_NAME}
                 </p>
               </div>
             </div>
+            <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+              <span className="text-muted-foreground hidden max-w-56 truncate text-sm sm:block">
+                {user.name ?? user.email}
+              </span>
+              <ThemeToggle className="size-11" />
+              <Form method="post" action={href("/odjava")}>
+                <Button
+                  type="submit"
+                  variant="outline"
+                  className="h-11 rounded-full max-sm:w-11 max-sm:p-0"
+                  title="Odjava"
+                >
+                  <LogOut className="size-4" aria-hidden="true" />
+                  <span className="max-sm:sr-only">Odjava</span>
+                </Button>
+              </Form>
+            </div>
           </div>
-
-          <div className="flex items-center gap-3">
-            <span className="text-muted-foreground hidden text-sm sm:inline">
-              {user.name ?? user.email}
-            </span>
-            <ThemeToggle />
-            <Form method="post" action={href("/odjava")}>
-              <Button type="submit" variant="outline" size="sm" className="gap-2">
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-                Odjava
-              </Button>
-            </Form>
-          </div>
-        </div>
-
-        <AdminNavigation
-          pendingQuestionCount={pendingQuestionCount}
-          hasActiveAnnouncement={hasActiveAnnouncement}
-        />
-      </header>
-
-      <Outlet />
+        </header>
+        <Outlet />
+      </div>
     </div>
+  );
+}
+
+type AdminNavigationProps = { hasActiveAnnouncement: boolean; pendingQuestionCount: number };
+
+function MobileAdminMenu({
+  pendingQuestionCount: count,
+  hasActiveAnnouncement,
+}: AdminNavigationProps) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <Button
+          variant="outline"
+          size="icon"
+          className="relative size-11 shrink-0 rounded-full min-[72rem]:hidden"
+          aria-label={count > 0 ? `Admin meni, ${count} neodgovorenih pitanja` : "Admin meni"}
+        >
+          <PanelLeft aria-hidden="true" className="size-5" />
+          {count > 0 && (
+            <span
+              aria-hidden="true"
+              className="bg-primary text-primary-foreground absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-semibold tabular-nums"
+            >
+              {count > 99 ? "99+" : count}
+            </span>
+          )}
+        </Button>
+      </SheetTrigger>
+      <SheetContent
+        side="left"
+        aria-describedby={undefined}
+        className="w-[min(88vw,21rem)] gap-2 overflow-y-auto px-3 pb-6"
+      >
+        <SheetHeader className="px-2 pr-10">
+          <SheetTitle className="font-display text-xl">Admin panel</SheetTitle>
+        </SheetHeader>
+        <AdminNavigation
+          pendingQuestionCount={count}
+          hasActiveAnnouncement={hasActiveAnnouncement}
+          onNavigate={() => setOpen(false)}
+        />
+        <Link
+          className="text-primary mt-auto flex min-h-11 items-center gap-2 px-3 text-sm font-medium"
+          to={href("/")}
+        >
+          <ArrowLeft aria-hidden="true" className="size-4" />
+          Javna stranica
+        </Link>
+      </SheetContent>
+    </Sheet>
   );
 }
 
 function AdminNavigation({
   hasActiveAnnouncement,
   pendingQuestionCount,
-}: {
-  hasActiveAnnouncement: boolean;
-  pendingQuestionCount: number;
-}) {
-  const navRef = useRef<HTMLElement>(null);
-
+  onNavigate,
+}: AdminNavigationProps & { onNavigate?: () => void }) {
   return (
-    <nav
-      ref={navRef}
-      aria-label="Admin sekcije"
-      className="border-border/60 overflow-x-auto overflow-y-hidden border-t"
-    >
-      <div className="mx-auto flex w-full max-w-5xl gap-1 px-4">
-        <div className="-ml-3 sm:-ml-4">
-          <AdminTab to={href("/admin/objave")} label="Objave" icon={Newspaper} />
-        </div>
-        <AdminTab
-          to={href("/admin/pitanja")}
-          label="Pitanja"
-          icon={HelpCircle}
-          badgeCount={pendingQuestionCount}
-          badgeLabel={`${pendingQuestionCount} neodgovorenih pitanja`}
-        />
-        <AdminTab to={href("/admin/vazni-datumi")} label="Važni datumi" icon={CalendarDays} />
-        <AdminTab to={href("/admin/kontakt")} label="Kontakt" icon={ContactRound} />
-        <AdminTab
-          to={href("/admin/obavijesna-traka")}
-          label="Obavijesna traka"
-          icon={BellRing}
-          activeIndicator={hasActiveAnnouncement ? "Aktivna" : null}
-        />
-      </div>
+    <nav aria-label="Admin sekcije" className="flex flex-col gap-1">
+      <AdminTab
+        onNavigate={onNavigate}
+        to={href("/admin/objave")}
+        label="Objave"
+        icon={Newspaper}
+      />
+      <AdminTab
+        onNavigate={onNavigate}
+        to={href("/admin/pitanja")}
+        label="Pitanja"
+        icon={HelpCircle}
+        badgeCount={pendingQuestionCount}
+        badgeLabel={`${pendingQuestionCount} neodgovorenih pitanja`}
+      />
+      <AdminTab
+        onNavigate={onNavigate}
+        to={href("/admin/vazni-datumi")}
+        label="Važni datumi"
+        icon={CalendarDays}
+      />
+      <AdminTab
+        onNavigate={onNavigate}
+        to={href("/admin/kontakt")}
+        label="Kontakt"
+        icon={ContactRound}
+      />
+      <AdminTab
+        onNavigate={onNavigate}
+        to={href("/admin/obavijesna-traka")}
+        label="Obavijesna traka"
+        icon={BellRing}
+        activeIndicator={hasActiveAnnouncement ? "Aktivna" : null}
+      />
     </nav>
   );
 }
@@ -151,6 +220,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 }
 
 function AdminTab({
+  onNavigate,
   to,
   label,
   icon: Icon,
@@ -160,6 +230,7 @@ function AdminTab({
 }: {
   to: string;
   label: string;
+  onNavigate?: () => void;
   icon: LucideIcon;
   badgeCount?: number;
   badgeLabel?: string;
@@ -169,6 +240,7 @@ function AdminTab({
 
   return (
     <NavLink
+      onClick={onNavigate}
       to={to}
       aria-label={
         showBadge && badgeLabel
@@ -179,10 +251,10 @@ function AdminTab({
       }
       className={({ isActive }) =>
         cn(
-          "-mb-px inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 text-sm font-medium transition-colors sm:px-4",
+          "inline-flex min-h-12 items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium transition-colors",
           isActive
-            ? "border-primary text-primary"
-            : "text-muted-foreground hover:text-foreground border-transparent",
+            ? "bg-primary/10 text-primary"
+            : "text-muted-foreground hover:bg-muted hover:text-foreground",
         )
       }
     >

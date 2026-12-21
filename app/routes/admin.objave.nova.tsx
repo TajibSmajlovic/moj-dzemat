@@ -16,7 +16,6 @@ import { PostAdminIntents } from "#app/features/posts/admin/post-intents";
 import { POST_TEMPLATES, type BankDetails } from "#app/features/posts/admin/post-templates";
 import { POST_TYPE_PARAM, adminNewPostHref } from "#app/features/posts/post-routes";
 import { isPostType, type PostTypeValue } from "#app/features/posts/post-type";
-import { cn } from "#app/lib/cn";
 import { isSubmittingIntent } from "#app/lib/intent";
 import { invariantResponse } from "#app/lib/invariant";
 import { ROBOTS_NOINDEX_NOFOLLOW, buildNoindexMeta } from "#app/lib/seo";
@@ -117,12 +116,7 @@ function NewPostForm({
   const template = POST_TEMPLATES[currentType];
 
   return (
-    <main
-      className={cn(
-        "mx-auto max-w-3xl px-4 py-8",
-        template.imageReading === "obituary-name" && "lg:max-w-5xl",
-      )}
-    >
+    <main className="mx-auto max-w-5xl px-3 py-6 sm:px-4 sm:py-8">
       <AdminPageHeader
         className="mb-6"
         backTo={href("/admin/objave")}

@@ -25,6 +25,7 @@ export const LongAnnouncement: StoryObj = {
 export const ImportantDates: StoryObj = {
   render: () => (
     <ImportantDatesHomeSection
+      todayYmd="2026-10-09"
       dates={[
         importantDate,
         { ...importantDate, id: "second", title: "Razgovor za roditelje", description: null },
@@ -33,7 +34,13 @@ export const ImportantDates: StoryObj = {
   ),
 };
 export const ContactPreview: StoryObj = { render: () => <ContactHomeTeaser info={contact} /> };
-export const ContactDetails: StoryObj = { render: () => <ContactPageContent info={contact} /> };
+export const ContactDetails: StoryObj = {
+  render: () => (
+    <ContactPageContent
+      info={{ ...contact, showLocation: true, contactPhone: "+387 00 000 000" }}
+    />
+  ),
+};
 export const MinimalContact: StoryObj = {
   render: () => (
     <ContactPageContent
