@@ -86,19 +86,24 @@ test("loads stories under an existing app worker without changing app preference
     entries: Record<string, { id: string; type: string }>;
   };
 
-  // Start the same root worker without the home page's lazy Google Maps frame.
-  await page.goto("/objave");
-  await page.evaluate(() => navigator.serviceWorker.ready);
-  await page.reload();
+  // Keep late route discovery requests from /objave out of Storybook's network checks.
+  const appPage = await context.newPage();
+
+  await appPage.goto("/objave");
+  await appPage.evaluate(() => navigator.serviceWorker.ready);
+  await appPage.reload();
   await expect
-    .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)))
+    .poll(() => appPage.evaluate(() => Boolean(navigator.serviceWorker.controller)))
     .toBe(true);
-  await page.evaluate(() => localStorage.setItem("moj-dzemat-theme", "light"));
+  await appPage.evaluate(() => localStorage.setItem("moj-dzemat-theme", "light"));
+  const origin = new URL(appPage.url()).origin;
   const cookiesBefore = await context.cookies();
-  const storageBefore = await page.evaluate(() => ({ ...localStorage }));
+  const storageBefore = await appPage.evaluate(() => ({ ...localStorage }));
+
+  await appPage.close();
+
   const failures: string[] = [];
   const forbidden: string[] = [];
-  const origin = new URL(page.url()).origin;
 
   page.on("pageerror", (error) => {
     failures.push(error.message);
