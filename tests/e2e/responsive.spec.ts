@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { prisma } from "../../app/server/db.server";
 import { ensurePosts, POSTS_TITLES, SEEDED_POSTS } from "./fixtures/seed-posts";
 import { loginAsAdmin } from "./utils/admin";
+import { expectNoHorizontalOverflow } from "./utils/layout";
 
 test.use({ viewport: { width: 820, height: 1180 } });
 
@@ -150,7 +151,7 @@ test.describe("featured and pinned posts", () => {
       await expect(page.getByRole("button", { name: "Sljedeći slajd" })).toBeInViewport({
         ratio: 1,
       });
-      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await expectNoHorizontalOverflow(page);
     }
   });
 
@@ -236,11 +237,13 @@ test("editors keep unsaved changes and can discard them explicitly", async ({ pa
 
   await expect(panel).toBeVisible();
   await expect
-    .poll(async () => {
-      const box = await panel.boundingBox();
+    .poll(() =>
+      panel.evaluate((element) => {
+        const pageLeft = document.documentElement.getBoundingClientRect().left;
 
-      return box?.x;
-    })
+        return element.getBoundingClientRect().left - pageLeft;
+      }),
+    )
     .toBe(0);
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();

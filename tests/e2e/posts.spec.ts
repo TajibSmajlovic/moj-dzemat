@@ -20,6 +20,7 @@ import {
   ADMIN_POSTS_INDEX_PAGE_TWO_URL,
   ADMIN_POSTS_PAGE_TWO_URL,
   ADMIN_POSTS_URL,
+  adminPostItem,
   createPostThroughAdmin,
   openDeleteDialogForPost,
 } from "./utils/posts";
@@ -77,25 +78,24 @@ test.describe("posts", () => {
   });
 
   test("admin can turn featured status on and off from the post list", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await loginAsAdmin(page);
 
-    const targetRow = page.getByRole("row").filter({ hasText: FIRST_PAGE_NEWEST_TITLE });
+    const post = adminPostItem(page, FIRST_PAGE_NEWEST_TITLE);
+    const feature = post.getByRole("button", { name: "Istakni", exact: true });
+    const unfeature = post.getByRole("button", { name: "Ukloni istaknuto" });
 
-    await targetRow.getByRole("button", { name: "Istakni" }).click();
+    await feature.click();
     await expect(page.getByText("Objava istaknuta.")).toBeVisible();
-    await expect(targetRow.getByRole("button", { name: "Ukloni istaknuto" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await expect(unfeature).toHaveAttribute("aria-pressed", "true");
 
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.reload();
-    await targetRow.getByRole("button", { name: "Ukloni istaknuto" }).click();
+    await expect(post.getByText("Istaknuto", { exact: true })).toBeVisible();
+    await unfeature.click();
     await expect(page.getByText("Uklonjeno iz istaknutih.")).toBeVisible();
     await page.reload();
-    await expect(targetRow.getByRole("button", { name: "Istakni" })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
+    await expect(feature).toHaveAttribute("aria-pressed", "false");
   });
 
   test("admin confirms deletion through the custom dialog", async ({ page }) => {
@@ -257,12 +257,7 @@ test.describe("posts", () => {
     await page.goto(href("/admin/objave"));
     await expect(page.getByRole("link", { name: title, exact: true })).toBeVisible();
 
-    const statusBadge = page
-      .getByRole("row")
-      .filter({ has: page.getByRole("link", { name: title, exact: true }) })
-      .getByText("Neobjavljeno");
-
-    await expect(statusBadge).toBeVisible();
+    await expect(adminPostItem(page, title).getByText("Neobjavljeno")).toBeVisible();
 
     await page.getByRole("link", { name: title, exact: true }).click();
     await expect(page).toHaveURL(ADMIN_POST_EDIT_URL);

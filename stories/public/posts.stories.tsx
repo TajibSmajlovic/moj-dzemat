@@ -120,18 +120,39 @@ export const Video: StoryObj = {
   },
 };
 
+async function openLightbox(canvasElement: HTMLElement) {
+  const opener = within(canvasElement).getByRole("button", { name: /Otvori sliku 1/ });
+
+  await userEvent.click(opener);
+  const dialog = await within(document.body).findByRole("dialog", {
+    name: "Pregled slike preko cijelog ekrana",
+  });
+
+  await waitFor(() => expect(dialog).toBeVisible());
+  await waitFor(() =>
+    expect(within(dialog).getByRole("button", { name: "Povećaj sliku" })).toBeEnabled(),
+  );
+
+  return opener;
+}
+
+export const OpenLightbox: StoryObj = {
+  ...Article,
+  play: async ({ canvasElement }) => {
+    await openLightbox(canvasElement);
+  },
+};
+
 export const Lightbox: StoryObj = {
   ...Article,
   play: async ({ canvasElement }) => {
-    const opener = within(canvasElement).getByRole("button", { name: /Otvori sliku 1/ });
+    const opener = await openLightbox(canvasElement);
 
-    await userEvent.click(opener);
-    await waitFor(() => expect(within(document.body).getByRole("dialog")).toBeVisible());
     await userEvent.keyboard("{Escape}");
     await waitFor(() =>
       expect(within(document.body).queryByRole("dialog")).not.toBeInTheDocument(),
     );
-    await expect(opener).toHaveFocus();
+    await waitFor(() => expect(opener).toHaveFocus());
   },
 };
 

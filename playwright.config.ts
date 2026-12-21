@@ -19,6 +19,7 @@ export default defineConfig({
   workers: 1,
   // A committed `test.only` would otherwise skip every other test in CI.
   forbidOnly: Boolean(process.env.CI),
+  failOnFlakyTests: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   outputDir: process.env.CI
