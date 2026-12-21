@@ -154,9 +154,16 @@ focused Chromium suite in `tests/e2e/pwa` against `npm start`. It uses
 production-safe runtime flags. Successful runs remove temporary state; failed
 local runs retain it and print its path for diagnosis, just like the main E2E runner.
 
-In CI, Playwright retries failed E2E and PWA tests up to twice and records a
-trace on the first retry. A test that passes only on retry still fails the CI
-check. Local runs use no retries by default.
+Playwright fails the E2E and PWA suites if a test passes only on retry, both
+locally and in CI. Local runs default to zero retries. CI retries each failed
+test once to record a trace.
+
+To check a fix for an intermittent E2E failure, repeat the affected test in
+isolation with retries disabled. For example, to exercise the post editor, run
+
+```bash
+npm run test:e2e -- tests/e2e/editor-navigation.spec.ts -g "an empty video row" --repeat-each=20 --retries=0
+```
 
 Running the command again uses a new temporary directory and does not clean a previous
 failed run. Preserve useful evidence, then remove only that run's exact retained

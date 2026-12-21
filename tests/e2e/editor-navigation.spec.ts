@@ -64,10 +64,18 @@ test("all five new post templates can be left unchanged", async ({ page }) => {
 test("an empty video row and cleared text leave a new post unchanged", async ({ page }) => {
   await page.goto("/admin/objave/nova?vrsta=obavijest");
   await page.getByRole("button", { name: "Dodaj video" }).click();
+  await expect(page.getByRole("textbox", { name: "YouTube link 2" })).toHaveValue("");
+
   const body = page.getByRole("textbox", { name: "Tekst", exact: true });
 
   await body.fill("Probni tekst");
-  await body.fill("");
+  await expect(body).toHaveText("Probni tekst");
+
+  // fill("") can send Delete before Tiptap sees the browser's selection.
+  await body.press("ControlOrMeta+a");
+  await body.press("Backspace");
+  await expect(body).toHaveText("");
+
   await page.getByRole("link", { name: "Odustani" }).click();
   await expect(page).toHaveURL(/\/admin\/objave$/);
 });
