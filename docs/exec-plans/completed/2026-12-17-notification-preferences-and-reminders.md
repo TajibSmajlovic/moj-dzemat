@@ -1,7 +1,7 @@
 # Let visitors choose posts, date reminders and announcement alerts
 
-Status: active
-Updated: 2026-12-17
+Status: completed
+Updated: 2026-12-22
 Owner: Moj Džemat implementation agent
 
 ## Objective and scope
@@ -38,7 +38,7 @@ navigation checks on real devices.
       before granting permission. Any nonempty combination works. Turning off
       everything unsubscribes. Changes apply to this browser immediately after
       successful save, including work still waiting to send.
-- [ ] **Delivery.** A repeated action, scheduler run or restart creates no
+- [x] **Delivery.** A repeated action, scheduler run or restart creates no
       second logical send. Obsolete or expired work is discarded. Taps lead to
       current public information. A failed push service never blocks publishing.
 - [x] **Privacy.** Keep encrypted subscription material, anonymous use, no
@@ -407,8 +407,26 @@ cases, two banner-error cases and the one-off date moved to another day. A new
 integration test covers the subscription route's three modes. After the
 corrections, 614 unit and integration tests and 218 Storybook tests passed.
 
-## Remaining work
+## Local review on 2026-12-22
 
-Complete the release and recovery checks on an authorized isolated deployment
-and verify real-device receipt, wake timing and production-scale throughput
-before moving this plan to completed.
+The integration with the 12-month homepage calendar replaces the former
+New Year exception. The reminder link selects the exact date and opens
+the collapsed list when necessary. A stale link selects nothing.
+
+On the local integration with master a4f482e, 735 unit and integration tests,
+246 Storybook tests, 10 visual review tests and 12 production PWA tests
+passed. Ten additional Google Chrome scenarios covered repeated publication,
+stale activations with and without a version, a 500-character banner,
+a consumed event, checkbox hit targets, form layouts, preferences and a
+reminder link below the first four entries. A replay of 52,608 Worker
+triggers over 2026–2028 produced 26,304 simulated requests.
+
+Delivery evidence covers local decisions, simulated transport, cancellation,
+expiry, retry and navigation targets. No real subscriber was contacted.
+
+## Open release checks
+
+[TD-010](../tech-debt-tracker.md#td-010-verify-reminder-delivery-on-a-sleeping-deployment)
+tracks the isolated deployment, real-device receipt and tap navigation,
+wake timing and production-scale throughput. These checks remain open before
+enabling scheduled delivery.

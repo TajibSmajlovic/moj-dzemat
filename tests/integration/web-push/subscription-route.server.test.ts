@@ -80,6 +80,13 @@ describe("web push subscription route", () => {
     expect(await stored()).toEqual([{ posts: true, dates: false, announcements: false }]);
   });
 
+  it("does not create a legacy subscription for an invalid sync request", async () => {
+    const response = await put({ sync: "true" });
+
+    expect(response.status).toBe(400);
+    expect(await stored()).toEqual([]);
+  });
+
   it("rejects choices that turn every category off", async () => {
     const response = await put({
       preferences: { posts: false, dates: false, announcements: false },

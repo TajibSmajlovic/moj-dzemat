@@ -8,6 +8,7 @@ import {
 import { HOUR_MS, SECOND_MS } from "#app/lib/time";
 import { logger } from "#app/server/logger.server";
 
+const CLAIM_BUDGET_MS = 2 * SECOND_MS;
 const RESUME_INTERVAL_MS = 30 * SECOND_MS;
 
 let lastResumeAt = 0;
@@ -41,23 +42,36 @@ export async function processReminders(now: Date): Promise<number> {
     return 0;
   }
 
-  const { resumedAt } = clock;
-  const claimed = await claimDueReminders(now, (tx, reminder) => {
-    const missed =
-      now.getTime() - reminder.due.getTime() >= HOUR_MS ||
-      (resumedAt !== null && reminder.due < resumedAt);
+  const started = Date.now();
+  let queued = 0;
 
-    return missed
-      ? Promise.resolve("expired" as const)
-      : queueNotification(tx, { category: "dates", ...reminder }, now);
-  });
+  do {
+    const { claimed, hasMore } = await claimDueReminders(now, (tx, reminder) => {
+      const expired =
+        now.getTime() - reminder.due.getTime() >= HOUR_MS ||
+        (clock.resumedAt !== null && reminder.due < clock.resumedAt);
 
-  for (const { due, outcome } of claimed) {
-    logger.info(
-      { result: outcome, delayMs: now.getTime() - due.getTime() },
-      "date reminder processed",
-    );
-  }
+      return queueNotification(tx, { category: "dates", ...reminder, expired }, now);
+    });
 
-  return claimed.filter(({ outcome }) => outcome === "queued").length;
+    for (const { due, outcome } of claimed) {
+      if (outcome === "queued") queued++;
+      logger.info(
+        { result: outcome, delayMs: now.getTime() - due.getTime() },
+        "date reminder processed",
+      );
+    }
+
+    if (!hasMore) return queued;
+  } while (Date.now() - started < CLAIM_BUDGET_MS);
+
+  setTimeout(continueReminders, SECOND_MS).unref();
+
+  return queued;
+}
+
+function continueReminders() {
+  void processReminders(new Date())
+    .then(() => dispatchNow())
+    .catch(() => logger.error("reminder catch-up failed"));
 }

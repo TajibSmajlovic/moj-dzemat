@@ -190,6 +190,7 @@ function AnnouncementActions({ announcement, onEdit, mobile = false }: ActionPro
             announcement.isActive ? AnnouncementIntents.Deactivate : AnnouncementIntents.Activate
           }
           id={announcement.id}
+          version={announcement.updatedAt.toISOString()}
           active={announcement.isActive}
           tone="primary"
           activeLabel="Deaktiviraj"

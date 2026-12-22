@@ -38,8 +38,10 @@ states without affecting reading or navigation. On iPhone and iPad, the visitor
 must install and open the PWA from the home screen before Web Push can be enabled.
 
 An enabled subscription is synchronized with the server at most once per 24
-hours unless its endpoint changes or the visitor opens settings, saves or retries. A visitor
-can unsubscribe at any time. If server cleanup fails, the browser retains only
+hours unless its endpoint changes or the visitor opens settings, saves or retries.
+Editing starts after the server returns the current choices. If both the
+browser and server fail to unsubscribe, the card offers to retry the opt-out.
+If server cleanup fails, the browser retains only
 the endpoint hash required to retry cleanup on a later visit. When Web Push is
 disabled server-side, an existing local subscription is shown as paused and can
 still be removed.
@@ -126,7 +128,10 @@ Publication and explicit banner alerts start delivery immediately. Scheduled
 wakes and ordinary visits resume due work. The retry delays below are earliest
 retry times. Posts expire 24 hours after first publication, banners an hour
 after activation and reminders an hour after the scheduled time. The sender
-checks consent, lease and source before delivery. Retries reuse stable topics
+checks consent, lease and source before delivery. The clock processes dates
+in batches of 100 and schedules another pass if the two-second claim budget
+runs out between batches. A missed slot leaves an expired decision without
+a delivery or message body. Retries reuse stable topics
 and tags. A lost response can leave acceptance uncertain.
 The publication transaction snapshots unexpired subscriptions that selected the category into delivery rows with one SQLite `INSERT ... SELECT` statement.
 Each run has a 10-second work budget and sends at most 5 requests concurrently.

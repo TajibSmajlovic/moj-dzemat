@@ -1,7 +1,7 @@
-import { exitOnUnsupportedNode } from "./checks/node-version";
+import { prepareCheckout } from "./checks/environment";
 import { runTasks } from "./checks/runner";
 
-exitOnUnsupportedNode();
+prepareCheckout();
 
 const mode = process.argv[2];
 const npm = (name: string, ...args: string[]) => ({

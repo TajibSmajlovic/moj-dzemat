@@ -3,7 +3,7 @@ import { useLocation } from "react-router";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
-import { FeaturedHeroCard } from "#app/features/posts/components/featured-hero-card";
+import { FeaturedPosts } from "#app/features/posts/components/featured-posts";
 import { PostDetailArticle } from "#app/features/posts/components/post-detail-article";
 import { PostFilter } from "#app/features/posts/components/post-filter";
 import { PostTypeBadge } from "#app/features/posts/components/post-type-badge";
@@ -35,9 +35,35 @@ export const OverlayBadges: StoryObj = {
 export const Featured: StoryObj = {
   render: () => (
     <div className="max-w-3xl">
-      <FeaturedHeroCard post={post} />
+      <FeaturedPosts posts={[post]} />
     </div>
   ),
+};
+
+export const FeaturedCarousel: StoryObj = {
+  render: () => (
+    <FeaturedPosts
+      posts={[
+        post,
+        {
+          ...post,
+          slug: "uredjenje-dvorista",
+          title: "Uređenje džamijskog dvorišta",
+          excerpt: "U subotu od devet sati sadimo cvijeće i uređujemo staze.",
+        },
+      ]}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    const next = canvas.getByRole("button", { name: "Sljedeći slajd" });
+
+    await waitFor(() => expect(next).toBeEnabled());
+    await userEvent.click(next);
+    await expect(await canvas.findByText("2 / 2")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Pokreni automatsku izmjenu" })).toBeVisible();
+  },
 };
 
 function FiltersDemo() {
@@ -77,6 +103,46 @@ export const ArticleWithoutMedia: StoryObj = {
     </div>
   ),
 };
+export const ArticleWithEvents: StoryObj = {
+  render: () => (
+    <div className="mx-auto max-w-3xl">
+      <PostDetailArticle
+        post={{
+          ...post,
+          images: [],
+          events: [
+            {
+              id: "past",
+              day: "2026-09-05",
+              time: { kind: "clock", start: 540, end: 780 },
+              location: "Mekteb, prizemlje",
+              past: true,
+              calendar: null,
+            },
+            {
+              id: "upcoming",
+              day: "2026-09-12",
+              time: { kind: "prayer", prayer: "jacija" },
+              location: "Džamija",
+              past: false,
+              calendar: {
+                google: "https://calendar.google.com/",
+                file: "/resources/dogadjaji/upcoming/termin.ics",
+              },
+            },
+          ],
+        }}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await expect(canvas.getByText("Završeno")).toBeVisible();
+    await userEvent.click(canvas.getByText("Dodaj u kalendar"));
+    await expect(canvas.getByRole("link", { name: "iPhone i drugi kalendari" })).toBeVisible();
+  },
+};
 export const Video: StoryObj = {
   render: () => (
     <div className="max-w-2xl">
@@ -94,18 +160,39 @@ export const Video: StoryObj = {
   },
 };
 
+async function openLightbox(canvasElement: HTMLElement) {
+  const opener = within(canvasElement).getByRole("button", { name: /Otvori sliku 1/ });
+
+  await userEvent.click(opener);
+  const dialog = await within(document.body).findByRole("dialog", {
+    name: "Pregled slike preko cijelog ekrana",
+  });
+
+  await waitFor(() => expect(dialog).toBeVisible());
+  await waitFor(() =>
+    expect(within(dialog).getByRole("button", { name: "Povećaj sliku" })).toBeEnabled(),
+  );
+
+  return opener;
+}
+
+export const OpenLightbox: StoryObj = {
+  ...Article,
+  play: async ({ canvasElement }) => {
+    await openLightbox(canvasElement);
+  },
+};
+
 export const Lightbox: StoryObj = {
   ...Article,
   play: async ({ canvasElement }) => {
-    const opener = within(canvasElement).getByRole("button", { name: /Otvori sliku 1/ });
+    const opener = await openLightbox(canvasElement);
 
-    await userEvent.click(opener);
-    await waitFor(() => expect(within(document.body).getByRole("dialog")).toBeVisible());
     await userEvent.keyboard("{Escape}");
     await waitFor(() =>
       expect(within(document.body).queryByRole("dialog")).not.toBeInTheDocument(),
     );
-    await expect(opener).toHaveFocus();
+    await waitFor(() => expect(opener).toHaveFocus());
   },
 };
 

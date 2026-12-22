@@ -1,6 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
+
+import { test } from "../utils/test";
 
 test("serves the catalogue and preserves main-site framing protection", async ({
   page,
@@ -86,18 +88,24 @@ test("loads stories under an existing app worker without changing app preference
     entries: Record<string, { id: string; type: string }>;
   };
 
-  await page.goto("/");
-  await page.evaluate(() => navigator.serviceWorker.ready);
-  await page.reload();
+  // Keep late route discovery requests from /objave out of Storybook's network checks.
+  const appPage = await context.newPage();
+
+  await appPage.goto("/objave");
+  await appPage.evaluate(() => navigator.serviceWorker.ready);
+  await appPage.reload();
   await expect
-    .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)))
+    .poll(() => appPage.evaluate(() => Boolean(navigator.serviceWorker.controller)))
     .toBe(true);
-  await page.evaluate(() => localStorage.setItem("moj-dzemat-theme", "light"));
+  await appPage.evaluate(() => localStorage.setItem("moj-dzemat-theme", "light"));
+  const origin = new URL(appPage.url()).origin;
   const cookiesBefore = await context.cookies();
-  const storageBefore = await page.evaluate(() => ({ ...localStorage }));
+  const storageBefore = await appPage.evaluate(() => ({ ...localStorage }));
+
+  await appPage.close();
+
   const failures: string[] = [];
   const forbidden: string[] = [];
-  const origin = new URL(page.url()).origin;
 
   page.on("pageerror", (error) => {
     failures.push(error.message);
@@ -133,6 +141,7 @@ test("loads stories under an existing app worker without changing app preference
     "data-story-ready",
     "ui-disclosure--native-accordion",
   );
+  expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
   const summary = page.locator("summary").first();
 
   await summary.focus();

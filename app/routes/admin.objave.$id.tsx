@@ -3,6 +3,7 @@ import { href, useNavigation } from "react-router";
 import { AdminPageHeader } from "#app/components/admin/admin-page-header";
 import { AdminPanel } from "#app/components/admin/admin-panel";
 import { SegmentErrorBoundary } from "#app/components/layout/segment-error-boundary";
+import { withActionToast } from "#app/components/ui/sonner";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import { PostForm } from "#app/features/posts/admin/components/post-form";
 import {
@@ -10,6 +11,8 @@ import {
   parsePostFormData,
 } from "#app/features/posts/admin/post-admin.server";
 import { PostAdminIntents } from "#app/features/posts/admin/post-intents";
+import { postEventSelect, toPostEvents } from "#app/features/posts/post-events.server";
+import { withRunningHighlights } from "#app/features/posts/post-highlight";
 import { requireId } from "#app/lib/id";
 import { assertUnreachable, parseIntent, isSubmittingIntent } from "#app/lib/intent";
 import { invariantResponse } from "#app/lib/invariant";
@@ -30,7 +33,9 @@ const POST_FORM_SELECT = {
   status: true,
   createdAt: true,
   featured: true,
+  featuredUntil: true,
   pinned: true,
+  pinnedUntil: true,
   notifyOnPublish: true,
   images: {
     orderBy: { position: "asc" as const },
@@ -40,6 +45,7 @@ const POST_FORM_SELECT = {
     orderBy: { position: "asc" as const },
     select: { id: true, url: true, providerId: true },
   },
+  events: { select: postEventSelect },
 } as const;
 
 const SUPPORTED_INTENTS = {
@@ -72,7 +78,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   const environment = env();
 
   return {
-    post,
+    post: { ...withRunningHighlights(post), events: toPostEvents(post.events) },
     webPushEnabled: environment.WEB_PUSH_ENABLED,
     notificationDecisionRecorded: notification !== null,
   };
@@ -122,13 +128,17 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   }
 }
 
+export async function clientAction({ serverAction }: Route.ClientActionArgs) {
+  return withActionToast(serverAction());
+}
+
 export default function AdminEditPost({ actionData, loaderData }: Route.ComponentProps) {
   const { post } = loaderData;
   const navigation = useNavigation();
   const submitting = isSubmittingIntent(navigation, PostAdminIntents.Update);
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
+    <main className="mx-auto max-w-5xl px-3 py-6 sm:px-4 sm:py-8">
       <AdminPageHeader
         className="mb-6"
         backTo={href("/admin/objave")}

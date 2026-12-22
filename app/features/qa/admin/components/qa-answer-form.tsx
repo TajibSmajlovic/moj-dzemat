@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
-import { Form, Link } from "react-router";
+import { Link } from "react-router";
 
 import { getFormProps, getTextareaProps, useForm, type SubmissionResult } from "@conform-to/react";
 import { parseWithZod } from "@conform-to/zod/v4";
 import { Save } from "lucide-react";
 
+import { EditorForm } from "#app/components/forms/editor-form";
 import { FormActions } from "#app/components/forms/form-actions";
+import { useEarlyEdit } from "#app/components/forms/use-early-edit";
 import { Button } from "#app/components/ui/button";
 import { Label } from "#app/components/ui/label";
 import { Textarea } from "#app/components/ui/textarea";
@@ -24,6 +26,7 @@ type QaAnswerFormProps = {
 
 export function QaAnswerForm({ question, lastResult, submitting, cancelTo }: QaAnswerFormProps) {
   const [answer, setAnswer] = useState(question.answer ?? "");
+  const answerRef = useEarlyEdit<HTMLTextAreaElement>(answer, setAnswer);
   const [form, fields] = useForm({
     id: `qa-answer-${question.id}`,
     lastResult,
@@ -45,7 +48,7 @@ export function QaAnswerForm({ question, lastResult, submitting, cancelTo }: QaA
   );
 
   return (
-    <Form method="post" {...getFormProps(form)} className="flex flex-col">
+    <EditorForm method="post" {...getFormProps(form)} className="flex flex-col">
       <div className="space-y-5 px-5 py-4">
         <div className="flex flex-wrap items-center gap-2">
           <QaQuestionStatusBadge question={question} />
@@ -67,6 +70,7 @@ export function QaAnswerForm({ question, lastResult, submitting, cancelTo }: QaA
           <Label htmlFor={fields.answer.id}>Odgovor</Label>
           <Textarea
             {...answerTextareaProps}
+            ref={answerRef}
             value={answer}
             maxLength={QA_ANSWER_MAX_LENGTH}
             placeholder="Upišite odgovor koji će biti prikazan javno."
@@ -96,7 +100,7 @@ export function QaAnswerForm({ question, lastResult, submitting, cancelTo }: QaA
         </div>
       </div>
 
-      <FormActions>
+      <FormActions sticky>
         <Button type="button" variant="ghost" asChild>
           <Link to={cancelTo}>Odustani</Link>
         </Button>
@@ -105,6 +109,6 @@ export function QaAnswerForm({ question, lastResult, submitting, cancelTo }: QaA
           {submitting ? "Spremanje…" : "Spremi odgovor"}
         </Button>
       </FormActions>
-    </Form>
+    </EditorForm>
   );
 }

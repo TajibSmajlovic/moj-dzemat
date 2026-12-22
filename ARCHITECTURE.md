@@ -41,7 +41,8 @@ in [docs/architecture/boundaries.md](docs/architecture/boundaries.md). Run
 
 ## Product domains
 
-- `posts` owns post authoring, publication state, media, URLs, and public display.
+- `posts` owns post authoring, publication state, media, event times, URLs, and
+  public display.
 - `qa` owns anonymous question submission, moderation, answers, and public display.
 - `auth` owns admin sessions, login, password reset, and authorization context.
 - `announcements`, `important-dates`, and `contact` own their public and admin data.

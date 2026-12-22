@@ -4,7 +4,7 @@ import { CommunityInfoFormSchema } from "#app/features/contact/contact-schema";
 
 describe("CommunityInfoFormSchema", () => {
   it("accepts a full contact payload and normalizes empty strings to null", () => {
-    const result = CommunityInfoFormSchema.safeParse({
+    const result = CommunityInfoFormSchema.parse({
       showAbout: "on",
       showContact: "on",
       showImam: "on",
@@ -26,35 +26,31 @@ describe("CommunityInfoFormSchema", () => {
       boardNote: "",
     });
 
-    expect(result.success).toBe(true);
-
-    if (result.success) {
-      expect(result.data).toEqual({
-        showAbout: true,
-        showContact: true,
-        showImam: true,
-        showBoard: true,
-        showBank: true,
-        showLocation: true,
-        aboutText: "Džemat okuplja vjernike.",
-        imamName: "Hfz. Ime Prezime",
-        imamPhone: "+38761111222",
-        imamEmail: "imam@example.com",
-        contactPhone: "+38733111222",
-        contactEmail: "kontakt@example.com",
-        officeHours: "Radnim danima 9-14h",
-        bankAccount: "BA391290079401028494",
-        bankBeneficiary: "Džemat Test",
-        bankName: "Test banka",
-        bankSwift: "TESTBA22",
-        bankNote: "Svrha: članarina",
-        boardNote: null,
-      });
-    }
+    expect(result).toEqual({
+      showAbout: true,
+      showContact: true,
+      showImam: true,
+      showBoard: true,
+      showBank: true,
+      showLocation: true,
+      aboutText: "Džemat okuplja vjernike.",
+      imamName: "Hfz. Ime Prezime",
+      imamPhone: "+38761111222",
+      imamEmail: "imam@example.com",
+      contactPhone: "+38733111222",
+      contactEmail: "kontakt@example.com",
+      officeHours: "Radnim danima 9-14h",
+      bankAccount: "BA391290079401028494",
+      bankBeneficiary: "Džemat Test",
+      bankName: "Test banka",
+      bankSwift: "TESTBA22",
+      bankNote: "Svrha: članarina",
+      boardNote: null,
+    });
   });
 
   it("accepts an all-empty form as a cleared contact page", () => {
-    const result = CommunityInfoFormSchema.safeParse({
+    const result = CommunityInfoFormSchema.parse({
       showAbout: "on",
       showContact: "on",
       showImam: "on",
@@ -76,55 +72,49 @@ describe("CommunityInfoFormSchema", () => {
       boardNote: "",
     });
 
-    expect(result.success).toBe(true);
-
-    if (!result.success) {
-      return;
-    }
-
-    expect(result.data).toMatchObject({
+    expect(result).toEqual({
       showAbout: true,
       showContact: true,
       showImam: true,
       showBoard: true,
       showBank: true,
       showLocation: true,
+      aboutText: null,
+      imamName: null,
+      imamPhone: null,
+      imamEmail: null,
+      contactPhone: null,
+      contactEmail: null,
+      officeHours: null,
+      bankAccount: null,
+      bankBeneficiary: null,
+      bankName: null,
+      bankSwift: null,
+      bankNote: null,
+      boardNote: null,
     });
-    expect(
-      Object.entries(result.data)
-        .filter(([key]) => !key.startsWith("show"))
-        .every(([, value]) => value === null),
-    ).toBe(true);
   });
 
   it("maps omitted visibility checkboxes to false", () => {
-    const result = CommunityInfoFormSchema.safeParse({});
+    const result = CommunityInfoFormSchema.parse({});
 
-    expect(result.success).toBe(true);
-
-    if (result.success) {
-      expect(result.data).toMatchObject({
-        showAbout: false,
-        showContact: false,
-        showImam: false,
-        showBoard: false,
-        showBank: false,
-        showLocation: false,
-      });
-    }
+    expect(result).toMatchObject({
+      showAbout: false,
+      showContact: false,
+      showImam: false,
+      showBoard: false,
+      showBank: false,
+      showLocation: false,
+    });
   });
 
   it("accepts and normalizes a domestic transaction account", () => {
-    const result = CommunityInfoFormSchema.safeParse({
+    const result = CommunityInfoFormSchema.parse({
       bankAccount: "101-132-00534235-95",
       bankBeneficiary: "Džemat Test",
     });
 
-    expect(result.success).toBe(true);
-
-    if (result.success) {
-      expect(result.data.bankAccount).toBe("1011320053423595");
-    }
+    expect(result.bankAccount).toBe("1011320053423595");
   });
 
   it("rejects invalid contact and bank details", () => {

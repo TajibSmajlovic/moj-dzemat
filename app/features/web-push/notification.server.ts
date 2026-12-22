@@ -24,7 +24,7 @@ export type NotificationSource =
       skipReason: string | null;
     }
   | { category: "announcements"; sourceId: string; message: string }
-  | ({ category: "dates" } & DueReminder);
+  | ({ category: "dates"; expired: boolean } & DueReminder);
 
 /** Everything one source contributes to its durable send decision. */
 type Decision = {
@@ -143,7 +143,8 @@ export async function queueNotification(
     }
   }
 
-  const queued = decision.skipReason === null;
+  const expired = source.category === "dates" && source.expired;
+  const queued = !expired && decision.skipReason === null;
   const markerId = randomUUID();
   const marker = await tx.pushNotification.upsert({
     where: { decisionKey: decision.key },
@@ -154,10 +155,11 @@ export async function queueNotification(
       sourceId: decision.sourceId,
       decisionKey: decision.key,
       eventDay: decision.eventDay,
-      status: queued ? "pending" : "skipped",
+      status: expired ? "expired" : queued ? "pending" : "skipped",
+      expiredAt: expired ? now : null,
       skipReason: decision.skipReason,
       titleSnapshot: decision.title,
-      body: decision.body,
+      body: queued ? decision.body : null,
       resolverPathSnapshot: decision.path,
       deadlineAt: decision.deadlineAt,
     },

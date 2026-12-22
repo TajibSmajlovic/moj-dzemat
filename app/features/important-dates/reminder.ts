@@ -18,6 +18,7 @@ export function nextReminder(
   yearly: boolean,
   timing: ReminderTiming,
   after: Date,
+  decidedDays: readonly string[] = [],
 ): Date | null {
   if (timing === "none") {
     return null;
@@ -31,12 +32,22 @@ export function nextReminder(
     const event = ymdToUtcDate(ymdWithYear(date, year) ?? "");
     const due = event && sendInstant(event, timing);
 
-    if (due && due > after) {
+    if (event && due && due > after && !alreadyDecided(dateToYmd(event), yearly, decidedDays)) {
       return due;
     }
   }
 
   return null;
+}
+
+export function alreadyDecided(
+  date: string,
+  yearly: boolean,
+  decidedDays: readonly string[],
+): boolean {
+  const occurrence = yearly ? date.slice(0, 4) : date;
+
+  return decidedDays.some((day) => day.startsWith(occurrence));
 }
 
 function sendInstant(event: Date, timing: Exclude<ReminderTiming, "none">): Date {
@@ -82,6 +93,7 @@ export function planReminder({
   date,
   recursYearly,
   schedulingEnabled,
+  decidedDays = [],
   now,
 }: {
   stored: StoredReminder | null;
@@ -89,6 +101,7 @@ export function planReminder({
   date: string;
   recursYearly: boolean;
   schedulingEnabled: boolean;
+  decidedDays?: readonly string[];
   now: Date;
 }): ReminderPlan {
   const choice = submitted ?? {
@@ -104,10 +117,11 @@ export function planReminder({
   const rescheduled =
     stored?.reminder !== reminder || stored.recursYearly !== recursYearly || stored.date !== date;
   const nextReminderAt = rescheduled
-    ? nextReminder(date, recursYearly, reminder, now)
+    ? nextReminder(date, recursYearly, reminder, now, decidedDays)
     : stored.nextReminderAt;
   // Only an upcoming event needs a slot; a past event keeps its choice without one.
-  const upcoming = recursYearly || date >= getSiteYmd(now);
+  const upcoming =
+    recursYearly || (date >= getSiteYmd(now) && !alreadyDecided(date, false, decidedDays));
 
   if (schedulingEnabled && reminder !== "none" && !nextReminderAt && rescheduled && upcoming) {
     return { kind: "slot-passed" };

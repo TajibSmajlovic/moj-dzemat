@@ -16,9 +16,16 @@ import {
   TableHeader,
   TableRow,
 } from "#app/components/ui/table";
+import { HighlightButton } from "#app/features/posts/admin/components/highlight-button";
 import { PostStatusBadge } from "#app/features/posts/admin/components/post-status-badge";
 import { PostAdminIntents } from "#app/features/posts/admin/post-intents";
 import { PostTypeBadge } from "#app/features/posts/components/post-type-badge";
+import {
+  HIGHLIGHT_KINDS,
+  HIGHLIGHT_LABEL,
+  highlightPeriod,
+  type Highlight,
+} from "#app/features/posts/post-highlight";
 import { adminPostHref } from "#app/features/posts/post-routes";
 import type { PostStatusValue } from "#app/features/posts/post-status";
 import type { PostTypeValue } from "#app/features/posts/post-type";
@@ -33,8 +40,8 @@ type PostRow = {
   type: PostTypeValue;
   status: PostStatusValue;
   publishedAt: Date;
-  featured: boolean;
-  pinned: boolean;
+  featured: Highlight | null;
+  pinned: Highlight | null;
   images: { id: string }[];
 };
 
@@ -64,14 +71,14 @@ export function PostsAdminTable({ posts, pagination, deletingId, getPageHref }: 
   }
 
   return (
-    <AdminPanel className="md:bg-card overflow-visible rounded-none border-0 bg-transparent shadow-none md:overflow-hidden md:rounded-2xl md:border md:shadow-sm">
-      <div className="grid gap-3 md:hidden">
+    <AdminPanel className="@container overflow-visible rounded-none border-0 bg-transparent shadow-none">
+      <div className="grid gap-3 @2xl:grid-cols-2 @min-[62rem]:hidden">
         {posts.map((post) => (
           <PostMobileCard key={post.id} post={post} deleting={deletingId === post.id} />
         ))}
       </div>
 
-      <div className="hidden overflow-x-auto md:block">
+      <div className="bg-card hidden overflow-hidden rounded-2xl border shadow-sm @min-[62rem]:block">
         <Table className="table-fixed">
           <TableHeader>
             <TableRow className="bg-muted/50">
@@ -87,29 +94,21 @@ export function PostsAdminTable({ posts, pagination, deletingId, getPageHref }: 
           <TableBody>
             {posts.map((post) => (
               <TableRow key={post.id} className={deletingId === post.id ? "opacity-50" : undefined}>
-                <TableCell className="max-w-0">
-                  <div className="flex min-w-0 items-center gap-2">
-                    {post.featured ? (
-                      <Star
-                        className="fill-secondary text-secondary h-4 w-4 shrink-0"
-                        aria-label="Istaknuto"
-                      />
-                    ) : null}
-                    {post.pinned ? (
-                      <Pin
-                        className="fill-primary text-primary h-4 w-4 shrink-0"
-                        aria-label="Na vrhu"
-                      />
-                    ) : null}
-                    <Link
-                      to={adminPostHref(post.id)}
-                      className="hover:text-primary min-w-0 truncate font-medium transition-colors"
-                    >
-                      {post.title}
-                    </Link>
-                  </div>
+                <TableCell className="whitespace-normal">
+                  <Link
+                    to={adminPostHref(post.id)}
+                    className="hover:text-primary font-medium text-pretty wrap-anywhere transition-colors"
+                  >
+                    {post.title}
+                  </Link>
 
                   <div className="text-muted-foreground mt-0.5 truncate text-xs">/{post.slug}</div>
+
+                  {post.featured || post.pinned ? (
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      <HighlightBadges post={post} />
+                    </div>
+                  ) : null}
                 </TableCell>
 
                 <TableCell>
@@ -151,13 +150,13 @@ function PostMobileCard({ post, deleting }: { post: PostRow; deleting: boolean }
   return (
     <article
       className={cn(
-        "border-border/70 bg-card min-w-0 rounded-xl border p-4 shadow-sm",
+        "border-border/70 bg-card flex min-w-0 flex-col rounded-xl border p-4 shadow-sm",
         post.pinned && "ring-primary/10 ring-1",
         deleting && "opacity-50",
       )}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <PostFlags featured={post.featured} pinned={post.pinned} />
+        <HighlightBadges post={post} />
         <PostStatusBadge status={post.status} />
       </div>
 
@@ -165,11 +164,11 @@ function PostMobileCard({ post, deleting }: { post: PostRow; deleting: boolean }
         to={adminPostHref(post.id)}
         className="font-display hover:text-primary mt-3 block min-w-0 text-lg leading-tight font-semibold text-pretty transition-colors"
       >
-        <span className="line-clamp-2">{post.title}</span>
+        <span className="wrap-anywhere">{post.title}</span>
       </Link>
       <p className="text-muted-foreground mt-1 truncate text-xs">/{post.slug}</p>
 
-      <div className="mt-4 flex min-w-0 flex-wrap items-center gap-2">
+      <div className="my-4 flex min-w-0 flex-wrap items-center gap-2">
         <PostTypeBadge type={post.type} />
         <span className="bg-muted text-muted-foreground inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium">
           {formatDateShort(post.publishedAt)}
@@ -180,28 +179,26 @@ function PostMobileCard({ post, deleting }: { post: PostRow; deleting: boolean }
         </span>
       </div>
 
-      <div className="border-border/60 mt-4 border-t pt-3">
+      <div className="border-border/60 mt-auto border-t pt-3">
         <PostRowActions post={post} mobile />
       </div>
     </article>
   );
 }
 
-function PostFlags({ featured, pinned }: { featured: boolean; pinned: boolean }) {
-  if (!featured && !pinned) return null;
-
+function HighlightBadges({ post: { featured, pinned } }: { post: PostRow }) {
   return (
     <>
       {featured ? (
-        <span className="bg-secondary/10 text-gold-foreground inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase">
-          <Star className="h-3 w-3 fill-current" aria-hidden="true" />
-          Istaknuto
+        <span className="bg-secondary/10 text-gold-foreground inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold">
+          <Star className="h-3 w-3 shrink-0 fill-current" aria-hidden="true" />
+          {HIGHLIGHT_LABEL.featured} {highlightPeriod(featured)}
         </span>
       ) : null}
       {pinned ? (
-        <span className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase">
-          <Pin className="h-3 w-3 fill-current" aria-hidden="true" />
-          Na vrhu
+        <span className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold">
+          <Pin className="h-3 w-3 shrink-0 fill-current" aria-hidden="true" />
+          {HIGHLIGHT_LABEL.pinned} {highlightPeriod(pinned)}
         </span>
       ) : null}
     </>
@@ -219,27 +216,15 @@ function PostRowActions({ post, mobile = false }: { post: PostRow; mobile?: bool
           : "flex items-center justify-end gap-1"
       }
     >
-      <OptimisticToggleIconButton
-        intent={PostAdminIntents.ToggleFeatured}
-        id={post.id}
-        active={post.featured}
-        tone="secondary"
-        activeLabel="Ukloni istaknuto"
-        inactiveLabel="Istakni"
-        activeIcon={<Star className="h-4 w-4" aria-hidden="true" />}
-        className={actionClassName}
-      />
-
-      <OptimisticToggleIconButton
-        intent={PostAdminIntents.TogglePinned}
-        id={post.id}
-        active={post.pinned}
-        tone="primary"
-        activeLabel="Ukloni sa vrha"
-        inactiveLabel="Stavi na vrh"
-        activeIcon={<Pin className="h-4 w-4" aria-hidden="true" />}
-        className={actionClassName}
-      />
+      {HIGHLIGHT_KINDS.map((kind) => (
+        <HighlightButton
+          key={kind}
+          kind={kind}
+          post={post}
+          active={post[kind] !== null}
+          className={actionClassName}
+        />
+      ))}
 
       <OptimisticToggleIconButton
         intent={PostAdminIntents.ToggleStatus}

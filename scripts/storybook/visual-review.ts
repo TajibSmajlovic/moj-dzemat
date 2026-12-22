@@ -1,73 +1,48 @@
-import { chromium, expect, type Browser } from "@playwright/test";
+import { chromium, type Browser } from "@playwright/test";
 import express from "express";
 import { once } from "node:events";
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import sharp from "sharp";
 import { z } from "zod";
 
-import {
-  visualReport,
-  type Figure,
-  type Finding,
-  type StoryReview,
-  type View,
-} from "./visual-report";
+import { capture, openLightbox } from "./capture";
+import { compare } from "./compare";
+import { visualReport, type StoryReview, type View } from "./visual-report";
 
-const viewports = {
-  Mobile: { width: 390, height: 844 },
-  Desktop: { width: 1440, height: 1000 },
-};
+const tabletStories = new Set([
+  "layout--header",
+  "public-posts--featured-carousel",
+  openLightbox,
+  "admin-posts--list",
+  "admin-posts--create",
+  "admin-posts--create-sergija",
+  "admin-posts--publication-feedback",
+  "admin-posts--edit",
+  "admin-posts--validation",
+  "admin-community--contact",
+]);
 
-type Example = { id: string; name: string; views: View[]; focus?: string };
+function storyViews(id: string): View[] {
+  const views: View[] = [["Mobile", "light"]];
 
-const examples: Example[] = [
-  {
-    id: "layout--header",
-    name: "Site header",
-    views: [
-      ["Mobile", "light"],
-      ["Mobile", "dark"],
-      ["Desktop", "light"],
-      ["Desktop", "dark"],
-    ],
-  },
-  {
-    id: "public-post-card--with-image",
-    name: "Post card",
-    views: [
-      ["Mobile", "light"],
-      ["Desktop", "light"],
-    ],
-    focus: "#storybook-root article",
-  },
-  { id: "public-posts--article", name: "Post details", views: [["Mobile", "light"]] },
-  { id: "public-questions--ask", name: "Question form", views: [["Mobile", "light"]] },
-  { id: "public-questions--answers", name: "Q&A answers", views: [["Mobile", "light"]] },
-  { id: "layout--auth", name: "Sign-in layout", views: [["Mobile", "light"]] },
-  {
-    id: "admin-posts--list",
-    name: "Admin posts list",
-    views: [
-      ["Mobile", "light"],
-      ["Desktop", "light"],
-    ],
-  },
-  { id: "admin-posts--edit", name: "Post editor", views: [["Desktop", "light"]] },
-  {
-    id: "foundations--colors",
-    name: "Theme colors",
-    views: [
-      ["Desktop", "light"],
-      ["Desktop", "dark"],
-    ],
-  },
-];
+  // The bottom navigation is available only on small screens.
+  if (id === "layout--mobile-header") return views;
+  if (id === "layout--header") views.push(["Mobile", "dark"]);
 
-type Capture =
-  { kind: "missing" } | { kind: "failed"; reason: string } | { kind: "image"; png: Buffer };
+  if (tabletStories.has(id)) views.push(["Tablet", "light"]);
 
-const indexSchema = z.object({ entries: z.record(z.string(), z.object({ type: z.string() })) });
+  views.push(["Desktop", "light"]);
+  if (id === "layout--header" || id === "foundations--colors") views.push(["Desktop", "dark"]);
+
+  return views;
+}
+
+const indexSchema = z.object({
+  entries: z.record(
+    z.string(),
+    z.object({ type: z.string(), title: z.string().trim().min(1), name: z.string().trim().min(1) }),
+  ),
+});
 
 const [basePath, candidatePath, reportPath = "test-results/visual-review.html"] =
   process.argv.slice(2);
@@ -78,10 +53,13 @@ if (!basePath || !candidatePath) {
 }
 
 const [base, candidate] = await Promise.all([catalogue(basePath), catalogue(candidatePath)]);
+const stories = new Map([...base, ...candidate]);
+
+if (!stories.size) throw new Error("Neither Storybook build contains stories");
 const app = express();
 
-app.use("/base/", express.static(base.folder));
-app.use("/candidate/", express.static(candidate.folder));
+app.use("/base/", express.static(path.resolve(basePath)));
+app.use("/candidate/", express.static(path.resolve(candidatePath)));
 const server = app.listen(0, "127.0.0.1");
 
 try {
@@ -90,37 +68,11 @@ try {
 
   if (!address || typeof address === "string") throw new Error("Storybook server has no port");
   const origin = `http://127.0.0.1:${address.port}`;
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ channel: process.env.STORYBOOK_BROWSER_CHANNEL });
 
   try {
-    const selected = examples.filter(({ id }) => base.stories.has(id) || candidate.stories.has(id));
-
-    if (!selected.length) {
-      throw new Error("Neither Storybook build contains a visual review example");
-    }
-
-    const stories: StoryReview[] = [];
-
-    for (const example of selected) {
-      const { id, name, views } = example;
-      const findings = [];
-
-      for (const view of views) {
-        const before: Capture = base.stories.has(id)
-          ? await capture({ browser, catalogueUrl: `${origin}/base/`, example, view })
-          : { kind: "missing" };
-        const after: Capture = candidate.stories.has(id)
-          ? await capture({ browser, catalogueUrl: `${origin}/candidate/`, example, view })
-          : { kind: "missing" };
-        const finding = await compare({ before, after });
-
-        if (finding) findings.push({ ...finding, view });
-      }
-
-      stories.push({ name, views, findings });
-    }
-
-    const { html, markdown, changed, incomplete } = visualReport(stories);
+    const reviews = await reviewStories(browser, origin);
+    const { html, markdown, changed, incomplete } = visualReport(reviews);
 
     await mkdir(path.dirname(reportPath), { recursive: true });
     await writeFile(reportPath, html);
@@ -141,221 +93,71 @@ try {
   server.close();
 }
 
+async function reviewStories(browser: Browser, origin: string) {
+  const entries = [...stories];
+  const reviews: StoryReview[] = [];
+
+  // Limit the browser to two pairs of isolated pages at a time.
+  for (let i = 0; i < entries.length; i += 2) {
+    const batch = entries.slice(i, i + 2).map((entry) => review(entry));
+
+    reviews.push(...(await Promise.all(batch)));
+
+    if (reviews.length % 20 === 0) {
+      console.log(`Compared ${reviews.length} of ${entries.length} stories`);
+    }
+  }
+
+  return reviews;
+
+  async function review([id, name]: [string, string]): Promise<StoryReview> {
+    const views = storyViews(id);
+    const findings = [];
+
+    for (const view of views) {
+      const finding = await confirmedFinding(id, view);
+
+      if (finding) findings.push({ ...finding, view });
+    }
+
+    return { name, views, findings };
+  }
+
+  async function confirmedFinding(id: string, view: View) {
+    const finding = await compareView(id, view);
+
+    if (finding?.kind !== "Changed") return finding;
+
+    // Chrome can rasterize the same edge differently. Confirm with fresh pages, without a pixel tolerance.
+    const confirmed = await compareView(id, view);
+
+    if (!confirmed) console.log(`Identical on recapture: ${id} (${view.join(", ")})`);
+
+    return confirmed;
+  }
+
+  async function compareView(id: string, view: View) {
+    const [before, after] = await Promise.all([
+      capture({ browser, catalogueUrl: `${origin}/base/`, stories: base, id, view }),
+      capture({ browser, catalogueUrl: `${origin}/candidate/`, stories: candidate, id, view }),
+    ]);
+
+    return compare({ before, after });
+  }
+}
+
 async function catalogue(folder: string) {
   const { entries } = indexSchema.parse(
     JSON.parse(await readFile(path.join(folder, "index.json"), "utf8")),
   );
 
-  return {
-    folder: path.resolve(folder),
-    stories: new Set(Object.keys(entries).filter((id) => entries[id]?.type === "story")),
-  };
-}
+  const stories = new Map<string, string>();
 
-async function capture({
-  browser,
-  catalogueUrl,
-  example: { id, focus = "#storybook-root" },
-  view,
-}: {
-  browser: Browser;
-  catalogueUrl: string;
-  example: Example;
-  view: View;
-}): Promise<Capture> {
-  const [size, theme] = view;
-  const page = await browser.newPage({
-    viewport: viewports[size],
-    deviceScaleFactor: 1,
-    colorScheme: theme,
-    reducedMotion: "reduce",
-    locale: "bs-BA",
-    timezoneId: "Europe/Sarajevo",
-    serviceWorkers: "block",
-  });
-  const pageErrors: Error[] = [];
-
-  page.on("pageerror", (error) => {
-    pageErrors.push(error);
-  });
-  const origin = new URL(catalogueUrl).origin;
-  let reason = "Storybook preview did not load";
-
-  try {
-    await page.route("**/*", (route) =>
-      new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
-    );
-    const url = new URL("iframe.html", catalogueUrl);
-
-    url.search = new URLSearchParams({
-      id,
-      viewMode: "story",
-      globals: `theme:${theme}`,
-    }).toString();
-    const response = await page.goto(url.href);
-
-    if (!response?.ok()) throw new Error(reason);
-    reason = "Story did not finish rendering";
-    const html = page.locator("html");
-
-    await expect(html).toHaveAttribute("data-story-ready", id, { timeout: 10_000 });
-    const dark = await html.evaluate((element) => element.classList.contains("dark"));
-
-    if (dark !== (theme === "dark")) {
-      return { kind: "failed", reason: `Storybook did not apply the ${theme} theme` };
+  for (const [id, entry] of Object.entries(entries)) {
+    if (entry.type === "story") {
+      stories.set(id, `${entry.title.replaceAll("/", " / ")} / ${entry.name}`);
     }
-
-    reason = "Story is not visible";
-    const subject = page.locator(focus);
-
-    await expect(subject).toBeVisible({ timeout: 5000 });
-    reason = "Images did not finish loading";
-    await subject.waitForFunction(
-      (element) => {
-        const images = [...element.querySelectorAll("img")];
-
-        for (const image of images) {
-          if (image.loading === "lazy") image.loading = "eager";
-        }
-
-        return images.every((image) => image.complete);
-      },
-      undefined,
-      { timeout: 10_000 },
-    );
-    const failedImage = await subject.evaluate(async (element) => {
-      for (const image of element.querySelectorAll("img")) {
-        try {
-          await image.decode();
-        } catch {
-          return new URL(image.currentSrc || image.src, element.ownerDocument.baseURI).pathname;
-        }
-      }
-    });
-
-    if (failedImage !== undefined) {
-      return {
-        kind: "failed",
-        reason: `Could not decode image ${assetName(path.basename(failedImage))}`,
-      };
-    }
-
-    // A failed web font also settles fonts.ready and leaves the fallback visible.
-    reason = "Fonts did not finish loading";
-    const fonts = await html.evaluate(async (element) => {
-      const loaded = await element.ownerDocument.fonts.ready;
-
-      return [...loaded].filter((font) => font.status === "error").map((font) => font.family);
-    });
-
-    if (fonts.length) {
-      return {
-        kind: "failed",
-        reason: `Could not load font ${[...new Set(fonts.map((name) => assetName(name)))].join(", ")}`,
-      };
-    }
-
-    reason = "Could not take a screenshot";
-    const clip = await subject.evaluate((element) => {
-      // Shadows and outlines extend beyond the element's bounding box.
-      const margin = 32;
-      const { left, right, top, bottom } = element.getBoundingClientRect();
-      const x = Math.max(0, Math.floor(left + scrollX - margin));
-      const y = Math.max(0, Math.floor(top + scrollY - margin));
-
-      return {
-        x,
-        y,
-        width: Math.ceil(right + scrollX + margin) - x,
-        height: Math.ceil(bottom + scrollY + margin) - y,
-      };
-    });
-    const png = await page.screenshot({
-      animations: "disabled",
-      timeout: 5000,
-      fullPage: true,
-      clip,
-    });
-
-    if (pageErrors.length) {
-      throw new AggregateError(pageErrors, "Storybook preview raised an error");
-    }
-
-    return { kind: "image", png };
-  } catch (error) {
-    console.error(`Could not capture ${id} (${size}, ${theme}) from ${catalogueUrl}`, error);
-
-    return { kind: "failed", reason: pageErrors.length ? "Browser error in the story" : reason };
-  } finally {
-    await page.close();
-  }
-}
-
-// Asset names appear in HTML, Markdown and the Actions output file.
-function assetName(name: string) {
-  return (
-    name
-      .replaceAll(/[^a-zA-Z0-9._ -]/g, "")
-      .trim()
-      .slice(0, 100) || "unknown"
-  );
-}
-
-async function compare({
-  before,
-  after,
-}: {
-  before: Capture;
-  after: Capture;
-}): Promise<Finding | undefined> {
-  const figures: Figure[] = [];
-
-  if (before.kind === "image") figures.push({ label: "Before", png: before.png });
-  if (after.kind === "image") figures.push({ label: "After", png: after.png });
-
-  if (before.kind === "failed" || after.kind === "failed") {
-    const reasons = [];
-
-    if (before.kind === "failed") reasons.push(`Before · ${before.reason}`);
-    if (after.kind === "failed") reasons.push(`After · ${after.reason}`);
-
-    return { kind: "Capture failed", reasons, figures };
   }
 
-  if (before.kind === "missing") {
-    return after.kind === "image" ? { kind: "Added", figures } : undefined;
-  }
-
-  if (after.kind === "missing") return { kind: "Removed", figures };
-
-  const [old, current] = await Promise.all([pixels(before.png), pixels(after.png)]);
-  const { width, height } = current.info;
-  const sameSize = old.info.width === width && old.info.height === height;
-
-  if (sameSize && old.data.equals(current.data)) return;
-
-  if (sameSize) {
-    const diff = Buffer.from(current.data);
-
-    for (let i = 0; i < diff.length; i += 4) {
-      if (old.data.readUInt32BE(i) === current.data.readUInt32BE(i)) {
-        diff[i + 3] = 64;
-      } else {
-        diff.writeUInt32BE(0xe3_1b_65_ff, i);
-      }
-    }
-
-    figures.push({
-      label: "Pixel diff",
-      png: await sharp(diff, { raw: { width, height, channels: 4 } })
-        .png()
-        .toBuffer(),
-    });
-  }
-
-  return { kind: "Changed", figures };
-}
-
-function pixels(png: Buffer) {
-  return sharp(png).toColourspace("srgb").ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return stories;
 }

@@ -2,6 +2,7 @@ import { href } from "react-router";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { processReminders } from "#app/features/web-push/reminders.server";
 import { dateToYmd, getTodayYmd, ymdToUtcDate } from "#app/lib/date";
 import {
   action as importantDatesAction,
@@ -203,6 +204,31 @@ describe("admin important dates route", () => {
     afterEach(() => {
       vi.useRealTimers();
       environment.overrides = {};
+    });
+
+    it("does not promise a second send after a one-off reminder was processed", async () => {
+      environment.overrides = remindersOn;
+      const row = await prisma.importantDate.create({
+        data: {
+          title: "Iftar",
+          date: new Date("2026-12-20"),
+          reminder: "previous",
+          nextReminderAt: new Date("2026-12-19T17:00:00Z"),
+        },
+      });
+      const form = updateForm(row.id, "2026-12-20", "same");
+
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-19T17:05:00Z"));
+      await processReminders(new Date());
+      const result = await callAction(form, context);
+
+      expect(statusOf(result)).toBe(302);
+      const { importantDates } = expectData(await callLoader(context));
+
+      expect(await prisma.pushNotification.count()).toBe(1);
+      expect(importantDates[0]?.reminder).toBe("same");
+      expect(importantDates[0]?.nextReminderAt).toBeNull();
     });
 
     it("saves a date change while reminders are off, even if its old slot has passed", async () => {

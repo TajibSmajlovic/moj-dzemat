@@ -5,8 +5,10 @@ export const PostAdminIntents = {
   Update: "update",
   Delete: "delete",
   ToggleStatus: "toggle-status",
-  ToggleFeatured: "toggle-featured",
-  TogglePinned: "toggle-pinned",
+  Feature: "feature",
+  Unfeature: "unfeature",
+  Pin: "pin",
+  Unpin: "unpin",
   DeleteImage: "delete-image",
 } as const;
 

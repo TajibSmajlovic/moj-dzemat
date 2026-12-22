@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { checkAgentDocs } from "../../../scripts/checks/docs";
+import { checkAgentDocs, plansLeftActive } from "../../../scripts/checks/docs";
 import { completePlan } from "../../../scripts/plans/complete";
 
 const fixtureRoots: string[] = [];
@@ -50,26 +50,11 @@ function plan(criteria: string): string {
 
 const ACTIVE = "docs/exec-plans/active/2026-12-01-reminders.md";
 const COMPLETED = "docs/exec-plans/completed/2026-12-01-reminders.md";
-const INDEX = [
-  "# Execution Plans",
-  "",
-  "## Active plans",
-  "",
-  "- [Reminders](exec-plans/active/2026-12-01-reminders.md)",
-  "",
-  "## Completed plans",
-  "",
-  "Dated records.",
-  "",
-  "- [Older](exec-plans/completed/2026-01-01-older.md)",
-  "",
-].join("\n");
 
 function repository(criteria: string) {
   return fixture({
     "package.json": JSON.stringify({ scripts: {} }),
-    "AGENTS.md": "[Plans](docs/PLANS.md)",
-    "docs/PLANS.md": INDEX,
+    "AGENTS.md": "# Guide",
     "docs/design.md": "See [the plan](exec-plans/active/2026-12-01-reminders.md#remaining-work).\n",
     [ACTIVE]: plan(criteria),
     "docs/exec-plans/completed/2026-01-01-older.md":
@@ -78,28 +63,13 @@ function repository(criteria: string) {
 }
 
 describe("plan completion", () => {
-  it("moves a finished plan to completed/ and rewrites its index entry and links", () => {
+  it("moves a finished plan to completed/ and rewrites links to it", () => {
     const root = repository("- [x] Reminders send on time.\n- [X] Taps open the date.");
 
     expect(completePlan(root, ACTIVE, "2026-12-20")).toBe(COMPLETED);
 
     expect(fs.existsSync(path.join(root, "docs/exec-plans/active"))).toBe(false);
     expect(read(root, COMPLETED)).toContain("Status: completed\nUpdated: 2026-12-20\n");
-    expect(read(root, "docs/PLANS.md")).toBe(
-      [
-        "# Execution Plans",
-        "",
-        "## Active plans",
-        "",
-        "## Completed plans",
-        "",
-        "Dated records.",
-        "",
-        "- [Reminders](exec-plans/completed/2026-12-01-reminders.md)",
-        "- [Older](exec-plans/completed/2026-01-01-older.md)",
-        "",
-      ].join("\n"),
-    );
     expect(read(root, "docs/design.md")).toBe(
       "See [the plan](exec-plans/completed/2026-12-01-reminders.md#remaining-work).\n",
     );
@@ -114,7 +84,6 @@ describe("plan completion", () => {
     expect(read(root, ACTIVE)).toBe(
       plan("- [x] Reminders send on time.\n- [ ] Taps open the date."),
     );
-    expect(read(root, "docs/PLANS.md")).toBe(INDEX);
   });
 
   it("refuses a path outside the active plans folder", () => {
@@ -127,7 +96,7 @@ describe("plan completion", () => {
 });
 
 describe("plan lifecycle check", () => {
-  const documents = ["AGENTS.md", "docs/PLANS.md", ACTIVE];
+  const documents = ["AGENTS.md", ACTIVE];
 
   it("flags an active plan whose every acceptance criterion is checked", () => {
     const root = repository("- [x] Reminders send on time.");
@@ -145,14 +114,27 @@ describe("plan lifecycle check", () => {
     );
   });
 
+  it("blocks a merge until the plan is completed", () => {
+    const root = repository("- [x] Reminders send on time.\n- [ ] Taps open the date.");
+
+    expect(plansLeftActive(root).map(({ file, kind }) => [file, kind])).toEqual([
+      [ACTIVE, "active-plan-at-merge"],
+    ]);
+
+    fs.writeFileSync(path.join(root, ACTIVE), plan("- [x] Reminders send on time."));
+    completePlan(root, ACTIVE, "2026-12-20");
+
+    expect(plansLeftActive(root)).toEqual([]);
+  });
+
   it("requires a completed status in completed/", () => {
     const root = repository("- [ ] Reminders send on time.");
     const older = "docs/exec-plans/completed/2026-01-01-older.md";
 
     fs.writeFileSync(path.join(root, older), "# Older\n\nStatus: active\n");
 
-    expect(
-      checkAgentDocs(root, ["AGENTS.md", "docs/PLANS.md", older]).map((finding) => finding.kind),
-    ).toEqual(["invalid-completed-plan-status"]);
+    expect(checkAgentDocs(root, ["AGENTS.md", older]).map((finding) => finding.kind)).toEqual([
+      "invalid-completed-plan-status",
+    ]);
   });
 });

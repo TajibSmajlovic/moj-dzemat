@@ -1,16 +1,10 @@
 import { createContext, use, useEffect, useState, type ReactNode, type MouseEvent } from "react";
-import {
-  createMemoryRouter,
-  Outlet,
-  RouterProvider,
-  useActionData,
-  type ActionFunction,
-} from "react-router";
+import { createMemoryRouter, Outlet, RouterProvider, type ActionFunction } from "react-router";
 
 import { MotionConfig } from "motion/react";
 import { toast } from "sonner";
 
-import { Toaster, useActionToast } from "#app/components/ui/sonner";
+import { Toaster, withActionToast } from "#app/components/ui/sonner";
 import { THEME_CHANGE_EVENT } from "#app/features/theme/theme";
 import type { WebPushState } from "#app/features/web-push/web-push";
 
@@ -26,8 +20,6 @@ const rootData = {
 const ContentContext = createContext<ReactNode>(null);
 
 function StoryContent() {
-  useActionToast(useActionData());
-
   return use(ContentContext);
 }
 
@@ -61,7 +53,7 @@ export function StoryEnvironment({
               element: <StoryContent />,
               loader: () => lastResult,
               action: async (args) => {
-                lastResult = await (action ?? demoAction)(args);
+                lastResult = await withActionToast(Promise.resolve((action ?? demoAction)(args)));
 
                 return lastResult;
               },

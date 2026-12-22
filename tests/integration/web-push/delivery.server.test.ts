@@ -96,6 +96,25 @@ it("sends once on duplicate wakes with the remaining TTL and clears the snapshot
     body: null,
   });
 });
+it("delivers an in-window reminder behind a full batch of expired dates", async () => {
+  vi.setSystemTime(new Date("2027-01-01T08:55Z"));
+  await prisma.importantDate.createMany({
+    data: Array.from({ length: 100 }, (_, i) => ({
+      id: "old" + i,
+      title: "Old",
+      date: new Date("2026-12-30"),
+      reminder: "same" as const,
+      nextReminderAt: new Date("2026-12-30T08:00Z"),
+    })),
+  });
+  await wakeReminders();
+  await vi.waitFor(
+    () =>
+      expect(transport.payload).toHaveBeenCalledWith(expect.stringContaining('"id":"jan"'), 300),
+    { timeout: 3000 },
+  );
+});
+
 it("recovers a lost lease, retries a temporary error and retires a gone endpoint", async () => {
   transport.status = 503;
   await wakeReminders();

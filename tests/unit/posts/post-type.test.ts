@@ -1,25 +1,38 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import { PostType } from "#generated/prisma/enums";
 import { describe, expect, it } from "vitest";
 
+import { PostTypeBadge } from "#app/features/posts/components/post-type-badge";
 import {
   POST_TYPES,
-  POST_TYPE_ICON,
   formatLatestPostsTitle,
   formatPostArchiveTitle,
   isPostType,
 } from "#app/features/posts/post-type";
 
 describe("post-type", () => {
-  it("keeps POST_TYPES aligned with the schema enum order", () => {
-    expect([...POST_TYPES]).toEqual(["obavijest", "hutba", "sergija", "price", "smrtovnica"]);
+  it("recognizes exactly the post types stored in the database", () => {
+    const stored = Object.values(PostType);
+
+    expect(POST_TYPES).toHaveLength(stored.length);
+    expect(new Set(POST_TYPES)).toEqual(new Set(stored));
+    for (const type of stored) expect(isPostType(type)).toBe(true);
   });
 
-  it("ships an icon for every known type", () => {
-    for (const type of POST_TYPES) {
-      expect(POST_TYPE_ICON[type]).toBeDefined();
-      // Lucide icons are React components (functions or forwardRef objects).
-      const icon = POST_TYPE_ICON[type] as unknown;
+  it("renders a labelled badge with a decorative icon for each type", () => {
+    for (const [type, label] of [
+      ["obavijest", "Obavijest"],
+      ["hutba", "Hutba"],
+      ["sergija", "Sergija"],
+      ["price", "Priča"],
+      ["smrtovnica", "Smrtovnica"],
+    ] as const) {
+      const badge = renderToStaticMarkup(createElement(PostTypeBadge, { type }));
 
-      expect(typeof icon === "function" || typeof icon === "object").toBe(true);
+      expect(badge).toContain(label);
+      expect(badge).toMatch(/<svg\b[^>]*aria-hidden="true"/);
     }
   });
 

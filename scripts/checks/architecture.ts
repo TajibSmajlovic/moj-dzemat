@@ -38,9 +38,7 @@ function sourceFiles(rootDir: string): string[] {
   walk(path.join(rootDir, "stories"));
   walk(path.join(rootDir, ".storybook"));
 
-  // The repository targets ES2022, so Array.prototype.toSorted is unavailable.
   // The comparator keeps the default code-unit order.
-  // eslint-disable-next-line unicorn/no-array-sort
   return files.sort((left, right) => Number(left > right) - Number(left < right));
 }
 

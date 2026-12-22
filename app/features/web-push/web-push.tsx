@@ -22,6 +22,7 @@ export type WebPushState =
   | "enabled"
   | "paused"
   | "enable-failed"
+  | "disable-failed"
   | "retry"
   | "denied"
   | "unsupported"
@@ -114,10 +115,17 @@ export function WebPushProvider({
     return disablePush(config.enabled, update);
   }, [config.enabled, update]);
 
-  const retry = useCallback(
-    async () => (pendingRef.current ? enable(pendingRef.current) : inspect(true)),
-    [enable, inspect],
-  );
+  const retry = useCallback(async () => {
+    if (pendingRef.current) return enable(pendingRef.current);
+
+    update("synchronizing");
+
+    try {
+      await inspect(true);
+    } catch {
+      update("retry");
+    }
+  }, [enable, inspect, update]);
   const value = useMemo(
     () => ({
       state,
@@ -377,14 +385,14 @@ async function disablePush(enabled: boolean, setState: SetPushState): Promise<vo
 
     setState(stateAfterOptOut(enabled, disabled));
   } catch {
-    setState(enabled ? "enabled" : "paused");
+    setState("disable-failed");
   }
 }
 
 function stateAfterOptOut(enabled: boolean, disabled: boolean): WebPushState {
   if (disabled) return enabled ? "ready" : "hidden";
 
-  return enabled ? "enabled" : "paused";
+  return "disable-failed";
 }
 
 function isBrowserCapable(): boolean {

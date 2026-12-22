@@ -2,9 +2,9 @@
   "name": "moj-dzemat",
   "version": "1.0.0",
   "private": true,
-  "description": "Lightweight community publishing app for Bosnian-Herzegovinian d\u017eemats: public posts, admin panel, SQLite + Fly.io.",
+  "description": "Lightweight community publishing app for Bosnian-Herzegovinian džemats: public posts, admin panel, SQLite + Fly.io.",
   "license": "MIT",
-  "author": "Tajib Smajlovi\u0107",
+  "author": "Tajib Smajlović",
   "homepage": "https://github.com/TajibSmajlovic/moj-dzemat#readme",
   "repository": {
     "type": "git",
@@ -24,6 +24,7 @@
     "node": ">=24.0.0 <25"
   },
   "scripts": {
+    "setup": "node --import tsx scripts/setup.ts",
     "dev": "tsx watch --env-file=.env server/index.ts",
     "build": "node --import tsx scripts/build.ts",
     "build:e2e": "node --import tsx scripts/build.ts --include-dev-routes",
@@ -47,6 +48,7 @@
     "test:e2e": "node --import tsx scripts/run-e2e-tests.ts",
     "test:e2e:ui": "node --import tsx scripts/run-e2e-tests.ts --headed",
     "test:pwa": "node --import tsx scripts/pwa/run-tests.ts",
+    "test:visual-review": "playwright test --config=playwright.visual-review.config.ts",
     "agent:start": "node --import tsx scripts/agent/runtime.ts start",
     "agent:logs": "node --import tsx scripts/agent/runtime.ts logs",
     "agent:stop": "node --import tsx scripts/agent/runtime.ts stop",
@@ -70,8 +72,8 @@
     "review:storybook": "node --import tsx scripts/storybook/visual-review.ts"
   },
   "dependencies": {
-    "@conform-to/react": "^1.21.4",
-    "@conform-to/zod": "^1.21.4",
+    "@conform-to/react": "^1.21.5",
+    "@conform-to/zod": "^1.21.5",
     "@fontsource-variable/inter": "^5.3.2",
     "@fontsource-variable/lora": "^5.3.1",
     "@isaacs/ttlcache": "^2.1.4",
@@ -80,6 +82,7 @@
     "@prisma/client": "^7.10.1",
     "@react-router/express": "8.5.4",
     "@react-router/node": "8.5.4",
+    "@tesseract.js-data/bos": "1.0.0",
     "@tiptap/extension-link": "^3.35.2",
     "@tiptap/extension-placeholder": "^3.35.2",
     "@tiptap/extension-text-align": "^3.35.2",
@@ -112,6 +115,8 @@
     "sharp": "^0.35.6",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.3",
+    "tesseract.js": "7.0.0",
+    "tesseract.js-core": "7.0.0",
     "tw-animate-css": "^1.4.0",
     "web-push": "^4.0.0",
     "zod": "^4.6.7"
@@ -132,7 +137,7 @@
     "@types/compression": "^1.8.1",
     "@types/express": "^5.0.6",
     "@types/node": "^24.19.5",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/sanitize-html": "^2.16.2",
     "@types/semver": "^7.8.0",
@@ -159,8 +164,8 @@
     "tailwindcss": "^4.3.4",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.75.0",
-    "vite": "^8.4.2",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.3",
     "vitest": "^4.1.12"
   },
   "allowScripts": {
@@ -169,6 +174,7 @@
     "better-sqlite3@13.2.0": true,
     "esbuild@0.28.2": true,
     "fsevents@2.3.3": true,
-    "prisma@7.10.1": true
+    "prisma@7.10.1": true,
+    "tesseract.js": false
   }
 }

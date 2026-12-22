@@ -1,8 +1,7 @@
+import { useEffect } from "react";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, data, useLoaderData } from "react-router";
 
-import interLatinExtWghtNormal from "@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2?url";
 import interLatinWghtNormal from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
-import loraLatinExtWghtNormal from "@fontsource-variable/lora/files/lora-latin-ext-wght-normal.woff2?url";
 import loraLatinWghtNormal from "@fontsource-variable/lora/files/lora-latin-wght-normal.woff2?url";
 import { MotionConfig } from "motion/react";
 
@@ -40,21 +39,7 @@ export const links: Route.LinksFunction = () => [
   },
   {
     rel: "preload",
-    href: interLatinExtWghtNormal,
-    as: "font",
-    type: "font/woff2",
-    crossOrigin: "anonymous",
-  },
-  {
-    rel: "preload",
     href: loraLatinWghtNormal,
-    as: "font",
-    type: "font/woff2",
-    crossOrigin: "anonymous",
-  },
-  {
-    rel: "preload",
-    href: loraLatinExtWghtNormal,
     as: "font",
     type: "font/woff2",
     crossOrigin: "anonymous",
@@ -95,9 +80,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const loaderData = useLoaderData<typeof loader>();
   const themePreference = loaderData?.themePreference ?? DEFAULT_THEME_PREFERENCE;
 
+  // Browser tests wait for this before they use a page.
+  useEffect(() => {
+    document.documentElement.dataset.hydrated = "true";
+  }, []);
+
   return (
     <html
       lang="bs-BA"
+      data-hydrated="false"
       className={themePreference === "dark" ? "dark" : undefined}
       suppressHydrationWarning
     >

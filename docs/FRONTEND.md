@@ -38,6 +38,9 @@ domain-specific.
   server.
 - Use the existing field, password, select, form-action, honeypot, intent, and
   toast patterns before creating another form abstraction.
+- Give every text field or select with a `value` prop the ref from `useEarlyEdit()`
+  in `app/components/forms/use-early-edit.ts`, or React discards what a person
+  entered before hydration; `defaultValue` keeps it.
 - Use the shared `Checkbox` for every checkbox, and `CheckboxField` for an
   option that needs an explanation or its own errors. Native checkbox inputs
   do not follow the theme.
@@ -69,7 +72,8 @@ media lightbox, can still define their own initial state.
 - Essential pages and metadata render on the server.
 - Public reading content and authentication forms remain visible before
   JavaScript runs. Q&A disclosures and ordinary content links work in server HTML.
-  The mobile menu, question-submission sheet, sharing, theme toggle, media
+  The four links in the bottom bar work before hydration. The admin menu,
+  question-submission sheet, sharing, theme toggle, media
   lightbox, and featured carousel controls require JavaScript.
 - Public index and detail routes own canonical URLs, social metadata, and
   structured data appropriate to their content.
@@ -80,6 +84,11 @@ media lightbox, can still define their own initial state.
 
 ## Responsive and accessibility rules
 
+- Keep the active announcement above the public header while scrolling. On
+  narrow screens keep four links in the bottom bar and the admin link beside
+  the theme control. Hide the bar when a dialog is open.
+- Capture editor defaults after Radix form controls attach. Check both client
+  navigation and direct entry when testing unsaved changes.
 - Start with the narrow viewport, then add `sm` and `lg` adaptations when the
   content benefits.
 - Avoid fixed widths for primary content and avoid page-level horizontal scroll.

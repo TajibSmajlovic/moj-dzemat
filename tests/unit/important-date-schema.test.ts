@@ -4,61 +4,37 @@ import { ImportantDateFormSchema } from "#app/features/important-dates/important
 
 describe("ImportantDateFormSchema", () => {
   it("accepts a valid entry, trims the title, and keeps the description", () => {
-    const result = ImportantDateFormSchema.safeParse({
+    const result = ImportantDateFormSchema.parse({
       title: "  Bajram namaz  ",
       date: "2026-06-16",
       description: "  Klanja se u 06:00.  ",
     });
 
-    expect(result.success).toBe(true);
-
-    if (result.success) {
-      expect(result.data).toEqual({
-        title: "Bajram namaz",
-        date: "2026-06-16",
-        description: "Klanja se u 06:00.",
-        recursYearly: false,
-      });
-    }
+    expect(result).toEqual({
+      title: "Bajram namaz",
+      date: "2026-06-16",
+      description: "Klanja se u 06:00.",
+      recursYearly: false,
+    });
   });
 
   it("maps the checked yearly recurrence field to true", () => {
-    const result = ImportantDateFormSchema.safeParse({
+    const result = ImportantDateFormSchema.parse({
       title: "Sjećanje na genocid u Srebrenici",
       date: "2024-07-11",
       recursYearly: "on",
     });
 
-    expect(result.success).toBe(true);
-
-    if (result.success) {
-      expect(result.data.recursYearly).toBe(true);
-    }
+    expect(result.recursYearly).toBe(true);
   });
 
   it("maps an empty or whitespace-only description to null", () => {
-    const empty = ImportantDateFormSchema.safeParse({
-      title: "Bajram namaz",
-      date: "2026-06-16",
-      description: " ".repeat(3),
-    });
+    const date = { title: "Bajram namaz", date: "2026-06-16" };
 
-    expect(empty.success).toBe(true);
-
-    if (empty.success) {
-      expect(empty.data.description).toBeNull();
-    }
-
-    const omitted = ImportantDateFormSchema.safeParse({
-      title: "Bajram namaz",
-      date: "2026-06-16",
-    });
-
-    expect(omitted.success).toBe(true);
-
-    if (omitted.success) {
-      expect(omitted.data.description).toBeNull();
-    }
+    expect(ImportantDateFormSchema.parse(date).description).toBeNull();
+    expect(
+      ImportantDateFormSchema.parse({ ...date, description: " ".repeat(3) }).description,
+    ).toBeNull();
   });
 
   it("rejects missing, too-short, and overly-long titles", () => {

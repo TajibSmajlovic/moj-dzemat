@@ -116,9 +116,12 @@ model Post {
 
   // Editorial flags the admin flips from the dashboard. `featured` posts
   // surface in the hero carousel; `pinned` posts float to the top of the
-  // grid within their current filter.
-  featured Boolean @default(false)
-  pinned   Boolean @default(false)
+  // grid within their current filter. Each stops counting after its last
+  // day, stored as UTC midnight like `ImportantDate.date`; null has no limit.
+  featured      Boolean   @default(false)
+  featuredUntil DateTime?
+  pinned        Boolean   @default(false)
+  pinnedUntil   DateTime?
 
   // Draft-only editorial preference. The durable PushNotification marker
   // records the actual first-publication decision independently of this flag.
@@ -131,6 +134,7 @@ model Post {
 
   images PostImage[]
   videos PostVideo[]
+  events PostEvent[]
 
   @@index([status, publishedAt])
   @@index([status, type, publishedAt])
@@ -254,6 +258,42 @@ model PostVideo {
   @@index([postId, position])
 }
 
+// Prayers an event can follow. The clock time of a prayer moves with the
+// season, so an event stores the prayer and never a guessed time.
+enum EventPrayer {
+  sabah
+  podne
+  dzuma
+  ikindija
+  aksam
+  jacija
+  teravija
+}
+
+// One time an event announced by a post takes place. A post can have several,
+// for example a registration open on two days. The id is the calendar entry's
+// identity on visitors' phones, so edits must update the row, not replace it.
+//
+// `startMinute` and `endMinute` are Sarajevo wall-clock minutes after midnight.
+// At most one of `startMinute` and `afterPrayer` is set; with neither, the time
+// is not stated. `app/features/posts/post-event.ts` owns that rule.
+model PostEvent {
+  id          String       @id @default(cuid())
+  day         DateTime // UTC midnight of the calendar day, like ImportantDate.date
+  startMinute Int?
+  endMinute   Int?
+  afterPrayer EventPrayer?
+  location    String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  postId String
+
+  @@index([day])
+  @@index([postId, day])
+}
+
 // Top-of-page announcement strip the admin can toggle active. We support
 // a single active announcement in the app: activating one deactivates
 // the rest, and the public layout reads the newest active row.
@@ -294,8 +334,8 @@ model ReminderClock {
   lastWakeAt DateTime?
 }
 
-// Upcoming community calendar dates (date-only). Admin manages all rows;
-// the public home page shows only the next few upcoming entries. `date`
+// Community calendar dates (date-only). Admin manages all rows; the public
+// home page lists the upcoming ones together with announced events. `date`
 // is a DateTime pinned to UTC midnight of the calendar day and always read
 // back via UTC extraction, so the displayed day never shifts with the
 // server/browser timezone.

@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { PostTypeBadge } from "#app/features/posts/components/post-type-badge";
 import type { PostCardData } from "#app/features/posts/post-card-data";
 import { postHref } from "#app/features/posts/post-routes";
+import { cn } from "#app/lib/cn";
 import { formatDateLong, toIsoDate } from "#app/lib/date";
 import {
   featuredHeroExcerptReveal,
@@ -22,62 +23,55 @@ type FeaturedHeroCardPost = Pick<
 >;
 
 type FeaturedHeroCardProps = {
-  className?: string;
+  grouped?: boolean;
   post: FeaturedHeroCardPost;
 };
 
-export function FeaturedHeroCard({ post, className }: FeaturedHeroCardProps) {
+export function FeaturedHeroCard({ post, grouped = false }: FeaturedHeroCardProps) {
   const targetUrl = postHref(post.slug);
   const suppressRouteMotion = useSuppressPublicRouteMotion();
   const entrance = useEntranceMotion(featuredHeroReveal, suppressRouteMotion);
 
   return (
-    <motion.div
-      {...entrance}
-      className={["relative h-full overflow-hidden rounded-2xl", className]
-        .filter(Boolean)
-        .join(" ")}
-    >
+    <motion.div {...entrance} className="relative h-full">
       <PublicTransitionLink
         to={targetUrl}
         prefetch="intent"
         state={{ fromList: true }}
-        className="focus-visible:ring-ring block h-full rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+        className="focus-visible:ring-ring block h-full rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-inset"
       >
-        <div className="bg-featured-background relative flex h-full min-h-76 flex-col px-5 py-7 sm:min-h-85 sm:px-10 sm:py-14">
-          <div
-            aria-hidden="true"
-            className="absolute -top-10 -right-10 h-32 w-32 rounded-full bg-[hsl(var(--secondary)/0.3)] blur-3xl sm:h-40 sm:w-40 dark:bg-[hsl(var(--emerald-glow)/0.16)]"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute -bottom-8 -left-8 h-24 w-24 rounded-full bg-[hsl(var(--emerald-glow)/0.3)] blur-2xl sm:h-32 sm:w-32 dark:bg-[hsl(var(--emerald-glow)/0.2)]"
-          />
-
+        <div
+          className={cn(
+            "relative flex h-full flex-col px-5 pb-6 sm:px-8 sm:pb-8",
+            grouped ? "min-h-39 pt-1.5 sm:pt-3" : "min-h-52 pt-14 sm:pt-16",
+          )}
+        >
           <div className="relative z-10 flex h-full flex-1 flex-col">
-            <motion.div
-              {...featuredHeroEyebrowReveal}
-              className="mb-3 flex items-center gap-2 sm:mb-4"
-            >
-              <Star
-                className="fill-secondary text-secondary h-4 w-4 sm:h-5 sm:w-5"
-                aria-hidden="true"
-              />
-              <span className="text-primary-foreground dark:text-foreground text-xs font-semibold tracking-wider uppercase sm:text-sm">
-                Istaknuto
-              </span>
-            </motion.div>
+            {!grouped && (
+              <motion.div
+                {...featuredHeroEyebrowReveal}
+                className="absolute -top-10 flex h-7 items-center gap-2 sm:-top-11"
+              >
+                <Star
+                  className="fill-secondary text-secondary h-4 w-4 sm:h-5 sm:w-5"
+                  aria-hidden="true"
+                />
+                <span className="text-primary-foreground dark:text-foreground text-xs font-semibold tracking-wider uppercase sm:text-sm">
+                  Istaknuto
+                </span>
+              </motion.div>
+            )}
 
             <motion.h2
               {...featuredHeroTitleReveal}
-              className="font-display text-primary-foreground dark:text-foreground mb-2.5 text-[1.7rem] leading-tight font-bold text-balance sm:mb-3 sm:text-3xl"
+              className="font-display text-primary-foreground dark:text-foreground mb-2.5 text-2xl leading-tight font-bold text-balance wrap-anywhere sm:mb-3 sm:text-3xl"
             >
               {post.title}
             </motion.h2>
 
             <motion.p
               {...featuredHeroExcerptReveal}
-              className="text-primary-foreground dark:text-foreground mb-4 line-clamp-4 max-w-2xl text-sm leading-relaxed text-pretty hyphens-auto sm:mb-5 sm:line-clamp-6 sm:text-base"
+              className="text-primary-foreground dark:text-foreground mb-4 line-clamp-3 max-w-2xl text-sm leading-relaxed text-pretty hyphens-auto sm:mb-5 sm:line-clamp-3 sm:text-base"
             >
               {post.excerpt}
             </motion.p>

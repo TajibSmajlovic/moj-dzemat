@@ -119,6 +119,17 @@ framing through `X-Frame-Options: SAMEORIGIN` and `frame-ancestors 'self'`.
 App and admin responses retain `DENY` and `frame-ancestors 'none'`. See the
 [catalogue production policy](../stories/README.md#production-behavior).
 
+Photo reading compiles WebAssembly in the editor's browser. Only `/admin` and
+paths below it add `'wasm-unsafe-eval'` to `script-src`; every public page keeps
+the policy without it. The reader's worker, engine, and Bosnian language data
+are served from `/admin/ocr/` by an allowlist of five files in
+[`server/ocr-assets.server.ts`](../server/ocr-assets.server.ts), under the
+static-file rate limit, with `Cache-Control: no-cache`. tesseract.js loads its
+worker from that same-origin path (`workerBlobURL: false`), so the policy needs
+no `blob:` script source, and it keeps no copy of the language data in
+IndexedDB (`cacheMethod: "none"`). The reasons are recorded in
+[Photo reading in the editor's browser](design-docs/photo-reading.md).
+
 Production configuration and secrets live outside the repository. Do not deploy
 an E2E build, enable development routes, weaken TLS or canonical-host behavior,
 or use real production credentials in local or browser tests.

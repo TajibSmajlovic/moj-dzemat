@@ -8,4 +8,5 @@ export type PostCardData = {
   publishedAt: Date | string;
   pinned?: boolean;
   thumbnailId?: string | null;
+  thumbnailIsPortrait?: boolean;
 };

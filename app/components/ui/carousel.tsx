@@ -63,44 +63,19 @@ function Carousel({
     plugins,
   );
 
-  const subscribe = React.useCallback(
-    (onChange: () => void) => {
-      if (!api) return () => undefined;
-      api.on("reInit", onChange);
-      api.on("select", onChange);
-
-      return () => {
-        api.off("select", onChange);
-        api.off("reInit", onChange);
-      };
-    },
-    [api],
-  );
-  const canScrollPrev = React.useSyncExternalStore(
-    subscribe,
-    () => api?.canScrollPrev() ?? false,
-    () => false,
-  );
-  const canScrollNext = React.useSyncExternalStore(
-    subscribe,
-    () => api?.canScrollNext() ?? false,
-    () => false,
-  );
-
+  const { canScrollPrev, canScrollNext } = useScrollAvailability(api);
   const scrollPrev = React.useCallback(() => api?.scrollPrev(), [api]);
   const scrollNext = React.useCallback(() => api?.scrollNext(), [api]);
 
   const handleKeyDown = React.useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
-      if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        scrollPrev();
-      } else if (event.key === "ArrowRight") {
-        event.preventDefault();
-        scrollNext();
-      }
+      if (!api || !isArrowKey(event.key)) return;
+
+      event.preventDefault();
+      api.plugins().autoplay?.stop();
+      scrollWithKeyboard(api, event.key, event.target);
     },
-    [scrollPrev, scrollNext],
+    [api],
   );
 
   React.useEffect(() => {
@@ -134,6 +109,55 @@ function Carousel({
   );
 }
 
+function useScrollAvailability(api: CarouselApi | undefined) {
+  const subscribe = React.useCallback(
+    (onChange: () => void) => {
+      if (!api) return () => undefined;
+      api.on("reInit", onChange);
+      api.on("select", onChange);
+
+      return () => {
+        api.off("select", onChange);
+        api.off("reInit", onChange);
+      };
+    },
+    [api],
+  );
+  const canScrollPrev = React.useSyncExternalStore(
+    subscribe,
+    () => api?.canScrollPrev() ?? false,
+    () => false,
+  );
+  const canScrollNext = React.useSyncExternalStore(
+    subscribe,
+    () => api?.canScrollNext() ?? false,
+    () => false,
+  );
+
+  return { canScrollPrev, canScrollNext };
+}
+
+type ArrowKey = "ArrowLeft" | "ArrowRight";
+
+function isArrowKey(key: string): key is ArrowKey {
+  return key === "ArrowLeft" || key === "ArrowRight";
+}
+
+/** Moves one slide. Focus inside the old slide goes to the new one, not out of view. */
+function scrollWithKeyboard(api: CarouselApi, key: ArrowKey, target: EventTarget): void {
+  const currentSlide = () => api.slideNodes()[api.selectedScrollSnap()];
+  const movesFocus = target instanceof Node && currentSlide()?.contains(target);
+
+  if (key === "ArrowLeft") api.scrollPrev();
+  else api.scrollNext();
+
+  if (movesFocus) {
+    currentSlide()
+      ?.querySelector<HTMLElement>("a[href], button:enabled")
+      ?.focus({ preventScroll: true });
+  }
+}
+
 function CarouselContent({ className, ...props }: React.ComponentProps<"div">) {
   const { carouselRef, orientation } = useCarousel();
 
@@ -164,62 +188,39 @@ function CarouselItem({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function CarouselPrevious({
-  className,
-  variant = "outline",
-  size = "icon",
-  ...props
-}: React.ComponentProps<typeof Button>) {
-  const { orientation, scrollPrev, canScrollPrev } = useCarousel();
+function CarouselPrevious(props: React.ComponentProps<typeof Button>) {
+  const { scrollPrev, canScrollPrev } = useCarousel();
 
   return (
-    <Button
-      variant={variant}
-      size={size}
-      className={cn(
-        "absolute h-8 w-8 rounded-full",
-        orientation === "horizontal"
-          ? "top-1/2 -left-4 -translate-y-1/2 sm:-left-12"
-          : "-top-12 -translate-x-1/2 rotate-90",
-        className,
-      )}
-      disabled={!canScrollPrev}
-      onClick={scrollPrev}
-      {...props}
-    >
+    <CarouselButton disabled={!canScrollPrev} onClick={scrollPrev} {...props}>
       <ArrowLeft className="h-4 w-4" />
       <span className="sr-only">Prethodni slajd</span>
-    </Button>
+    </CarouselButton>
   );
 }
 
-function CarouselNext({
-  className,
-  variant = "outline",
-  size = "icon",
-  ...props
-}: React.ComponentProps<typeof Button>) {
-  const { orientation, scrollNext, canScrollNext } = useCarousel();
+function CarouselNext(props: React.ComponentProps<typeof Button>) {
+  const { scrollNext, canScrollNext } = useCarousel();
+
+  return (
+    <CarouselButton disabled={!canScrollNext} onClick={scrollNext} {...props}>
+      <ArrowRight className="h-4 w-4" />
+      <span className="sr-only">Sljedeći slajd</span>
+    </CarouselButton>
+  );
+}
+
+function CarouselButton({ className, ...props }: React.ComponentProps<typeof Button>) {
+  const { orientation } = useCarousel();
 
   return (
     <Button
-      variant={variant}
-      size={size}
-      className={cn(
-        "absolute h-8 w-8 rounded-full",
-        orientation === "horizontal"
-          ? "top-1/2 -right-4 -translate-y-1/2 sm:-right-12"
-          : "-bottom-12 left-1/2 -translate-x-1/2 rotate-90",
-        className,
-      )}
-      disabled={!canScrollNext}
-      onClick={scrollNext}
+      variant="outline"
+      size="icon"
+      className={cn("size-11 rounded-full", orientation === "vertical" && "rotate-90", className)}
       {...props}
-    >
-      <ArrowRight className="h-4 w-4" />
-      <span className="sr-only">Sljedeći slajd</span>
-    </Button>
+    />
   );
 }
 
-export { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious };
+export { useCarousel, Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious };

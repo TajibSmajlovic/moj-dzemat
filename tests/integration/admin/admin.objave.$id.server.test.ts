@@ -51,6 +51,7 @@ describe("admin post edit route", () => {
       status: "draft",
       featured: true,
       pinned: true,
+      pinnedUntil: new Date("2026-01-10T00:00:00Z"),
     });
 
     await prisma.postImage.createMany({
@@ -83,8 +84,8 @@ describe("admin post edit route", () => {
       type: "hutba",
       body: "Tekst objave.",
       status: "draft",
-      featured: true,
-      pinned: true,
+      featured: { lastDay: null },
+      pinned: null,
     });
     expect(result.post.images.map((image) => image.altText)).toEqual(["Prva", "Druga"]);
   });

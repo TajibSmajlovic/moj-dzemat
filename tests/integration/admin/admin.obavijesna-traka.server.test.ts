@@ -197,6 +197,45 @@ describe("site announcement route", () => {
   });
 
   describe("activation", () => {
+    it.each(["quick activation", "edit without a version"])(
+      "keeps the current banner when a stale %s targets changed text",
+      async (mode) => {
+        const active = await createSiteAnnouncement({ message: "Aktuelna poruka", isActive: true });
+        const target = await createSiteAnnouncement({ message: "Stari tekst", isActive: false });
+
+        await prisma.siteAnnouncement.update({
+          where: { id: target.id },
+          data: {
+            message: "Izmijenjeni tekst",
+            updatedAt: new Date(target.updatedAt.getTime() + 1000),
+          },
+        });
+
+        const result = await callAction(
+          alertForm(
+            mode === "quick activation"
+              ? { intent: "activate", id: target.id, version: target.updatedAt.toISOString() }
+              : { intent: "update", id: target.id, message: target.message, isActive: "on" },
+          ),
+          context,
+        );
+
+        expect(statusOf(result)).toBe(409);
+        expect(
+          await prisma.siteAnnouncement.findMany({
+            where: { isActive: true },
+            select: { id: true },
+          }),
+        ).toEqual([{ id: active.id }]);
+        expect(
+          await prisma.siteAnnouncement.findUnique({ where: { id: target.id } }),
+        ).toMatchObject({
+          message: "Izmijenjeni tekst",
+          isActive: false,
+        });
+      },
+    );
+
     it("activating a row deactivates every other active row in one transaction", async () => {
       const a = await createSiteAnnouncement({ message: "A", isActive: true });
       const target = await createSiteAnnouncement({ message: "Target", isActive: false });
@@ -205,6 +244,7 @@ describe("site announcement route", () => {
 
       formData.set("intent", "activate");
       formData.set("id", target.id);
+      formData.set("version", target.updatedAt.toISOString());
       withHoneypot(formData);
 
       await callAction(formData, context);
@@ -226,6 +266,7 @@ describe("site announcement route", () => {
 
       formData.set("intent", "deactivate");
       formData.set("id", target.id);
+      formData.set("version", target.updatedAt.toISOString());
       withHoneypot(formData);
 
       await callAction(formData, context);
@@ -249,6 +290,7 @@ describe("site announcement route", () => {
 
       formData.set("intent", "update");
       formData.set("id", target.id);
+      formData.set("version", target.updatedAt.toISOString());
       formData.set("message", "Target updated");
       formData.set("isActive", "on");
       withHoneypot(formData);

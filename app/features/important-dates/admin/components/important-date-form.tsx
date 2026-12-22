@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Form } from "react-router";
 
 import {
   getFormProps,
@@ -13,6 +12,7 @@ import {
 import { parseWithZod } from "@conform-to/zod/v4";
 
 import { CheckboxField } from "#app/components/forms/checkbox-field";
+import { EditorForm } from "#app/components/forms/editor-form";
 import { Field } from "#app/components/forms/field";
 import { FormActions } from "#app/components/forms/form-actions";
 import { SelectField } from "#app/components/forms/select-field";
@@ -28,7 +28,7 @@ import {
   TITLE_MAX,
   type ReminderTiming,
 } from "#app/features/important-dates/important-date-schema";
-import { nextReminder } from "#app/features/important-dates/reminder";
+import { alreadyDecided, nextReminder } from "#app/features/important-dates/reminder";
 import { dateToYmd, formatDateTimeLong } from "#app/lib/date";
 import { IntentInput } from "#app/lib/intent";
 
@@ -40,6 +40,7 @@ const TIMING_LABEL: Record<ReminderTiming, string> = {
 
 type Props = {
   canSchedule: boolean;
+  decidedDays?: readonly string[];
   createId: string;
   importantDate: ImportantDateRow | null;
   lastResult: SubmissionResult<string[]> | null;
@@ -49,6 +50,7 @@ type Props = {
 
 export function ImportantDateForm({
   canSchedule,
+  decidedDays = [],
   createId,
   importantDate,
   lastResult,
@@ -77,7 +79,7 @@ export function ImportantDateForm({
   const [yearly, setYearly] = useState(importantDate?.recursYearly ?? false);
 
   return (
-    <Form method="post" {...getFormProps(form)} className="flex min-h-0 flex-1 flex-col">
+    <EditorForm method="post" {...getFormProps(form)} className="flex min-h-0 flex-1 flex-col">
       {importantDate ? (
         <input type="hidden" name="id" value={importantDate.id} />
       ) : (
@@ -129,6 +131,7 @@ export function ImportantDateForm({
 
         {canSchedule ? (
           <ReminderFields
+            decidedDays={decidedDays}
             reminder={fields.reminder}
             reminderMessage={fields.reminderMessage}
             date={date}
@@ -137,7 +140,7 @@ export function ImportantDateForm({
         ) : null}
       </div>
 
-      <FormActions>
+      <FormActions sticky>
         <Button type="button" variant="ghost" onClick={onCancel}>
           Odustani
         </Button>
@@ -145,16 +148,18 @@ export function ImportantDateForm({
           {submitting ? "Spremanje…" : importantDate ? "Spremi izmjene" : "Sačuvaj"}
         </Button>
       </FormActions>
-    </Form>
+    </EditorForm>
   );
 }
 
 function ReminderFields({
+  decidedDays,
   reminder,
   reminderMessage,
   date,
   yearly,
 }: {
+  decidedDays: readonly string[];
   reminder: FieldMetadata<ReminderTiming | undefined>;
   reminderMessage: FieldMetadata<string | null | undefined>;
   date: string;
@@ -164,7 +169,7 @@ function ReminderFields({
   const [timing, setTiming] = useState(() =>
     ReminderTimingSchema.catch("none").parse(reminder.initialValue),
   );
-  const next = nextReminder(date, yearly, timing, new Date());
+  const next = nextReminder(date, yearly, timing, new Date(), decidedDays);
 
   return (
     <fieldset className="border-border/70 space-y-4 rounded-xl border p-3.5">
@@ -172,7 +177,7 @@ function ReminderFields({
 
       <SelectField
         label="Kada poslati"
-        hint={timing === "none" ? undefined : reminderHint(date, next)}
+        hint={timing === "none" ? undefined : reminderHint(date, next, decidedDays)}
         errors={reminder.errors}
         selectProps={{
           ...getSelectProps(reminder),
@@ -203,9 +208,13 @@ function ReminderFields({
   );
 }
 
-function reminderHint(date: string, next: Date | null): string {
+function reminderHint(date: string, next: Date | null, decidedDays: readonly string[]): string {
   if (next) {
     return `Šalje se ${formatDateTimeLong(next)} po sarajevskom vremenu.`;
+  }
+
+  if (date && alreadyDecided(date, false, decidedDays)) {
+    return "Podsjetnik za ovaj datum je već obrađen. Neće se slati ponovo.";
   }
 
   return date ? "Za ovaj datum više nema termina za slanje." : "Odaberite datum događaja.";

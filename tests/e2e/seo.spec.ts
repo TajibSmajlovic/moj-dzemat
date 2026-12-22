@@ -1,6 +1,6 @@
 import { href } from "react-router";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import { postHref } from "../../app/features/posts/post-routes";
 import { dzemat, SITE_DESCRIPTION, SITE_NAME } from "../../app/lib/branding";
@@ -8,6 +8,7 @@ import { DZEMAT_LOCATION } from "../../app/lib/maps";
 import { SOCIAL_LINKS } from "../../app/lib/social-links";
 import { POSTS_TITLES } from "./fixtures/seed-posts";
 import { requiredEnvironment } from "./utils/environment";
+import { test } from "./utils/test";
 
 const APP_ORIGIN = requiredEnvironment("APP_URL");
 

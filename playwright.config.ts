@@ -14,12 +14,13 @@ const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: "./tests/e2e",
-  testIgnore: "**/pwa/**",
+  testIgnore: ["**/pwa/**", "**/visual-review/**"],
   fullyParallel: false,
   workers: 1,
   // A committed `test.only` would otherwise skip every other test in CI.
   forbidOnly: Boolean(process.env.CI),
-  retries: process.env.CI ? 2 : 0,
+  failOnFlakyTests: true,
+  retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   outputDir: process.env.CI
     ? path.resolve("test-results")

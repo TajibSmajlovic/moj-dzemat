@@ -1,3 +1,4 @@
+import type { EventPrayer } from "#generated/prisma/client";
 import bcrypt from "bcryptjs";
 
 import { COMMUNITY_INFO_ID } from "#app/features/contact/contact.server";
@@ -50,7 +51,9 @@ type CreatePostOptions = {
   type?: PostTypeValue;
   status?: PostStatusValue;
   featured?: boolean;
+  featuredUntil?: Date;
   pinned?: boolean;
+  pinnedUntil?: Date;
   publishedAt?: Date;
   createdAt?: Date;
 };
@@ -68,11 +71,30 @@ export async function createPost(options: CreatePostOptions = {}) {
       status: options.status,
       authorId: options.authorId,
       featured: options.featured,
+      featuredUntil: options.featuredUntil,
       pinned: options.pinned,
+      pinnedUntil: options.pinnedUntil,
       publishedAt: options.publishedAt,
       createdAt: options.createdAt,
     },
   });
+}
+
+type CreatePostEventOptions = {
+  postId: string;
+  day: string; // "YYYY-MM-DD"
+  startMinute?: number;
+  endMinute?: number;
+  afterPrayer?: EventPrayer;
+  location?: string;
+};
+
+export async function createPostEvent({ day, ...options }: CreatePostEventOptions) {
+  const date = ymdToUtcDate(day);
+
+  if (!date) throw new Error(`Invalid factory day: ${day}`);
+
+  return prisma.postEvent.create({ data: { ...options, day: date } });
 }
 
 type CreateSiteAnnouncementOptions = {

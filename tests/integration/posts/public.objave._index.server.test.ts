@@ -6,6 +6,7 @@ import { postsArchiveHref } from "#app/features/posts/post-routes";
 import type { PostTypeValue } from "#app/features/posts/post-type";
 import { PUBLIC_POSTS_PAGE_SIZE } from "#app/lib/pagination";
 import { loader as objaveLoader } from "#app/routes/_public.objave._index";
+import { prisma } from "#app/server/db.server";
 
 import { createPost } from "../../factories";
 import { expectData } from "../../helpers/action-result";
@@ -96,6 +97,29 @@ describe("public objave index route", () => {
 
     expect(result.pagination.page).toBe(1);
     expect(result.posts.map((post) => post.title)).toEqual(["Objava 1", "Objava 2", "Objava 3"]);
+  });
+
+  it("marks only a card whose first photo is portrait", async () => {
+    const photo = { contentType: "image/webp", data: new Uint8Array([1]), byteSize: 1 };
+    const portrait = await createPost({ title: "Uspravna", publishedAt: new Date("2026-05-02") });
+    const landscape = await createPost({ title: "Položena", publishedAt: new Date("2026-05-01") });
+
+    await createPost({ title: "Bez slike", publishedAt: new Date("2026-04-30") });
+    await prisma.postImage.createMany({
+      data: [
+        { ...photo, postId: portrait.id, position: 0, width: 1200, height: 1600 },
+        { ...photo, postId: landscape.id, position: 0, width: 1600, height: 1132 },
+        { ...photo, postId: landscape.id, position: 1, width: 1200, height: 1600 },
+      ],
+    });
+
+    const { posts } = expectData(await callLoader(ENDPOINT));
+
+    expect(posts.map((post) => [post.title, post.thumbnailIsPortrait])).toEqual([
+      ["Uspravna", true],
+      ["Položena", false],
+      ["Bez slike", false],
+    ]);
   });
 
   it("applies category filters before calculating pagination", async () => {

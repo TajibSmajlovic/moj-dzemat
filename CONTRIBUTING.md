@@ -34,6 +34,11 @@ refuse another version, and the verification, agent runtime, and browser test
 scripts stop before doing any work. Run `nvm use` in each new shell, including
 agent shells that do not load `.nvmrc` automatically.
 
+Switching branches can leave a checkout with another branch's dependencies or
+Prisma client. The same scripts stop with a request to run `npm ci` when installed
+packages differ from `package-lock.json`, and generate the Prisma client again
+when `prisma/schema.prisma` has changed.
+
 If you use `nvm`:
 
 ```bash
@@ -43,18 +48,18 @@ nvm use
 Then boot the app:
 
 ```bash
-node -e "require('node:fs').copyFileSync('.env.example', '.env')"
 npm ci
-npm run db:migrate:deploy
-npm run db:seed
+npm run setup
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
 
-`npm ci` also runs the repo's `postinstall`, which generates Prisma client code
-and React Router types. Client generation does not require `DATABASE_URL`, but
-database migration, seed, and application commands do.
+`npm run setup` creates `.env` from `.env.example` when it is missing, generates
+Prisma client code and React Router types, applies committed migrations, and
+seeds admins. Every step is safe to repeat, so rerun it after pulling new
+migrations and once in every new worktree. Worktrees that Claude Code creates also receive the
+main checkout's `.env` through [`.worktreeinclude`](.worktreeinclude).
 
 Before running with your own settings, review the
 [environment reference](docs/development/local-development.md#environment),
@@ -83,6 +88,7 @@ Important details:
 
 | Command               | What it does                                                     |
 | --------------------- | ---------------------------------------------------------------- |
+| `npm run setup`       | Prepares `.env`, generated code, and the local database.         |
 | `npm run dev`         | Starts the local SSR dev server.                                 |
 | `npm run build`       | Builds the production app and Storybook catalogue.               |
 | `npm run start`       | Starts the production build.                                     |
@@ -108,15 +114,19 @@ how parallel verification isolates its work, and where failures retain evidence.
 ## Branches
 
 Branch from `master` unless there is a clear reason not to. Use
-`<type>/<issue-id>_<short-description>`, for example:
+`<type>/<short-description>`, and put the issue number first when the work has
+an issue: `<type>/<issue-id>_<short-description>`. For example:
 
 ```text
-feat/123_add-admin-post-filters
+feat/post-templates
+chore/plan-lifecycle
 fix/124_prevent-empty-image-upload
-docs/125_add-security-policy
 ```
 
 Common types are `feat`, `fix`, `chore`, `docs`, `test`, `refactor`, and `ci`.
+A worktree created by an agent app starts on a generated branch name; rename
+that branch with `git branch -m <type>/<short-description>` instead of creating
+a second branch.
 
 ## Development Guidelines
 
@@ -156,8 +166,12 @@ will be opened.
 Before opening a PR:
 
 - make sure the branch is focused and up to date with `master`
-- include screenshots or recordings for visible UI changes
-- call out migrations, environment variables, seed changes, deploy steps, and rollback notes
+- describe intended visual changes; attach screenshots or recordings only for
+  what the [visual review](stories/README.md#review-visual-changes) does not capture
+- call out new dependencies, migrations, environment variables, seed changes,
+  deploy steps, and rollback notes
+- update the [tech-debt tracker](docs/exec-plans/tech-debt-tracker.md#maintenance)
+  when the change touches an area its Maintenance section lists, such as dependencies
 - explain skipped checks or known caveats
 - verify production-only safety for auth, email, test routes, rate limiting, and secrets
 

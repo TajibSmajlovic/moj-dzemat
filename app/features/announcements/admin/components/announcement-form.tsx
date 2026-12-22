@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Form } from "react-router";
 
 import { getFormProps, getInputProps, useForm, type SubmissionResult } from "@conform-to/react";
 import { parseWithZod } from "@conform-to/zod/v4";
 import { BellRing } from "lucide-react";
 
 import { CheckboxField } from "#app/components/forms/checkbox-field";
+import { EditorForm } from "#app/components/forms/editor-form";
 import { Field } from "#app/components/forms/field";
 import { FormActions } from "#app/components/forms/form-actions";
 import { Alert, AlertDescription } from "#app/components/ui/alert";
@@ -43,14 +43,14 @@ export function AnnouncementForm({
     id: announcement ? `announcement-${announcement.id}` : "announcement-new",
     lastResult,
     defaultValue: announcement ? { message: announcement.message } : undefined,
-    shouldValidate: "onBlur",
+    shouldRevalidate: "onInput",
     onValidate({ formData }) {
       return parseWithZod(formData, { schema: AnnouncementFormSchema });
     },
   });
 
   return (
-    <Form method="post" {...getFormProps(form)} className="flex min-h-0 flex-1 flex-col">
+    <EditorForm method="post" {...getFormProps(form)} className="flex min-h-0 flex-1 flex-col">
       {announcement ? (
         <input type="hidden" name="version" value={announcement.updatedAt.toISOString()} />
       ) : (
@@ -96,7 +96,7 @@ export function AnnouncementForm({
           errors={fields.notify.errors}
         />
       </div>
-      <FormActions>
+      <FormActions sticky>
         <Button type="button" variant="ghost" onClick={onCancel}>
           Odustani
         </Button>
@@ -104,7 +104,7 @@ export function AnnouncementForm({
           {submitting ? "Spremanje…" : announcement ? "Spremi izmjene" : "Sačuvaj"}
         </Button>
       </FormActions>
-    </Form>
+    </EditorForm>
   );
 }
 

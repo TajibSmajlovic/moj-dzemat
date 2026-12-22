@@ -42,17 +42,21 @@ admin navigation reflect pending questions. See
 
 Editors create, edit, and delete dated community items. A date is stored as UTC
 midnight for a calendar day so display does not shift across time zones. Annual
-items are projected onto the current year without changing the stored source
-date. The homepage shows only upcoming occurrences in the current calendar
-year, ordered nearest first. A reminder link can also show the matching
-1 January occurrence on 31 December.
+items show their next occurrence without changing the stored source date. The
+homepage shows occurrences in the 12 months starting today, nearest first, in one
+list with [event times from posts](posts.md#event-times). A date that has its own
+post belongs in that post, not here. A reminder link reveals the matching
+date and full description, including entries beyond the first four. Stale
+links leave the calendar unchanged.
 
 Reminders start off. When the clock is configured, editors can choose 18:00
 the previous day or 09:00 on the day in Europe/Sarajevo. The optional message
 has a 240-character limit. The default message shows the occurrence date.
 Fixed yearly dates repeat once per eligible year. A one-off date reminds once
-per event day, so moving it to another day schedules a new reminder. Enter
-moving religious dates separately. Removing or changing a reminder cancels
+per event day, so moving it to another day schedules a new reminder. Changing
+the time after a send or a missed slot does not reopen that occurrence. The
+editor shows the next eligible year or explains that the date was processed.
+Enter moving religious dates separately. Removing or changing a reminder cancels
 obsolete work. A past event keeps its reminder choice without a send time;
 an upcoming event whose chosen time has passed asks for another choice.
 Editors decide whether an additional post about that occasion adds value.
@@ -78,7 +82,9 @@ available on a later activation. A requested alert consumes the opportunity
 even with no subscribers. Create another banner for a fresh alert. Edits
 and removal never send. Replacing, hiding, deleting or changing the message
 cancels outstanding delivery. Tapping an alert expands the matching active
-banner so visitors can read a long message in full.
+banner so visitors can read a long message in full. It scrolls with the page
+so a long message leaves room for reading. A quick action from an outdated
+list asks the editor to refresh before changing the active banner.
 
 ## Feedback and failure behavior
 

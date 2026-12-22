@@ -165,7 +165,7 @@ function ChoiceList({
     <fieldset className="mt-3 space-y-1">
       <legend className="sr-only">Vrste obavijesti</legend>
       {shown.map((key) => (
-        <div key={key} className="flex min-h-11 items-center gap-3">
+        <div key={key} className="flex min-h-11 items-center">
           <Checkbox
             id={`${id}-${key}`}
             checked={choices[key]}
@@ -173,7 +173,7 @@ function ChoiceList({
           />
           <label
             htmlFor={`${id}-${key}`}
-            className="flex min-h-11 flex-1 cursor-pointer items-center text-sm font-medium"
+            className="flex min-h-11 flex-1 cursor-pointer items-center pl-3 text-sm font-medium"
           >
             {CATEGORY_LABEL[key]}
           </label>
@@ -211,6 +211,7 @@ function CardActions({
   const primaryAction = primaryActionFor(push.state, {
     enable: choices.save,
     retry: push.retry,
+    disable: push.disable,
     showHelp: onShowHelp,
   });
 
@@ -328,6 +329,10 @@ const STATE_CONTENT = {
     title: "Obavijesti su privremeno pauzirane",
     description: "Slanje je trenutno isključeno, ali ovu pretplatu i dalje možete ukloniti.",
   },
+  "disable-failed": {
+    title: "Isključivanje obavijesti nije uspjelo",
+    description: "Možda ćete i dalje primati obavijesti. Provjerite vezu i pokušajte ponovo.",
+  },
   "enable-failed": {
     title: "Obavijesti nisu uključene",
     description:
@@ -365,6 +370,7 @@ const STATE_ICON: Partial<Record<WebPushState, LucideIcon>> = {
   denied: CircleAlert,
   unsupported: CircleAlert,
   "enable-failed": CircleAlert,
+  "disable-failed": CircleAlert,
   paused: BellOff,
 };
 
@@ -382,12 +388,18 @@ function StateIcon({ state }: { state: WebPushState }) {
 
 function primaryActionFor(
   state: WebPushState,
-  actions: { enable: () => Promise<void>; retry: () => Promise<void>; showHelp: () => void },
+  actions: {
+    disable: () => Promise<void>;
+    enable: () => Promise<void>;
+    retry: () => Promise<void>;
+    showHelp: () => void;
+  },
 ) {
   const choices: Partial<Record<WebPushState, { label: string; run: () => void | Promise<void> }>> =
     {
       ready: { label: "Uključi obavijesti", run: actions.enable },
       "enable-failed": { label: "Pokušaj ponovo", run: actions.enable },
+      "disable-failed": { label: "Pokušaj ponovo", run: actions.disable },
       retry: { label: "Pokušaj ponovo", run: actions.retry },
       "install-required": { label: "Kako uključiti", run: actions.showHelp },
     };

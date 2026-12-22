@@ -10,6 +10,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type { ViteDevServer } from "vite";
 
+import { OCR_ASSETS_PATH } from "../app/features/posts/admin/ocr-assets";
 import { pwaAssetHeaders } from "../app/features/pwa/pwa-assets.server";
 import { PWA_OFFLINE_SHELL_PATH, PWA_SERVICE_WORKER_PATH } from "../app/features/pwa/pwa-config";
 import { DAY_SECONDS } from "../app/lib/time";
@@ -17,6 +18,7 @@ import { env } from "../app/server/env.server";
 import { logger } from "../app/server/logger.server";
 import { clientIpFromHeaders, staticFileLimiter } from "../app/server/rate-limit.server";
 import { securityHeaders } from "../app/server/security.server";
+import { ocrAssetsRouter } from "./ocr-assets.server";
 import { enforceRequestLimit, LimitedIncomingMessage } from "./request-limit.server";
 import { storybookRouter } from "./storybook.server";
 
@@ -92,7 +94,7 @@ async function createServer(): Promise<{ server: http.Server; viteDevServer?: Vi
     res.setHeader("X-Request-Id", requestId);
     if (AGENT_RUN_ID) res.setHeader("X-Agent-Run-Id", AGENT_RUN_ID);
 
-    for (const [key, value] of Object.entries(securityHeaders({ isProd }))) {
+    for (const [key, value] of Object.entries(securityHeaders({ isProd, path: req.path }))) {
       res.setHeader(key, value);
     }
 
@@ -178,6 +180,8 @@ async function createServer(): Promise<{ server: http.Server; viteDevServer?: Vi
   app.get("/.well-known/{*path}", (_req, res) => {
     res.status(404).end();
   });
+
+  app.use(OCR_ASSETS_PATH, rateLimitStaticFiles, ocrAssetsRouter());
 
   if (useViteDevServer) {
     const vite = await import("vite");

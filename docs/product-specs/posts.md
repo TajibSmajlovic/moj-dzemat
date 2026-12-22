@@ -11,12 +11,27 @@ them; everyone can read published posts without an account.
   `smrtovnica`, `sergija`, `hutba`, and `price`.
 - Pinned posts sort before other posts, then newer publication, creation, and id
   values provide deterministic order.
+- A featured or pinned post can have a last day. It keeps the highlight through
+  that whole day in Europe/Sarajevo. After it, the post leaves the featured
+  section and sorts by its publication date. Its URL, content, and publication
+  date do not change, and nothing is sent. Each read compares the last day with
+  today, because no job can run at midnight while the idle Machine is suspended.
 - At most five published featured posts appear in the featured collection.
-- The homepage previews six posts. Older posts remain available in the archive,
-  with upcoming dates shown before the Q&A preview below the feed.
+  Multiple items share one background. The eight-second rotation starts paused
+  with reduced motion and stops on focus or manual navigation. A single item
+  has no playback controls.
+- The homepage previews six posts. Older posts remain available in the archive.
+  The [upcoming list](#event-times) sits between the feed and the Q&A preview.
+- A post card crops its photo to fill the full width. A portrait obituary poster
+  stays whole, because cropping it could hide the name. The post page always
+  shows the whole poster.
+- Every post card, with or without a photo, shows its type in the top right corner
+  and "Na vrhu" in the top left.
 - Media lightboxes contain keyboard focus, support arrow-key navigation, and
   restore focus to the opener when closed. They lock background scrolling, stay
   above the announcement bar, and close with Escape or the close control.
+  Zoomed photos scroll within the viewer. At normal scale, swipe horizontally
+  between photos or down to dismiss.
 - Archive pagination uses progressive "Učitaj više" links, revealing ten more
   posts at a time. Invalid page values are treated as page one without a
   redirect. A page beyond the end of a nonempty archive redirects to its last
@@ -36,6 +51,15 @@ them; everyone can read published posts without an account.
   characters before canonical sanitization.
 - Editors may save a draft or publish, pin, feature, attach up to three images,
   and attach up to three supported YouTube videos.
+- Turning on "Istaknuto" or "Na vrhu" asks how long: 7 days, 30 days (offered
+  first), a chosen date, or no limit. The last day is shown before saving. Seven
+  days means today plus seven. The two highlights have separate last days, and
+  the second one turned on starts from the first one's choice.
+- The post list asks the same question before it turns a highlight on, turns it
+  off with one click, and shows the last day beside each running highlight.
+- The date the editor saw is what is saved, so later edits do not extend it. An
+  expired highlight reads as off in the list and the form. A draft's last day
+  counts from the save, not from its later publication.
 - Images accept optional alt text up to 160 characters. Upload safety and
   normalization are owned by [SECURITY.md](../SECURITY.md#content-and-upload-safety).
 - Creating or transitioning a draft to published stamps `publishedAt` with the
@@ -44,11 +68,93 @@ them; everyone can read published posts without an account.
 - Slug uniqueness and post, image, alt-text, and video changes are one database
   transaction. A conflict or media failure cannot leave a partial update.
 
+## Event times
+
+A post of any type can announce when something takes place, so an editor enters
+the date once and never repeats it under important dates.
+
+- A post has zero to ten event times. Each has a calendar day, an optional place
+  up to 160 characters, and one kind of time: a Sarajevo clock start with an
+  optional end, after a named prayer, or not stated.
+- A prayer time is always shown by its name. It never becomes a clock time, on
+  the site or in a calendar.
+- "Dodaj još jedan termin" copies the last row to the following day.
+- An end must be later than the start. An event that runs past midnight leaves
+  the end empty.
+- A day that the editor enters now must not be in the past. A saved past day
+  never blocks editing its post.
+- Changing a saved event time asks the editor to check the text and the photo,
+  which can still show the old one.
+- The homepage list "Događaji i važni datumi" merges event times with
+  [important dates](administration.md#important-dates) for the 12 months starting
+  today. A post appears once, at its next event time, and names its later days.
+  Four rows are visible and "Prikaži još" opens the rest.
+- An event time leaves the list the day after it takes place. The post page keeps
+  it, marked "Završeno".
+- "Dodaj u kalendar" offers a Google Calendar link and an `.ics` file, because
+  Google's phone app does not open calendar files. A clock time is saved as that
+  Sarajevo hour. Any other time is saved as a whole day, with the prayer in the
+  title. The entry links back to the post, since a saved entry does not follow
+  later changes.
+- Drafts expose no event time in the list, on a page or as a file. The list and
+  the file are never cached.
+- An event time sends no notification of its own.
+
+## New post templates
+
+- A new post starts with its type: `/admin/objave/nova` asks what is being
+  published, and `?vrsta=<type>` opens the form for that type. Every type
+  except smrtovnica starts as a draft. All five types follow the same
+  [notification rules](#notification-contract).
+  - Smrtovnica: the title `Rahmetli `, a body with only the El-Bekare 156 ayah
+    and its translation, and **Objavi odmah** checked.
+  - Hutba: the title `Hutba - `.
+  - Sergija: an "Uplate" block with the bank details from the contact
+    settings, only when an account is set and shown publicly.
+  - Obavijest and priča: an empty form.
+- Every template value is a suggestion. A template or a photo reading fills a
+  field only while the editor has not changed it or it is blank. Switching the
+  type replaces only values that still come from the old template.
+- A title that is still only the template start, such as `Hutba - `, is refused
+  with "Dopunite naslov."
+- The address follows the title until the editor types one, then stays as
+  typed; "Napravi iz naslova" makes it follow again. Text in brackets is left
+  out, and `rođ.` becomes `rod`. When a followed address is taken, the server
+  adds `-2`, `-3`, and so on; an address the editor typed is never changed and
+  a conflict is reported on the field.
+- The save button names its consequence: "Objavi" when the post goes live,
+  "Sačuvaj" for a draft, and "Spremi izmjene" when editing. When subscribers
+  will be notified, a line under the button says so.
+- Photos are added from the picker, by dropping, or by pasting an image. New
+  photos accumulate up to three, can be removed before saving, and refused files
+  say why: an unsupported format, more than 15 MB, more than three photos, or
+  more than 19 MB of new photos together. Here 1 MB is 1024 × 1024 bytes, the
+  MiB that [SECURITY.md](../SECURITY.md#content-and-upload-safety) uses.
+
+## Reading photos
+
+- Reading runs in the editor's browser with tesseract.js and the Bosnian
+  language data. No photo or text leaves the browser for reading, and nothing
+  is paid for. The reader is only on admin pages. The reasons are recorded in
+  [Photo reading in the editor's browser](../design-docs/photo-reading.md).
+- On an obituary, the first photo is read as soon as it is added. The name is
+  taken from the line after the announcement words, with the father's name in
+  brackets, and fills the title (`Rahmetli <name>`), the address, and the
+  photo description while those fields are untouched. Each filled field shows
+  "Sa slike – provjeri" until the editor changes it. Replacing or removing the
+  photo discards a reading still in progress.
+- On other types, "Prepiši tekst sa slike" adds the text of the first new
+  photo to the end of the body, one paragraph per block of text, and fills the
+  title from the largest line only when the title is empty.
+- A failed reading says so and leaves every field as it was.
+
 ## Notification contract
 
 When sending is enabled, new posts start with **Pošalji obavijest** checked
 for every post type. Changing type keeps the editor’s choice. Existing drafts
 keep their saved value. Unchecking the box opts out for this post.
+Retrying the same create form returns the original post. A new form may
+publish another post with the same title.
 
 Only the first transition to published can make a Web Push decision. The
 decision is recorded permanently as queued or skipped. Editing, unpublishing,
@@ -59,7 +165,7 @@ behavior lives in [the Web Push guide](../design-docs/web-push.md#editorial-rule
 ## Offline contract
 
 After an online published detail page renders, the browser may retain a
-text-only normalized snapshot. Images and videos remain online-only. A saved
+text-only normalized snapshot, including its event times. Images and videos remain online-only. A saved
 copy may remain after the source post is unpublished and must identify itself as
 a saved copy. The full privacy and eviction rules live in
 [the PWA guide](../design-docs/pwa-runtime-and-recovery.md#runtime-and-offline-data-boundaries).
@@ -70,7 +176,13 @@ a saved copy. The full privacy and eviction rules live in
 - Integration tests own public visibility, archive loader, and admin persistence
   contracts.
 - `tests/e2e/posts.spec.ts` owns editor workflows.
-- `tests/e2e/public.spec.ts` owns the homepage preview and mobile content order.
+- `tests/e2e/post-templates.spec.ts` owns type templates, the address, new
+  photos, and photo reading, with posters rendered at test time from fictional
+  text. `tests/e2e/pwa/admin-photo-reading.spec.ts` reads a photo under the
+  production policy and checks that public pages never load the reader.
+- `tests/e2e/post-events.spec.ts` owns entering event times and finding, opening
+  and saving an event without JavaScript.
+- `tests/e2e/responsive.spec.ts` owns the homepage preview and mobile content order.
 - `tests/e2e/public-objave.spec.ts` owns public pagination and filtering.
 - `tests/e2e/post-media.spec.ts` owns image lightbox focus and keyboard
   navigation.

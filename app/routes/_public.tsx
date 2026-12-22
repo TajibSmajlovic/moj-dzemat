@@ -34,17 +34,24 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export default function PublicLayout({ loaderData }: Route.ComponentProps) {
   const rootData = useRootLoaderData();
+  // A full alert can be taller than the screen. Only the compact bar stays pinned.
+  const announcement = (
+    <AnnouncementBar
+      announcement={loaderData.announcement}
+      expanded={loaderData.expandBanner}
+      className="public-announcement-shell relative"
+    />
+  );
 
   return (
     <PublicViewTransitionProvider>
       <WebPushProvider config={rootData?.webPush ?? { enabled: false }}>
-        <div className="bg-background text-foreground relative flex min-h-screen flex-col">
-          <AnnouncementBar
-            announcement={loaderData.announcement}
-            expanded={loaderData.expandBanner}
-            className="public-announcement-shell"
+        <div className="public-shell bg-background text-foreground relative flex min-h-dvh flex-col">
+          {loaderData.expandBanner ? announcement : null}
+          <SiteHeader
+            announcement={loaderData.expandBanner ? null : announcement}
+            adminHref={loaderData.isAdminLoggedIn ? href("/admin") : href("/prijava")}
           />
-          <SiteHeader adminHref={loaderData.isAdminLoggedIn ? href("/admin") : href("/prijava")} />
 
           <PublicSectionViewTransition>
             <div className="flex flex-1 flex-col">

@@ -1,13 +1,12 @@
 import { href } from "react-router";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+
+import { test } from "./utils/test";
 
 type TransitionLog = { transitions: string[][] };
 
 const SECTION_ANIMATIONS = ["view-transition-route-out", "view-transition-route-in"];
-
-// Pin light so the theme toggle that proves hydration has a known label.
-test.use({ colorScheme: "light" });
 
 test.describe("Public section transitions", () => {
   test.beforeEach(async ({ page }) => {
@@ -16,8 +15,6 @@ test.describe("Public section transitions", () => {
 
   test("section navigations animate the page; same-section links do not", async ({ page }) => {
     await page.goto(href("/"));
-    await proveHydrated(page);
-    await takeTransitions(page);
 
     const mainNavigation = page.getByRole("navigation", { name: "Glavna navigacija" });
 
@@ -45,8 +42,6 @@ test.describe("Public section transitions", () => {
     });
 
     await page.goto(href("/"));
-    await proveHydrated(page);
-    await takeTransitions(page);
     await page.route("**/kontakt.data*", async (route) => {
       await dataReleased;
       await route.continue();
@@ -114,10 +109,4 @@ async function expectSectionTransition(page: Page) {
     )
     .toEqual([expect.arrayContaining(SECTION_ANIMATIONS)]);
   await takeTransitions(page);
-}
-
-// Theme switching needs client JavaScript, so it proves hydration.
-async function proveHydrated(page: Page) {
-  await page.getByRole("button", { name: "Uključi tamnu temu" }).click();
-  await expect(page.locator("html")).toHaveClass(/dark/);
 }

@@ -1,3 +1,5 @@
+// @vitest-environment happy-dom
+
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, Outlet, RouterProvider } from "react-router";
@@ -38,29 +40,29 @@ describe("navigation progress", () => {
     act(() => {
       firstNavigation = router.navigate("/objave");
     });
-    advance(199);
+    advance(999);
     await act(async () => {
       await first.finish();
       await firstNavigation;
     });
-    advance(200);
+    advance(1000);
     expect(progress()).toBeNull();
 
     act(() => {
       void router.navigate("/pitanja-i-odgovori");
     });
-    advance(199);
+    advance(999);
     await act(async () => router.navigate("/kontakt"));
-    advance(200);
+    advance(1000);
     expect(progress()).toBeNull();
 
     act(() => {
       void router.navigate("/pitanja-i-odgovori");
     });
-    advance(200);
+    advance(1000);
     expect(progress()?.getAttribute("aria-label")).toBe("Učitavanje stranice");
     await act(async () => second.finish());
-    advance(140);
+    advance(400);
     expect(progress()).toBeNull();
   });
 
@@ -71,13 +73,13 @@ describe("navigation progress", () => {
     act(() => {
       void router.navigate("/objave");
     });
-    advance(199);
+    advance(999);
     expect(progress()).toBeNull();
     advance(1);
     expect(progress()?.getAttribute("aria-label")).toBe("Učitavanje stranice");
     advance(40);
     await act(async () => load.finish());
-    advance(99);
+    advance(359);
     expect(progress()?.getAttribute("role")).toBe("progressbar");
     advance(1);
     expect(progress()).toBeNull();
@@ -91,14 +93,14 @@ describe("navigation progress", () => {
     act(() => {
       void router.navigate("/objave");
     });
-    advance(200);
+    advance(1000);
     expect(progress()?.getAttribute("aria-label")).toBe("Učitavanje stranice");
     await act(async () => first.finish());
     advance(70);
     act(() => {
       void router.navigate("/pitanja-i-odgovori");
     });
-    advance(100);
+    advance(350);
     expect(progress()?.getAttribute("role")).toBe("progressbar");
     await act(async () => second.finish());
     advance(0);

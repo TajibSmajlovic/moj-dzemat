@@ -6,18 +6,18 @@ import {
   type Page,
 } from "@playwright/test";
 import assert from "node:assert/strict";
-import { spawn, type ChildProcess } from "node:child_process";
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "../../tests/e2e/fixtures/admin-credentials";
-import { exitOnUnsupportedNode } from "../checks/node-version";
+import { prepareCheckout } from "../checks/environment";
 import { copyWorkspace } from "../checks/workspace";
 import { loadOwnedManifest } from "./runtime";
 
-exitOnUnsupportedNode();
+prepareCheckout();
 
 const root = path.resolve(import.meta.dirname, "../..");
 const artifacts = process.env.CI
@@ -25,8 +25,15 @@ const artifacts = process.env.CI
   : fs.mkdtempSync(path.join(os.tmpdir(), "moj-dzemat-smoke-"));
 
 fs.mkdirSync(artifacts, { recursive: true });
-// Keep sources outside ignored report directories and on the checkout's drive.
-const secondWorkspace = fs.mkdtempSync(path.join(path.dirname(root), "moj-dzemat-smoke-"));
+// Copy next to the main checkout. In a folder that a parent repository ignores, such as
+// `.claude/worktrees/`, Tailwind reads all of `node_modules` and the server never gets ready.
+const mainCheckout = path.dirname(
+  execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], {
+    cwd: root,
+    encoding: "utf8",
+  }).trim(),
+);
+const secondWorkspace = fs.mkdtempSync(path.join(path.dirname(mainCheckout), "moj-dzemat-smoke-"));
 
 type Command = { name: string; child: ChildProcess; logPath: string; error?: Error };
 type Run = {
@@ -335,7 +342,7 @@ async function inspectBrowser(run: Run, mobile: boolean): Promise<void> {
     await page.getByLabel("Lozinka", { exact: true }).fill(ADMIN_PASSWORD);
     await page.getByRole("button", { name: "Prijavi se" }).click();
     await page.waitForURL("**/admin/objave");
-    await visit("/admin/objave/nova");
+    await visit("/admin/objave/nova?vrsta=obavijest");
     const editor = page.locator('[contenteditable="true"]').first();
 
     await editor.fill("Provjera izolovanog uređivača.");

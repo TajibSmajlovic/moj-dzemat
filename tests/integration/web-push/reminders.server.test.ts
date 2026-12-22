@@ -42,13 +42,8 @@ describe("notification audience", () => {
     await prisma.pushSubscription.create({
       data: { endpointHash: "legacy", encryptedSubscription: "fixture" },
     });
-    expect(await getUpcomingImportantDates({ todayYmd: "2026-12-31" })).toEqual([]);
     expect(
-      await getUpcomingImportantDates({
-        todayYmd: "2026-12-31",
-        selectedDay: "2027-01-01",
-        selectedId: row.id,
-      }),
+      await getUpcomingImportantDates({ fromYmd: "2026-12-31", untilYmd: "2027-12-31" }),
     ).toEqual([
       { id: row.id, title: "Skupština", date: new Date("2027-01-01"), description: null },
     ]);
@@ -98,6 +93,45 @@ describe("notification audience", () => {
       { eventDay: "2027-01-20", status: "pending" },
     ]);
   });
+  it("claims the current annual slot even when last year's slot is still pending", async () => {
+    await subscriber();
+    await prisma.importantDate.create({ data });
+    const now = new Date("2027-12-31T17:05:00Z");
+
+    expect(await processReminders(now)).toBe(1);
+    expect(await processReminders(now)).toBe(0);
+    expect(
+      await prisma.pushNotification.findMany({
+        where: { status: "pending" },
+        select: { eventDay: true },
+      }),
+    ).toEqual([{ eventDay: "2028-01-01" }]);
+    expect(await prisma.importantDate.findFirst()).toMatchObject({
+      nextReminderAt: new Date("2028-12-31T17:00:00Z"),
+    });
+  });
+
+  it("keeps an expired occurrence consumed when its timing changes", async () => {
+    await subscriber();
+    const row = await prisma.importantDate.create({ data });
+
+    await processReminders(new Date("2026-12-31T18:00:00Z"));
+    const morning = new Date("2027-01-01T08:00:00Z");
+
+    await prisma.importantDate.update({
+      where: { id: row.id },
+      data: { reminder: "same", nextReminderAt: morning },
+    });
+
+    expect(await processReminders(morning)).toBe(0);
+    expect(await prisma.pushNotification.findFirst()).toMatchObject({
+      eventDay: "2027-01-01",
+      status: "expired",
+      body: null,
+    });
+    expect(await prisma.pushDelivery.count()).toBe(0);
+  });
+
   it("discards a missed slot at the deadline", async () => {
     await subscriber();
     await prisma.importantDate.create({ data });

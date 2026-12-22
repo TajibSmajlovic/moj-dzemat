@@ -54,6 +54,7 @@ export const InstallRequired: Story = {
 };
 export const Retry: Story = { parameters: { demo: { pushState: "retry" } } };
 export const Failed: Story = { parameters: { demo: { pushState: "enable-failed" } } };
+export const DisableFailed: Story = { parameters: { demo: { pushState: "disable-failed" } } };
 export const Paused: Story = { parameters: { demo: { pushState: "paused" } } };
 export const Busy: Story = { parameters: { demo: { pushState: "synchronizing" } } };
 

@@ -1,10 +1,13 @@
+import { savePostEvents } from "#app/features/posts/admin/post-event-persist.server";
 import {
   createImageRows,
   type ImageAltTextUpdate,
   type ProcessedPostImage,
 } from "#app/features/posts/admin/post-images.server";
 import { reconcilePostVideos } from "#app/features/posts/admin/post-videos.server";
+import type { SubmittedPostEvent } from "#app/features/posts/post-event-schema";
 import { postNotificationResolverHref } from "#app/features/posts/post-routes";
+import { suffixedSlug } from "#app/features/posts/post-slug";
 import type { PostStatusValue } from "#app/features/posts/post-status";
 import type { PostTypeValue } from "#app/features/posts/post-type";
 import type { ParsedVideo } from "#app/features/posts/post-video";
@@ -20,21 +23,31 @@ import { FormError } from "#app/server/form-error.server";
 /**
    Single source of truth for "write a post to the DB". Wraps the slug
    uniqueness check, Post create/update, image inserts and alt-text updates,
-   and video reconciliation in one `prisma.$transaction` so a failure anywhere
-   never leaves partially updated media behind.
+   videos, and event times in one `prisma.$transaction` so a failure anywhere
+   never leaves a partly updated post behind.
  */
 
 export type PersistPostArgs = {
   authorId: string;
   body: string;
+  events: SubmittedPostEvent[];
   existingId: string | null;
+  createId?: string;
   featured: boolean;
+  featuredUntil: Date | null;
   intent: "create" | "update";
   notifyOnPublish: boolean;
   pinned: boolean;
+  pinnedUntil: Date | null;
   processedImages: ProcessedPostImage[];
   imageAltTextUpdates: ImageAltTextUpdate[];
   slug: string;
+  /**
+     `suffix` stores the next free `slug-2`, `slug-3`, … when the slug is
+     taken; used for slugs the server derived from the title. `reject`
+     returns the slug field error for a slug the editor typed.
+   */
+  slugOnConflict: "suffix" | "reject";
   status: PostStatusValue;
   title: string;
   type: PostTypeValue;
@@ -56,24 +69,43 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
       body,
       existingId,
       featured,
+      featuredUntil,
       intent,
       notifyOnPublish,
       pinned,
+      pinnedUntil,
       processedImages,
       imageAltTextUpdates,
-      slug,
+      slugOnConflict,
       status,
       title,
       type,
       videoInputs,
     } = args;
 
-    const clashing = await tx.post.findFirst({
-      where: existingId ? { slug, NOT: { id: existingId } } : { slug },
-      select: { id: true },
-    });
+    // A retry must find the original post before slug suffixing can create a second one.
+    if (args.createId) {
+      const saved = await tx.post.findUnique({
+        where: { id: args.createId, authorId },
+        select: { id: true, slug: true, status: true },
+      });
 
-    if (clashing) {
+      if (saved) return { ...saved, notificationDecision: "existing" as const };
+    }
+
+    const isTaken = async (candidate: string) =>
+      (await tx.post.findFirst({
+        where: existingId ? { slug: candidate, NOT: { id: existingId } } : { slug: candidate },
+        select: { id: true },
+      })) !== null;
+
+    let slug = args.slug;
+
+    if (slugOnConflict === "suffix") {
+      for (let attempt = 2; await isTaken(slug); attempt += 1) {
+        slug = suffixedSlug(args.slug, attempt);
+      }
+    } else if (await isTaken(slug)) {
       throw new FormError("Ovaj dio URL-a je već zauzet. Odaberite drugi.", {
         fieldErrors: { slug: ["Slug je već zauzet. Odaberite drugi."] },
       });
@@ -100,7 +132,9 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
               type,
               body,
               featured,
+              featuredUntil,
               pinned,
+              pinnedUntil,
               notifyOnPublish,
               status,
               ...(shouldStampPublishedAt && { publishedAt: now }),
@@ -115,12 +149,15 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
           })
         : await tx.post.create({
             data: {
+              id: args.createId,
               title,
               slug,
               type,
               body,
               featured,
+              featuredUntil,
               pinned,
+              pinnedUntil,
               notifyOnPublish,
               status,
               authorId,
@@ -137,6 +174,7 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
 
     await createImageRows(tx, post.id, processedImages);
     await reconcilePostVideos(tx, post.id, videoInputs);
+    await savePostEvents(tx, post.id, args.events);
 
     if (intent === "update" && existingId && imageAltTextUpdates.length > 0) {
       await Promise.all(

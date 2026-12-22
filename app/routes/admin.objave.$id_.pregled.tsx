@@ -10,6 +10,8 @@ import { PostStatusBadge } from "#app/features/posts/admin/components/post-statu
 import { togglePostStatus } from "#app/features/posts/admin/post-admin.server";
 import { PostAdminIntents } from "#app/features/posts/admin/post-intents";
 import { PostDetailArticle } from "#app/features/posts/components/post-detail-article";
+import { postEventSelect, toPostEventViews } from "#app/features/posts/post-events.server";
+import { runningHighlight } from "#app/features/posts/post-highlight";
 import { adminPostHref, adminPostPreviewHref, postHref } from "#app/features/posts/post-routes";
 import { requireId } from "#app/lib/id";
 import { IntentInput, isSubmittingIntent } from "#app/lib/intent";
@@ -34,7 +36,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   context.get(adminUserContext);
 
   const id = requireId(params.id);
-  const post = await prisma.post.findUnique({
+  const record = await prisma.post.findUnique({
     where: { id },
     select: {
       id: true,
@@ -46,6 +48,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
       publishedAt: true,
       updatedAt: true,
       pinned: true,
+      pinnedUntil: true,
       images: {
         orderBy: { position: "asc" },
         select: { id: true, altText: true, width: true, height: true },
@@ -54,12 +57,20 @@ export async function loader({ context, params }: Route.LoaderArgs) {
         orderBy: { position: "asc" },
         select: { id: true, providerId: true },
       },
+      events: { select: postEventSelect },
     },
   });
 
-  invariantResponse(post, "Objava nije pronađena.", { status: 404 });
+  invariantResponse(record, "Objava nije pronađena.", { status: 404 });
 
-  return { post, siteUrl: env().APP_URL };
+  const { pinned, pinnedUntil, ...post } = record;
+  const siteUrl = env().APP_URL;
+  const events = toPostEventViews({ post, isPublic: post.status === "published", siteUrl });
+
+  return {
+    post: { ...post, pinned: runningHighlight(pinned, pinnedUntil) !== null, events },
+    siteUrl,
+  };
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {

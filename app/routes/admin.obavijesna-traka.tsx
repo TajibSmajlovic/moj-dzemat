@@ -13,7 +13,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "#app/components/ui/sheet";
-import { useActionToast } from "#app/components/ui/sonner";
+import { useActionToast, withActionToast } from "#app/components/ui/sonner";
 import {
   AnnouncementIntents,
   type AnnouncementIntent,
@@ -138,12 +138,13 @@ async function setActive(formData: FormData, userId: string, nextActive: boolean
   const id = requireId(formData.get("id"));
   const now = new Date();
 
-  await prisma.$transaction(async (tx) => {
-    const row = await tx.siteAnnouncement.findUniqueOrThrow({ where: { id } });
+  const version = formData.get("version");
+  const applied = await prisma.$transaction(async (tx) => {
+    const row = await tx.siteAnnouncement.findUnique({ where: { id } });
 
-    if (row.isActive === nextActive) {
-      return;
-    }
+    if (!row) return false;
+    if (row.isActive === nextActive) return true;
+    if (version !== row.updatedAt.toISOString()) return false;
 
     if (nextActive) {
       await replaceBanner(tx, now, id);
@@ -152,7 +153,16 @@ async function setActive(formData: FormData, userId: string, nextActive: boolean
     }
 
     await tx.siteAnnouncement.update({ where: { id }, data: { isActive: nextActive } });
+
+    return true;
   });
+
+  if (!applied) {
+    return data(
+      { ok: false, toast: createActionToast({ action: "error", description: STALE_EDIT }) },
+      { status: 409 },
+    );
+  }
 
   invalidateActiveAnnouncement();
 
@@ -237,8 +247,7 @@ function isStaleEdit(save: AnnouncementSave, existing: SiteAnnouncement | null):
     return true;
   }
 
-  const changedSinceLoad =
-    save.version !== null && save.version !== existing.updatedAt.toISOString();
+  const changedSinceLoad = save.version !== existing.updatedAt.toISOString();
   // The form offers the alert only while the banner is inactive.
   const alertNoLongerOffered = save.notify && existing.isActive;
 
@@ -339,6 +348,10 @@ async function handleUpsert(
       description: decision === "queued" ? toast.queued : toast.saved,
     }),
   );
+}
+
+export async function clientAction({ serverAction }: Route.ClientActionArgs) {
+  return withActionToast(serverAction());
 }
 
 export default function AdminAnnouncementBar({ actionData, loaderData }: Route.ComponentProps) {

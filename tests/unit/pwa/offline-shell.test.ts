@@ -1,3 +1,5 @@
+// @vitest-environment happy-dom
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { startOfflineShell, type OfflineShellSnapshotStore } from "#app/features/pwa/offline-shell";
@@ -25,6 +27,7 @@ function snapshot(
         updatedAt: new Date("2026-07-21T11:00:00.000Z"),
         images: [],
         videos: [],
+        eventLines: [],
       },
       viewedAt,
     ),
@@ -126,6 +129,18 @@ describe("offline shell", () => {
     expect(root().textContent).not.toContain("M07");
     expect(root().querySelector<HTMLAnchorElement>(".offline-back-link")?.pathname).toBe("/");
     expect(document.title).toBe("Javna objava · Bez interneta");
+  });
+
+  it("shows when and where a saved event takes place", async () => {
+    const saved = snapshot("post-1", "upis-u-mekteb", "Upis u mekteb", FIRST_VIEW, {
+      eventLines: ["subota, 2. januar 2027. · 09:00–13:00 · Mekteb <b>1</b>"],
+    });
+
+    await renderShell({ pathname: "/objave/upis-u-mekteb", records: [saved] });
+
+    const events = root().querySelector('[aria-label="Termini"]');
+
+    expect(events?.textContent).toBe("subota, 2. januar 2027. · 09:00–13:00 · Mekteb <b>1</b>");
   });
 
   it("shows the saved list when the requested route is unavailable", async () => {

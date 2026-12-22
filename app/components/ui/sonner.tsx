@@ -11,7 +11,7 @@ import { Toaster as Sonner, toast, type ToasterProps } from "sonner";
 
 import { cn } from "#app/lib/cn";
 import {
-  hasSuccessToast,
+  parseActionToast,
   resolveToastTone,
   ToastSchema,
   type Toast as ToastPayload,
@@ -110,16 +110,28 @@ function useActionToast(actionData: unknown) {
   useEffect(() => {
     if (!actionData || actionData === lastSeenRef.current) return;
 
-    if (hasSuccessToast(actionData)) {
-      showToast(actionData.toast);
-    }
+    const result = parseActionToast(actionData);
+
+    if (result) showToast(result.toast);
 
     lastSeenRef.current = actionData;
   }, [actionData]);
 }
 
-function useFetcherToast(fetcher: { data?: unknown }) {
-  useActionToast(fetcher.data);
+/**
+ * Shows the toast of a route's server action as soon as the result arrives. Use it
+ * in `clientAction` when a list row or photo submits through a fetcher: the refreshed
+ * page can drop that element before it renders its own result. A form sent before
+ * hydration skips `clientAction`, so its page still needs `useActionToast`.
+ */
+async function withActionToast<Result>(serverAction: Promise<Result>): Promise<Result> {
+  const result = await serverAction;
+
+  const action = parseActionToast(result);
+
+  if (action) showToast(action.toast);
+
+  return result;
 }
 
-export { Toaster, useActionToast, useFetcherToast, useToast };
+export { Toaster, useActionToast, useToast, withActionToast };

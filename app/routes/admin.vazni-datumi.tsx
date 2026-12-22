@@ -37,11 +37,30 @@ import { redirectWithToast } from "#app/server/toast.server";
 
 import type { Route } from "./+types/admin.vazni-datumi";
 
-export async function loader({ context }: Route.LoaderArgs) {
-  context.get(adminUserContext);
-  const importantDates = await getAdminImportantDates();
+async function decidedReminderDays(id: string | null) {
+  if (!id) return [];
 
-  return { importantDates, canSchedule: remindersEnabled(), createId: crypto.randomUUID() };
+  const decisions = await prisma.pushNotification.findMany({
+    where: { category: "dates", sourceId: id },
+    select: { eventDay: true },
+  });
+
+  return decisions.flatMap(({ eventDay }) => eventDay ?? []);
+}
+
+export async function loader({ context, url }: Route.LoaderArgs) {
+  context.get(adminUserContext);
+  const [importantDates, decidedDays] = await Promise.all([
+    getAdminImportantDates(),
+    decidedReminderDays(url.searchParams.get("edit")),
+  ]);
+
+  return {
+    importantDates,
+    decidedDays,
+    canSchedule: remindersEnabled(),
+    createId: crypto.randomUUID(),
+  };
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
@@ -124,6 +143,7 @@ async function handleUpsert(
     date,
     recursYearly,
     schedulingEnabled: remindersEnabled(),
+    decidedDays: await decidedReminderDays(existing?.id ?? null),
     now,
   });
 
@@ -286,11 +306,12 @@ export default function AdminImportantDates({ actionData, loaderData }: Route.Co
             <SheetDescription>
               {editingImportantDate
                 ? "Izmjene se odmah primjenjuju na početnu stranicu."
-                : "Datum koji se prikazuje u sekciji 'Važni datumi' na početnoj stranici."}
+                : "Prikazuje se na početnoj. Ako događaj ima objavu, dodajte termin u toj objavi, a ne ovdje."}
             </SheetDescription>
           </SheetHeader>
           <ImportantDateForm
             canSchedule={loaderData.canSchedule}
+            decidedDays={loaderData.decidedDays}
             createId={loaderData.createId}
             importantDate={editingImportantDate}
             lastResult={actionData && "result" in actionData ? actionData.result : null}

@@ -70,12 +70,8 @@ export function createActionToast(args: {
   });
 }
 
-type ToastEnvelope = { ok?: unknown; toast?: unknown };
+const ActionToastSchema = z.object({ ok: z.boolean(), toast: ToastSchema });
 
-export function hasSuccessToast(value: unknown): value is { ok: true; toast: Toast } {
-  if (!value || typeof value !== "object") return false;
-
-  const envelope = value as ToastEnvelope;
-
-  return envelope.ok === true && typeof envelope.toast === "object" && envelope.toast !== null;
+export function parseActionToast(value: unknown) {
+  return ActionToastSchema.safeParse(value).data;
 }

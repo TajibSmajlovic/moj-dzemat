@@ -1,6 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { DZEMAT_LOCATION } from "../../app/lib/maps";
+import { test } from "./utils/test";
 
 test("the embedded map can access its own child frames", async ({ page }) => {
   test.skip(!DZEMAT_LOCATION, "This deployment does not configure a map.");

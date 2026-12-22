@@ -1,6 +1,8 @@
 import { href } from "react-router";
 
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+
+import { test } from "./utils/test";
 
 // The no-flash script follows the OS when nothing is stored. Pin light so
 // the first assertion is not at the mercy of the runner's color scheme.

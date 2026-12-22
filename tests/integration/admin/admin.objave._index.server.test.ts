@@ -11,7 +11,7 @@ import {
 import { prisma } from "#app/server/db.server";
 
 import { createPost } from "../../factories";
-import { expectData } from "../../helpers/action-result";
+import { expectData, statusOf } from "../../helpers/action-result";
 import { createAdminSession, type AdminRouteContext } from "../../helpers/auth";
 import { callAction as runAction, callLoader as runLoader, testUrl } from "../../helpers/route";
 
@@ -43,6 +43,22 @@ async function createOrderedPosts(authorId: string, count: number) {
 
   return posts;
 }
+
+function highlight(context: AdminRouteContext, intent: string, id: string, lastDay?: string) {
+  const formData = new FormData();
+
+  formData.set("intent", intent);
+  formData.set("id", id);
+  if (lastDay !== undefined) formData.set("lastDay", lastDay);
+
+  return callAction(formData, context);
+}
+
+const storedHighlights = (id: string) =>
+  prisma.post.findUniqueOrThrow({
+    where: { id },
+    select: { featured: true, featuredUntil: true, pinned: true, pinnedUntil: true },
+  });
 
 describe("admin posts list route", () => {
   let userId: string;
@@ -77,7 +93,10 @@ describe("admin posts list route", () => {
         rangeEnd: ADMIN_POSTS_PAGE_SIZE,
       });
       expect(result.posts).toHaveLength(ADMIN_POSTS_PAGE_SIZE);
-      expect(result.posts[0]).toMatchObject({ title: "Zakačena objava", pinned: true });
+      expect(result.posts[0]).toMatchObject({
+        title: "Zakačena objava",
+        pinned: { lastDay: null },
+      });
       expect(result.posts[0]?.status).toBe("published");
       expect(result.posts[1]?.title).toBe("Objava 1");
       expect(result.posts.at(-1)?.title).toBe(`Objava ${ADMIN_POSTS_PAGE_SIZE - 1}`);
@@ -140,6 +159,28 @@ describe("admin posts list route", () => {
       expect((result as Response).headers.get("Location")).toBe(adminPostsPageHref(2));
     });
 
+    it("lists running pins once across pages and leaves expired pins in date order", async () => {
+      const posts = await createOrderedPosts(userId, ADMIN_POSTS_PAGE_SIZE + 2);
+      const [running, expired] = posts.slice(-2);
+
+      await prisma.post.update({ where: { id: running!.id }, data: { pinned: true } });
+      await prisma.post.update({
+        where: { id: expired!.id },
+        data: { pinned: true, pinnedUntil: new Date("2026-01-10T00:00:00Z") },
+      });
+
+      const first = expectData(await callLoader(ENDPOINT, context));
+      const second = expectData(await callLoader(testUrl(adminPostsPageHref(2)), context));
+      const titles = posts.map((post) => post.title);
+
+      expect([...first.posts, ...second.posts].map((post) => post.title)).toEqual([
+        running!.title,
+        ...titles.slice(0, -2),
+        expired!.title,
+      ]);
+      expect(second.posts.at(-1)?.pinned).toBeNull();
+    });
+
     it("returns empty results and safe pagination metadata when there are no posts", async () => {
       const result = expectData(await callLoader(ENDPOINT, context));
 
@@ -155,33 +196,59 @@ describe("admin posts list route", () => {
   });
 
   describe("action", () => {
-    it("toggles featured and pinned for a post that lives on a later page", async () => {
+    it("turns each highlight on with its own last day and off again", async () => {
       const posts = await createOrderedPosts(userId, ADMIN_POSTS_PAGE_SIZE + 1);
-      const target = posts.at(-1)!;
+      const { id } = posts.at(-1)!;
 
-      const toggleFeatured = new FormData();
+      await expect(highlight(context, "feature", id, "2030-09-13")).resolves.toMatchObject({
+        toast: { description: "Objava je istaknuta do 13.09.2030." },
+      });
+      await expect(highlight(context, "pin", id, "none")).resolves.toMatchObject({
+        toast: { description: "Objava je na vrhu bez roka." },
+      });
+      await expect(storedHighlights(id)).resolves.toEqual({
+        featured: true,
+        featuredUntil: new Date("2030-09-13T00:00:00Z"),
+        pinned: true,
+        pinnedUntil: null,
+      });
 
-      toggleFeatured.set("intent", "toggle-featured");
-      toggleFeatured.set("id", target.id);
+      await highlight(context, "unfeature", id);
+      await expect(storedHighlights(id)).resolves.toEqual({
+        featured: false,
+        featuredUntil: null,
+        pinned: true,
+        pinnedUntil: null,
+      });
+    });
 
-      const featuredResult = await callAction(toggleFeatured, context);
+    it("keeps the post as it was when the last day is missing or has passed", async () => {
+      const { id } = await createPost({ authorId: userId });
 
-      expect(featuredResult).toMatchObject({ ok: true });
-      const featuredPost = await prisma.post.findUnique({ where: { id: target.id } });
+      for (const lastDay of [undefined, "", "2020-01-01"]) {
+        expect(statusOf(await highlight(context, "feature", id, lastDay))).toBe(400);
+      }
 
-      expect(featuredPost?.featured).toBe(true);
+      await expect(storedHighlights(id)).resolves.toMatchObject({ featured: false });
+    });
 
-      const togglePinned = new FormData();
+    it("turns an expired highlight on again without bringing back the other one", async () => {
+      const { id } = await createPost({
+        authorId: userId,
+        featured: true,
+        featuredUntil: new Date("2026-01-10T00:00:00Z"),
+        pinned: true,
+        pinnedUntil: new Date("2026-01-10T00:00:00Z"),
+      });
 
-      togglePinned.set("intent", "toggle-pinned");
-      togglePinned.set("id", target.id);
+      await highlight(context, "feature", id, "2030-09-13");
 
-      const pinnedResult = await callAction(togglePinned, context);
+      const { posts } = expectData(await callLoader(ENDPOINT, context));
 
-      expect(pinnedResult).toMatchObject({ ok: true });
-      const pinnedPost = await prisma.post.findUnique({ where: { id: target.id } });
-
-      expect(pinnedPost?.pinned).toBe(true);
+      expect(posts[0]).toMatchObject({
+        featured: { lastDay: new Date("2030-09-13T00:00:00Z") },
+        pinned: null,
+      });
     });
 
     it("publishes and unpublishes posts", async () => {

@@ -22,6 +22,7 @@ import {
 } from "#app/features/posts/post-routes";
 import { sanitizePostBody } from "#app/features/posts/post-sanitize.server";
 import { PostFormSchema } from "#app/features/posts/post-schema";
+import { slugFromTitle } from "#app/features/posts/post-slug";
 import type { PostStatusValue } from "#app/features/posts/post-status";
 import type { ParsedVideo } from "#app/features/posts/post-video";
 import {
@@ -29,12 +30,12 @@ import {
   kickWebPushDispatcher,
   recordFirstPublicationDecision,
 } from "#app/features/web-push/post-publication.server";
-import { requireId } from "#app/lib/id";
+import { createIdFrom, requireId } from "#app/lib/id";
 import { invariant } from "#app/lib/invariant";
 import { createActionToast } from "#app/lib/toast";
+import { MAX_UPLOAD_BYTES } from "#app/lib/upload-limits";
 import { prisma } from "#app/server/db.server";
 import { FormError } from "#app/server/form-error.server";
-import { MAX_UPLOAD_BYTES } from "#app/server/limits.server";
 import { logger } from "#app/server/logger.server";
 import { redirectWithToast } from "#app/server/toast.server";
 
@@ -113,6 +114,17 @@ export async function createOrUpdatePostFromForm({
 
   invariant(parsedFormData, "Post form data or request is required.");
 
+  // A new post's slug follows its title unless the editor typed one. The
+  // server derives it, so the browser's copy (or its absence without
+  // JavaScript) never decides the stored slug.
+  const slugFollowsTitle = intent === "create" && parsedFormData.get("slugSource") === "title";
+
+  if (slugFollowsTitle) {
+    const title = parsedFormData.get("title");
+
+    parsedFormData.set("slug", slugFromTitle(typeof title === "string" ? title : ""));
+  }
+
   const submission = parseWithZod(parsedFormData, { schema: PostFormSchema });
 
   if (submission.status !== "success") {
@@ -124,10 +136,13 @@ export async function createOrUpdatePostFromForm({
     slug,
     type,
     body: rawBody,
+    events,
     publish,
     notifyOnPublish,
     featured,
+    featuredUntil,
     pinned,
+    pinnedUntil,
   } = submission.value;
   const body = sanitizePostBody(rawBody);
 
@@ -172,14 +187,19 @@ export async function createOrUpdatePostFromForm({
     savedPost = await persistPostAndImages({
       authorId,
       body,
+      events,
       existingId,
+      createId: intent === "create" ? createIdFrom(parsedFormData) : undefined,
       featured,
+      featuredUntil,
       intent,
       notifyOnPublish,
       pinned,
+      pinnedUntil,
       processedImages,
       imageAltTextUpdates,
       slug,
+      slugOnConflict: slugFollowsTitle ? "suffix" : "reject",
       status,
       title,
       type,
@@ -196,6 +216,7 @@ export async function createOrUpdatePostFromForm({
         type,
         imageCount: processedImages.length,
         videoCount: videoInputs.length,
+        eventCount: events.length,
       },
       "post saved",
     );
@@ -203,20 +224,15 @@ export async function createOrUpdatePostFromForm({
     if (error instanceof FormError) {
       if (error.fieldErrors?.slug) {
         logger.warn({ authorId, intent, slug }, "post save rejected because of duplicate slug");
-
-        return data(
-          {
-            result: submission.reply({
-              fieldErrors: { slug: ["Slug je već zauzet. Odaberite drugi."] },
-            }),
-          },
-          { status: 400 },
-        );
       }
 
       return data(
         {
-          result: submission.reply({ formErrors: [error.message] }),
+          result: submission.reply(
+            error.fieldErrors
+              ? { fieldErrors: error.fieldErrors }
+              : { formErrors: [error.message] },
+          ),
         },
         { status: 400 },
       );

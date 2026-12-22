@@ -7,7 +7,7 @@ import { createQuestion } from "../../factories";
  */
 const QUESTION_BASE_TIME = Date.parse("2026-04-22T15:00:00Z");
 
-export type SeededQuestion = {
+type SeededQuestion = {
   key: string;
   question: string;
   answer: string | null;
@@ -62,18 +62,6 @@ const SEEDED_QA_QUESTIONS = [
   SEEDED_QA_HIDDEN,
   ...SEEDED_QA_PENDING,
 ] as const satisfies readonly SeededQuestion[];
-
-export const QA_PAGINATION_EXTRA_COUNT = 22;
-export const QA_PAGINATION_EXTRA_PREFIX = "E2E dodatno pitanje za paginaciju";
-
-export function seedQuestionPaginationExtra(index: number): SeededQuestion {
-  return seedQuestionAnswered({
-    key: `pagination-${index + 1}`,
-    question: `${QA_PAGINATION_EXTRA_PREFIX} ${String(index + 1).padStart(2, "0")}?`,
-    answer: `Dodatni E2E odgovor za paginaciju ${index + 1}.`,
-    minutesAgo: 100 + index,
-  });
-}
 
 /**
    Restores the deterministic Q&A rows (visible, hidden, pending) that

@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       body: ${{ steps.summary.outputs.body }}
-      changed: ${{ steps.review.outputs.changed }}
+      findings: ${{ steps.review.outputs.findings }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,6 +50,10 @@ jobs:
           npm run build:storybook
           npx playwright install --with-deps chromium
 
+      - name: Check the comparison tool
+        working-directory: candidate
+        run: npm run test:visual-review
+
       - name: Compare the catalogues
         id: review
         working-directory: candidate
@@ -82,7 +86,7 @@ jobs:
             const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             const result = process.env.RESULT || "The visual comparison could not finish.";
             const links = [`[CI run](${run})`];
-            if (process.env.REPORT_URL) links.unshift(`[Open visual report](${process.env.REPORT_URL})`);
+            if (process.env.REPORT_URL) links.unshift(`[Open visual report (HTML)](${process.env.REPORT_URL})`);
             const body = `### Moj Džemat · Visual review\n\n${result}\n\n${links.join(" · ")}\n\nBase \`${base}\` · PR \`${head}\``;
             core.setOutput("body", body);
             await core.summary.addRaw(body, true).write();
@@ -110,7 +114,7 @@ jobs:
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           BODY: ${{ needs.compare.outputs.body }}
-          CHANGED: ${{ needs.compare.outputs.changed }}
+          FINDINGS: ${{ needs.compare.outputs.findings }}
         with:
           script: |
             const pr = context.payload.pull_request;
@@ -123,7 +127,7 @@ jobs:
             const existing = comments.find((comment) =>
               comment.user?.login === "github-actions[bot]" && comment.body?.startsWith(marker),
             );
-            if (existing?.body === body || (!existing && process.env.CHANGED !== "true")) return;
+            if (existing?.body === body || (!existing && process.env.FINDINGS !== "true")) return;
 
             const { data: current } = await github.rest.pulls.get({ ...repo, pull_number: pr.number });
             if (current.state !== "open" || current.head.sha !== pr.head.sha || current.base.sha !== pr.base.sha) return;

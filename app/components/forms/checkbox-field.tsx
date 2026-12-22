@@ -38,7 +38,7 @@ export function CheckboxField({
         errorId && "border-destructive",
       )}
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-start">
         <Checkbox
           id={id}
           name={name}
@@ -48,8 +48,8 @@ export function CheckboxField({
           aria-describedby={describedBy || undefined}
           {...checkbox}
         />
-        <div className="min-w-0 space-y-1">
-          <Label htmlFor={id} className="cursor-pointer text-sm font-medium">
+        <div className="min-w-0 flex-1 space-y-1 *:pl-3">
+          <Label htmlFor={id} className="min-h-5 cursor-pointer text-sm font-medium">
             {label}
           </Label>
           {description ? (

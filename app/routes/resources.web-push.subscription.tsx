@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { preferenceSchema, type Preferences } from "#app/features/web-push/preferences";
+import { preferenceSchema } from "#app/features/web-push/preferences";
 import {
   deletePushSubscription,
   parseBrowserSubscription,
@@ -56,12 +56,13 @@ async function subscribe(request: Request): Promise<Response> {
 
   const body = await readLimitedJson(request);
   const subscription = parseBrowserSubscription(body);
-  const mode = subscribeMode(body);
+  const parsed = subscribeRequestSchema.safeParse(body);
 
-  if (mode === null) {
+  if (!parsed.success) {
     return new Response(null, { status: 400, headers: RESPONSE_HEADERS });
   }
 
+  const mode = parsed.data.preferences ?? (parsed.data.sync ? "sync" : "legacy");
   const saved = await upsertPushSubscription(subscription, mode);
 
   // Workers from before notification choices expect an empty reply.
@@ -70,29 +71,10 @@ async function subscribe(request: Request): Promise<Response> {
     : Response.json(saved, { headers: RESPONSE_HEADERS });
 }
 
-/**
- * What a subscribe request asks for: new choices, a refresh that keeps the
- * stored choices, or a legacy posts-only subscription. `null` for invalid choices.
- */
-function subscribeMode(body: unknown): Preferences | "sync" | "legacy" | null {
-  const request = subscribeRequestSchema.safeParse(body);
-
-  if (!request.success) {
-    return "legacy";
-  }
-
-  if (request.data.preferences === undefined) {
-    return request.data.sync === true ? "sync" : "legacy";
-  }
-
-  const preferences = preferenceSchema.safeParse(request.data.preferences);
-
-  return preferences.success ? preferences.data : null;
-}
-
-const subscribeRequestSchema = z.looseObject({
-  preferences: z.unknown().optional(),
-  sync: z.unknown().optional(),
+// Only requests without either field use the old posts-only protocol.
+const subscribeRequestSchema = z.object({
+  preferences: preferenceSchema.optional(),
+  sync: z.literal(true).optional(),
 });
 
 async function unsubscribe(request: Request): Promise<Response> {

@@ -28,6 +28,10 @@ cache, process, and structured NDJSON log. Cancelling startup stops the owned
 child and cleans its state. Do not kill processes by name or port. The stop
 command verifies the runtime identity before terminating anything.
 
+The runtime seeds a test admin. The
+[agent runtime guide](../../../docs/development/agent-runtime.md#start-inspect-and-stop)
+says where its sign-in credentials live; never copy their values.
+
 Readiness confirms server and database health, not browser hydration. Follow
 [runtime inspection and troubleshooting](../../../docs/development/agent-runtime.md#runtime-inspection-and-troubleshooting)
 for first-load Vite errors, browser verification, and sandbox permission failures.

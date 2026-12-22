@@ -27,27 +27,42 @@ local state do not overlap.
 ## Review visual changes
 
 The advisory **Visual review** workflow compares the PR merge candidate with its
-base in Chromium. It checks 15 views across nine stories.
+base in Chromium. It reads both Storybook indexes and matches stories by ID.
+New stories join automatically. A removed ID appears as removed, so a renamed
+ID produces one removal and one addition. Docs pages have no captures.
 
-| Stories                                                  | Mobile (390 px) | Desktop (1440 px) |
-| -------------------------------------------------------- | --------------- | ----------------- |
-| Site header                                              | Light and dark  | Light and dark    |
-| Post card, admin posts list                              | Light           | Light             |
-| Post details, question form, Q&A answers, sign-in layout | Light           | —                 |
-| Post editor                                              | —               | Light             |
-| Theme colors                                             | —               | Light and dark    |
+Each story runs on mobile (390 px) and desktop (1440 px) in the light theme.
+The bottom navigation interaction only runs on mobile. The header also runs in the
+dark theme at both widths, and the color palette runs in dark mode on desktop.
+Tablet checks cover the header, featured carousel, open gallery, contact editor
+and post forms at 820 px. The post forms include creation, editing, sergija,
+publication feedback and validation. The admin post list uses 912 px. All
+tablet checks use the light theme.
 
-The Actions summary lists affected stories. Open the linked report for before
-and after screenshots and, when the dimensions match, a pixel diff. A dash in
-the summary means the workflow skipped that viewport. For whole-page changes,
-include route screenshots in the PR's Visual Evidence section.
+The workflow captures the final state after any play function. Sticky bars and
+panels appear at their place in the page, not where scrolling would hold them.
+Open Lightbox shows the gallery across the viewport. Lightbox closes it with
+Escape and checks that focus returns to the photo. If screenshots differ, it repeats the comparison once in fresh pages. An exact match on the
+second pass is logged in Actions and stays out of the comment. Any persistent
+difference counts, even a single pixel. Capture failures still fail the check.
+
+The PR comment counts changed, added and removed stories once each. It lists
+only affected stories, with extra rows folded after the first ten. A dash
+means that viewport was skipped. Open the HTML report to jump to a story
+or directly to a viewport and theme. Compare before and after screenshots
+and expand the pixel diff when dimensions match. When sizes differ, the report
+shows both dimensions and explains why the pixel diff is unavailable.
+A new story has only an after image and a removed story only a before
+image. Describe the intended changes in the PR and attach screenshots for
+whole routes or interaction states the report misses.
 
 Visual changes alone pass the check. A failed capture, such as a missing font
 or image, marks the review incomplete and fails the comparison. The report
 identifies the affected side and the cause. Check the run log for browser errors.
 
-On same-repository PRs other than Dependabot, the first visual change creates
-one comment. Later pushes update it, even when all differences disappear.
+On same-repository PRs other than Dependabot, the first visual change or
+capture failure creates one comment. A clean first run stays silent.
+Later pushes update the comment, even when all differences disappear.
 New pushes cancel outdated comparisons and let any comment write finish.
 
 To compare locally, build each revision with `npm run build:storybook` in its
@@ -57,10 +72,11 @@ own checkout, then run this from the candidate checkout:
 npm run review:storybook -- ../moj-dzemat-base/build/storybook build/storybook
 ```
 
+Set `STORYBOOK_BROWSER_CHANNEL=chrome` to run the comparison in Google Chrome.
 Open `test-results/visual-review.html`. The report uses the existing catalogue's
 fictional data and needs no app server or credentials. Run
-`npm run test:e2e -- visual-review.spec.ts` to check the comparison and reporting
-behavior against small fixture catalogues.
+`npm run test:visual-review` to check the comparison and reporting behavior
+against small fixture catalogues. The workflow runs it before each comparison.
 
 ## Add a story
 

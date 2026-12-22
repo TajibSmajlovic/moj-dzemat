@@ -2,7 +2,7 @@ import type { RequestHandler } from "express";
 import { IncomingMessage } from "node:http";
 import type { Socket } from "node:net";
 
-import { MAX_REQUEST_BYTES } from "../app/server/limits.server";
+import { MAX_REQUEST_BYTES } from "../app/lib/upload-limits";
 
 /** Counts bytes before Node exposes them to any middleware or form parser. */
 export class LimitedIncomingMessage extends IncomingMessage {

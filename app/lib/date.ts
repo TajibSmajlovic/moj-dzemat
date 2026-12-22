@@ -1,3 +1,6 @@
+import { invariant } from "#app/lib/invariant";
+import { DAY_MS, MINUTE_MS } from "#app/lib/time";
+
 /**
    Public post dates are shown in the site timezone with Bosnian month
    names spelled out manually. That keeps SSR and the browser identical
@@ -95,7 +98,7 @@ function longCalendarDate({
   return monthName ? `${day}. ${monthName} ${year}.` : "";
 }
 
-function pad2(n: number): string {
+export function pad2(n: number): string {
   return String(n).padStart(2, "0");
 }
 
@@ -147,7 +150,16 @@ export function toIsoDate(value: Date | string | number): string {
 // Derived from the existing long-month table so there is one source of truth.
 const MONTHS_ABBR_BS = MONTHS_LONG_BS.map((m) => m.slice(0, 3).toUpperCase());
 // Index 0 = Sunday, to match Date.prototype.getUTCDay().
-const WEEKDAYS_ABBR_BS = ["NED", "PON", "UTO", "SRI", "ČET", "PET", "SUB"] as const;
+const WEEKDAYS_LONG_BS = [
+  "nedjelja",
+  "ponedjeljak",
+  "utorak",
+  "srijeda",
+  "četvrtak",
+  "petak",
+  "subota",
+] as const;
+const WEEKDAYS_ABBR_BS = WEEKDAYS_LONG_BS.map((day) => day.slice(0, 3).toUpperCase());
 
 const YMD_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -170,6 +182,10 @@ function parseYmd(value: string): { y: number; m: number; d: number } | null {
   }
 
   return { y, m, d };
+}
+
+function utcWeekday({ y, m, d }: { y: number; m: number; d: number }): number {
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 }
 
 // Validates a real "YYYY-MM-DD" calendar day (rejects e.g. 2026-02-30).
@@ -200,6 +216,13 @@ export function formatYmdLong(ymd: string): string {
   const monthName = MONTHS_LONG_BS[parts.m - 1];
 
   return monthName ? `${parts.d}. ${monthName} ${parts.y}.` : "";
+}
+
+// "2026-06-16" -> "utorak, 16. jun 2026."
+export function formatYmdWithWeekday(ymd: string): string {
+  const parts = parseYmd(ymd);
+
+  return parts ? `${WEEKDAYS_LONG_BS[utcWeekday(parts)]}, ${formatYmdLong(ymd)}` : "";
 }
 
 // "2026-06-16" -> "16. jun" for annual dates whose year is shown separately.
@@ -235,7 +258,7 @@ export function getYmdBadgeParts(
 
   if (!parts) return null;
 
-  const weekday = WEEKDAYS_ABBR_BS[new Date(Date.UTC(parts.y, parts.m - 1, parts.d)).getUTCDay()];
+  const weekday = WEEKDAYS_ABBR_BS[utcWeekday(parts)];
 
   return { month: MONTHS_ABBR_BS[parts.m - 1] ?? "", day: pad2(parts.d), weekday: weekday ?? "" };
 }
@@ -259,4 +282,51 @@ export function dateToYmd(value: Date | string | number): string {
   if (Number.isNaN(dt.getTime())) return "";
 
   return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
+}
+
+// Calendar arithmetic on "YYYY-MM-DD". UTC days have no clock changes.
+export function addDaysToYmd(ymd: string, days: number): string {
+  const date = ymdToUtcDate(ymd);
+
+  return date ? dateToYmd(date.getTime() + days * DAY_MS) : "";
+}
+
+// ---- Upcoming window ----------------------------------------------------
+
+export type DayWindow = {
+  fromYmd: string;
+  /** Exclusive. */
+  untilYmd: string;
+};
+
+// The 12 months starting today, so a yearly date appears exactly once.
+export function upcomingWindow(todayYmd: string): DayWindow {
+  const nextYear = Number(todayYmd.slice(0, 4)) + 1;
+
+  return {
+    fromYmd: todayYmd,
+    // Only 29 February has no counterpart; its window ends with that month.
+    untilYmd: ymdWithYear(todayYmd, nextYear) ?? `${nextYear}-03-01`,
+  };
+}
+
+// ---- Site wall clock -> instant -----------------------------------------
+
+// The instant when clocks in the site timezone show `minute` minutes after
+// midnight on `ymd`. The offset is read twice because the first guess can land
+// on the other side of a clock change.
+export function siteInstant(ymd: string, minute: number): Date {
+  const wallClock = Date.parse(`${ymd}T00:00:00.000Z`) + minute * MINUTE_MS;
+  const guess = wallClock - siteOffsetMs(wallClock);
+
+  return new Date(wallClock - siteOffsetMs(guess));
+}
+
+function siteOffsetMs(instant: number): number {
+  const ymd = getSiteCalendarYmd(instant);
+  const hm = getSiteHourMinute(instant);
+
+  invariant(ymd && hm, "The instant must be a valid date");
+
+  return Date.UTC(ymd.year, ymd.month - 1, ymd.day, hm.hour, hm.minute) - instant;
 }
