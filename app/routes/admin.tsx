@@ -84,7 +84,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
                 </Link>
               </Button>
               <div className="min-w-0">
-                <h1 className="font-display text-sm font-bold sm:text-lg">Admin panel</h1>
+                <p className="font-display text-sm font-bold sm:text-lg">Admin panel</p>
                 <p className="text-muted-foreground hidden truncate text-xs md:block">
                   Upravljanje za {SITE_NAME}
                 </p>
@@ -132,7 +132,7 @@ function MobileAdminMenu(navigation: AdminNavigationProps) {
           variant="outline"
           size="icon"
           className="relative size-11 shrink-0 rounded-full min-[72rem]:hidden"
-          aria-label={count > 0 ? `Admin meni, ${count} neodgovorenih pitanja` : "Admin meni"}
+          aria-label={count > 0 ? `Admin meni, neodgovorenih pitanja: ${count}` : "Admin meni"}
         >
           <PanelLeft aria-hidden="true" className="size-5" />
           {count > 0 && (
@@ -193,7 +193,7 @@ function AdminNavigation({
         label="Pitanja"
         icon={HelpCircle}
         badgeCount={pendingQuestionCount}
-        badgeLabel={`${pendingQuestionCount} neodgovorenih pitanja`}
+        badgeLabel={`neodgovorenih pitanja: ${pendingQuestionCount}`}
       />
       <AdminTab
         onNavigate={onNavigate}

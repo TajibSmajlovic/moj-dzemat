@@ -1,6 +1,6 @@
 import { href, Link } from "react-router";
 
-import { Eye, EyeOff, Pencil } from "lucide-react";
+import { ExternalLink, Eye, EyeOff, Pencil } from "lucide-react";
 import { motion } from "motion/react";
 
 import { BackLink } from "#app/components/ui/back-link";
@@ -127,13 +127,17 @@ export default function AdminPostPreview({ loaderData }: Route.ComponentProps) {
 
           <div className="flex flex-wrap items-center justify-end gap-2">
             <PostVisibility post={{ ...post, notifiesOnPublish }}>
-              <Button type="button">
+              <Button
+                type="button"
+                variant={isPublished ? "outline" : "default"}
+                className="min-h-11"
+              >
                 <VisibilityIcon className="h-4 w-4" aria-hidden="true" />
                 {isPublished ? "Sakrij" : "Objavi"}
               </Button>
             </PostVisibility>
 
-            <Button type="button" variant="outline" className="gap-2" asChild>
+            <Button variant="outline" className="min-h-11" asChild>
               <Link to={adminPostHref(post.id)}>
                 <Pencil className="h-4 w-4" aria-hidden="true" />
                 Uredi
@@ -141,9 +145,9 @@ export default function AdminPostPreview({ loaderData }: Route.ComponentProps) {
             </Button>
 
             {isPublished ? (
-              <Button type="button" variant="outline" className="gap-2" asChild>
+              <Button variant="outline" className="min-h-11" asChild>
                 <Link to={postHref(post.slug)}>
-                  <Eye className="h-4 w-4" aria-hidden="true" />
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
                   Javna stranica
                 </Link>
               </Button>

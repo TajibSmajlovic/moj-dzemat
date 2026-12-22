@@ -70,6 +70,7 @@ test.describe("seo", () => {
     // SEO assertions need the server document, not completion of embedded maps.
     await page.goto(href("/"), { waitUntil: "domcontentloaded" });
 
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(SITE_NAME);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${APP_ORIGIN}/`);
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
       "content",

@@ -36,7 +36,7 @@ test.describe("admin / obavijesna traka", () => {
     await loginAsAdmin(page);
 
     await page.goto(path);
-    await expect(page.getByRole("heading", { name: "Obavijesna traka" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Obavijesna traka");
 
     const seedRow = page.getByRole("row").filter({ hasText: SEEDED_ANNOUNCEMENT_MESSAGE });
 

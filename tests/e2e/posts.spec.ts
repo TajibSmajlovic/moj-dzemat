@@ -441,7 +441,7 @@ test.describe("posts", () => {
     const oldSlugResponse = await page.goto(postHref(slug));
 
     expect(oldSlugResponse?.status()).toBe(404);
-    await expect(page.getByRole("heading", { name: /Sadržaj nije pronađen/ })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sadržaj nije pronađen");
   });
 });
 
