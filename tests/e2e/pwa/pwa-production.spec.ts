@@ -206,10 +206,7 @@ test.describe("production PWA", () => {
   });
 });
 
-type SnapshotSummary = {
-  id: string;
-  slug: string;
-};
+type Snapshot = { id: string };
 
 type ManifestResponse = {
   id: string;
@@ -256,14 +253,14 @@ async function expectSnapshotIds(page: Page, expectedIds: readonly string[]): Pr
     .toBe(true);
 }
 
-async function readSnapshots(page: Page): Promise<SnapshotSummary[]> {
+async function readSnapshots(page: Page): Promise<Snapshot[]> {
   return page.evaluate(
     async ({ databaseName, storeName }) => {
       const databases = await indexedDB.databases();
 
       if (databases.every((database) => database.name !== databaseName)) return [];
 
-      return new Promise<SnapshotSummary[]>((resolve, reject) => {
+      return new Promise<Snapshot[]>((resolve, reject) => {
         const openRequest = indexedDB.open(databaseName);
 
         openRequest.addEventListener("error", () => {
@@ -279,13 +276,8 @@ async function readSnapshots(page: Page): Promise<SnapshotSummary[]> {
             reject(recordsRequest.error ?? new Error("Could not read PWA test snapshots."));
           });
           recordsRequest.addEventListener("success", () => {
-            const snapshots = recordsRequest.result.map((record: SnapshotSummary) => ({
-              id: record.id,
-              slug: record.slug,
-            }));
-
             database.close();
-            resolve(snapshots);
+            resolve(recordsRequest.result);
           });
         });
       });
@@ -299,46 +291,24 @@ async function readSnapshots(page: Page): Promise<SnapshotSummary[]> {
 
 /** Every saved record and cached response as text. */
 async function readStoredText(page: Page): Promise<string> {
-  return page.evaluate(
-    async ({ databaseName, storeName }) => {
-      const records = await new Promise<unknown>((resolve, reject) => {
-        const openRequest = indexedDB.open(databaseName);
+  const snapshots = await readSnapshots(page);
+  const saved = await page.evaluate(async () => {
+    const texts = [JSON.stringify({ ...localStorage })];
 
-        openRequest.addEventListener("error", () => {
-          reject(openRequest.error ?? new Error("Could not open the PWA test database."));
-        });
-        openRequest.addEventListener("success", () => {
-          const database = openRequest.result;
-          const request = database.transaction(storeName).objectStore(storeName).getAll();
+    for (const name of await caches.keys()) {
+      const cache = await caches.open(name);
 
-          request.addEventListener("error", () => {
-            database.close();
-            reject(request.error ?? new Error("Could not read PWA test snapshots."));
-          });
-          request.addEventListener("success", () => {
-            database.close();
-            resolve(request.result);
-          });
-        });
-      });
-      const responses: string[] = [];
+      for (const request of await cache.keys()) {
+        const response = await cache.match(request);
 
-      for (const name of await caches.keys()) {
-        const cache = await caches.open(name);
-
-        for (const request of await cache.keys()) {
-          const response = await cache.match(request);
-
-          if (response) responses.push(await response.text());
-        }
+        if (response) texts.push(await response.text());
       }
+    }
 
-      return [JSON.stringify(records), JSON.stringify({ ...localStorage }), ...responses].join(
-        "\n",
-      );
-    },
-    { databaseName: PWA_DATABASE_NAME, storeName: PWA_POST_SNAPSHOT_STORE },
-  );
+    return texts;
+  });
+
+  return [JSON.stringify(snapshots), ...saved].join("\n");
 }
 
 async function readPwaCacheUrls(page: Page): Promise<string[]> {

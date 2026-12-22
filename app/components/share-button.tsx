@@ -18,12 +18,11 @@ import { copyText } from "#app/platform/clipboard";
 type ShareButtonProps = {
   /** Page to share; the current one when left out. */
   path?: string;
-  title?: string;
   className?: string;
 };
 
 /** One button for every way to share: the phone's own menu, or a short list on a computer. */
-export function ShareButton({ path, title, className }: ShareButtonProps) {
+export function ShareButton({ path, className }: ShareButtonProps) {
   const [open, setOpen] = useState(false);
 
   const handleOpenChange = (next: boolean) => {
@@ -33,7 +32,7 @@ export function ShareButton({ path, title, className }: ShareButtonProps) {
       return;
     }
 
-    void shareWithSystemMenu(pageUrl(path), title).then((shared) => {
+    void shareWithSystemMenu(pageUrl(path)).then((shared) => {
       if (!shared) setOpen(true);
     });
   };

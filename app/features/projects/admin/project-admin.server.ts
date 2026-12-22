@@ -1,8 +1,9 @@
 import type { Prisma } from "#generated/prisma/client";
 
 import { publicFunding, lastNewsOn } from "#app/features/projects/project-progress";
-import { isBlankHtml, type ProjectBasics } from "#app/features/projects/project-schema";
+import type { ProjectBasics } from "#app/features/projects/project-schema";
 import { sortProjects } from "#app/features/projects/project-status";
+import { isBlankHtml } from "#app/lib/plain-text-html";
 import { freeSlug, slugify } from "#app/lib/slugify";
 import { prisma } from "#app/server/db.server";
 import { logger } from "#app/server/logger.server";

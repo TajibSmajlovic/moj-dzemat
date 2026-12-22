@@ -6,7 +6,10 @@ export const PHONE_MAX = 40;
 export const BANK_ACCOUNT_MAX = 64;
 export const BANK_SWIFT_MAX = 11;
 
-/** Browsers send a checked checkbox as "on" and leave an unchecked one out. */
+/**
+   Browsers send a checked checkbox as "on" and leave an unchecked one out. Any
+   other value is refused, so a malformed form does not pass as unchecked.
+ */
 export const checkbox = z
   .literal("on")
   .optional()

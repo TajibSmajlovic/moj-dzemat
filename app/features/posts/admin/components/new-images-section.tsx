@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import { ImagePlus, X } from "lucide-react";
 
+import { ImageDropzone, ImageRefusals } from "#app/components/media/image-dropzone";
+import { useAddedImages } from "#app/components/media/use-added-images";
 import { Button } from "#app/components/ui/button";
 import { Label } from "#app/components/ui/label";
 import { Textarea } from "#app/components/ui/textarea";
@@ -49,7 +51,6 @@ export function NewImagesSection({
   renderReading,
 }: NewImagesSectionProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [dragging, setDragging] = useState(false);
   const usedSlots = savedCount + newImages.length;
   const canAddMore = usedSlots < MAX_IMAGES_PER_POST;
   const obituary = variant === "obituary";
@@ -66,28 +67,12 @@ export function NewImagesSection({
     input.files = files.files;
   }, [newImages, refusals]);
 
-  usePastedImages(canAddMore ? onAdd : null);
-
-  const handleDrop = (event: DragEvent<HTMLElement>) => {
-    event.preventDefault();
-    setDragging(false);
-    if (canAddMore) onAdd([...event.dataTransfer.files]);
-  };
+  const { dragging, dropTarget } = useAddedImages(canAddMore ? onAdd : null);
 
   return (
     <section
       aria-labelledby="post-images-heading"
-      onDragOver={(event) => {
-        if (!canAddMore) return;
-        event.preventDefault();
-        setDragging(true);
-      }}
-      onDragLeave={(event) => {
-        const into = event.relatedTarget;
-
-        if (!(into instanceof Node && event.currentTarget.contains(into))) setDragging(false);
-      }}
-      onDrop={handleDrop}
+      {...dropTarget}
       className={cn(
         "border-border space-y-3 rounded-md border p-4 transition-colors",
         dragging && "border-primary bg-primary/5",
@@ -154,65 +139,18 @@ export function NewImagesSection({
         </p>
       )}
 
-      <div aria-live="polite">
-        {refusals.length > 0 ? (
-          <ul className="text-destructive space-y-1 text-xs">
-            {refusals.map((refusal) => (
-              <li key={refusal}>{refusal}</li>
-            ))}
-          </ul>
-        ) : null}
-      </div>
+      <ImageRefusals refusals={refusals} />
     </section>
   );
 }
 
-/** Images pasted anywhere on the page, but never a paste that carries text. */
-function usePastedImages(onAdd: ((files: File[]) => void) | null) {
-  useEffect(() => {
-    if (!onAdd) return;
-
-    const handlePaste = (event: ClipboardEvent) => {
-      const clipboard = event.clipboardData;
-
-      if (!clipboard || event.defaultPrevented || clipboard.types.includes("text/plain")) return;
-
-      const images = [...clipboard.files].filter((file) => file.type.startsWith("image/"));
-
-      if (images.length === 0) return;
-
-      event.preventDefault();
-      onAdd(images);
-    };
-
-    document.addEventListener("paste", handlePaste);
-
-    return () => document.removeEventListener("paste", handlePaste);
-  }, [onAdd]);
-}
-
 function AddImagesLabel({ emphasized, obituary }: { emphasized: boolean; obituary: boolean }) {
-  const focusRing =
-    "peer-focus-visible:ring-ring/50 peer-focus-visible:border-ring peer-focus-visible:ring-[3px]";
-
   if (emphasized) {
     return (
-      <label
-        htmlFor={INPUT_ID}
-        className={cn(
-          "border-primary/40 bg-primary/5 hover:bg-primary/10 flex min-h-48 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors",
-          focusRing,
-        )}
-      >
-        <ImagePlus className="text-primary h-8 w-8" aria-hidden="true" />
-        <span className="text-foreground text-base font-semibold">
-          Dodajte fotografiju smrtovnice
-        </span>
-        <span className="text-muted-foreground max-w-sm text-sm">
-          Ime, adresa objave i opis slike popune se sa fotografije. Na računaru je možete i prevući
-          ovdje ili zalijepiti.
-        </span>
-      </label>
+      <ImageDropzone htmlFor={INPUT_ID} title="Dodajte fotografiju smrtovnice" className="min-h-48">
+        Ime, adresa objave i opis slike popune se sa fotografije. Na računaru je možete i prevući
+        ovdje ili zalijepiti.
+      </ImageDropzone>
     );
   }
 
@@ -221,10 +159,7 @@ function AddImagesLabel({ emphasized, obituary }: { emphasized: boolean; obituar
     <>
       <label
         htmlFor={INPUT_ID}
-        className={cn(
-          "border-input bg-background hover:bg-accent inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium shadow-xs transition-colors",
-          focusRing,
-        )}
+        className="border-input bg-background hover:bg-accent peer-focus-visible:ring-ring/50 peer-focus-visible:border-ring inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium shadow-xs transition-colors peer-focus-visible:ring-[3px]"
       >
         <ImagePlus className="h-4 w-4" aria-hidden="true" />
         {obituary ? "Dodajte još slika" : "Dodajte slike"}
@@ -283,11 +218,11 @@ function NewImageCard({
           </div>
           <Button
             type="button"
-            variant="ghost"
+            variant="remove"
             size="sm"
             onClick={onRemove}
             aria-label={`Ukloni sliku ${image.file.name}`}
-            className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0"
+            className="shrink-0"
           >
             <X className="h-4 w-4" aria-hidden="true" />
             Ukloni

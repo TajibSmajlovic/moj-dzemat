@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { href, Link } from "react-router";
+import { href } from "react-router";
 
 import { Sparkles, type LucideIcon } from "lucide-react";
 import { motion } from "motion/react";
 
+import { FilterLink } from "#app/components/filter-link";
 import {
   POST_TYPES,
   POST_TYPE_ICON,
@@ -99,22 +100,10 @@ export function PostFilter({ active, destination = "home" }: PostFilterProps) {
                 whileTap={{ scale: 0.97, transition: motionTransitions.hover }}
                 className="shrink-0"
               >
-                <Link
-                  preventScrollReset
-                  to={targetHref}
-                  prefetch="intent"
-                  aria-current={isActive ? "page" : undefined}
-                  className={cn(
-                    "inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-balance transition-[background-color,color,box-shadow] sm:px-4 sm:py-2",
-                    "focus-visible:ring-ring focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
-                    isActive
-                      ? "bg-primary text-primary-foreground shadow-md"
-                      : "bg-muted hover:bg-accent hover:text-accent-foreground",
-                  )}
-                >
+                <FilterLink to={targetHref} active={isActive}>
                   <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
                   {tab.label}
-                </Link>
+                </FilterLink>
               </motion.div>
             );
           })}

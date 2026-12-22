@@ -53,7 +53,7 @@ export default function ProjectDetailPage({ loaderData, matches }: Route.Compone
               </Link>
             </Button>
           ) : null}
-          <ShareButton title={project.name} />
+          <ShareButton />
         </div>
       </div>
 

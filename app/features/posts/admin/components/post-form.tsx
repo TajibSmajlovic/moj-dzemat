@@ -868,13 +868,7 @@ function ExistingImage({ postId, image }: ExistingImageProps) {
             description="Slika će biti trajno uklonjena iz ove objave. Ako se predomislite, morat ćete je ponovo dodati."
             confirmLabel="Obriši sliku"
           >
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={pending}
-              className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-            >
+            <Button type="button" variant="remove" size="sm" disabled={pending}>
               <Trash2 className="h-4 w-4" aria-hidden="true" />
               {pending ? "Brisanje…" : "Obriši"}
             </Button>

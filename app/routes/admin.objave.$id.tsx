@@ -18,7 +18,7 @@ import { requireId } from "#app/lib/id";
 import { assertUnreachable, parseIntent, isSubmittingIntent } from "#app/lib/intent";
 import { invariantResponse } from "#app/lib/invariant";
 import { ROBOTS_NOINDEX_NOFOLLOW, buildNoindexMeta } from "#app/lib/seo";
-import { createActionToast } from "#app/lib/toast";
+import { toastResult } from "#app/lib/toast";
 import { prisma } from "#app/server/db.server";
 import { env } from "#app/server/env.server";
 import { logger } from "#app/server/logger.server";
@@ -107,10 +107,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         logger.info({ imageId, postId, userId: user.id }, "post image deleted");
       }
 
-      return {
-        ok: true,
-        toast: createActionToast({ action: "delete", description: "Slika obrisana." }),
-      };
+      return toastResult({ action: "delete", description: "Slika obrisana." });
     }
     case SUPPORTED_INTENTS.Update: {
       const bodyPostId = requireId(formData.get("id"));

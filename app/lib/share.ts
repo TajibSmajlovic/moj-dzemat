@@ -18,8 +18,6 @@ function buildFacebookShareUrl(url: string): string {
 
 /** Pops a Facebook share dialog for the current (or provided) path. */
 export function shareOnFacebook(path?: string): void {
-  if (typeof globalThis === "undefined") return;
-
   window.open(
     buildFacebookShareUrl(pageUrl(path)),
     "_blank",
@@ -41,11 +39,11 @@ export function viberShareHref(url: string): string {
    apps people use. Returns false when the page should offer its own menu:
    on a desktop, whose system menu rarely has them, and when sharing fails.
  */
-export async function shareWithSystemMenu(url: string, title?: string): Promise<boolean> {
+export async function shareWithSystemMenu(url: string): Promise<boolean> {
   if (!("share" in navigator) || !matchMedia("(pointer: coarse)").matches) return false;
 
   try {
-    await navigator.share({ url, title });
+    await navigator.share({ url });
 
     return true;
   } catch (error) {

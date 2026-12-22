@@ -110,7 +110,7 @@ export const Homepage: StoryObj = {
   render: () => <ProjectsHomeSection projects={[projectCard]} />,
 };
 export const Share: StoryObj = {
-  render: () => <ShareButton title={project.name} />,
+  render: () => <ShareButton />,
   play: async ({ canvasElement }) => {
     const button = within(canvasElement).getByRole("button", { name: "Podijeli" });
     const page = within(document.body);

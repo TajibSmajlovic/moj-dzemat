@@ -17,6 +17,7 @@ import {
   PHONE_MAX,
   requiredString,
 } from "#app/lib/form-schema";
+import { isBlankHtml } from "#app/lib/plain-text-html";
 
 export const NAME_MAX = 120;
 export const SUMMARY_MAX = 200;
@@ -92,11 +93,6 @@ export function projectBasicsSchema({ complete }: { complete: boolean }) {
 }
 
 export type ProjectBasics = z.infer<ReturnType<typeof projectBasicsSchema>>;
-
-/** The rich editor's empty value is `<p></p>`. */
-export function isBlankHtml(html: string): boolean {
-  return html.replaceAll(/<[^>]*>|&nbsp;/g, "").trim() === "";
-}
 
 export const ProjectPhaseSchema = z
   .object({

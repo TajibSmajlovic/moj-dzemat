@@ -18,7 +18,10 @@ export const POST_PROJECT_PARAM = "projekat";
 export function adminNewPostHref({
   type,
   projectId,
-}: { type?: PostTypeValue; projectId?: string | null } = {}): string {
+}: {
+  type?: PostTypeValue;
+  projectId?: string | null;
+}): string {
   const params = new URLSearchParams({
     ...(type && { [POST_TYPE_PARAM]: type }),
     ...(projectId && { [POST_PROJECT_PARAM]: projectId }),

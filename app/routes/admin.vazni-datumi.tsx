@@ -4,14 +4,8 @@ import { parseWithZod } from "@conform-to/zod/v4";
 import { Plus } from "lucide-react";
 
 import { AdminPageHeader } from "#app/components/admin/admin-page-header";
+import { EditorSheet } from "#app/components/admin/editor-sheet";
 import { Button } from "#app/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "#app/components/ui/sheet";
 import { useActionToast } from "#app/components/ui/sonner";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import { ImportantDateForm } from "#app/features/important-dates/admin/components/important-date-form";
@@ -26,7 +20,7 @@ import { dateToYmd, ymdToUtcDate } from "#app/lib/date";
 import { requireId } from "#app/lib/id";
 import { assertUnreachable, parseIntent, useSubmittingRowId } from "#app/lib/intent";
 import { invariant } from "#app/lib/invariant";
-import { createActionToast } from "#app/lib/toast";
+import { createActionToast, toastResult } from "#app/lib/toast";
 import { prisma } from "#app/server/db.server";
 import { logger } from "#app/server/logger.server";
 import { redirectWithToast } from "#app/server/toast.server";
@@ -66,13 +60,7 @@ async function handleDelete(formData: FormData, userId: string) {
 
   logger.info({ importantDateId: id, userId }, "important date deleted");
 
-  return {
-    ok: true,
-    toast: createActionToast({
-      action: "delete",
-      description: "Važan datum je obrisan.",
-    }),
-  };
+  return toastResult({ action: "delete", description: "Važan datum je obrisan." });
 }
 
 async function handleUpsert(
@@ -182,31 +170,23 @@ export default function AdminImportantDates({ actionData, loaderData }: Route.Co
         getEditHref={getEditHref}
       />
 
-      <Sheet
+      <EditorSheet
         open={sheetOpen}
-        onOpenChange={(open) => {
-          if (!open) closeSheet();
-        }}
+        onClose={closeSheet}
+        title={editingImportantDate ? "Uredi datum" : "Novi datum"}
+        description={
+          editingImportantDate
+            ? "Izmjene se odmah primjenjuju na početnu stranicu."
+            : "Prikazuje se na početnoj. Ako događaj ima objavu, dodajte termin u toj objavi, a ne ovdje."
+        }
       >
-        <SheetContent side="right" className="w-full p-0 sm:max-w-lg">
-          <SheetHeader className="border-border border-b">
-            <SheetTitle className="font-display text-lg">
-              {editingImportantDate ? "Uredi datum" : "Novi datum"}
-            </SheetTitle>
-            <SheetDescription>
-              {editingImportantDate
-                ? "Izmjene se odmah primjenjuju na početnu stranicu."
-                : "Prikazuje se na početnoj. Ako događaj ima objavu, dodajte termin u toj objavi, a ne ovdje."}
-            </SheetDescription>
-          </SheetHeader>
-          <ImportantDateForm
-            importantDate={editingImportantDate}
-            lastResult={actionData && "result" in actionData ? actionData.result : null}
-            submitting={submittingForm}
-            onCancel={closeSheet}
-          />
-        </SheetContent>
-      </Sheet>
+        <ImportantDateForm
+          importantDate={editingImportantDate}
+          lastResult={actionData && "result" in actionData ? actionData.result : null}
+          submitting={submittingForm}
+          onCancel={closeSheet}
+        />
+      </EditorSheet>
     </main>
   );
 }

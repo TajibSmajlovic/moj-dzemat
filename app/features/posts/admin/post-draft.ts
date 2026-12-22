@@ -12,7 +12,7 @@ import {
 import { MAX_TITLE_LENGTH } from "#app/features/posts/post-schema";
 import { slugFromTitle, type SlugSource } from "#app/features/posts/post-slug";
 import type { PostTypeValue } from "#app/features/posts/post-type";
-import { bodyAsHtml, plainTextToHtml } from "#app/lib/plain-text-html";
+import { bodyAsHtml, isBlankHtml, plainTextToHtml } from "#app/lib/plain-text-html";
 import { MAX_IMAGE_ALT_TEXT_LENGTH } from "#app/lib/upload-limits";
 
 /**
@@ -174,8 +174,7 @@ function changeProject(
   return {
     ...draft,
     projectId,
-    body:
-      draft.body.origin === "template" ? { value: values.body, origin: "template" } : draft.body,
+    body: templateOr(draft.body, values.body, false),
   };
 }
 
@@ -251,11 +250,6 @@ function updateImage(
 
 function isBlankTitle(type: PostTypeValue, title: string): boolean {
   return title.trim() === "" || isBareTitleStart(type, title);
-}
-
-/** The rich editor's empty value is `<p></p>`. */
-function isBlankHtml(html: string): boolean {
-  return html.replaceAll(/<[^>]*>/g, "").trim() === "";
 }
 
 const MIN_TITLE_LETTERS = 3;

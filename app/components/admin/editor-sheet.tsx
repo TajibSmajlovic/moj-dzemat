@@ -1,0 +1,50 @@
+import { useState, type ReactNode } from "react";
+
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "#app/components/ui/sheet";
+
+type EditorSheetProps = {
+  open: boolean;
+  onClose: VoidFunction;
+  title: string;
+  description?: string;
+  children: ReactNode;
+};
+
+/** The side panel for editing one record beside its list. */
+export function EditorSheet({ open, onClose, ...content }: EditorSheetProps) {
+  // Callers drop the record at once, but the panel shows it until it has slid out.
+  const [lastOpen, setLastOpen] = useState(content);
+  const { title, description, children } = open ? content : lastOpen;
+
+  if (open && lastOpen.children !== children) setLastOpen(content);
+
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+    >
+      <SheetContent
+        side="right"
+        className="w-full gap-0 p-0 sm:max-w-lg"
+        // Radix warns about a missing description unless this is left out on purpose.
+        {...(description ? null : { "aria-describedby": undefined })}
+      >
+        <SheetHeader className="border-border border-b pr-14">
+          <SheetTitle className="font-display text-lg">{title}</SheetTitle>
+          {description ? (
+            <SheetDescription className="wrap-anywhere">{description}</SheetDescription>
+          ) : null}
+        </SheetHeader>
+        {children}
+      </SheetContent>
+    </Sheet>
+  );
+}

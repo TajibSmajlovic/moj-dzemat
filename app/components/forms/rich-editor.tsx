@@ -47,7 +47,7 @@ type RichEditorProps = {
 
 /**
    Full-featured Tiptap rich-text editor styled to look native to the
-   admin panel. Outputs HTML stored in the post `body` field.
+   admin panel.
  */
 export function RichEditor({
   value,
