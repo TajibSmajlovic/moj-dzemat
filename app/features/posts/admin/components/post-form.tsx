@@ -136,8 +136,7 @@ export function PostForm({
     dispatch,
     isEdit,
     savedCount: savedImages.length,
-    savedImages:
-      post && savedImages.length > 0 ? <SavedImages postId={post.id} images={savedImages} /> : null,
+    savedImages: post ? <SavedImages postId={post.id} images={savedImages} /> : null,
   });
 
   const changeType = (type: PostTypeValue) => {
@@ -741,11 +740,39 @@ function saveLabel(post: SavedPost | undefined, draft: PostDraft): string {
   return draft.publish.value ? "Objavi" : "Sačuvaj";
 }
 
+/**
+   Owns the deletion and stays mounted without photos. A deleted photo can
+   leave the list before it renders its own result, which loses the toast.
+ */
 function SavedImages({ postId, images }: { postId: string; images: PostFormImage[] }) {
+  const deletion = useFetcher();
+
+  useFetcherToast(deletion);
+
+  if (images.length === 0) return null;
+
+  const requestDelete = (imageId: string) => {
+    const body = new FormData();
+
+    body.append("intent", PostAdminIntents.DeleteImage);
+    body.append("id", postId);
+    body.append("imageId", imageId);
+    void deletion.submit(body, { method: "post" });
+  };
+
   return (
     <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13.5rem),1fr))] gap-3">
       {images.map((image) => (
-        <ExistingImage key={image.id} postId={postId} image={image} />
+        <ExistingImage
+          key={image.id}
+          image={image}
+          deleting={deletion.formData?.get("imageId") === image.id}
+          // A second deletion would cancel the one in progress.
+          deleteDisabled={deletion.state !== "idle"}
+          onDelete={() => {
+            requestDelete(image.id);
+          }}
+        />
       ))}
     </ul>
   );
@@ -774,27 +801,15 @@ function ImageAltTextarea({
 }
 
 type ExistingImageProps = {
-  postId: string;
   image: PostFormImage;
+  deleting: boolean;
+  deleteDisabled: boolean;
+  onDelete: () => void;
 };
 
-function ExistingImage({ postId, image }: ExistingImageProps) {
-  const fetcher = useFetcher();
-
-  useFetcherToast(fetcher);
-
-  const pending = fetcher.state !== "idle";
+function ExistingImage({ image, deleting, deleteDisabled, onDelete }: ExistingImageProps) {
   const imageId = image.id;
   const altInputId = `image-alt-${imageId}`;
-
-  const requestDelete = () => {
-    const body = new FormData();
-
-    body.append("intent", PostAdminIntents.DeleteImage);
-    body.append("id", postId);
-    body.append("imageId", imageId);
-    void fetcher.submit(body, { method: "post" });
-  };
 
   return (
     <li className="border-border bg-background overflow-hidden rounded-md border">
@@ -819,7 +834,7 @@ function ExistingImage({ postId, image }: ExistingImageProps) {
 
         <div className="text-right">
           <ConfirmAction
-            onConfirm={requestDelete}
+            onConfirm={onDelete}
             title="Obrisati sliku?"
             description="Slika će biti trajno uklonjena iz ove objave. Ako se predomislite, morat ćete je ponovo dodati."
             confirmLabel="Obriši sliku"
@@ -828,11 +843,11 @@ function ExistingImage({ postId, image }: ExistingImageProps) {
               type="button"
               variant="ghost"
               size="sm"
-              disabled={pending}
+              disabled={deleteDisabled}
               className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
-              {pending ? "Brisanje…" : "Obriši"}
+              {deleting ? "Brisanje…" : "Obriši"}
             </Button>
           </ConfirmAction>
         </div>
