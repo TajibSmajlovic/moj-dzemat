@@ -9,5 +9,7 @@ export default defineConfig({
     include: ["app/**/*.test.{ts,tsx}", "tests/unit/**/*.test.{ts,tsx}"],
     environment: "node",
     globals: true,
+    // A test whose assertions never ran would otherwise pass.
+    expect: { requireAssertions: true },
   },
 });

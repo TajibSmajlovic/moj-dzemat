@@ -21,9 +21,8 @@ npm run agent:logs -- --manifest /path/from/start/manifest.json --request-id req
 npm run agent:stop -- --manifest /path/from/start/manifest.json
 ```
 
-The runtime generates its own secrets and database, so it does not read `.env`,
-but it needs the generated Prisma client from `npm run setup`. It seeds the
-browser-test fixtures, including a test admin: sign in at `/prijava` with
+The runtime generates its own secrets and database, so it does not read `.env`.
+It seeds the browser-test fixtures, including a test admin: sign in at `/prijava` with
 `ADMIN_EMAIL` and `ADMIN_PASSWORD` from
 [the admin fixture](../../tests/e2e/fixtures/admin-credentials.ts). Do not
 copy those values into plans, logs, or PR text.

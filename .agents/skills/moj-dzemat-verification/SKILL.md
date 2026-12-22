@@ -33,8 +33,6 @@ Run focused checks while iterating. Replace the Q&A paths with the affected test
   [testing guide](../../../docs/development/testing.md#static-checks-and-git-hooks).
 
 If tests fail to start, check the [local setup](../../../CONTRIBUTING.md#local-setup).
-When dependencies, the generated Prisma client or the test database belong to
-another branch, retry in a clean checkout and report which environment passed.
 
 ## Verify the user flow
 

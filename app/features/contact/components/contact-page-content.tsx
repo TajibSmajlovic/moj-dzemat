@@ -46,13 +46,11 @@ export function ContactPageContent({ info }: ContactPageContentProps) {
   const sectionRevealMotion = useEntranceMotion(sectionReveal, suppressRouteMotion);
 
   const hasContact =
-    info.showContact && Boolean(info.contactPhone ?? info.contactEmail ?? info.officeHours);
-  const hasLeadership = hasLeadershipDetails(info);
+    info.showContact && hasValue(info.contactPhone, info.contactEmail, info.officeHours);
+  const hasLeadership = hasImam(info) || hasBoard(info);
   const hasBank =
     info.showBank &&
-    Boolean(
-      info.bankAccount ?? info.bankBeneficiary ?? info.bankName ?? info.bankSwift ?? info.bankNote,
-    );
+    hasValue(info.bankAccount, info.bankBeneficiary, info.bankName, info.bankSwift, info.bankNote);
 
   return (
     <div className="space-y-6 sm:space-y-8">
@@ -108,44 +106,56 @@ const shortcutClass =
   "group/shortcut min-h-11 rounded-full max-sm:h-auto max-sm:whitespace-normal max-sm:wrap-anywhere max-sm:not-only:min-h-16 max-sm:not-only:flex-col max-sm:not-only:gap-1 max-sm:not-only:rounded-2xl max-sm:has-[>svg]:px-1";
 
 function ContactShortcuts({ info }: ContactPageContentProps) {
-  const directions = info.showLocation && DZEMAT_LOCATION?.directionsUrl;
-  const email = info.showContact && info.contactEmail;
-  const phone = info.showContact && info.contactPhone;
+  const phone = info.showContact ? info.contactPhone : null;
+  const email = info.showContact ? info.contactEmail : null;
+  const directions = info.showLocation ? DZEMAT_LOCATION?.directionsUrl : null;
 
-  if (!directions && !phone && !email) return null;
+  if (!hasValue(phone, email, directions ?? null)) return null;
 
   return (
     <div className="mt-4 grid auto-cols-fr grid-flow-col gap-2 sm:flex sm:flex-wrap">
-      {phone && (
-        <Button asChild variant="outline" className={shortcutClass}>
-          <a href={telHref(phone)}>
-            <Phone aria-hidden="true" className="size-5 sm:size-4" />
-            Pozovi
-          </a>
-        </Button>
-      )}
-      {email && (
-        <Button asChild variant="outline" className={shortcutClass}>
-          <a href={`mailto:${email}`}>
-            <Mail aria-hidden="true" className="size-5 sm:size-4" />
-            <span aria-hidden="true" className="group-only/shortcut:hidden sm:hidden">
-              E-mail
-            </span>
-            <span className="max-sm:group-not-only/shortcut:sr-only">Pošalji e-mail</span>
-          </a>
-        </Button>
-      )}
-      {directions && (
-        <Button asChild className={shortcutClass}>
-          <a href={directions} target="_blank" rel="noopener noreferrer">
-            <Navigation aria-hidden="true" className="size-5 sm:size-4" />
-            <span>
-              Upute<span className="max-sm:group-not-only/shortcut:sr-only"> do džamije</span>
-            </span>
-          </a>
-        </Button>
-      )}
+      {phone && <PhoneShortcut phone={phone} />}
+      {email && <EmailShortcut email={email} />}
+      {directions && <DirectionsShortcut url={directions} />}
     </div>
+  );
+}
+
+function PhoneShortcut({ phone }: { phone: string }) {
+  return (
+    <Button asChild variant="outline" className={shortcutClass}>
+      <a href={telHref(phone)}>
+        <Phone aria-hidden="true" className="size-5 sm:size-4" />
+        Pozovi
+      </a>
+    </Button>
+  );
+}
+
+function EmailShortcut({ email }: { email: string }) {
+  return (
+    <Button asChild variant="outline" className={shortcutClass}>
+      <a href={`mailto:${email}`}>
+        <Mail aria-hidden="true" className="size-5 sm:size-4" />
+        <span aria-hidden="true" className="group-only/shortcut:hidden sm:hidden">
+          E-mail
+        </span>
+        <span className="max-sm:group-not-only/shortcut:sr-only">Pošalji e-mail</span>
+      </a>
+    </Button>
+  );
+}
+
+function DirectionsShortcut({ url }: { url: string }) {
+  return (
+    <Button asChild className={shortcutClass}>
+      <a href={url} target="_blank" rel="noopener noreferrer">
+        <Navigation aria-hidden="true" className="size-5 sm:size-4" />
+        <span>
+          Upute<span className="max-sm:group-not-only/shortcut:sr-only"> do džamije</span>
+        </span>
+      </a>
+    </Button>
   );
 }
 
@@ -153,10 +163,16 @@ type ContactSectionProps = ContactPageContentProps & {
   motionProps: ReturnType<typeof useEntranceMotion>;
 };
 
-function hasLeadershipDetails(info: CommunityInfoRecord): boolean {
-  const hasImam = info.showImam && Boolean(info.imamName ?? info.imamPhone ?? info.imamEmail);
+function hasValue(...values: (string | null)[]): boolean {
+  return values.some(Boolean);
+}
 
-  return hasImam || (info.showBoard && Boolean(info.boardNote));
+function hasImam(info: CommunityInfoRecord): boolean {
+  return info.showImam && hasValue(info.imamName, info.imamPhone, info.imamEmail);
+}
+
+function hasBoard(info: CommunityInfoRecord): boolean {
+  return info.showBoard && hasValue(info.boardNote);
 }
 
 function ContactDetails({ info, motionProps }: ContactSectionProps) {
@@ -199,9 +215,6 @@ function ContactDetails({ info, motionProps }: ContactSectionProps) {
 }
 
 function LeadershipDetails({ info, motionProps }: ContactSectionProps) {
-  const hasImam = info.showImam && Boolean(info.imamName ?? info.imamPhone ?? info.imamEmail);
-  const hasBoard = info.showBoard && Boolean(info.boardNote);
-
   return (
     <motion.section
       aria-labelledby="contact-people-heading"
@@ -216,9 +229,9 @@ function LeadershipDetails({ info, motionProps }: ContactSectionProps) {
       />
 
       <div className="mt-5 space-y-4">
-        {hasImam ? <ImamCard info={info} /> : null}
+        {hasImam(info) ? <ImamCard info={info} /> : null}
 
-        {hasBoard && info.boardNote ? (
+        {hasBoard(info) ? (
           <div className="bg-muted/35 border-border/60 rounded-xl border p-4">
             <div className="text-foreground flex items-center gap-2 text-sm font-semibold">
               <Building2 className="text-primary h-4 w-4" aria-hidden="true" />

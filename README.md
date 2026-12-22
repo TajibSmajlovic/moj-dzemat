@@ -98,13 +98,13 @@ owner:
 
 Useful route groups:
 
-| Area      | Routes                                                                                                                                                                          |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public    | `/`, `/objave`, `/objave/:slug`, `/objave/otvori/:id`, `/pitanja-i-odgovori`, `/pitanja-i-odgovori/:id`, `/pitanja-i-odgovori/hvala`, `/kontakt`, `/robots.txt`, `/sitemap.xml` |
-| Auth      | `/prijava`, `/zaboravljena-lozinka`, `/nova-lozinka/:token`, `/odjava`                                                                                                          |
-| Admin     | `/admin/objave`, `/admin/objave/nova`, `/admin/objave/:id`, `/admin/objave/:id/pregled`, `/admin/pitanja`, `/admin/vazni-datumi`, `/admin/kontakt`, `/admin/obavijesna-traka`   |
-| Dev-only  | `/dev/last-email` when `ENABLE_TEST_ROUTES=true`                                                                                                                                |
-| Resources | `/slike/:id`, `/manifest.webmanifest`, `/resources/healthcheck`, `/resources/readiness`, `/resources/web-push/subscription`                                                     |
+| Area      | Routes                                                                                                                                                                                                        |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public    | `/`, `/objave`, `/objave/:slug`, `/objave/otvori/:id`, `/pitanja-i-odgovori`, `/pitanja-i-odgovori/:id`, `/pitanja-i-odgovori/hvala`, `/kontakt`, `/robots.txt`, `/sitemap.xml`                               |
+| Auth      | `/prijava`, `/zaboravljena-lozinka`, `/nova-lozinka/:token`, `/odjava`                                                                                                                                        |
+| Admin     | `/admin`, `/admin/objave`, `/admin/objave/nova`, `/admin/objave/:id`, `/admin/objave/:id/pregled`, `/admin/pitanja`, `/admin/pitanja/:id`, `/admin/vazni-datumi`, `/admin/kontakt`, `/admin/obavijesna-traka` |
+| Dev-only  | `/dev/last-email` when `ENABLE_TEST_ROUTES=true`                                                                                                                                                              |
+| Resources | `/slike/:id`, `/manifest.webmanifest`, `/resources/healthcheck`, `/resources/readiness`, `/resources/web-push/subscription`                                                                                   |
 
 ## Deployment
 

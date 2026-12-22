@@ -11,7 +11,8 @@ let origin: string;
 beforeAll(async () => {
   const app = express().use("/admin/ocr", ocrAssetsRouter());
 
-  server = app.listen(0);
+  // On all interfaces, the system may pick a port that another program holds on 127.0.0.1.
+  server = app.listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });

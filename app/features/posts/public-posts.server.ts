@@ -17,7 +17,11 @@ const publicPostCardSelect = {
   publishedAt: true,
   pinned: true,
   featured: true,
-  images: { orderBy: { position: "asc" }, take: 1, select: { id: true } },
+  images: {
+    orderBy: { position: "asc" },
+    take: 1,
+    select: { id: true, width: true, height: true },
+  },
 } satisfies Prisma.PostSelect;
 
 const publicPostOrderBy: Prisma.PostOrderByWithRelationInput[] = [
@@ -72,6 +76,8 @@ export async function getPublicPostCards({
 }
 
 function toPublicPostCard(post: PublicPostCardRecord): PostCardData {
+  const thumbnail = post.images[0];
+
   return {
     slug: post.slug,
     title: post.title,
@@ -79,6 +85,7 @@ function toPublicPostCard(post: PublicPostCardRecord): PostCardData {
     type: post.type,
     publishedAt: post.publishedAt,
     pinned: post.pinned,
-    thumbnailId: post.images[0]?.id ?? null,
+    thumbnailId: thumbnail?.id ?? null,
+    thumbnailIsPortrait: (thumbnail?.height ?? 0) > (thumbnail?.width ?? 0),
   };
 }

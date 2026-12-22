@@ -1,8 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { expect, it } from "vitest";
+import { beforeAll, expect, it } from "vitest";
 import { z } from "zod";
 
-const cases = [
+const jsxCases = [
   {
     rule: "@eslint-react/dom-no-unknown-property",
     invalid: '<button type="button" on-click={() => undefined}>Test</button>',
@@ -25,90 +25,90 @@ const cases = [
   },
 ];
 
+const cramped = [
+  "export function total(values: number[]): number {",
+  "  const limit = 10;",
+  "  let sum = 0;",
+  "  for (const value of values) {",
+  "    sum += Math.min(value, limit);",
+  "  }",
+  "  return sum;",
+  "}",
+  "",
+].join("\n");
+const spaced = [
+  "export function total(values: number[]): number {",
+  "  const limit = 10;",
+  "  let sum = 0;",
+  "",
+  "  for (const value of values) {",
+  "    sum += Math.min(value, limit);",
+  "  }",
+  "",
+  "  return sum;",
+  "}",
+  "",
+].join("\n");
+
 const lintResultsSchema = z.array(
   z.object({
     fatalErrorCount: z.number(),
     messages: z.array(z.object({ ruleId: z.string().nullable() })),
   }),
 );
+const results = new Map<string, z.infer<typeof lintResultsSchema>[number]>();
 
-it("rejects unsafe JSX and accepts each corrected example using the repository config", () => {
+// Loading the repository config and its type information takes seconds, so one process lints all.
+beforeAll(() => {
+  const fixtures = [
+    ...jsxCases
+      .flatMap(({ invalid, valid }) => [invalid, valid])
+      .map((source) => ({
+        source,
+        text: `export function LintFixture() { return <>${source}</>; }`,
+        filePath: "app/components/admin/icon-action-button.tsx",
+      })),
+    ...[cramped, spaced].map((source) => ({
+      source,
+      text: source,
+      filePath: "app/lib/time.ts",
+    })),
+  ];
   // Use the CLI's native ESM loader; tsx's CommonJS hook conflicts with Unicorn.
   const output = execFileSync(process.execPath, ["--input-type=module"], {
     cwd: process.cwd(),
     encoding: "utf8",
     // With `CI=true`, typescript-eslint parses the file on disk instead of the
-    // text passed to `lintText`, so the fixtures below would never be linted.
+    // text passed to `lintText`, so the fixtures would never be linted.
     env: { ...process.env, TSESTREE_SINGLE_RUN: "false" },
     input: `
       import { ESLint } from "eslint";
       const eslint = new ESLint();
-      const inputs = ${JSON.stringify(cases.flatMap(({ invalid, valid }) => [invalid, valid]))};
       const results = [];
-      for (const input of inputs) {
-        results.push(...await eslint.lintText(
-          "export function LintFixture() { return <>" + input + "</>; }",
-          { filePath: "app/components/admin/icon-action-button.tsx" },
-        ));
+      for (const { text, filePath } of ${JSON.stringify(fixtures)}) {
+        results.push(...await eslint.lintText(text, { filePath }));
       }
       process.stdout.write(JSON.stringify(results));
     `,
   });
-  const results = lintResultsSchema.parse(JSON.parse(output));
 
-  for (const [caseIndex, { rule }] of cases.entries()) {
-    const index = caseIndex * 2;
-
-    expect(results[index]?.fatalErrorCount).toBe(0);
-    expect(results[index]?.messages.map((message) => message.ruleId)).toContain(rule);
-    expect(results[index + 1]).toEqual({ fatalErrorCount: 0, messages: [] });
+  for (const [index, result] of lintResultsSchema.parse(JSON.parse(output)).entries()) {
+    results.set(fixtures[index]!.source, result);
   }
 }, 30_000);
 
-it("separates declarations, returns and multi-line blocks with blank lines", () => {
-  const cramped = [
-    "export function total(values: number[]): number {",
-    "  const limit = 10;",
-    "  let sum = 0;",
-    "  for (const value of values) {",
-    "    sum += Math.min(value, limit);",
-    "  }",
-    "  return sum;",
-    "}",
-    "",
-  ].join("\n");
-  const spaced = [
-    "export function total(values: number[]): number {",
-    "  const limit = 10;",
-    "  let sum = 0;",
-    "",
-    "  for (const value of values) {",
-    "    sum += Math.min(value, limit);",
-    "  }",
-    "",
-    "  return sum;",
-    "}",
-    "",
-  ].join("\n");
-  const output = execFileSync(process.execPath, ["--input-type=module"], {
-    cwd: process.cwd(),
-    encoding: "utf8",
-    env: { ...process.env, TSESTREE_SINGLE_RUN: "false" },
-    input: `
-      import { ESLint } from "eslint";
-      const eslint = new ESLint();
-      const results = [];
-      for (const input of ${JSON.stringify([cramped, spaced])}) {
-        results.push(...await eslint.lintText(input, { filePath: "app/lib/time.ts" }));
-      }
-      process.stdout.write(JSON.stringify(results));
-    `,
-  });
-  const [crampedResult, spacedResult] = lintResultsSchema.parse(JSON.parse(output));
+it.each(jsxCases)("rejects unsafe JSX and accepts the corrected one: $rule", (jsxCase) => {
+  const rejected = results.get(jsxCase.invalid);
 
-  expect(crampedResult?.messages.map((message) => message.ruleId)).toEqual([
+  expect(rejected?.fatalErrorCount).toBe(0);
+  expect(rejected?.messages.map((message) => message.ruleId)).toContain(jsxCase.rule);
+  expect(results.get(jsxCase.valid)).toEqual({ fatalErrorCount: 0, messages: [] });
+});
+
+it("separates declarations, returns and multi-line blocks with blank lines", () => {
+  expect(results.get(cramped)?.messages.map((message) => message.ruleId)).toEqual([
     "@stylistic/padding-line-between-statements",
     "@stylistic/padding-line-between-statements",
   ]);
-  expect(spacedResult).toEqual({ fatalErrorCount: 0, messages: [] });
-}, 30_000);
+  expect(results.get(spaced)).toEqual({ fatalErrorCount: 0, messages: [] });
+});

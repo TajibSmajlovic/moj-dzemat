@@ -10,6 +10,30 @@
 @import "@fontsource-variable/lora/wght-italic.css";
 @import "@fontsource-variable/inter/wght.css";
 
+/* Only č, ć, ž, š and đ, cut from the 103 KB of `latin-ext` files above. Every page
+   needs these letters, so the build inlines them here. A page downloads the full
+   files only for other letters. Regenerate both after a font update:
+   uvx --with brotli --from fonttools pyftsubset \
+     node_modules/@fontsource-variable/<name>/files/<name>-latin-ext-wght-normal.woff2 \
+     --unicodes=U+106-107,U+10C-10D,U+110-111,U+160-161,U+17D-17E --layout-features='*' \
+     --name-IDs=0,13,14 --flavor=woff2 \
+     --output-file=app/styles/fonts/<name>-bosnian-wght-normal.woff2 */
+@font-face {
+  font-family: "Lora Variable";
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("./fonts/lora-bosnian-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+106-107, U+10C-10D, U+110-111, U+160-161, U+17D-17E;
+}
+
+@font-face {
+  font-family: "Inter Variable";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/inter-bosnian-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+106-107, U+10C-10D, U+110-111, U+160-161, U+17D-17E;
+}
+
 /* The theme toggle flips `.dark` on <html>; semantic color tokens let every
    component follow the selected palette without mode-specific state. */
 @custom-variant dark (&:is(.dark *));
