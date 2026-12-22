@@ -2,8 +2,9 @@ import type { FieldMetadata, FormMetadata } from "@conform-to/react";
 import { getInputProps, getSelectProps } from "@conform-to/react";
 import { CalendarDays, Plus, Trash2 } from "lucide-react";
 
-import { Field } from "#app/components/forms/field";
+import { InputField } from "#app/components/forms/input-field";
 import { SelectField } from "#app/components/forms/select-field";
+import { useOwnField } from "#app/components/forms/use-own-field";
 import { Button } from "#app/components/ui/button";
 import {
   EVENT_PRAYERS,
@@ -44,11 +45,12 @@ export function toEventFormValue({ id, day, time, location }: PostEvent): EventF
  */
 export function PostEventsSection({
   form,
-  field,
+  field: formField,
 }: {
   form: FormMetadata<PostFormInput>;
   field: FieldMetadata<PostFormInput["events"], PostFormInput>;
 }) {
+  const field = useOwnField(formField);
   const rows = field.getFieldList();
   const last = rows.at(-1);
   const savedEventChanged = rows.some((row) => row.getFieldset().id.value && row.dirty);
@@ -128,7 +130,7 @@ function dayAfter({ day, time, start, end, location }: EventRowFields): EventFor
 }
 
 function EventRow({
-  row,
+  row: formRow,
   number,
   onRemove,
 }: {
@@ -136,7 +138,7 @@ function EventRow({
   number: number;
   onRemove: () => void;
 }) {
-  const fields = row.getFieldset();
+  const fields = useOwnField(formRow).getFieldset();
   const { key: idKey, ...idProps } = getInputProps(fields.id, { type: "hidden" });
   const { key: timeKey, ...timeProps } = getSelectProps(fields.time);
 
@@ -160,7 +162,7 @@ function EventRow({
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <EventField label="Datum" field={fields.day} type="date" />
+          <InputField label="Datum" field={fields.day} type="date" />
           <SelectField
             key={timeKey}
             label="Vrijeme"
@@ -180,13 +182,13 @@ function EventRow({
 
           {fields.time.value === "clock" ? (
             <>
-              <EventField label="Od" field={fields.start} type="time" />
-              <EventField label="Do (nije obavezno)" field={fields.end} type="time" />
+              <InputField label="Od" field={fields.start} type="time" />
+              <InputField label="Do (nije obavezno)" field={fields.end} type="time" />
             </>
           ) : null}
         </div>
 
-        <EventField
+        <InputField
           label="Mjesto (nije obavezno)"
           field={fields.location}
           type="text"
@@ -194,29 +196,6 @@ function EventRow({
         />
       </fieldset>
     </li>
-  );
-}
-
-function EventField({
-  label,
-  field,
-  type,
-  maxLength,
-}: {
-  label: string;
-  field: EventRowFields["day" | "start" | "end" | "location"];
-  type: "date" | "time" | "text";
-  maxLength?: number;
-}) {
-  const { key, ...inputProps } = getInputProps(field, { type });
-
-  return (
-    <Field
-      key={key}
-      label={label}
-      errors={field.errors}
-      inputProps={{ ...inputProps, maxLength, autoComplete: "off" }}
-    />
   );
 }
 

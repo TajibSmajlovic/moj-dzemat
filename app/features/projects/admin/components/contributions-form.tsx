@@ -1,11 +1,12 @@
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { href, Link } from "react-router";
 
 import {
+  FormProvider,
   getFormProps,
-  getInputProps,
   getTextareaProps,
   useForm,
+  useFormMetadata,
   type FieldMetadata,
   type SubmissionResult,
 } from "@conform-to/react";
@@ -14,8 +15,9 @@ import { ChevronDown } from "lucide-react";
 
 import { ConfirmCheckbox } from "#app/components/forms/confirm-checkbox";
 import { EditorForm } from "#app/components/forms/editor-form";
-import { Field } from "#app/components/forms/field";
+import { InputField } from "#app/components/forms/input-field";
 import { TextareaField } from "#app/components/forms/textarea-field";
+import { useOwnField } from "#app/components/forms/use-own-field";
 import { Button } from "#app/components/ui/button";
 import { Checkbox } from "#app/components/ui/checkbox";
 import { FundingIntents } from "#app/features/projects/admin/project-intents";
@@ -60,48 +62,50 @@ export function ContributionsForm(props: Props) {
 
   return (
     <EditorForm method="post" {...getFormProps(form)} className="space-y-6">
-      <IntentInput intent={FundingIntents.SaveContributions} />
+      <FormProvider context={form.context}>
+        <IntentInput intent={FundingIntents.SaveContributions} />
 
-      <fieldset>
-        <legend className="mb-2 text-sm font-medium">Na koji račun se uplaćuje?</legend>
-        <div className="grid gap-3 md:grid-cols-2">
-          <AccountOption field={fields.accountSource} value="community" title="Račun džemata">
-            <CommunityAccountNote account={communityAccount} />
-          </AccountOption>
-          <AccountOption
-            field={fields.accountSource}
-            value="dedicated"
-            title="Poseban račun za ovaj projekat"
-          >
-            Podatke upisujete ispod i vrijede samo za ovaj projekat.
-          </AccountOption>
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium">Na koji račun se uplaćuje?</legend>
+          <div className="grid gap-3 md:grid-cols-2">
+            <AccountOption field={fields.accountSource} value="community" title="Račun džemata">
+              <CommunityAccountNote account={communityAccount} />
+            </AccountOption>
+            <AccountOption
+              field={fields.accountSource}
+              value="dedicated"
+              title="Poseban račun za ovaj projekat"
+            >
+              Podatke upisujete ispod i vrijede samo za ovaj projekat.
+            </AccountOption>
+          </div>
+        </fieldset>
+
+        <div className="border-border bg-card divide-border divide-y rounded-2xl border shadow-xs">
+          <DomesticFields formId={form.id} dedicated={source === "dedicated"} />
+          <ForeignFields
+            formId={form.id}
+            dedicated={source === "dedicated"}
+            onUseDomesticAccount={(iban) =>
+              form.update({ name: fields.foreignIban.name, value: iban, validated: false })
+            }
+          />
+          <PersonalFields formId={form.id} />
         </div>
-      </fieldset>
 
-      <div className="border-border bg-card divide-border divide-y rounded-2xl border shadow-xs">
-        <DomesticFields fields={fields} dedicated={source === "dedicated"} />
-        <ForeignFields
-          fields={fields}
-          dedicated={source === "dedicated"}
-          onUseDomesticAccount={(iban) =>
-            form.update({ name: fields.foreignIban.name, value: iban, validated: false })
-          }
-        />
-        <PersonalFields fields={fields} />
-      </div>
+        {accountChanged || fields.confirmAccountChange.errors ? (
+          <ConfirmCheckbox
+            field={fields.confirmAccountChange}
+            label="Novi račun je provjeren i potvrđujem izmjenu"
+          />
+        ) : null}
 
-      {accountChanged || fields.confirmAccountChange.errors ? (
-        <ConfirmCheckbox
-          field={fields.confirmAccountChange}
-          label="Novi račun je provjeren i potvrđujem izmjenu"
-        />
-      ) : null}
-
-      <div className="flex justify-end">
-        <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={submitting}>
-          {submitting ? "Spremanje…" : "Spremi način uplate"}
-        </Button>
-      </div>
+        <div className="flex justify-end">
+          <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={submitting}>
+            {submitting ? "Spremanje…" : "Spremi način uplate"}
+          </Button>
+        </div>
+      </FormProvider>
     </EditorForm>
   );
 }
@@ -136,7 +140,7 @@ function useContributionsForm({ settings, communityAccount, lastResult }: Props)
   });
 }
 
-type Fields = ReturnType<typeof useContributionsForm>[1];
+type FormId = ReturnType<typeof useContributionsForm>[0]["id"];
 
 function AccountOption({
   field,
@@ -144,7 +148,7 @@ function AccountOption({
   title,
   children,
 }: {
-  field: Fields["accountSource"];
+  field: FieldMetadata<unknown>;
   value: ContributionSettings["accountSource"];
   title: string;
   children: ReactNode;
@@ -180,7 +184,7 @@ function MethodSection({
   title,
   summary,
   incomplete = false,
-  enabledField,
+  enabledField: formEnabledField,
   detailFields,
   children,
 }: {
@@ -193,7 +197,9 @@ function MethodSection({
   children: ReactNode;
 }) {
   const [opened, setOpened] = useState(false);
-  const invalid = detailFields.some(({ errors }) => errors?.length);
+  const enabledField = useOwnField(formEnabledField);
+  const { allErrors } = useFormMetadata(enabledField.formId);
+  const invalid = detailFields.some(({ name }) => allErrors[name]?.length);
   const open = opened || invalid || (incomplete && enabledField.value === "on");
   const detailsId = `${enabledField.id}-details`;
 
@@ -245,27 +251,10 @@ function MethodSection({
   );
 }
 
-function TextField({
-  field,
-  label,
-  maxLength = PAYMENT_TEXT_MAX,
-  hint,
-  type = "text",
-}: {
-  field: FieldMetadata<string | null | undefined>;
-  label: string;
-  maxLength?: number;
-  hint?: string;
-  type?: "text" | "tel";
-}) {
-  return (
-    <Field
-      label={label}
-      hint={hint}
-      errors={field.errors}
-      inputProps={{ ...getInputProps(field, { type }), maxLength, autoComplete: "off" }}
-    />
-  );
+function TextField(
+  props: Omit<ComponentProps<typeof InputField>, "type"> & { type?: "text" | "tel" },
+) {
+  return <InputField type="text" maxLength={PAYMENT_TEXT_MAX} {...props} />;
 }
 
 function CommunityAccountNote({ account }: { account: CommunityAccount | null }) {
@@ -302,7 +291,9 @@ function accountSummary(value: string, dedicated: boolean): string {
   return value ? formatBankAccount(normalizeBankAccount(value)) : "Račun još nije unesen";
 }
 
-function DomesticFields({ fields, dedicated }: { fields: Fields; dedicated: boolean }) {
+function DomesticFields({ formId, dedicated }: { formId: FormId; dedicated: boolean }) {
+  const fields = useFormMetadata(formId).getFieldset();
+
   return (
     <MethodSection
       title={CONTRIBUTION_LABEL.domestic}
@@ -336,14 +327,15 @@ function DomesticFields({ fields, dedicated }: { fields: Fields; dedicated: bool
 }
 
 function ForeignFields({
-  fields,
+  formId,
   dedicated,
   onUseDomesticAccount,
 }: {
-  fields: Fields;
+  formId: FormId;
   dedicated: boolean;
   onUseDomesticAccount: (iban: string) => void;
 }) {
+  const fields = useFormMetadata(formId).getFieldset();
   const domestic = accountOrNull(fields.domesticAccount.value, toDomesticAccount);
   const suggestedIban =
     domestic && isValidDomesticAccount(domestic) && !fields.foreignIban.value
@@ -401,7 +393,9 @@ function ForeignFields({
   );
 }
 
-function PersonalFields({ fields }: { fields: Fields }) {
+function PersonalFields({ formId }: { formId: FormId }) {
+  const fields = useFormMetadata(formId).getFieldset();
+
   return (
     <MethodSection
       title={CONTRIBUTION_LABEL.personal}
