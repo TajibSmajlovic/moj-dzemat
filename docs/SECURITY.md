@@ -98,7 +98,7 @@ test-only flags. Environment validation rejects them when enabled in production.
 - Session and password-reset secrets support zero-downtime key rotation. The
   first configured value signs new data and all configured values verify it.
 - Web Push endpoint and key material are encrypted at rest. A one-way endpoint
-  hash and three category switches are queryable. Settings changes require
+  hash and four category switches are queryable. Settings changes require
   matching subscription keys and an exact origin. The reminder clock uses a
   separate bearer secret for empty POST requests. It receives no content,
   subscriber details or delivery credentials. Rotation and retention details live in
