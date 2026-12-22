@@ -10,7 +10,7 @@ import {
   type FieldMetadata,
 } from "@conform-to/react";
 import { parseWithZod } from "@conform-to/zod/v4";
-import { Bell, Eye, Play, Plus, ScanText, Trash2 } from "lucide-react";
+import { Eye, ScanText, Trash2 } from "lucide-react";
 
 import { EditorForm } from "#app/components/forms/editor-form";
 import { FieldFrame } from "#app/components/forms/field-frame";
@@ -23,11 +23,11 @@ import { Input } from "#app/components/ui/input";
 import { Label } from "#app/components/ui/label";
 import { useFetcherToast } from "#app/components/ui/sonner";
 import { Textarea } from "#app/components/ui/textarea";
-import { FlagGrid, FlagToggle } from "#app/features/posts/admin/components/flag-toggle";
 import { FromImageNote } from "#app/features/posts/admin/components/from-image-note";
-import { HighlightFields } from "#app/features/posts/admin/components/highlight-fields";
 import { NewImagesSection } from "#app/features/posts/admin/components/new-images-section";
+import { PostFlags } from "#app/features/posts/admin/components/post-flags";
 import { RichEditor } from "#app/features/posts/admin/components/rich-editor";
+import { VideosSection } from "#app/features/posts/admin/components/videos-section";
 import { checkNewImages } from "#app/features/posts/admin/new-image-checks";
 import { readObituaryName } from "#app/features/posts/admin/obituary-name";
 import {
@@ -63,11 +63,6 @@ import {
   isPostType,
   type PostTypeValue,
 } from "#app/features/posts/post-type";
-import {
-  MAX_VIDEOS_PER_POST,
-  parseYouTubeUrl,
-  youtubeThumbnailUrl,
-} from "#app/features/posts/post-video";
 import { cn } from "#app/lib/cn";
 import { IntentInput } from "#app/lib/intent";
 
@@ -130,6 +125,7 @@ export function PostForm({
   onTypeChange,
 }: PostFormProps) {
   const isEdit = post !== undefined;
+  const savedImages = post?.images ?? [];
   const templateContext = newPost?.templateContext ?? { bankDetails: null, webPushEnabled };
   const [draft, dispatch] = useReducer(postDraftReducer, undefined, () =>
     post ? savedPostDraftOf(post) : newPostDraft(newPost.type, newPost.templateContext),
@@ -139,15 +135,9 @@ export function PostForm({
     draft,
     dispatch,
     isEdit,
-    savedCount: post?.images.length ?? 0,
+    savedCount: savedImages.length,
     savedImages:
-      post && post.images.length > 0 ? (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13.5rem),1fr))] gap-3">
-          {post.images.map((image) => (
-            <ExistingImage key={image.id} postId={post.id} image={image} />
-          ))}
-        </ul>
-      ) : null,
+      post && savedImages.length > 0 ? <SavedImages postId={post.id} images={savedImages} /> : null,
   });
 
   const changeType = (type: PostTypeValue) => {
@@ -160,23 +150,21 @@ export function PostForm({
     <EditorForm
       method="post"
       {...getFormProps(form)}
-      trackField={(name, value) => {
-        if (name === "videoUrl") return typeof value === "string" && value.trim() !== "";
-        if (name === "slugSource") return false;
-
-        // Deleting a saved image persists immediately, separately from the post.
-        if (name.startsWith("imageAltText:")) {
-          return post?.images.some((image) => name === `imageAltText:${image.id}`) ?? false;
-        }
-
-        return true;
-      }}
+      trackField={(name, value) => countsAsUnsavedEdit(name, value, savedImages)}
       encType="multipart/form-data"
       className="@container flex flex-col"
     >
-      <IntentInput intent={isEdit ? PostAdminIntents.Update : PostAdminIntents.Create} />
-      {isEdit ? <input type="hidden" name="id" value={post.id} /> : null}
-      {isEdit ? null : <input type="hidden" name="slugSource" value={draft.slugSource} />}
+      {post ? (
+        <>
+          <IntentInput intent={PostAdminIntents.Update} />
+          <input type="hidden" name="id" value={post.id} />
+        </>
+      ) : (
+        <>
+          <IntentInput intent={PostAdminIntents.Create} />
+          <input type="hidden" name="slugSource" value={draft.slugSource} />
+        </>
+      )}
 
       <div className="flex-1 space-y-5 px-4 py-5 sm:px-6 sm:py-6">
         {form.errors?.length ? (
@@ -185,45 +173,30 @@ export function PostForm({
           </Alert>
         ) : null}
 
-        <div
-          className={cn(
-            "grid min-w-0 grid-cols-1 items-start gap-6",
-            images.obituaryLayout
-              ? "@3xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
-              : "@3xl:grid-cols-[minmax(0,1fr)_17rem]",
-          )}
-        >
-          {images.obituaryLayout ? (
-            <div className="@3xl:sticky @3xl:top-24">{images.section}</div>
-          ) : null}
-
-          <div className="min-w-0 space-y-5">
-            <TitleField field={fields.title} draft={draft} dispatch={dispatch} />
-            <SlugField field={fields.slug} draft={draft} dispatch={dispatch} isEdit={isEdit} />
-            <TypeField field={fields.type} type={draft.type} onChange={changeType} />
-
-            <PostBodyField field={fields.body} draft={draft} dispatch={dispatch} />
-
-            {images.obituaryLayout ? null : images.section}
-            <VideosSection videos={post?.videos} />
-          </div>
-          <section
-            className={cn(
-              "bg-muted/40 rounded-xl border p-4",
-              images.obituaryLayout ? "@3xl:col-start-2" : "@3xl:sticky @3xl:top-24",
-            )}
-          >
-            <h2 className="font-display mb-3 text-lg font-semibold">Postavke objave</h2>
+        <PostFormLayout
+          photosFirst={images.obituaryLayout}
+          photos={images.section}
+          videos={<VideosSection videos={post?.videos} />}
+          settings={
             <PostFlags
-              fields={fields}
               post={post}
               draft={draft}
               dispatch={dispatch}
               webPushEnabled={webPushEnabled}
               notificationDecisionRecorded={notificationDecisionRecorded}
+              highlightErrors={{
+                featured: fields.featuredUntil.errors,
+                pinned: fields.pinnedUntil.errors,
+              }}
             />
-          </section>
-        </div>
+          }
+        >
+          <TitleField field={fields.title} draft={draft} dispatch={dispatch} />
+          <SlugField field={fields.slug} draft={draft} dispatch={dispatch} isEdit={isEdit} />
+          <TypeField field={fields.type} type={draft.type} onChange={changeType} />
+
+          <PostBodyField field={fields.body} draft={draft} dispatch={dispatch} />
+        </PostFormLayout>
       </div>
 
       <PostFormActions
@@ -236,6 +209,65 @@ export function PostForm({
       />
     </EditorForm>
   );
+}
+
+/** Photos follow the fields, or come first and sit beside them on a laptop. */
+function PostFormLayout({
+  photosFirst,
+  photos,
+  videos,
+  settings,
+  children,
+}: {
+  photosFirst: boolean;
+  photos: ReactNode;
+  videos: ReactNode;
+  settings: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "grid min-w-0 grid-cols-1 items-start gap-6",
+        photosFirst
+          ? "@3xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+          : "@3xl:grid-cols-[minmax(0,1fr)_17rem]",
+      )}
+    >
+      {photosFirst ? <div className="@3xl:sticky @3xl:top-24">{photos}</div> : null}
+
+      <div className="min-w-0 space-y-5">
+        {children}
+        {photosFirst ? null : photos}
+        {videos}
+      </div>
+      <section
+        className={cn(
+          "bg-muted/40 rounded-xl border p-4",
+          photosFirst ? "@3xl:col-start-2" : "@3xl:sticky @3xl:top-24",
+        )}
+      >
+        <h2 className="font-display mb-3 text-lg font-semibold">Postavke objave</h2>
+        {settings}
+      </section>
+    </div>
+  );
+}
+
+function countsAsUnsavedEdit(
+  name: string,
+  value: FormDataEntryValue,
+  savedImages: PostFormImage[],
+): boolean {
+  if (name === "videoUrl") return typeof value === "string" && value.trim() !== "";
+  if (name === "slugSource") return false;
+
+  // Deleting a saved image persists immediately, separately from the post.
+  if (name.startsWith("imageAltText:")) {
+    return savedImages.some((image) => name === `imageAltText:${image.id}`);
+  }
+
+  return true;
 }
 
 function savedPostDraftOf(post: SavedPost): PostDraft {
@@ -274,8 +306,7 @@ function usePostForm(post: SavedPost | undefined, lastResult: PostFormProps["las
 /**
    New photos, their checks, and reading them. A new obituary reads its
    first photo as soon as it is added; other types offer transcription per
-   photo. The obituary form shows its photo first, beside the fields on a
-   laptop.
+   photo.
  */
 function useNewImages({
   draft,
@@ -602,89 +633,6 @@ function joinIds(...ids: (string | undefined)[]): string | undefined {
   return ids.filter(Boolean).join(" ") || undefined;
 }
 
-type PostFlagsProps = {
-  fields: PostFields;
-  post: SavedPost | undefined;
-  draft: PostDraft;
-  dispatch: DraftDispatch;
-  webPushEnabled: boolean;
-  notificationDecisionRecorded: boolean;
-};
-
-function PostFlags({
-  fields,
-  post,
-  draft,
-  dispatch,
-  webPushEnabled,
-  notificationDecisionRecorded,
-}: PostFlagsProps) {
-  return (
-    <div className="space-y-3 pt-1">
-      <FlagGrid>
-        <FlagToggle
-          id="post-publish"
-          name="publish"
-          checked={draft.publish.value}
-          onCheckedChange={(value) => dispatch({ kind: "flag-edited", flag: "publish", value })}
-          icon={<Eye className="text-primary h-4 w-4" aria-hidden="true" />}
-          label="Objavi odmah"
-        />
-        <PostNotificationFlag
-          post={post}
-          draft={draft}
-          dispatch={dispatch}
-          webPushEnabled={webPushEnabled}
-          notificationDecisionRecorded={notificationDecisionRecorded}
-        />
-      </FlagGrid>
-
-      <p id={NOTIFY_HELP_ID} className="text-muted-foreground text-xs">
-        {webPushEnabled
-          ? "Obavijest se šalje samo pri prvoj objavi."
-          : "Slanje obavijesti nije uključeno."}
-      </p>
-
-      <HighlightFields
-        saved={{ featured: post?.featured ?? null, pinned: post?.pinned ?? null }}
-        errors={{ featured: fields.featuredUntil.errors, pinned: fields.pinnedUntil.errors }}
-      />
-    </div>
-  );
-}
-
-const NOTIFY_HELP_ID = "post-notify-on-publish-help";
-
-function PostNotificationFlag({
-  post,
-  draft,
-  dispatch,
-  webPushEnabled,
-  notificationDecisionRecorded,
-}: Omit<PostFlagsProps, "fields">) {
-  const notificationDisabled =
-    !webPushEnabled || post?.status === "published" || notificationDecisionRecorded;
-
-  return (
-    <>
-      {notificationDisabled && post?.notifyOnPublish ? (
-        <input type="hidden" name="notifyOnPublish" value="on" />
-      ) : null}
-
-      <FlagToggle
-        id="post-notify-on-publish"
-        name={notificationDisabled ? undefined : "notifyOnPublish"}
-        checked={draft.notify.value}
-        onCheckedChange={(value) => dispatch({ kind: "flag-edited", flag: "notify", value })}
-        disabled={notificationDisabled}
-        describedBy={NOTIFY_HELP_ID}
-        icon={<Bell className="text-primary h-4 w-4" aria-hidden="true" />}
-        label="Pošalji obavijest"
-      />
-    </>
-  );
-}
-
 /**
    Tiptap reports an update when it loads, because it rewrites the HTML it
    gets. Only updates after the person types, pastes, drops, or clicks in it
@@ -754,13 +702,9 @@ function PostFormActions({
   submitting?: boolean;
   notificationDecisionRecorded: boolean;
 }) {
-  const notifiesSubscribers =
-    post?.status !== "published" &&
-    !notificationDecisionRecorded &&
-    draft.publish.value &&
-    draft.notify.value &&
-    webPushEnabled;
-  const saveLabel = post ? "Spremi izmjene" : draft.publish.value ? "Objavi" : "Sačuvaj";
+  const canStillNotify =
+    webPushEnabled && post?.status !== "published" && !notificationDecisionRecorded;
+  const notifiesSubscribers = canStillNotify && draft.publish.value && draft.notify.value;
 
   return (
     <FormActions sticky className="flex-wrap gap-1.5 px-2 py-2 sm:px-4 sm:py-3">
@@ -785,144 +729,25 @@ function PostFormActions({
         </Button>
       ) : null}
       <Button type="submit" disabled={submitting} aria-describedby="post-submit-note">
-        {submitting ? "Spremanje…" : saveLabel}
+        {submitting ? "Spremanje…" : saveLabel(post, draft)}
       </Button>
     </FormActions>
   );
 }
 
-function VideosSection({ videos }: { videos?: PostFormVideo[] }) {
-  // Rows carry a stable key so removing one from the middle keeps the remaining
-  // inputs attached to their own DOM nodes.
-  const [rows, setRows] = useState<{ key: number; url: string }[]>(() =>
-    (videos && videos.length > 0 ? videos.map((video) => video.url) : [""]).map((url, key) => ({
-      key,
-      url,
-    })),
-  );
+function saveLabel(post: SavedPost | undefined, draft: PostDraft): string {
+  if (post) return "Spremi izmjene";
 
-  const updateUrl = (key: number, value: string) =>
-    setRows((current) => current.map((row) => (row.key === key ? { ...row, url: value } : row)));
-
-  const removeUrl = (key: number) => setRows((current) => current.filter((row) => row.key !== key));
-
-  const addUrl = () =>
-    setRows((current) => [
-      ...current,
-      { key: Math.max(-1, ...current.map((row) => row.key)) + 1, url: "" },
-    ]);
-
-  const filledCount = rows.filter((row) => row.url.trim()).length;
-  const canAddMore = rows.length < MAX_VIDEOS_PER_POST;
-
-  return (
-    <section aria-label="Video" className="border-border space-y-3 rounded-md border p-4">
-      <header className="flex items-center justify-between gap-3">
-        <h3 className="font-display flex items-center gap-2 text-sm font-semibold">
-          <Play className="text-destructive h-4 w-4" aria-hidden="true" />
-          Video (YouTube)
-        </h3>
-        <span className="text-muted-foreground text-xs">
-          {filledCount}/{MAX_VIDEOS_PER_POST} · nije obavezno
-        </span>
-      </header>
-
-      <ul className="space-y-3">
-        {rows.map(({ key, url }, index) => (
-          <VideoRow
-            key={key}
-            url={url}
-            index={index}
-            onChange={(value) => updateUrl(key, value)}
-            onRemove={() => removeUrl(key)}
-          />
-        ))}
-      </ul>
-
-      {canAddMore ? (
-        <Button type="button" variant="outline" size="sm" onClick={addUrl} className="gap-2">
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Dodaj video
-        </Button>
-      ) : (
-        <p className="text-muted-foreground text-xs">
-          Dosegli ste maksimum od {MAX_VIDEOS_PER_POST} videa.
-        </p>
-      )}
-
-      <p className="text-muted-foreground text-xs">
-        Podržani su YouTube linkovi, npr. https://www.youtube.com/watch?v=...
-      </p>
-    </section>
-  );
+  return draft.publish.value ? "Objavi" : "Sačuvaj";
 }
 
-function VideoRow({
-  url,
-  index,
-  onChange,
-  onRemove,
-}: {
-  url: string;
-  index: number;
-  onChange: (value: string) => void;
-  onRemove: () => void;
-}) {
-  const trimmed = url.trim();
-  const parsed = trimmed ? parseYouTubeUrl(trimmed) : null;
-  const invalid = Boolean(trimmed) && !parsed;
-  const errorId = invalid ? `video-url-${index}-error` : undefined;
-
+function SavedImages({ postId, images }: { postId: string; images: PostFormImage[] }) {
   return (
-    <li className="space-y-2">
-      <div className="flex items-start gap-2">
-        <Input
-          name="videoUrl"
-          type="url"
-          inputMode="url"
-          autoComplete="off"
-          value={url}
-          onChange={(event) => onChange(event.currentTarget.value)}
-          aria-label={`YouTube link ${index + 1}`}
-          aria-describedby={errorId}
-          aria-invalid={invalid || undefined}
-          placeholder="https://www.youtube.com/watch?v=..."
-        />
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={`Ukloni video ${index + 1}`}
-          onClick={onRemove}
-          className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-        >
-          <Trash2 className="h-4 w-4" aria-hidden="true" />
-        </Button>
-      </div>
-
-      {invalid ? (
-        <p id={errorId} className="text-destructive text-xs">
-          Unesite ispravan YouTube link.
-        </p>
-      ) : null}
-
-      {parsed ? (
-        <div className="bg-muted relative aspect-video w-full max-w-xs overflow-hidden rounded-xl">
-          <img
-            src={youtubeThumbnailUrl(parsed.videoId)}
-            alt=""
-            loading="lazy"
-            className="h-full w-full object-cover"
-          />
-          <span
-            aria-hidden="true"
-            className="bg-background/90 text-foreground absolute inset-0 m-auto inline-flex h-12 w-12 items-center justify-center rounded-full shadow-md"
-          >
-            <Play className="h-5 w-5 translate-x-0.5 fill-current" />
-          </span>
-        </div>
-      ) : null}
-    </li>
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13.5rem),1fr))] gap-3">
+      {images.map((image) => (
+        <ExistingImage key={image.id} postId={postId} image={image} />
+      ))}
+    </ul>
   );
 }
 

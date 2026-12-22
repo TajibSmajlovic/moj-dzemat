@@ -94,6 +94,12 @@ and separate defaults per post type.
 One full run failed because the new list story checked its dialog while it was still
 fading in. The story now waits for the dialog, like the existing dialog stories.
 
+After merging [PR #220](https://github.com/TajibSmajlovic/moj-dzemat/pull/220) from
+`master`, the full run passed 657 unit and integration tests, 86 browser tests, 12
+production PWA tests, static checks and runtime smoke. Two existing lightbox stories
+timed out waiting for their photo to load. That file then passed four runs alone, and
+the whole Storybook suite passed all 226 tests.
+
 ## Known limits
 
 - After a suspended Machine resumes, its clock

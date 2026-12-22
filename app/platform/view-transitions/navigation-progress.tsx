@@ -10,16 +10,12 @@ export function NavigationProgress() {
   const navigation = useNavigation();
   const [visible, setVisible] = useState(false);
   const shownAtRef = useRef(0);
-  const isPublicGetNavigation =
-    navigation.state === "loading" &&
-    navigation.location !== undefined &&
-    isPublicPathname(navigation.location.pathname) &&
-    (!navigation.formMethod || navigation.formMethod.toUpperCase() === "GET");
+  const loadsPublicPage = isPublicPageLoad(navigation);
 
   // Each timer only matters until the next navigation or visibility change, so
   // the effect cleanup cancels it whenever either dependency changes or on unmount.
   useEffect(() => {
-    if (isPublicGetNavigation) {
+    if (loadsPublicPage) {
       if (visible) return;
 
       const delayTimer = setTimeout(() => {
@@ -37,7 +33,7 @@ export function NavigationProgress() {
     const hideTimer = setTimeout(() => setVisible(false), remaining);
 
     return () => clearTimeout(hideTimer);
-  }, [isPublicGetNavigation, navigation.location?.key, visible]);
+  }, [loadsPublicPage, navigation.location?.key, visible]);
 
   return (
     <div
@@ -50,5 +46,17 @@ export function NavigationProgress() {
     >
       <span className="bg-primary block h-full w-1/2 origin-center" />
     </div>
+  );
+}
+
+function isPublicPageLoad({
+  state,
+  location,
+  formMethod,
+}: ReturnType<typeof useNavigation>): boolean {
+  return (
+    state === "loading" &&
+    isPublicPathname(location.pathname) &&
+    (!formMethod || formMethod.toUpperCase() === "GET")
   );
 }

@@ -2,11 +2,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { exitOnUnsupportedNode } from "../checks/node-version";
+import { prepareCheckout } from "../checks/environment";
 import { runTasks } from "../checks/runner";
 import { copyWorkspace } from "../checks/workspace";
 
-exitOnUnsupportedNode();
+prepareCheckout();
 
 const root = path.resolve(import.meta.dirname, "../..");
 

@@ -99,7 +99,8 @@ Dependabot npm or `master` CI, on manual dispatch and hourly to catch late check
 It reads GitHub metadata using scripts from `master`. It never runs PR code.
 It processes open npm updates oldest first, including security fixes and any
 majors that [Dependabot](../.github/dependabot.yml) opens. Existing major-version
-exclusions still apply. Feature PRs, GitHub Actions updates, human edits,
+exclusions still apply. Version updates open once a release is seven days old;
+security fixes do not wait. Feature PRs, GitHub Actions updates, human edits,
 conflicts and unresolved reviews need manual review.
 
 The [decision rules](../scripts/dependabot/decision.jq) require all four CI jobs

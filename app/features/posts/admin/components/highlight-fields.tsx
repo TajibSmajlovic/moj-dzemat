@@ -22,9 +22,11 @@ const DURATION_LABEL: Record<HighlightKind, string> = {
   pinned: "Koliko dugo je na vrhu",
 };
 
+export type HighlightErrors = Record<HighlightKind, string[] | undefined>;
+
 type HighlightFieldsProps = {
   saved: Record<HighlightKind, Highlight | null>;
-  errors: Record<HighlightKind, string[] | undefined>;
+  errors: HighlightErrors;
 };
 
 /** The post form's "Istaknuto" and "Na vrhu" options, each with its own last day. */

@@ -3,7 +3,7 @@
 import eslintReact from "@eslint-react/eslint-plugin";
 import js from "@eslint/js";
 import stylistic from "@stylistic/eslint-plugin";
-import { defineConfig } from "eslint/config";
+import { defineConfig, includeIgnoreFile } from "eslint/config";
 import prettier from "eslint-config-prettier/flat";
 import importHelpers from "eslint-plugin-import-helpers";
 import jsxA11y from "eslint-plugin-jsx-a11y-x";
@@ -11,6 +11,7 @@ import noRelativeImportPaths from "eslint-plugin-no-relative-import-paths";
 import reactHooks from "eslint-plugin-react-hooks";
 import unicorn from "eslint-plugin-unicorn";
 import globals from "globals";
+import path from "node:path";
 import tseslint from "typescript-eslint";
 
 // `@eslint-react` mirrors the React Compiler rules that `eslint-plugin-react-hooks`
@@ -52,19 +53,10 @@ const tailwindColorNames = [
 const rawColorClassRegex = `\\b(bg|text|border|ring|outline|from|to|via|divide|placeholder|fill|stroke|accent|caret|decoration|shadow)-(${tailwindColorNames})(-\\d{2,3})?\\b`;
 
 export default defineConfig(
-  {
-    ignores: [
-      "build/**",
-      "node_modules/**",
-      ".react-router/**",
-      "coverage/**",
-      "playwright-report/**",
-      "test-results/**",
-      "dist/**",
-      "generated/**",
-      "prisma/migrations/**",
-    ],
-  },
+  // Skip what Git, Prettier, and Tailwind already skip: build output, generated
+  // code, and nested worktrees.
+  includeIgnoreFile(path.join(import.meta.dirname, ".gitignore")),
+  { ignores: ["prisma/migrations/**"] },
 
   // Base configuration for TypeScript/React files
   {
@@ -87,7 +79,7 @@ export default defineConfig(
         // Multiple tsconfigs because app code and `*.server.ts`/server entry
         // live in different projects (client DOM lib vs. Node lib). A single
         // `projectService` can't span them without project references, which
-        // we intentionally dropped (see plan).
+        // this repository does not use.
         project: [
           "./tsconfig.json",
           "./tsconfig.server.json",
@@ -132,6 +124,8 @@ export default defineConfig(
       // Inside `try`, a returned promise must be awaited, or `catch` never sees its rejection.
       "@typescript-eslint/return-await": ["error", "error-handling-correctness-only"],
       "@typescript-eslint/no-deprecated": "error",
+      // A rejection can carry any value, so `.catch((error) => ...)` must not treat it as `any`.
+      "@typescript-eslint/use-unknown-in-catch-callback-variable": "error",
 
       // Imports
       "import-helpers/order-imports": [
@@ -233,7 +227,7 @@ export default defineConfig(
     },
   },
 
-  // Route files: RR v7 flat routes use dot + dollar filenames
+  // Route files: React Router flat routes use dot + dollar filenames
   {
     files: ["app/routes/**/*.{ts,tsx}"],
     rules: {

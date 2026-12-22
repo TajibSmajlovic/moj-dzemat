@@ -97,15 +97,15 @@
       "problemMatcher": []
     },
     {
-      "label": "verify: fast",
-      "dependsOrder": "sequence",
-      "dependsOn": ["check", "knip", "test: run", "build"],
+      "label": "verify: pre-push",
+      "type": "npm",
+      "script": "check:push",
       "problemMatcher": []
     },
     {
       "label": "verify: full",
-      "dependsOrder": "sequence",
-      "dependsOn": ["verify: fast", "test: e2e"],
+      "type": "npm",
+      "script": "agent:verify",
       "problemMatcher": []
     }
   ]

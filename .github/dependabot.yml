@@ -13,6 +13,10 @@ updates:
       day: monday
       time: "06:00"
       timezone: Europe/Sarajevo
+    # These updates can merge and deploy without a review, so leave a week for a
+    # compromised release to be found. Security fixes do not wait.
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     versioning-strategy: increase
     labels:

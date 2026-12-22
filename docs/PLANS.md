@@ -89,7 +89,6 @@ Do not mark a plan complete because time or context ran out.
 ## Active plans
 
 - [Last day for highlighted posts and the announcement bar](exec-plans/active/2026-12-22-highlight-end-dates.md)
-- [Responsive public and editorial workflows](exec-plans/active/2026-12-20-responsive-workflows.md)
 
 ## Completed plans
 
@@ -99,6 +98,7 @@ Use the maintained guides linked from [AGENTS.md](../AGENTS.md) for current
 behavior and commands, and the [debt tracker](exec-plans/tech-debt-tracker.md) for
 unresolved limitations.
 
+- [Responsive public and editorial workflows](exec-plans/completed/2026-12-20-responsive-workflows.md)
 - [Prefill new posts from type templates and obituary photos](exec-plans/completed/2026-12-18-post-templates.md)
 - [Resolve actionable technical debt](exec-plans/completed/2026-09-13-technical-debt.md)
 - [Public Storybook component catalogue](exec-plans/completed/2026-09-09-storybook-component-catalogue.md)

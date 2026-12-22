@@ -22,7 +22,11 @@ const publicPostCardSelect = {
   publishedAt: true,
   pinned: true,
   pinnedUntil: true,
-  images: { orderBy: { position: "asc" }, take: 1, select: { id: true } },
+  images: {
+    orderBy: { position: "asc" },
+    take: 1,
+    select: { id: true, width: true, height: true },
+  },
 } satisfies Prisma.PostSelect;
 
 type PublicPostCardRecord = Prisma.PostGetPayload<{ select: typeof publicPostCardSelect }>;
@@ -68,6 +72,8 @@ async function findPublicPostCards(query: { where: Prisma.PostWhereInput; take: 
 }
 
 function toPublicPostCard(post: PublicPostCardRecord): PostCardData {
+  const thumbnail = post.images[0];
+
   return {
     slug: post.slug,
     title: post.title,
@@ -75,6 +81,7 @@ function toPublicPostCard(post: PublicPostCardRecord): PostCardData {
     type: post.type,
     publishedAt: post.publishedAt,
     pinned: runningHighlight(post.pinned, post.pinnedUntil) !== null,
-    thumbnailId: post.images[0]?.id ?? null,
+    thumbnailId: thumbnail?.id ?? null,
+    thumbnailIsPortrait: (thumbnail?.height ?? 0) > (thumbnail?.width ?? 0),
   };
 }

@@ -21,6 +21,11 @@ them; everyone can read published posts without an account.
   has no playback controls.
 - The homepage previews six posts. Older posts remain available in the archive,
   with upcoming dates shown before the Q&A preview below the feed.
+- A post card crops its photo to fill the full width. A portrait obituary poster
+  stays whole, because cropping it could hide the name. The post page always
+  shows the whole poster.
+- Every post card, with or without a photo, shows its type in the top right corner
+  and "Na vrhu" in the top left.
 - Media lightboxes contain keyboard focus, support arrow-key navigation, and
   restore focus to the opener when closed. They lock background scrolling, stay
   above the announcement bar, and close with Escape or the close control.

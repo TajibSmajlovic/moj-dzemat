@@ -2,13 +2,13 @@ import { spawn, type ChildProcess } from "node:child_process";
 import crypto from "node:crypto";
 import { once } from "node:events";
 import fs from "node:fs";
-import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { z } from "zod";
 
-import { exitOnUnsupportedNode } from "../checks/node-version";
+import { exitOnUnsupportedNode, prepareCheckout } from "../checks/environment";
+import { reserveLoopbackPort } from "../loopback-port";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const runtimePrefix = "moj-dzemat-agent-";
@@ -506,26 +506,6 @@ function delay(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
-function reserveLoopbackPort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const server = net.createServer();
-
-    server.addListener("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-
-      if (!address || typeof address === "string") {
-        server.close();
-        reject(new Error("Could not reserve a loopback port."));
-
-        return;
-      }
-
-      server.close((error) => (error ? reject(error) : resolve(address.port)));
-    });
-  });
-}
-
 function printStartupFailureLogs(processLogPath: string, logPath: string): void {
   for (const candidate of [processLogPath, logPath]) {
     if (!fs.existsSync(candidate)) continue;
@@ -643,6 +623,7 @@ async function main(): Promise<void> {
   const { command, options } = parseArguments(process.argv.slice(2));
 
   if (command === "start") {
+    prepareCheckout();
     await startCommand(options);
 
     return;
@@ -677,7 +658,7 @@ const entrypoint = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])
 
 if (entrypoint === import.meta.url) {
   exitOnUnsupportedNode();
-  main().catch((error) => {
+  main().catch((error: unknown) => {
     console.error(error instanceof Error ? error.message : error);
     process.exitCode ??= 1;
   });

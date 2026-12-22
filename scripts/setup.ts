@@ -1,9 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync } from "node:fs";
 
-import { exitOnUnsupportedNode } from "./checks/node-version";
+import { prepareCheckout } from "./checks/environment";
 
-exitOnUnsupportedNode();
+prepareCheckout();
 
 /**
    Makes a checkout ready for `npm run dev` and the test suites. A new worktree

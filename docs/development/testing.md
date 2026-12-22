@@ -87,8 +87,10 @@ removed on both success and failure.
 
 Run one verification workflow at a time per checkout. `agent:verify` isolates its
 groups for concurrent execution. Individually invoked commands still share
-generated types, `build/`, and the integration SQLite database. Use separate
-worktrees for simultaneous verification workflows.
+generated types and `build/`. Use separate worktrees for simultaneous
+verification workflows. ESLint, Prettier, Tailwind, and the Vite watcher skip
+worktrees nested under `.claude/worktrees/`, so checks in the main checkout cover
+only its own branch.
 
 ## Test commands
 
@@ -113,7 +115,13 @@ shared tests at the existing directory root.
 
 Unit and integration tests run through Vitest projects in the Node environment.
 A unit test that needs `window`, `document`, or other DOM globals starts with
-`// @vitest-environment happy-dom`. Use the existing helpers:
+`// @vitest-environment happy-dom`. A test in which no assertion runs fails.
+
+Integration test files run in parallel. Each run migrates a temporary SQLite
+database once, and every test file works on its own copy, so runs, worktrees, and
+branches do not affect each other. Tables are emptied after each test.
+
+Use the existing helpers:
 
 - `tests/factories.ts` for database rows when a factory exists.
 - `tests/helpers/route.ts` to call loaders and actions, and

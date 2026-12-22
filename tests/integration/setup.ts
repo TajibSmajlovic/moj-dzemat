@@ -1,35 +1,33 @@
 import { config } from "dotenv";
+import { randomUUID } from "node:crypto";
+import fs from "node:fs";
 import path from "node:path";
-import { afterAll, afterEach } from "vitest";
+import { afterAll, afterEach, inject } from "vitest";
 
-import { PROJECT_ROOT, TEST_DB_URL } from "./db";
 import { truncateAllTables } from "./truncate";
 
 // Load environment variables from .env file before any other code runs.
 // This ensures secrets and configuration are available for all modules.
-config({ path: path.join(PROJECT_ROOT, ".env") });
+config({ path: path.resolve(import.meta.dirname, "../../.env") });
 
 /**
- * Per-file integration setup. SQLite only supports a single writer, so the
- * vitest config already pins us to one worker + no file parallelism. On
- * top of that, we:
+ * Per-file integration setup. Vitest evaluates this file for every test file, so
+ * each one:
  *
- *   1. point every test at `prisma/integration.db`,
- *   2. delete rows from every table between tests so each case starts clean,
- *   3. clear the in-process caches that outlive those rows.
- *
- * The schema itself is migrated once per run in `global-setup.ts`, because
- * Vitest re-evaluates this file for every test file.
+ *   1. gets its own copy of the migrated template from `global-setup.ts`,
+ *   2. deletes rows from every table between tests so each case starts clean,
+ *   3. clears the in-process caches that outlive those rows.
  *
  * We avoid a per-test `prisma.$transaction` rollback because Prisma's
  * interactive transactions clash with queries outside the callback
  * (our server utilities talk to the shared singleton).
  */
 
-if (!process.env.DATABASE_URL_OVERRIDDEN) {
-  process.env.DATABASE_URL = TEST_DB_URL;
-  process.env.DATABASE_URL_OVERRIDDEN = "1";
-}
+const template = inject("databaseTemplate");
+const database = path.join(path.dirname(template), `${randomUUID()}.db`);
+
+fs.copyFileSync(template, database);
+process.env.DATABASE_URL = `file:${database}`;
 
 afterEach(async () => {
   const [{ invalidateActiveAnnouncement }, { invalidateCommunityInfo }] = await Promise.all([
@@ -51,4 +49,5 @@ afterAll(async () => {
   const { prisma } = await import("#app/server/db.server");
 
   await prisma.$disconnect();
+  fs.rmSync(database);
 });
