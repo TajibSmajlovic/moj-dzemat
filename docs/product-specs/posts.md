@@ -14,7 +14,8 @@ them; everyone can read published posts without an account.
 - A featured or pinned post can have a last day. It keeps the highlight through
   that whole day in Europe/Sarajevo. After it, the post leaves the featured
   section and sorts by its publication date. Its URL, content, and publication
-  date do not change, and nothing is sent.
+  date do not change, and nothing is sent. Each read compares the last day with
+  today, because no job can run at midnight while the idle Machine is suspended.
 - At most five published featured posts appear in the featured collection.
   Multiple items share one background. The eight-second rotation starts paused
   with reduced motion and stops on focus or manual navigation. A single item

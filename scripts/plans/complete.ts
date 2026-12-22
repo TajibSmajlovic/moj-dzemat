@@ -6,7 +6,6 @@ import { acceptanceCriteria } from "../checks/plan-metadata";
 
 const ACTIVE = "docs/exec-plans/active";
 const COMPLETED = "docs/exec-plans/completed";
-const INDEX = "docs/PLANS.md";
 const DOCUMENT_ROOTS = ["AGENTS.md", "ARCHITECTURE.md", "CONTRIBUTING.md", "README.md", "docs"];
 
 export class PlanCompletionError extends Error {
@@ -15,8 +14,8 @@ export class PlanCompletionError extends Error {
 
 /**
  * Performs the mechanical part of completing a plan: status and date, the
- * move to completed/, the index entry and links. Nothing is staged. Writing
- * the final evidence stays a human or agent task.
+ * move to completed/, and links. Nothing is staged. Writing the final
+ * evidence stays a human or agent task.
  */
 export function completePlan(rootDir: string, planPath: string, today: string): string {
   const fileName = path.basename(planPath);
@@ -41,10 +40,6 @@ export function completePlan(rootDir: string, planPath: string, today: string): 
   fs.writeFileSync(completedPath, markCompleted(contents, today));
   fs.rmSync(activePath);
   removeIfEmpty(path.dirname(activePath));
-
-  const indexPath = path.join(rootDir, INDEX);
-
-  fs.writeFileSync(indexPath, moveIndexEntry(fs.readFileSync(indexPath, "utf8"), fileName));
   rewriteLinks(rootDir, fileName);
 
   return path.relative(rootDir, completedPath);
@@ -60,49 +55,6 @@ function removeIfEmpty(directory: string): void {
   if (fs.readdirSync(directory).length === 0) {
     fs.rmdirSync(directory);
   }
-}
-
-/** Moves the plan's line from Active plans to the top of Completed plans. */
-function moveIndexEntry(index: string, fileName: string): string {
-  const lines = index.split("\n");
-  const entry = takeActiveEntry(lines, fileName);
-
-  // Completed plans are listed newest first.
-  lines.splice(
-    firstCompletedEntry(lines),
-    0,
-    entry.replace("exec-plans/active/", "exec-plans/completed/"),
-  );
-
-  return lines.join("\n");
-}
-
-function takeActiveEntry(lines: string[], fileName: string): string {
-  const position = lines.findIndex((line) => line.includes(`exec-plans/active/${fileName}`));
-
-  if (position === -1) {
-    throw new PlanCompletionError(`${INDEX} has no Active plans entry for ${fileName}.`);
-  }
-
-  const [entry = ""] = lines.splice(position, 1);
-
-  // Keep a single blank line where the entry was.
-  if (lines[position - 1] === "" && lines[position] === "") {
-    lines.splice(position, 1);
-  }
-
-  return entry;
-}
-
-function firstCompletedEntry(lines: string[]): number {
-  const heading = lines.indexOf("## Completed plans");
-  const position = lines.findIndex((line, index) => index > heading && line.startsWith("- ["));
-
-  if (heading === -1 || position === -1) {
-    throw new PlanCompletionError(`${INDEX} has no Completed plans list.`);
-  }
-
-  return position;
 }
 
 function rewriteLinks(rootDir: string, fileName: string): void {

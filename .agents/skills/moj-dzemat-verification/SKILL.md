@@ -58,9 +58,8 @@ evidence still exists after cleanup.
 
 ## Finish verification
 
-When a change meets the last acceptance criterion of an active plan, finish the
-plan in the same change with [`npm run plan:complete`](../../../docs/PLANS.md#completing-a-plan)
-before running `npm run docs:check`.
+[Complete the active plan](../../../docs/PLANS.md#completing-a-plan) before its
+pull request merges. CI fails a pull request that leaves a plan in `active/`.
 
 Run [`npm run agent:verify`](../../../docs/development/testing.md#full-verification)
 as the authoritative final check. Report the focused and full results, user flows checked,

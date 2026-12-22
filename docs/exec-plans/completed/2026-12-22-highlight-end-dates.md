@@ -1,6 +1,6 @@
-# Give featured posts, pinned posts and the announcement bar a last day
+# Give featured and pinned posts a last day
 
-Status: active
+Status: completed
 Updated: 2026-12-22
 Owner: Claude (agent), with product decisions from Tajib
 
@@ -9,11 +9,8 @@ remember to remove every highlight by hand, so old notices stay featured for
 months. On 2026-12-22 the public homepage filled all five featured slots, two of
 them with posts from 30 April.
 
-The work lands in two changes:
-
-1. **Posts** (this branch): featured and pinned posts.
-2. **Announcement bar**: after [PR #206](https://github.com/TajibSmajlovic/moj-dzemat/pull/206)
-   merges, because that PR rewrites the same form, list, route and intents.
+This plan covers posts, in [PR #219](https://github.com/TajibSmajlovic/moj-dzemat/pull/219).
+The issue stays open for the announcement bar, which [gets its own plan](#announcement-bar).
 
 ## Acceptance criteria
 
@@ -24,11 +21,7 @@ The work lands in two changes:
       the same, and nothing is sent.
 - [x] The public site and the admin list agree on both sides of midnight in
       Europe/Sarajevo, in summer and winter time.
-- [ ] A banner disappears after its last day, also when it is served from the
-      process-local cache. An older banner stays inactive and a newer one visible.
-- [ ] The banner alert behavior from PR #206 is unchanged, and an expired banner
-      can be activated again.
-- [ ] `npm run agent:verify` passes for both changes.
+- [x] `npm run agent:verify` passes.
 
 ## Decisions and reasons
 
@@ -65,21 +58,23 @@ and separate defaults per post type.
 - `orderBy: { pinned: "desc" }` in the public and admin lists. Prisma cannot order by
   an expression, so an expired pin would still sort first. The lists read running
   pins first and then the rest.
-- `getActiveAnnouncement()` caches the active row for five minutes. The banner change
-  must check the last day on every read, not only when the row is fetched.
-- PR #206 returns early when the stored `isActive` already matches the requested
-  state. After it merges, that check and the alert option must use the running
-  state, or an expired banner cannot be activated again.
 
-## Milestones
+## Announcement bar
 
-1. Posts: schema, reads, form, list, tests and stories. Done on 2026-12-22.
-2. Announcement bar. Waits for PR #206.
+Start after [PR #206](https://github.com/TajibSmajlovic/moj-dzemat/pull/206) merges, because
+that PR rewrites the same form, list, route and intents. What the next plan has to cover:
+
+- A banner disappears after its last day. `getActiveAnnouncement()` caches the active row
+  for five minutes, so check the last day on every read, not only when the row is fetched.
+- An older banner stays inactive and a newer one visible.
+- The alert behavior from PR #206 stays the same, and an expired banner can be activated
+  again. That PR returns early when the stored `isActive` already matches the requested
+  state, so that check and the alert option must use the running state.
 
 ## Evidence for posts
 
-- `npm run agent:verify` passed: 649 unit and integration tests, 222 Storybook tests,
-  86 browser tests, 12 production PWA tests, static checks and runtime smoke.
+- The final `npm run agent:verify` passed: 657 unit and integration tests, 228 Storybook
+  tests, 90 browser tests, 12 production PWA tests, static checks and runtime smoke.
 - `tests/unit/end-date.test.ts` checks the last second of the last day and the midnight
   after it in summer, winter and on both clock-change days.
 - `tests/integration/posts/public-post-visibility.server.test.ts` compares featured-only,
@@ -94,11 +89,12 @@ and separate defaults per post type.
 One full run failed because the new list story checked its dialog while it was still
 fading in. The story now waits for the dialog, like the existing dialog stories.
 
-After merging [PR #220](https://github.com/TajibSmajlovic/moj-dzemat/pull/220) from
-`master`, the full run passed 657 unit and integration tests, 86 browser tests, 12
-production PWA tests, static checks and runtime smoke. Two existing lightbox stories
-timed out waiting for their photo to load. That file then passed four runs alone, and
-the whole Storybook suite passed all 226 tests.
+A review of the visual report changed four things. Cards side by side keep their
+actions level when one has more badges. The notification note is back at the end of the
+settings, so forms without a highlight look the same as on `master`. The year of the last
+day no longer wraps alone. The report captures sticky bars and panels at their place in the
+page: the running app always had the action bar at the bottom of the screen and the settings
+level with the title. The local report against `master` fell from nine changed stories to two.
 
 ## Known limits
 
@@ -107,6 +103,9 @@ the whole Storybook suite passed all 226 tests.
   visitor of the morning may see a highlight that ended at midnight once more. This
   has not been measured in production.
 - A draft's last day counts from the save, not from its later publication.
+- When an action in the post list moves a post to another page, its confirmation message is
+  sometimes lost. `master` has the same problem: removing an old post from the top lost 5 of
+  16 messages there and 9 of 16 on this branch. The change itself is always saved.
 
 ## Recovery
 
