@@ -9,7 +9,7 @@ import {
   useState,
   ViewTransition,
 } from "react";
-import { useLocation, useNavigation } from "react-router";
+import { parsePath, useLocation, useNavigation } from "react-router";
 
 import {
   isPublicPathname,
@@ -21,12 +21,14 @@ const INTENT_FALLBACK_TIMEOUT_MS = 30_000;
 type SectionIntent = {
   token: number;
   targetUrl: string;
-  startedFromLocationKey: string;
+  startedFrom: { key: string; pathname: string };
 };
 
 type PublicViewTransitionContextValue = {
   sectionKey: string;
   sectionPending: boolean;
+  leavingPathname: string | undefined;
+  openingPathname: string | undefined;
   beginSection: (targetUrl: string, returnFocusId?: string) => void;
 };
 
@@ -53,7 +55,7 @@ export function PublicViewTransitionProvider({ children }: { children: React.Rea
   // A new key in the destination render makes the outgoing and incoming pages
   // separate exit and enter snapshots. Only section navigations change it, so
   // filters, pagination, and revalidation keep their route state.
-  if (intent && location.key !== intent.startedFromLocationKey && sectionKey !== location.key) {
+  if (intent && location.key !== intent.startedFrom.key && sectionKey !== location.key) {
     setSectionKey(location.key);
   }
 
@@ -69,10 +71,10 @@ export function PublicViewTransitionProvider({ children }: { children: React.Rea
       replaceIntent({
         targetUrl,
         token: ++nextTokenRef.current,
-        startedFromLocationKey: location.key,
+        startedFrom: { key: location.key, pathname: location.pathname },
       });
     },
-    [location.key, replaceIntent],
+    [location.key, location.pathname, replaceIntent],
   );
 
   const finishIntent = useCallback(
@@ -97,7 +99,7 @@ export function PublicViewTransitionProvider({ children }: { children: React.Rea
 
     if (
       navigationStartedForTokenRef.current === intent.token ||
-      location.key !== intent.startedFromLocationKey
+      location.key !== intent.startedFrom.key
     ) {
       finishIntent(intent.token);
     }
@@ -145,6 +147,8 @@ export function PublicViewTransitionProvider({ children }: { children: React.Rea
     () => ({
       sectionKey,
       sectionPending: intent !== null,
+      leavingPathname: intent?.startedFrom.pathname,
+      openingPathname: intent ? parsePath(intent.targetUrl).pathname : undefined,
       beginSection,
     }),
     [beginSection, intent, sectionKey],
@@ -183,4 +187,14 @@ export function useSuppressPublicRouteMotion(): boolean {
   const transition = useOptionalPublicViewTransition();
 
   return transition?.sectionPending ?? false;
+}
+
+/** Whether the pending section navigation opens or leaves this page. */
+export function usePublicTransitionOf(pathname: string): "opening" | "leaving" | null {
+  const transition = useOptionalPublicViewTransition();
+
+  if (transition?.openingPathname === pathname) return "opening";
+  if (transition?.leavingPathname === pathname) return "leaving";
+
+  return null;
 }

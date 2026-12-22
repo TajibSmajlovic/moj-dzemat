@@ -1,5 +1,3 @@
-import { ViewTransition } from "react";
-
 import { Maximize2, Pin } from "lucide-react";
 
 import { useLightbox } from "#app/components/media/media-lightbox";
@@ -25,6 +23,7 @@ import {
 import { postImageHref } from "#app/features/posts/post-routes";
 import type { PostTypeValue } from "#app/features/posts/post-type";
 import { formatDateLong, toIsoDate } from "#app/lib/date";
+import { MovingPhoto } from "#app/platform/view-transitions/moving-photo";
 
 type PostDetailPost = {
   slug: string;
@@ -185,7 +184,7 @@ function ExpandableImage({
       onClick={(event) => onOpen(index, event.currentTarget)}
       className="focus-visible:ring-ring group relative block w-full cursor-zoom-in overflow-hidden rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
     >
-      <ViewTransition name={`post-photo-${image.id}`} default="none" share="post-photo">
+      <MovingPhoto src={postImageHref(image.id)}>
         <img
           src={postImageHref(image.id)}
           alt={formatImageAlt(image, index, fallbackAlt)}
@@ -200,7 +199,7 @@ function ExpandableImage({
               : "aspect-video h-full w-full rounded-xl object-cover transition-transform duration-300 ease-out group-hover:scale-[1.015] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           }
         />
-      </ViewTransition>
+      </MovingPhoto>
       <span
         aria-hidden="true"
         className="bg-background/90 text-foreground ring-border/60 absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium opacity-0 shadow-sm ring-1 backdrop-blur-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"

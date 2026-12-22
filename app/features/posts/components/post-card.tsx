@@ -1,4 +1,3 @@
-import { ViewTransition, type ComponentProps } from "react";
 import { NavigationType, useNavigationType } from "react-router";
 
 import { Pin } from "lucide-react";
@@ -10,8 +9,13 @@ import { postHref, postImageHref } from "#app/features/posts/post-routes";
 import { cn } from "#app/lib/cn";
 import { formatDateLong, toIsoDate } from "#app/lib/date";
 import { cardReveal, useEntranceMotion } from "#app/lib/motion";
+import { MovingPhoto } from "#app/platform/view-transitions/moving-photo";
 import { PublicTransitionLink } from "#app/platform/view-transitions/public-transition-link";
-import { useSuppressPublicRouteMotion } from "#app/platform/view-transitions/public-view-transition-provider";
+import {
+  usePublicTransitionOf,
+  useSuppressPublicRouteMotion,
+} from "#app/platform/view-transitions/public-view-transition-provider";
+import { photoOverlayName } from "#app/platform/view-transitions/view-transition-model";
 
 type PostCardProps = {
   post: PostCardData;
@@ -26,6 +30,11 @@ export function PostCard({ post, priority }: PostCardProps) {
   const suppressRouteMotion = useSuppressPublicRouteMotion();
   const skipEntrance = navigationType === NavigationType.Pop || suppressRouteMotion;
   const entrance = useEntranceMotion(cardReveal, skipEntrance);
+  // Landscape posters lose only their margin to the crop. A portrait one would lose the name.
+  const showWholePoster = post.type === "smrtovnica" && Boolean(post.thumbnailIsPortrait);
+  const articleTransition = usePublicTransitionOf(href);
+  // A narrow whole poster would visibly stretch on its way to the article.
+  const photoTransition = thumbnail && !showWholePoster ? articleTransition : null;
 
   return (
     <motion.article
@@ -36,13 +45,15 @@ export function PostCard({ post, priority }: PostCardProps) {
         "motion-reduce:transition-none",
       )}
     >
-      {post.pinned && <PinnedBadge />}
+      <CardBadges post={post} photoTransition={photoTransition} />
 
-      {thumbnail ? (
-        <CardPhoto post={post} src={thumbnail} priority={priority} />
-      ) : (
-        // A photo clips the badge to the card's corner. Without one, the badge follows it itself.
-        <TypeBadge type={post.type} className="rounded-tr-[calc(var(--radius-xl)-1px)]" />
+      {thumbnail && (
+        <CardPhoto
+          src={thumbnail}
+          whole={showWholePoster}
+          moves={photoTransition !== null}
+          priority={priority}
+        />
       )}
 
       {/* Without a photo, the text starts below the badges. */}
@@ -86,18 +97,58 @@ export function PostCard({ post, priority }: PostCardProps) {
   );
 }
 
-function CardPhoto({ post, src, priority }: PostCardProps & { src: string }) {
-  // Landscape posters lose only their margin to the crop. A portrait one would lose the name.
-  const showWholePoster = post.type === "smrtovnica" && post.thumbnailIsPortrait;
+/** A layer over the whole card, so the badges stay above a moving photo. */
+function CardBadges({
+  post,
+  photoTransition,
+}: {
+  post: PostCardData;
+  photoTransition: ReturnType<typeof usePublicTransitionOf>;
+}) {
+  return (
+    <div
+      className="pointer-events-none absolute inset-0 z-20"
+      style={{
+        viewTransitionName: photoOverlayName(
+          photoTransition && (photoTransition === "opening" ? "outgoing" : "incoming"),
+        ),
+      }}
+    >
+      {post.pinned && (
+        <div className="bg-secondary text-secondary-foreground absolute -top-2 -left-2 flex items-center gap-1 rounded-full px-2 py-0.5 shadow-md sm:px-2.5 sm:py-1">
+          <Pin className="h-3 w-3 fill-current sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+          <span className="text-[11px] font-semibold tracking-wide uppercase sm:text-xs">
+            Na vrhu
+          </span>
+        </div>
+      )}
+      <div className="flex h-full items-start justify-end overflow-hidden rounded-[calc(var(--radius-xl)-1px)]">
+        <PostTypeBadge
+          type={post.type}
+          variant={post.thumbnailId ? "overlay" : "default"}
+          className="rounded-none rounded-bl-xl px-3 py-1 text-xs sm:px-3.5 sm:text-sm"
+        />
+      </div>
+    </div>
+  );
+}
 
+type CardPhotoProps = Pick<PostCardProps, "priority"> & {
+  src: string;
+  /** Shown uncropped, with room left at the sides. */
+  whole: boolean;
+  moves: boolean;
+};
+
+function CardPhoto({ src, whole, moves, priority }: CardPhotoProps) {
   return (
     <div
       className={cn(
         "relative isolate aspect-video w-full overflow-hidden rounded-t-[calc(var(--radius-xl)-1px)]",
-        showWholePoster && "bg-muted/50",
+        whole && "bg-muted/50",
       )}
     >
-      <ViewTransition name={`post-photo-${post.thumbnailId}`} default="none" share="post-photo">
+      <MovingPhoto src={src} moves={moves}>
         <img
           src={src}
           alt=""
@@ -107,37 +158,12 @@ function CardPhoto({ post, src, priority }: PostCardProps & { src: string }) {
           decoding="async"
           fetchPriority={priority ? "high" : undefined}
           className={
-            showWholePoster
+            whole
               ? "mx-auto h-full w-auto"
               : "h-full w-full rounded-t-[calc(var(--radius-xl)-1px)] object-cover transition-transform duration-500 ease-out group-hover:will-change-transform motion-reduce:transition-none sm:group-hover:scale-[1.012] motion-reduce:sm:group-hover:scale-100"
           }
         />
-      </ViewTransition>
-      <TypeBadge type={post.type} variant="overlay" />
-    </div>
-  );
-}
-
-/** Fills the top right corner of every card, opposite `PinnedBadge`. */
-function TypeBadge({ className, ...badge }: ComponentProps<typeof PostTypeBadge>) {
-  return (
-    <div className="post-card-transition-decoration pointer-events-none absolute top-0 right-0 z-20 flex transition-opacity duration-100 ease-out motion-reduce:transition-none">
-      <PostTypeBadge
-        {...badge}
-        className={cn(
-          "rounded-none rounded-bl-xl px-3 py-1 text-xs sm:px-3.5 sm:text-sm",
-          className,
-        )}
-      />
-    </div>
-  );
-}
-
-function PinnedBadge() {
-  return (
-    <div className="post-card-transition-decoration bg-secondary text-secondary-foreground pointer-events-none absolute -top-2 -left-2 z-20 flex items-center gap-1 rounded-full px-2 py-0.5 shadow-md transition-opacity duration-100 ease-out motion-reduce:transition-none sm:px-2.5 sm:py-1">
-      <Pin className="h-3 w-3 fill-current sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-      <span className="text-[11px] font-semibold tracking-wide uppercase sm:text-xs">Na vrhu</span>
+      </MovingPhoto>
     </div>
   );
 }
