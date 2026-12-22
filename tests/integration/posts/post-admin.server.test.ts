@@ -913,6 +913,37 @@ describe("createOrUpdatePostFromForm", () => {
       expect(videos.map((video) => video.providerId)).toEqual([VIDEO_TWO]);
     });
 
+    it("adds a new image after the ones that stay, so the cover does not change", async () => {
+      const { user } = await createUser();
+      const post = await createPost({ authorId: user.id, slug: "galerija" });
+
+      // Deleting the first three of four images leaves the last one in its old place.
+      await prisma.postImage.create({
+        data: {
+          postId: post.id,
+          contentType: "image/webp",
+          altText: "Postojeća",
+          data: new Uint8Array([1]),
+          byteSize: 1,
+          position: 3,
+        },
+      });
+      const formData = validPostFormData({ slug: "galerija" });
+
+      formData.set("id", post.id);
+      formData.append("images", tinyPngFile("nova.png"));
+      formData.append("newImageAltText", "Nova");
+
+      expect(statusOf(await save(formData, user.id, "update"))).toBe(302);
+      const images = await prisma.postImage.findMany({
+        where: { postId: post.id },
+        orderBy: { position: "asc" },
+        select: { altText: true },
+      });
+
+      expect(images).toEqual([{ altText: "Postojeća" }, { altText: "Nova" }]);
+    });
+
     it("rejects updates that would steal another post's slug", async () => {
       const { user } = await createUser();
       const a = await createPost({ authorId: user.id, slug: "prvi" });

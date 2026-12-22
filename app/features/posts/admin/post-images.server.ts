@@ -13,8 +13,12 @@ export async function createImageRows(
 ) {
   if (processedImages.length === 0) return;
 
-  const currentCount = await tx.postImage.count({ where: { postId } });
-  const remaining = MAX_IMAGES_PER_POST - currentCount;
+  const { _count, _max } = await tx.postImage.aggregate({
+    where: { postId },
+    _count: true,
+    _max: { position: true },
+  });
+  const remaining = MAX_IMAGES_PER_POST - _count;
 
   if (remaining <= 0) {
     throw new FormError(`Objava već ima maksimalan broj slika (${MAX_IMAGES_PER_POST}).`);
@@ -25,6 +29,9 @@ export async function createImageRows(
       `Možete dodati još najviše ${remaining} ${remaining === 1 ? "sliku" : "slike"}.`,
     );
   }
+
+  // Deleting an image leaves a gap, so the count can be lower than the last position.
+  const first = (_max.position ?? -1) + 1;
 
   await Promise.all(
     processedImages.map((processed, index) =>
@@ -37,7 +44,7 @@ export async function createImageRows(
           byteSize: processed.byteSize,
           width: processed.width,
           height: processed.height,
-          position: currentCount + index,
+          position: first + index,
         },
       }),
     ),
