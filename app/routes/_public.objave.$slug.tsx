@@ -9,6 +9,8 @@ import { ShareButton } from "#app/components/share-button";
 import { BackButton } from "#app/components/ui/back-link";
 import { Button } from "#app/components/ui/button";
 import { PostDetailArticle } from "#app/features/posts/components/post-detail-article";
+import { eventLine } from "#app/features/posts/post-event";
+import { postEventSelect, toPostEventViews } from "#app/features/posts/post-events.server";
 import { adminPostHref, postHref } from "#app/features/posts/post-routes";
 import { buildPostPageMeta } from "#app/features/posts/post-seo";
 import { PostSnapshotCapture } from "#app/features/pwa/post-snapshot-capture";
@@ -40,12 +42,19 @@ export async function loader({ params }: Route.LoaderArgs) {
         orderBy: { position: "asc" },
         select: { id: true, providerId: true },
       },
+      events: { select: postEventSelect },
     },
   });
 
   invariantResponse(post, "Objava nije pronađena.", { status: 404 });
 
-  return { post, siteUrl: env().APP_URL };
+  const siteUrl = env().APP_URL;
+  const events = toPostEventViews({ post, isPublic: true, siteUrl });
+
+  return {
+    post: { ...post, events, eventLines: events.map((event) => eventLine(event)) },
+    siteUrl,
+  };
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {

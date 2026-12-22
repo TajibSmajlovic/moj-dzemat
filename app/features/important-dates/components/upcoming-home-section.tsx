@@ -1,0 +1,149 @@
+import { ChevronDown, Clock, MapPin } from "lucide-react";
+
+import { CalendarMenu } from "#app/components/calendar-menu";
+import type { UpcomingEntry } from "#app/features/important-dates/upcoming";
+import { formatYmdDayMonth, formatYmdLong, getYmdBadgeParts } from "#app/lib/date";
+import { PublicTransitionLink } from "#app/platform/view-transitions/public-transition-link";
+
+const VISIBLE_ENTRIES = 6;
+
+type Props = {
+  entries: UpcomingEntry[];
+  todayYmd: string;
+};
+
+export function UpcomingHomeSection({ entries, todayYmd }: Props) {
+  if (entries.length === 0) {
+    return null;
+  }
+
+  const visible = entries.slice(0, VISIBLE_ENTRIES);
+  const rest = entries.slice(VISIBLE_ENTRIES);
+
+  return (
+    <section aria-labelledby="upcoming-home-heading" className="mb-8 sm:mb-10">
+      <h2
+        id="upcoming-home-heading"
+        className="font-display text-foreground mb-3 text-lg font-semibold text-balance sm:mb-4 sm:text-xl"
+      >
+        Događaji i važni datumi
+      </h2>
+
+      <div className="border-border/60 bg-card @container rounded-xl border wrap-anywhere shadow-xs">
+        <EntryList entries={visible} todayYmd={todayYmd} />
+
+        {rest.length > 0 ? (
+          <details className="group/more border-border/60 border-t">
+            <summary className="text-primary focus-visible:ring-ring flex min-h-11 cursor-pointer list-none items-center justify-center gap-2 rounded-b-xl px-4 text-sm font-medium focus:outline-none focus-visible:ring-2 [&::-webkit-details-marker]:hidden">
+              Prikaži još ({rest.length})
+              <ChevronDown
+                className="h-4 w-4 transition-transform group-open/more:rotate-180 motion-reduce:transition-none"
+                aria-hidden="true"
+              />
+            </summary>
+            <div className="border-border/60 border-t">
+              <EntryList entries={rest} todayYmd={todayYmd} />
+            </div>
+          </details>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function EntryList({ entries, todayYmd }: Props) {
+  return (
+    <ul className="divide-border/60 divide-y">
+      {entries.map((entry) => (
+        <EntryRow key={entry.key} entry={entry} todayYmd={todayYmd} />
+      ))}
+    </ul>
+  );
+}
+
+function relativeDay(date: string, today: string) {
+  const days = (Date.parse(date) - Date.parse(today)) / 86_400_000;
+
+  if (days === 0) return "Danas";
+  if (days === 1) return "Sutra";
+
+  return `Za ${days} ${days % 10 === 1 && days % 100 !== 11 ? "dan" : "dana"}`;
+}
+
+function laterDaysLabel(days: string[]) {
+  const names = days.map((day) => formatYmdDayMonth(day)).join(", ");
+
+  return days.length === 1 ? `Još jedan termin: ${names}` : `Još ${days.length} termina: ${names}`;
+}
+
+function EntryRow({ entry, todayYmd }: { entry: UpcomingEntry; todayYmd: string }) {
+  const { day, title, description, timeLabel, location, laterDays, announcement } = entry;
+  const badge = getYmdBadgeParts(day);
+
+  return (
+    <li className="flex items-start gap-4 p-4 sm:px-5 @max-[13rem]:flex-col">
+      {badge ? (
+        <time
+          dateTime={day}
+          aria-label={formatYmdLong(day)}
+          className="bg-primary/10 flex w-16 shrink-0 flex-col items-center rounded-lg px-2 py-2 text-center"
+        >
+          <span className="text-gold-foreground text-[0.65rem] font-semibold tracking-[0.12em] uppercase">
+            {badge.month}
+          </span>
+          <span className="text-primary text-2xl leading-none font-bold tabular-nums">
+            {badge.day}
+          </span>
+          <span className="text-muted-foreground mt-0.5 text-[0.65rem] font-medium uppercase">
+            {badge.weekday}
+          </span>
+        </time>
+      ) : null}
+
+      <div className="min-w-0 flex-1 space-y-1 self-center">
+        <p className="text-primary text-xs font-semibold">
+          {relativeDay(day, todayYmd)}{" "}
+          <span className="text-muted-foreground font-normal">· {formatYmdLong(day)}</span>
+        </p>
+        <h3 className="font-display text-foreground leading-snug font-semibold text-pretty">
+          {announcement ? (
+            <PublicTransitionLink
+              to={announcement.href}
+              prefetch="intent"
+              className="hover:text-primary focus-visible:ring-ring rounded-sm underline-offset-4 hover:underline focus:outline-none focus-visible:ring-2"
+            >
+              {title}
+            </PublicTransitionLink>
+          ) : (
+            title
+          )}
+        </h3>
+        {timeLabel || location ? (
+          <p className="text-foreground/90 flex flex-wrap gap-x-4 gap-y-1 text-sm leading-6">
+            {timeLabel ? (
+              <span className="flex items-start gap-1.5">
+                <Clock className="text-primary mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="first-letter:uppercase">{timeLabel}</span>
+              </span>
+            ) : null}
+            {location ? (
+              <span className="flex min-w-0 items-start gap-1.5">
+                <MapPin className="text-primary mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="min-w-0">{location}</span>
+              </span>
+            ) : null}
+          </p>
+        ) : null}
+        {laterDays.length > 0 ? (
+          <p className="text-muted-foreground text-sm">{laterDaysLabel(laterDays)}</p>
+        ) : null}
+        {description ? (
+          <p className="text-muted-foreground line-clamp-2 text-sm leading-6 text-pretty">
+            {description}
+          </p>
+        ) : null}
+        {announcement ? <CalendarMenu eventName={title} links={announcement.calendar} /> : null}
+      </div>
+    </li>
+  );
+}

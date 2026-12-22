@@ -47,7 +47,7 @@ test.describe("admin / važni datumi", () => {
     await expect(newRow.getByText("Svake godine")).toBeVisible();
 
     await page.goto(href("/"));
-    const homeSection = page.getByRole("region", { name: "Važni datumi" });
+    const homeSection = page.getByRole("region", { name: "Događaji i važni datumi" });
 
     await expect(homeSection.getByText(title)).toBeVisible();
 
@@ -90,7 +90,7 @@ test.describe("admin / važni datumi", () => {
     await expect(homeSection.getByText(editedTitle)).toHaveCount(0);
   });
 
-  test("keeps a one-time date from next year out of the current home page", async ({ page }) => {
+  test("shows a one-time date from next year on the home page", async ({ page }) => {
     await loginAsAdmin(page);
     await page.goto(href("/admin/vazni-datumi"));
 
@@ -104,9 +104,9 @@ test.describe("admin / važni datumi", () => {
 
     await expect(page.getByRole("row").filter({ hasText: nextYearTitle })).toBeVisible();
     await page.goto(href("/"));
-    const homeSection = page.getByRole("region", { name: "Važni datumi" });
+    const homeSection = page.getByRole("region", { name: "Događaji i važni datumi" });
 
     await expect(homeSection.getByText(SEEDED_IMPORTANT_DATES[0].title)).toBeVisible();
-    await expect(homeSection.getByText(nextYearTitle)).toHaveCount(0);
+    await expect(homeSection.getByText(nextYearTitle)).toBeVisible();
   });
 });

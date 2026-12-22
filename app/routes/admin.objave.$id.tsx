@@ -10,6 +10,7 @@ import {
   parsePostFormData,
 } from "#app/features/posts/admin/post-admin.server";
 import { PostAdminIntents } from "#app/features/posts/admin/post-intents";
+import { postEventSelect, toPostEvents } from "#app/features/posts/post-events.server";
 import { requireId } from "#app/lib/id";
 import { assertUnreachable, parseIntent, isSubmittingIntent } from "#app/lib/intent";
 import { invariantResponse } from "#app/lib/invariant";
@@ -40,6 +41,7 @@ const POST_FORM_SELECT = {
     orderBy: { position: "asc" as const },
     select: { id: true, url: true, providerId: true },
   },
+  events: { select: postEventSelect },
 } as const;
 
 const SUPPORTED_INTENTS = {
@@ -69,7 +71,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   const environment = env();
 
   return {
-    post,
+    post: { ...post, events: toPostEvents(post.events) },
     webPushEnabled: environment.WEB_PUSH_ENABLED,
     notificationDecisionRecorded: notification !== null,
   };

@@ -14,6 +14,7 @@ describe("PostFormSchema", () => {
     expect(PostFormSchema.parse(valid)).toEqual({
       ...valid,
       slugSource: "manual",
+      events: [],
       publish: false,
       notifyOnPublish: false,
       featured: false,

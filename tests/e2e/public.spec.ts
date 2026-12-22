@@ -58,13 +58,17 @@ test.describe("public", () => {
     expect(firstCard?.height).toBeLessThan(300);
 
     const dates = await page
-      .getByRole("heading", { name: "Važni datumi", exact: true })
+      .getByRole("heading", { name: "Događaji i važni datumi", exact: true })
+      .boundingBox();
+    const feed = await page
+      .getByRole("heading", { name: "Najnovije objave", exact: true })
       .boundingBox();
     const questions = await page
       .getByRole("heading", { name: "Pitanja i odgovori", exact: true })
       .boundingBox();
 
-    expect(dates?.y).toBeLessThan(questions!.y);
+    expect(dates?.y).toBeLessThan(feed!.y);
+    expect(feed?.y).toBeLessThan(questions!.y);
     expect(questions?.y).toBeLessThan(3 * 844);
     await expectNoHorizontalOverflow(page);
 

@@ -25,6 +25,10 @@ import { useFetcherToast } from "#app/components/ui/sonner";
 import { Textarea } from "#app/components/ui/textarea";
 import { FromImageNote } from "#app/features/posts/admin/components/from-image-note";
 import { NewImagesSection } from "#app/features/posts/admin/components/new-images-section";
+import {
+  PostEventsSection,
+  toEventFormValue,
+} from "#app/features/posts/admin/components/post-events-section";
 import { PostFlags } from "#app/features/posts/admin/components/post-flags";
 import { RichEditor } from "#app/features/posts/admin/components/rich-editor";
 import { VideosSection } from "#app/features/posts/admin/components/videos-section";
@@ -47,12 +51,15 @@ import {
   useImageReading,
   type ReadingState,
 } from "#app/features/posts/admin/use-image-reading";
+import type { PostEvent } from "#app/features/posts/post-event";
 import { adminPostPreviewHref, postHref, postImageHref } from "#app/features/posts/post-routes";
 import {
   MAX_IMAGES_PER_POST,
   MAX_IMAGE_ALT_TEXT_LENGTH,
   MAX_TITLE_LENGTH,
   PostFormSchema,
+  type PostFormInput,
+  type PostFormOutput,
 } from "#app/features/posts/post-schema";
 import { MAX_SLUG_LENGTH } from "#app/features/posts/post-slug";
 import type { PostStatusValue } from "#app/features/posts/post-status";
@@ -81,6 +88,7 @@ type SavedPost = {
   notifyOnPublish: boolean;
   images: PostFormImage[];
   videos?: PostFormVideo[];
+  events: PostEvent[];
 };
 
 type PostFormProps = {
@@ -190,6 +198,8 @@ export function PostForm({
           <SlugField field={fields.slug} draft={draft} dispatch={dispatch} isEdit={isEdit} />
           <TypeField field={fields.type} type={draft.type} onChange={changeType} />
 
+          <PostEventsSection form={form} field={fields.events} />
+
           <PostBodyField field={fields.body} draft={draft} dispatch={dispatch} />
         </PostFormLayout>
       </div>
@@ -277,11 +287,17 @@ function savedPostDraftOf(post: SavedPost): PostDraft {
 }
 
 function usePostForm(post: SavedPost | undefined, lastResult: PostFormProps["lastResult"]) {
-  return useForm({
+  return useForm<PostFormInput, PostFormOutput>({
     id: "post-form",
     lastResult,
     defaultValue: post
-      ? { title: post.title, slug: post.slug, type: post.type, body: post.body }
+      ? {
+          title: post.title,
+          slug: post.slug,
+          type: post.type,
+          body: post.body,
+          events: post.events.map((event) => toEventFormValue(event)),
+        }
       : undefined,
     shouldValidate: "onBlur",
     shouldRevalidate: "onInput",

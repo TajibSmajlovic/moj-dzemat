@@ -7,10 +7,13 @@ import {
   formatDateShort,
   formatYmdDayMonth,
   formatYmdLong,
+  formatYmdWithWeekday,
   getTodayYmd,
   getYmdBadgeParts,
   isValidYmd,
+  siteInstant,
   toIsoDate,
+  upcomingWindow,
   ymdToUtcDate,
   ymdWithYear,
 } from "#app/lib/date";
@@ -224,5 +227,46 @@ describe("ymdWithYear", () => {
   it("rejects invalid input and invalid target years", () => {
     expect(ymdWithYear("2026-02-30", 2028)).toBeNull();
     expect(ymdWithYear("2026-06-16", NaN)).toBeNull();
+  });
+});
+
+describe("formatYmdWithWeekday", () => {
+  it("names the weekday of the calendar day", () => {
+    expect(formatYmdWithWeekday("2027-01-02")).toBe("subota, 2. januar 2027.");
+    expect(formatYmdWithWeekday("2026-12-23")).toBe("srijeda, 23. decembar 2026.");
+    expect(formatYmdWithWeekday("2027-02-29")).toBe("");
+  });
+});
+
+describe("upcomingWindow", () => {
+  it("runs to the same day next year", () => {
+    expect(upcomingWindow("2026-12-22")).toEqual({ fromYmd: "2026-12-22", untilYmd: "2027-12-22" });
+  });
+
+  it("ends with February when it starts on a leap day", () => {
+    expect(upcomingWindow("2028-02-29")).toEqual({ fromYmd: "2028-02-29", untilYmd: "2029-03-01" });
+  });
+});
+
+describe("siteInstant", () => {
+  const NINE = 9 * 60;
+
+  it("reads the Sarajevo clock in winter and summer", () => {
+    expect(siteInstant("2027-01-02", NINE).toISOString()).toBe("2027-01-02T08:00:00.000Z");
+    expect(siteInstant("2026-07-04", NINE).toISOString()).toBe("2026-07-04T07:00:00.000Z");
+  });
+
+  it("uses the right offset on both sides of the spring clock change", () => {
+    expect(siteInstant("2027-03-28", 90).toISOString()).toBe("2027-03-28T00:30:00.000Z");
+    expect(siteInstant("2027-03-28", 210).toISOString()).toBe("2027-03-28T01:30:00.000Z");
+  });
+
+  it("uses the right offset on both sides of the autumn clock change", () => {
+    expect(siteInstant("2026-10-25", 90).toISOString()).toBe("2026-10-24T23:30:00.000Z");
+    expect(siteInstant("2026-10-25", 210).toISOString()).toBe("2026-10-25T02:30:00.000Z");
+  });
+
+  it("stays on the day before midnight UTC for a time just after midnight", () => {
+    expect(siteInstant("2027-01-01", 15).toISOString()).toBe("2026-12-31T23:15:00.000Z");
   });
 });

@@ -11,6 +11,7 @@ import {
 } from "#app/components/ui/carousel";
 import { MediaLightbox } from "#app/features/posts/components/media-lightbox";
 import { PostArticleJsonLd } from "#app/features/posts/components/post-article-json-ld";
+import { PostEvents, type PostEventView } from "#app/features/posts/components/post-events";
 import { PostTypeBadge } from "#app/features/posts/components/post-type-badge";
 import { YouTubeFacade } from "#app/features/posts/components/youtube-facade";
 import {
@@ -34,6 +35,7 @@ type PostDetailPost = {
   pinned: boolean;
   images: PostImage[];
   videos: PostVideo[];
+  events: PostEventView[];
 };
 
 type PostDetailArticleProps = {
@@ -79,6 +81,8 @@ export function PostDetailArticle({
             </time>
           </div>
         </div>
+
+        <PostEvents events={post.events} />
 
         {media.length > 0 ? (
           <PostMediaCarousel

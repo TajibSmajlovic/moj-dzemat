@@ -653,6 +653,28 @@
         font-size: 0.875rem;
       }
 
+      .offline-events {
+        margin: 0 0 1.5rem;
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        padding: 0;
+        list-style: none;
+      }
+
+      .offline-event {
+        padding: 0.75rem 1rem;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+
+      .offline-event::first-letter {
+        text-transform: uppercase;
+      }
+
+      .offline-event + .offline-event {
+        border-top: 1px solid var(--border);
+      }
+
       .offline-media-placeholder {
         border: 1px dashed var(--border);
         border-radius: 0.75rem;

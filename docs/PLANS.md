@@ -88,6 +88,8 @@ Do not mark a plan complete because time or context ran out.
 
 ## Active plans
 
+- [Event times in posts and one upcoming list](exec-plans/active/2026-12-22-post-events.md)
+
 ## Completed plans
 
 Completed plans are dated historical records. Their starting state, test counts,

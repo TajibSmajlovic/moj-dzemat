@@ -34,6 +34,10 @@ export function postNotificationResolverHref(id: string): string {
   return href("/objave/otvori/:id", { id });
 }
 
+export function postEventFileHref(id: string): string {
+  return href("/resources/dogadjaji/:id/termin.ics", { id });
+}
+
 export function postsArchiveHref({
   activeType = "all",
   page = 1,
