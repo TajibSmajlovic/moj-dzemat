@@ -5,6 +5,7 @@ import { parseWithZod } from "@conform-to/zod/v4";
 import { ChevronDown, MessageCircleQuestion, ShieldCheck } from "lucide-react";
 import { motion } from "motion/react";
 
+import { EmptyState } from "#app/components/empty-state";
 import { PageMain } from "#app/components/layout/page-main";
 import { Button } from "#app/components/ui/button";
 import {
@@ -264,13 +265,12 @@ function AnsweredQuestions({
 
 function NoAnsweredQuestions() {
   return (
-    <div className="border-border/60 bg-card rounded-lg border p-6 text-center shadow-xs sm:p-8">
-      <MessageCircleQuestion className="text-primary mx-auto mb-3 size-9" aria-hidden="true" />
-      <p className="text-muted-foreground text-sm leading-6 sm:text-base">
-        Još nema odgovorenih pitanja. Budite prvi koji će postaviti pitanje.
-      </p>
-      <AskButton />
-    </div>
+    <EmptyState
+      icon={MessageCircleQuestion}
+      heading="Još nema odgovorenih pitanja"
+      description="Budite prvi koji će postaviti pitanje. Objavljujemo ga zajedno s odgovorom."
+      action={<AskButton />}
+    />
   );
 }
 

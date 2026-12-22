@@ -4,6 +4,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { FeaturedPosts } from "#app/features/posts/components/featured-posts";
+import { NoPosts } from "#app/features/posts/components/no-posts";
 import { PostDetailArticle } from "#app/features/posts/components/post-detail-article";
 import { PostFilter } from "#app/features/posts/components/post-filter";
 import { PostTypeBadge } from "#app/features/posts/components/post-type-badge";
@@ -169,8 +170,10 @@ async function openLightbox(canvasElement: HTMLElement) {
   });
 
   await waitFor(() => expect(dialog).toBeVisible());
-  await waitFor(() =>
-    expect(within(dialog).getByRole("button", { name: "Povećaj sliku" })).toBeEnabled(),
+  // Zoom waits for the image to load, which takes over a second on a busy computer.
+  await waitFor(
+    () => expect(within(dialog).getByRole("button", { name: "Povećaj sliku" })).toBeEnabled(),
+    { timeout: 5000 },
   );
 
   return opener;
@@ -194,6 +197,11 @@ export const Lightbox: StoryObj = {
     );
     await waitFor(() => expect(opener).toHaveFocus());
   },
+};
+
+export const NoPostsYet: StoryObj = { render: () => <NoPosts activeType="all" /> };
+export const NoPostsOfType: StoryObj = {
+  render: () => <NoPosts activeType="hutba" action={<a href="/objave">Sve objave</a>} />,
 };
 
 export const PinnedArticle: StoryObj = {

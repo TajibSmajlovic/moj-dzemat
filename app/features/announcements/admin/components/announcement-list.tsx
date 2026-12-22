@@ -1,10 +1,10 @@
-import { Eye, EyeOff, Pencil } from "lucide-react";
+import { Eye, EyeOff, Megaphone, Pencil } from "lucide-react";
 
 import { AdminPanel } from "#app/components/admin/admin-panel";
 import { DeleteRecordButton } from "#app/components/admin/delete-record-button";
-import { EmptyState } from "#app/components/admin/empty-state";
 import { IconActionButton } from "#app/components/admin/icon-action-button";
 import { OptimisticToggleIconButton } from "#app/components/admin/optimistic-toggle-button";
+import { EmptyState } from "#app/components/empty-state";
 import { Badge } from "#app/components/ui/badge";
 import {
   Table,
@@ -34,11 +34,11 @@ type Props = {
 export function AnnouncementList({ announcements, deletingId, onEdit }: Props) {
   if (announcements.length === 0) {
     return (
-      <EmptyState>
-        <p className="text-muted-foreground">
-          Još nema poruka na traci. Kliknite 'Nova poruka' za početak.
-        </p>
-      </EmptyState>
+      <EmptyState
+        icon={Megaphone}
+        heading="Još nema poruka na traci"
+        description="Kliknite 'Nova poruka' za početak."
+      />
     );
   }
 

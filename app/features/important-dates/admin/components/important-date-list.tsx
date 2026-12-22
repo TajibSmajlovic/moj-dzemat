@@ -1,11 +1,11 @@
 import { Link } from "react-router";
 
-import { CalendarOff, Pencil, RefreshCw } from "lucide-react";
+import { CalendarDays, CalendarOff, Pencil, RefreshCw } from "lucide-react";
 
 import { AdminPanel } from "#app/components/admin/admin-panel";
 import { DeleteRecordButton } from "#app/components/admin/delete-record-button";
-import { EmptyState } from "#app/components/admin/empty-state";
 import { IconActionButton } from "#app/components/admin/icon-action-button";
+import { EmptyState } from "#app/components/empty-state";
 import {
   Table,
   TableBody,
@@ -42,11 +42,11 @@ type Props = {
 export function ImportantDateList({ importantDates, deletingId, getEditHref }: Props) {
   if (importantDates.length === 0) {
     return (
-      <EmptyState>
-        <p className="text-muted-foreground">
-          Još nema važnih datuma. Kliknite 'Novi datum' za početak.
-        </p>
-      </EmptyState>
+      <EmptyState
+        icon={CalendarDays}
+        heading="Još nema važnih datuma"
+        description="Kliknite 'Novi datum' za početak."
+      />
     );
   }
 

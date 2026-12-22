@@ -177,12 +177,15 @@ export default function AdminPostsList({ actionData, loaderData }: Route.Compone
         title="Objave"
         description="Objave na vrhu prikazuju se prve. Istaknute objave prikazuju se u glavnom dijelu početne stranice."
         actions={
-          <Button type="button" size="lg" className="gap-2 rounded-xl shadow-lg" asChild>
-            <Link to={href("/admin/objave/nova")}>
-              <Plus className="h-5 w-5" aria-hidden="true" />
-              Nova objava
-            </Link>
-          </Button>
+          // Without posts the empty list offers the same step.
+          posts.length > 0 ? (
+            <Button type="button" size="lg" className="gap-2 rounded-xl shadow-lg" asChild>
+              <Link to={href("/admin/objave/nova")}>
+                <Plus className="h-5 w-5" aria-hidden="true" />
+                Nova objava
+              </Link>
+            </Button>
+          ) : null
         }
       />
 

@@ -1,13 +1,14 @@
 import { href, Link } from "react-router";
 
-import { Eye, EyeOff, ImageIcon, Pencil, Pin, Star } from "lucide-react";
+import { Eye, EyeOff, ImageIcon, Newspaper, Pencil, Pin, Plus, Star } from "lucide-react";
 
 import { AdminPanel } from "#app/components/admin/admin-panel";
 import { DeleteRecordButton } from "#app/components/admin/delete-record-button";
-import { EmptyState } from "#app/components/admin/empty-state";
 import { IconActionButton } from "#app/components/admin/icon-action-button";
 import { OptimisticToggleIconButton } from "#app/components/admin/optimistic-toggle-button";
 import { PaginationControls } from "#app/components/admin/pagination-controls";
+import { EmptyState } from "#app/components/empty-state";
+import { Button } from "#app/components/ui/button";
 import {
   Table,
   TableBody,
@@ -55,18 +56,19 @@ type Props = {
 export function PostsAdminTable({ posts, pagination, deletingId, getPageHref }: Props) {
   if (posts.length === 0) {
     return (
-      <EmptyState>
-        <p className="text-muted-foreground">
-          Još nema objava.{" "}
-          <Link
-            to={href("/admin/objave/nova")}
-            className="text-primary font-medium hover:underline"
-          >
-            Dodajte prvu objavu
-          </Link>
-          .
-        </p>
-      </EmptyState>
+      <EmptyState
+        icon={Newspaper}
+        heading="Još nema objava"
+        description="Obavijesti, hutbe, sergije, priče i smrtovnice prikazuju se na početnoj stranici i u arhivi. Svaka vrsta ima pripremljen početni tekst."
+        action={
+          <Button asChild size="lg">
+            <Link to={href("/admin/objave/nova")}>
+              <Plus className="h-5 w-5" aria-hidden="true" />
+              Nova objava
+            </Link>
+          </Button>
+        }
+      />
     );
   }
 

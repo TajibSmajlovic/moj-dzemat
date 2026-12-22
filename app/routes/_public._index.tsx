@@ -13,6 +13,7 @@ import { UpcomingHomeSection } from "#app/features/important-dates/components/up
 import { getUpcomingImportantDates } from "#app/features/important-dates/important-dates.server";
 import { upcomingEntries, type UpcomingEntry } from "#app/features/important-dates/upcoming";
 import { FeaturedPosts } from "#app/features/posts/components/featured-posts";
+import { NoPosts } from "#app/features/posts/components/no-posts";
 import { PostCard } from "#app/features/posts/components/post-card";
 import { PostFilter } from "#app/features/posts/components/post-filter";
 import { eventDayPosition, eventTimeLabel } from "#app/features/posts/post-event";
@@ -155,25 +156,26 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
             ))}
           </section>
         ) : (
-          <motion.div {...softFadeMotion} className="py-20 text-center">
-            <p className="text-muted-foreground text-lg text-pretty hyphens-auto">
-              Nema objava u ovoj kategoriji.
-            </p>
+          <motion.div {...softFadeMotion}>
+            <NoPosts activeType={activeType} />
           </motion.div>
         )}
 
-        <div className="mt-6 flex justify-center sm:mt-8">
-          <Button
-            asChild
-            size="lg"
-            className="h-auto min-h-10 max-w-full rounded-full px-6 text-balance whitespace-normal shadow-sm"
-          >
-            <PublicTransitionLink to={href("/objave")} prefetch="intent">
-              Pogledaj sve objave
-              <ArrowRight className="h-4 w-4" />
-            </PublicTransitionLink>
-          </Button>
-        </div>
+        {/* Without any post the archive would only repeat that there are none. */}
+        {activeType === "all" && posts.length === 0 ? null : (
+          <div className="mt-6 flex justify-center sm:mt-8">
+            <Button
+              asChild
+              size="lg"
+              className="h-auto min-h-10 max-w-full rounded-full px-6 text-balance whitespace-normal shadow-sm"
+            >
+              <PublicTransitionLink to={href("/objave")} prefetch="intent">
+                Pogledaj sve objave
+                <ArrowRight className="h-4 w-4" />
+              </PublicTransitionLink>
+            </Button>
+          </div>
+        )}
 
         <UpcomingHomeSection entries={upcoming} todayYmd={todayYmd} />
 

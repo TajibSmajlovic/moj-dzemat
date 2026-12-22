@@ -1,7 +1,8 @@
 import { href, Link } from "react-router";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, MessageCircleQuestion } from "lucide-react";
 
+import { EmptyState } from "#app/components/empty-state";
 import { Button } from "#app/components/ui/button";
 import { QaAccordion } from "#app/features/qa/components/qa-accordion";
 import type { PublicQuestion } from "#app/features/qa/qa.server";
@@ -44,20 +45,18 @@ export function QaHomePreview({ questions }: QaHomePreviewProps) {
         {questions.length > 0 ? (
           <QaAccordion questions={questions} />
         ) : (
-          <div className="border-border/60 bg-card rounded-lg border p-5 shadow-xs">
-            <p className="text-muted-foreground text-sm leading-6">
-              Još nema odgovora. Pitanja se objavljuju nakon što admin pripremi odgovor. Ako imate
-              pitanje, slobodno ga{" "}
-              <Link
-                to={`${href("/pitanja-i-odgovori")}#postavi-pitanje`}
-                prefetch="intent"
-                className="text-primary font-medium underline-offset-4 transition-colors hover:underline"
-              >
-                postavite
-              </Link>{" "}
-              i mi ćemo u najkraćem mogućem roku pripremiti odgovor.
-            </p>
-          </div>
+          <EmptyState
+            icon={MessageCircleQuestion}
+            heading="Još nema odgovora"
+            description="Pitanje objavljujemo zajedno s odgovorom, kad ga admin pripremi."
+            action={
+              <Button asChild variant="outline" className="min-h-11">
+                <Link to={`${href("/pitanja-i-odgovori")}#postavi-pitanje`} prefetch="intent">
+                  Postavi pitanje
+                </Link>
+              </Button>
+            }
+          />
         )}
       </div>
 
