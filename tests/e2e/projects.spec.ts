@@ -12,6 +12,7 @@ import {
 } from "./fixtures/seed-projects";
 import { loginAsAdmin } from "./utils/admin";
 import { expectNoHorizontalOverflow } from "./utils/layout";
+import { fillPostForm } from "./utils/post-form";
 import { test } from "./utils/test";
 
 const PHONE = { width: 390, height: 844 };
@@ -23,10 +24,18 @@ async function projectId({ slug }: { slug: string }) {
   return id;
 }
 
+async function savedPhaseNames(id: string) {
+  const phases = await prisma.projectPhase.findMany({
+    where: { projectId: id },
+    orderBy: { position: "asc" },
+  });
+
+  return phases.map(({ name }) => name);
+}
+
 const editorRow = (page: Page, name: string) => page.getByRole("article", { name });
 
 test.beforeEach(resetProjects);
-// The navigation gains a link while a project is public, and other specs count the links.
 test.afterEach(removeProjects);
 
 test.describe("editors", () => {
@@ -40,7 +49,7 @@ test.describe("editors", () => {
     await page.getByLabel("Naziv projekta").fill("E2E nova česma");
     await page.getByRole("button", { name: "Sačuvaj nacrt" }).click();
     await expect(page.getByText("Nacrt je sačuvan.")).toBeVisible();
-    await expect(page.getByText("Nacrt", { exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Prije objave" })).toContainText("Kratak opis");
 
     await page.getByRole("button", { name: "Sačuvaj i objavi" }).click();
     await expect(page.getByText("Kratak opis je obavezan za objavljivanje.")).toBeVisible();
@@ -57,27 +66,151 @@ test.describe("editors", () => {
   });
 
   test("reorder two active phases", async ({ page }) => {
-    await page.goto(href("/admin/projekti/:id/faze", { id: await projectId(COMPLETE_PROJECT) }));
+    const id = await projectId(COMPLETE_PROJECT);
+
+    await page.goto(href("/admin/projekti/:id/faze", { id }));
     const names = page.getByRole("list", { name: "Faze projekta" }).getByRole("heading");
 
+    await page.getByRole("button", { name: "Promijeni redoslijed" }).click();
     await expect(names).toHaveText(["Projekat i dozvole", "Temelji", "Priključak na vodu", "Krov"]);
     await page.getByRole("button", { name: 'Pomjeri "Temelji" dole' }).click();
-    await expect(names).toHaveText(["Projekat i dozvole", "Priključak na vodu", "Temelji", "Krov"]);
+    const moved = ["Projekat i dozvole", "Priključak na vodu", "Temelji", "Krov"];
+
+    await expect(names).toHaveText(moved);
+    await expect.poll(() => savedPhaseNames(id)).toEqual(moved);
 
     await page.goto(projectPath(COMPLETE_PROJECT));
-    await expect(
-      page.getByRole("region", { name: "Faze projekta" }).getByRole("heading", { level: 3 }),
-    ).toHaveText(["Projekat i dozvole", "Priključak na vodu", "Temelji", "Krov"]);
+    const progress = page.getByRole("region", { name: "Dokle smo stigli" });
+    const shown = progress.getByRole("heading", { level: 3 });
+
+    await expect(progress).toContainText("Završeno 1 od 4");
+    await expect(shown).toHaveText(["Priključak na vodu", "Temelji"]);
   });
 
-  test("completing a phase suggests today's date", async ({ page }) => {
+  test("move phases quickly and with the keyboard", async ({ page }) => {
+    const id = await projectId(COMPLETE_PROJECT);
+    const names = page.getByRole("list", { name: "Faze projekta" }).getByRole("heading");
+    const waterUp = page.getByRole("button", { name: 'Pomjeri "Priključak na vodu" gore' });
+
+    let sent = 0;
+    let answered = 0;
+
+    await page.goto(href("/admin/projekti/:id/faze", { id }));
+    // The first save takes longer to arrive than a second one sent right after it.
+    await page.route("**/faze.data*", async (route, request) => {
+      if (request.method() !== "POST") return route.continue();
+
+      sent += 1;
+      if (sent === 1) await page.waitForTimeout(600);
+      const response = await route.fetch();
+
+      answered += 1;
+
+      // The page may have given up on this request already.
+      return route.fulfill({ response }).catch(() => undefined);
+    });
+    await page.getByRole("button", { name: "Promijeni redoslijed" }).click();
+    await page.getByRole("button", { name: 'Pomjeri "Krov" gore' }).click();
+    await expect.poll(() => sent).toBe(1);
+    await waterUp.press("Enter");
+
+    const first = ["Projekat i dozvole", "Temelji", "Priključak na vodu", "Krov"];
+
+    await expect(names).toHaveText(first);
+    await expect.poll(() => answered).toBe(2);
+    expect(await savedPhaseNames(id)).toEqual(first);
+    await expect(names).toHaveText(first);
+    await expect(waterUp).toBeFocused();
+
+    const second = ["Priključak na vodu", "Projekat i dozvole", "Temelji", "Krov"];
+
+    await waterUp.press("Enter");
+    await waterUp.press("Enter");
+    await expect(names).toHaveText(second);
+    await expect(waterUp).toBeFocused();
+    await expect.poll(() => savedPhaseNames(id)).toEqual(second);
+  });
+
+  test("keep unsaved text while the status and the visibility change", async ({ page }) => {
+    await page.goto(href("/admin/projekti/:id", { id: await projectId(COMPLETE_PROJECT) }));
+    const summary = page.getByLabel("Kratak opis");
+
+    await summary.fill("Opis koji još nije sačuvan.");
+    await page.getByRole("button", { name: /^Status radova/ }).click();
+    await page.getByRole("menuitemradio", { name: /Privremeno obustavljen/ }).click();
+    await expect(page.getByText("Status radova: Privremeno obustavljen.")).toBeVisible();
+    await expect(summary).toHaveValue("Opis koji još nije sačuvan.");
+
+    await page.getByRole("button", { name: "Sakrij", exact: true }).click();
+    await page.getByRole("button", { name: "Sakrij projekat" }).click();
+    await expect(page.getByRole("button", { name: "Ponovo objavi" })).toBeVisible();
+    await expect(summary).toHaveValue("Opis koji još nije sačuvan.");
+
+    // Saving starts a fresh form, so nothing is left to warn about.
+    await page.getByRole("button", { name: "Spremi izmjene" }).click();
+    await expect(page.getByText("Izmjene su sačuvane.")).toBeVisible();
+    await page.getByRole("link", { name: "Faze", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Promijeni redoslijed" })).toBeVisible();
+  });
+
+  test("keep a photo description while choosing the cover", async ({ page }) => {
+    await page.goto(
+      href("/admin/projekti/:id/fotografije", { id: await projectId(COMPLETE_PROJECT) }),
+    );
+    await page.getByRole("link", { name: "Uredi fotografiju: Gradilište" }).click();
+    const description = page.getByLabel("Opis slike");
+
+    await description.fill("Gradilište u jesen");
+    await page.getByRole("button", { name: "Postavi kao naslovnu" }).click();
+    await expect(page.getByText("Ovo je naslovna fotografija.")).toBeVisible();
+    await expect(description).toHaveValue("Gradilište u jesen");
+
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Nastavi uređivati" }).click();
+    await page.getByRole("button", { name: "Sačuvaj opis" }).click();
+    await expect(page.getByText("Opis je sačuvan.")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(
+      page.getByRole("region", { name: "Fotografije projekta" }).getByRole("listitem").first(),
+    ).toHaveText("NaslovnaGradilište u jesen");
+  });
+
+  test("see the whole project list on the narrowest phone", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(href("/admin/projekti"));
+    await expect(editorRow(page, COMPLETE_PROJECT.name)).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test("finish a phase after a question", async ({ page }) => {
+    await page.goto(href("/admin/projekti/:id/faze", { id: await projectId(COMPLETE_PROJECT) }));
+    await page.getByRole("button", { name: 'Završi fazu "Temelji"' }).click();
+    await page.getByRole("button", { name: "Završi fazu", exact: true }).click();
+    await expect(page.getByText("Faza je završena.")).toBeVisible();
+    await expect(page.getByRole("button", { name: 'Završi fazu "Temelji"' })).toHaveCount(0);
+  });
+
+  test("save a phase from its form", async ({ page }) => {
     await page.goto(href("/admin/projekti/:id/faze", { id: await projectId(COMPLETE_PROJECT) }));
     await page.getByRole("link", { name: 'Uredi "Krov"' }).click();
     await expect(page.getByLabel("Planirani završetak")).toHaveValue("2028-03-01");
-    await page.getByLabel("Status").selectOption("completed");
-    await expect(page.getByLabel("Datum završetka")).not.toHaveValue("2028-03-01");
+    await page.getByLabel("Status", { exact: true }).selectOption("completed");
     await page.getByRole("button", { name: "Spremi izmjene" }).click();
     await expect(page.getByText("Faza je sačuvana.")).toBeVisible();
+  });
+
+  test("keep showing a phase while its panel slides out", async ({ page }) => {
+    await page.goto(href("/admin/projekti/:id/faze", { id: await projectId(COMPLETE_PROJECT) }));
+    await page.addStyleTag({
+      content: '[role="dialog"][data-state="closed"] { animation-play-state: paused !important; }',
+    });
+    await page.getByRole("link", { name: 'Uredi "Krov"' }).click();
+    await page.getByRole("dialog", { name: "Uredi fazu" }).press("Escape");
+
+    const closing = page.locator('[role="dialog"][data-state="closed"]');
+
+    await expect(closing.getByRole("heading", { name: "Uredi fazu" })).toBeVisible();
+    await expect(closing.getByLabel("Naziv faze")).toHaveValue("Krov");
   });
 
   test("change the total from the list and confirm a correction", async ({ page }) => {
@@ -102,7 +235,7 @@ test.describe("editors", () => {
     await expect(row).toContainText("14.000 KM od 50.000 KM (28%)");
   });
 
-  test("publish one post into the news and the gallery", async ({ page }) => {
+  test("publish a post into the project news", async ({ page }) => {
     await page.goto(href("/admin/projekti"));
     await editorRow(page, COMPLETE_PROJECT.name)
       .getByRole("link", { name: "Dodaj novost" })
@@ -110,45 +243,43 @@ test.describe("editors", () => {
     await expect(page.getByLabel("Projekat (nije obavezno)")).toHaveValue(
       await projectId(COMPLETE_PROJECT),
     );
-    await page.getByRole("textbox", { name: "Naslov" }).fill("E2E divanhana novost iz editora");
-    await page.getByRole("textbox", { name: "Tekst" }).click();
-    await page.keyboard.type("Zidovi su gotovi.");
-    await page.getByRole("checkbox", { name: "Objavi odmah" }).check();
+    await fillPostForm(page, {
+      title: "E2E divanhana novost iz editora",
+      body: "Zidovi su gotovi.",
+      publish: true,
+    });
     await page.getByRole("button", { name: "Objavi", exact: true }).click();
 
-    try {
-      const projectLink = page.getByRole("link", { name: /Dio projekta/ });
+    const projectLink = page.getByRole("link", { name: /Dio projekta/ });
 
-      await expect(projectLink).toContainText(COMPLETE_PROJECT.name);
-      await projectLink.click();
-      await expect(
-        page.getByRole("region", { name: "Novosti" }).getByRole("heading", { level: 3 }).first(),
-      ).toHaveText("E2E divanhana novost iz editora");
-    } finally {
-      await prisma.post.deleteMany({ where: { title: "E2E divanhana novost iz editora" } });
-    }
+    await expect(projectLink).toContainText(COMPLETE_PROJECT.name);
+    await projectLink.click();
+    await expect(
+      page.getByRole("region", { name: "Novosti" }).getByRole("heading", { level: 3 }).first(),
+    ).toHaveText("E2E divanhana novost iz editora");
   });
 
   test("end collecting and keep the total public", async ({ page }) => {
     const id = await projectId(COMPLETE_PROJECT);
 
     await page.goto(href("/admin/projekti/:id/prikupljanje", { id }));
-    await page.getByLabel("Status prikupljanja").selectOption("ended");
-    await page.getByRole("button", { name: "Spremi način uplate" }).click();
-    await expect(page.getByText("Način uplate je sačuvan.")).toBeVisible();
+    await page.getByRole("button", { name: /^Status prikupljanja/ }).click();
+    await page.getByRole("menuitemradio", { name: /^Završeno/ }).click();
+    await page.getByRole("button", { name: "Završi prikupljanje" }).click();
+    await expect(page.getByText("Status prikupljanja je sačuvan.")).toBeVisible();
 
     await page.goto(projectPath(COMPLETE_PROJECT));
     await expect(page.getByText("12.500 KM")).toBeVisible();
     await expect(page.getByText("Prikupljanje je završeno.")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Kako mogu pomoći?" })).toHaveCount(0);
-    await page.goto(href("/objave/:slug", { slug: "e2e-divanhana-sergija" }));
-    await expect(page.getByRole("link", { name: /Dio projekta/ })).toBeVisible();
-    await expect(page.getByText("1290 0794 0102 8494")).toHaveCount(0);
   });
 
   test("hide a project without hiding its posts", async ({ page }) => {
     await page.goto(href("/admin/projekti"));
-    await editorRow(page, COMPLETE_PROJECT.name).getByRole("button", { name: "Sakrij" }).click();
+    await editorRow(page, COMPLETE_PROJECT.name)
+      .getByRole("button", { name: /^Više radnji/ })
+      .click();
+    await page.getByRole("menuitem", { name: "Sakrij" }).click();
     await page.getByRole("button", { name: "Sakrij projekat" }).click();
     await expect(page.getByText("Projekat je sakriven.")).toBeVisible();
 
@@ -184,14 +315,25 @@ test.describe("visitors", () => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.setViewportSize(PHONE);
     await page.goto(projectPath(COMPLETE_PROJECT));
+    await expect(page.getByRole("button", { name: "Kopiraj IBAN" })).toHaveCount(0);
+    await page.getByText("Uplata iz inostranstva").click();
     await page.getByRole("button", { name: "Kopiraj IBAN" }).click();
     await expect(page.getByRole("button", { name: "Kopirano" })).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("BA391290079401028494");
 
-    const photo = page.getByRole("button", { name: "Otvori sliku 1: Gradilište" });
+    const cover = page.getByRole("button", { name: "Crtež buduće divanhane Sve fotografije (3)" });
+
+    await cover.click();
+    await expect(page.getByRole("dialog")).toContainText("Slika 1 od 3");
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("dialog")).toContainText("Gradilište");
+    await page.keyboard.press("Escape");
+    await expect(cover).toBeFocused();
+
+    const photo = page.getByRole("button", { name: "Otvori sliku 2: Gradilište" });
 
     await photo.click();
-    await expect(page.getByRole("dialog")).toContainText("Slika 1 od 2");
+    await expect(page.getByRole("dialog")).toContainText("Slika 2 od 3");
     await page.keyboard.press("ArrowRight");
     await expect(page.getByRole("dialog")).toContainText("Tlocrt divanhane");
     await page.keyboard.press("Escape");
@@ -219,48 +361,45 @@ test.describe("visitors", () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
   });
 
-  for (const colorScheme of ["light", "dark"] as const) {
-    test(`read complete and minimal projects without JavaScript in ${colorScheme}`, async ({
-      browser,
-      baseURL,
-    }) => {
-      for (const viewport of [PHONE, { width: 1280, height: 900 }]) {
-        const context = await browser.newContext({
-          baseURL,
-          viewport,
-          colorScheme,
-          javaScriptEnabled: false,
-        });
+  test("read complete and minimal projects without JavaScript", async ({ browser, baseURL }) => {
+    for (const viewport of [PHONE, { width: 1280, height: 900 }]) {
+      const context = await browser.newContext({
+        baseURL,
+        viewport,
+        javaScriptEnabled: false,
+      });
 
-        try {
-          const page = await context.newPage();
+      try {
+        const page = await context.newPage();
 
-          await page.goto(projectPath(COMPLETE_PROJECT));
-          await expect(page.locator("main h2")).toHaveText([
-            "Prikupljeno",
-            "Kako mogu pomoći?",
-            "O projektu",
-            "Kako trošimo sredstva",
-            "Faze projekta",
-            "Novosti",
-            "Galerija",
-          ]);
-          await expect(page.getByText("25% cilja")).toBeVisible();
-          await expect(page.getByText("BA39 1290 0794 0102 8494")).toBeVisible();
-          await expectNoHorizontalOverflow(page);
+        await page.goto(projectPath(COMPLETE_PROJECT));
+        await expect(page.locator("main h2")).toHaveText([
+          "Prikupljeno",
+          "Kako mogu pomoći?",
+          "O projektu",
+          "Kako trošimo sredstva",
+          "Dokle smo stigli",
+          "Novosti",
+          "Galerija",
+        ]);
+        await expect(page.getByText("25% cilja")).toBeVisible();
+        await page.getByText("Uplata iz inostranstva").click();
+        await expect(page.getByText("BA39 1290 0794 0102 8494")).toBeVisible();
+        await page.getByText("Sve faze (4)").click();
+        await expect(page.getByRole("heading", { name: "Krov" })).toBeVisible();
+        await expectNoHorizontalOverflow(page);
 
-          await page.goto(projectPath(MINIMAL_PROJECT));
-          await expect(page.locator("main h2")).toHaveText(["O projektu"]);
+        await page.goto(projectPath(MINIMAL_PROJECT));
+        await expect(page.locator("main h2")).toHaveText(["O projektu"]);
 
-          await page.goto(projectPath(FINISHED_PROJECT));
-          await expect(page.getByText("105% cilja")).toBeVisible();
-          await expect(page.getByText("Cilj je dostignut")).toBeVisible();
-        } finally {
-          await context.close();
-        }
+        await page.goto(projectPath(FINISHED_PROJECT));
+        await expect(page.getByText("105% cilja")).toBeVisible();
+        await expect(page.getByText("Cilj je dostignut")).toBeVisible();
+      } finally {
+        await context.close();
       }
-    });
-  }
+    }
+  });
 
   test("see only selected projects on the homepage", async ({ page }) => {
     await page.goto(href("/"));

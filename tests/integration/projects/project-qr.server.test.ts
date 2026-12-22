@@ -2,7 +2,7 @@ import decodeQR from "qr/decode.js";
 import sharp from "sharp";
 import { expect, it } from "vitest";
 
-import { loader } from "#app/routes/admin.projekti.$id.qr";
+import { loader } from "#app/routes/admin.projekti.$id_.qr";
 
 import { createProject } from "../../factories";
 import { expectData } from "../../helpers/action-result";
@@ -33,5 +33,5 @@ it("prints a code that scans to the public address", async () => {
 it("offers no code while the address of a draft can change", async () => {
   const { id } = await createProject({ visibility: "draft" });
 
-  expect(await qrPage(id)).toEqual({ poster: null, isPublic: false });
+  expect(await qrPage(id)).toEqual({ id, poster: null, isPublic: false });
 });

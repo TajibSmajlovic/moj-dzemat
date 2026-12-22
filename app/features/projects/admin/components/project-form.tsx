@@ -4,7 +4,6 @@ import { Link } from "react-router";
 import {
   getFormProps,
   getInputProps,
-  getSelectProps,
   getTextareaProps,
   useForm,
   type SubmissionResult,
@@ -15,17 +14,11 @@ import { EditorForm } from "#app/components/forms/editor-form";
 import { Field } from "#app/components/forms/field";
 import { FormActions } from "#app/components/forms/form-actions";
 import { RichTextField } from "#app/components/forms/rich-text-field";
-import { SelectField } from "#app/components/forms/select-field";
 import { TextareaField } from "#app/components/forms/textarea-field";
 import { Button } from "#app/components/ui/button";
 import { projectHref } from "#app/features/projects/project-routes";
 import { NAME_MAX, projectBasicsSchema, SUMMARY_MAX } from "#app/features/projects/project-schema";
-import {
-  PROJECT_STATUSES,
-  PROJECT_STATUS_LABEL,
-  type ProjectStatus,
-  type ProjectVisibility,
-} from "#app/features/projects/project-status";
+import type { ProjectVisibility } from "#app/features/projects/project-status";
 import { dateToYmd } from "#app/lib/date";
 import { slugify } from "#app/lib/slugify";
 
@@ -34,11 +27,12 @@ type SavedProject = {
   slug: string;
   summary: string;
   body: string;
-  status: ProjectStatus;
   startsOn: Date | null;
   plannedEndOn: Date | null;
   visibility: ProjectVisibility;
 };
+
+export const PROJECT_FORM_ID = "project-form";
 
 type Props = {
   /** Missing while a new project is created. */
@@ -50,16 +44,14 @@ type Props = {
 
 export function ProjectForm({ project, lastResult, submitting, cancelTo }: Props) {
   const isDraft = !project || project.visibility === "draft";
-  const [name, setName] = useState(project?.name ?? "");
   const [body, setBody] = useState(project?.body ?? "");
   const [form, fields] = useForm({
-    id: "project-form",
+    id: PROJECT_FORM_ID,
     lastResult,
     defaultValue: {
       name: project?.name ?? "",
       summary: project?.summary ?? "",
       body: project?.body ?? "",
-      status: project?.status ?? "preparing",
       startsOn: project?.startsOn ? dateToYmd(project.startsOn) : "",
       plannedEndOn: project?.plannedEndOn ? dateToYmd(project.plannedEndOn) : "",
     },
@@ -77,7 +69,7 @@ export function ProjectForm({ project, lastResult, submitting, cancelTo }: Props
       return submission;
     },
   });
-  const address = isDraft ? slugify(name) : project.slug;
+  const address = isDraft ? slugify(fields.name.value ?? "") : project.slug;
 
   return (
     <EditorForm method="post" {...getFormProps(form)}>
@@ -95,13 +87,12 @@ export function ProjectForm({ project, lastResult, submitting, cancelTo }: Props
             maxLength: NAME_MAX,
             placeholder: "npr. Izgradnja divanhane",
             autoComplete: "off",
-            onChange: (event) => setName(event.currentTarget.value),
           }}
         />
 
         <TextareaField
           label="Kratak opis"
-          hint="Jedna ili dvije rečenice za karticu projekta i pregled linka."
+          hint="Jedna ili dvije rečenice. Stoje ispod imena projekta, na kartici i u pregledu linka."
           errors={fields.summary.errors}
           textareaProps={{
             ...getTextareaProps(fields.summary),
@@ -110,29 +101,7 @@ export function ProjectForm({ project, lastResult, submitting, cancelTo }: Props
           }}
         />
 
-        <RichTextField
-          id={fields.body.id}
-          name={fields.body.name}
-          label="O projektu"
-          errorId={fields.body.errorId}
-          errors={fields.body.errors}
-          value={body}
-          onEdit={setBody}
-          placeholder="Šta gradimo, zašto i kako će sredstva biti utrošena…"
-        />
-
-        <div className="grid gap-5 sm:grid-cols-3">
-          <SelectField
-            label="Status radova"
-            errors={fields.status.errors}
-            selectProps={getSelectProps(fields.status)}
-          >
-            {PROJECT_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {PROJECT_STATUS_LABEL[status]}
-              </option>
-            ))}
-          </SelectField>
+        <div className="grid gap-5 sm:grid-cols-2">
           <Field
             label="Početak (nije obavezno)"
             errors={fields.startsOn.errors}
@@ -144,6 +113,17 @@ export function ProjectForm({ project, lastResult, submitting, cancelTo }: Props
             inputProps={getInputProps(fields.plannedEndOn, { type: "date" })}
           />
         </div>
+
+        <RichTextField
+          id={fields.body.id}
+          name={fields.body.name}
+          label="O projektu"
+          errorId={fields.body.errorId}
+          errors={fields.body.errors}
+          value={body}
+          onEdit={setBody}
+          placeholder="Šta gradimo, zašto i kako će sredstva biti utrošena…"
+        />
       </div>
 
       <FormActions sticky className="flex-wrap">

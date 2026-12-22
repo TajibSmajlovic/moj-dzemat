@@ -1,9 +1,21 @@
+import type { Prisma } from "#generated/prisma/client";
+
+import { firstImage } from "#app/features/projects/public-projects.server";
 import { mentionsBankAccount } from "#app/lib/bank-account";
 import { slugify } from "#app/lib/slugify";
 import { prisma } from "#app/server/db.server";
 import { logger } from "#app/server/logger.server";
 
 const SEARCH_RESULT_LIMIT = 10;
+
+const listedPost = {
+  id: true,
+  title: true,
+  type: true,
+  status: true,
+  publishedAt: true,
+  images: firstImage,
+} satisfies Prisma.PostSelect;
 
 const newestFirst = [{ publishedAt: "desc" }, { id: "desc" }] as const;
 
@@ -18,7 +30,7 @@ export async function getLinkedPosts(projectId: string) {
   const posts = await prisma.post.findMany({
     where: { projectId },
     orderBy: [...newestFirst],
-    select: { id: true, title: true, type: true, status: true, publishedAt: true, body: true },
+    select: { ...listedPost, body: true },
   });
 
   return posts.map(({ body, ...post }) => ({
@@ -28,21 +40,18 @@ export async function getLinkedPosts(projectId: string) {
   }));
 }
 
-/** Titles with every searched word, without regard to case or Bosnian letters. */
+/**
+   Titles with every searched word, without regard to case or Bosnian letters.
+   Without a search these are the newest posts, most often the ones to link.
+ */
 export async function findPostsToLink(projectId: string, query: string) {
   const words = slugify(query).split("-").filter(Boolean);
-
-  if (words.length === 0) return [];
 
   const posts = await prisma.post.findMany({
     where: { OR: [{ projectId: null }, { projectId: { not: projectId } }] },
     orderBy: [...newestFirst],
     select: {
-      id: true,
-      title: true,
-      type: true,
-      status: true,
-      publishedAt: true,
+      ...listedPost,
       project: { select: { name: true } },
     },
   });

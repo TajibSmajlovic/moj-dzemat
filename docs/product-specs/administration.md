@@ -34,8 +34,7 @@ posts. The complete editorial and first-publication contract lives in
 ### Projects
 
 Editors create, publish, hide and update projects, confirm amounts, and manage
-phases, photos, ways to help and linked posts. A project with a confirmed amount
-cannot be deleted. The contract lives in
+phases, photos, ways to help and linked posts. The contract lives in
 [the project specification](projects.md).
 
 ### Questions
@@ -76,7 +75,11 @@ the process-local read cache.
 - Forms return field-level validation where the editor can correct input.
 - Mutations produce explicit success or failure feedback through the shared
   toast and error-boundary patterns.
-- Destructive actions use confirmation and missing records return not found.
+- Actions that destroy something, or that editors cannot take back, ask for
+  confirmation. The specifications of posts and projects name the other changes
+  that ask.
+- Missing records return not found, except where repeating a finished change is
+  harmless.
 - Server-side authorization and validation remain authoritative even when the
   browser UI disables or hides an action.
 

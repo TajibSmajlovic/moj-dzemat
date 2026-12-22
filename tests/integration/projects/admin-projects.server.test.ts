@@ -1,8 +1,9 @@
 import { href } from "react-router";
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { action as listAction, loader as listLoader } from "#app/routes/admin.projekti._index";
+import { loader as headerLoader } from "#app/routes/admin.projekti.$id";
 import { action as basicsAction } from "#app/routes/admin.projekti.$id._index";
 import {
   action as phasesAction,
@@ -34,6 +35,10 @@ let context: AdminRouteContext;
 
 beforeEach(async () => {
   ({ context } = await createAdminSession({ name: "Urednik Primjer" }));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 function form(values: Record<string, string>) {
@@ -76,14 +81,13 @@ describe("project basics", () => {
   const texts = {
     summary: "Kratko o projektu.",
     body: "<p>Opis.</p><script>alert(1)</script>",
-    status: "preparing",
   };
 
   it("saves a draft with only a name and numbers a taken address", async () => {
     await createProject({ slug: "izgradnja-divanhane" });
     await callAction(createAction, {
       url: testUrl("/admin/projekti/novi"),
-      formData: form({ name: "Izgradnja divanhane", status: "preparing" }),
+      formData: form({ name: "Izgradnja divanhane" }),
       context,
     });
 
@@ -137,6 +141,35 @@ describe("project list", () => {
 
     expect(await savedProject(empty.id)).toMatchObject({ visibility: "draft" });
     expect(await savedProject(ready.id)).toMatchObject({ visibility: "published" });
+  });
+
+  it("changes only the status of the work", async () => {
+    const { id } = await createProject({ status: "active", fundraising: "active" });
+
+    await onList({ intent: "set-status", id, status: "completed" });
+    expect(await savedProject(id)).toMatchObject({
+      status: "completed",
+      visibility: "published",
+      fundraising: "active",
+    });
+
+    await expect(onList({ intent: "set-status", id, status: "sutra" })).rejects.toMatchObject({
+      status: 400,
+    });
+    expect(await savedProject(id)).toMatchObject({ status: "completed" });
+  });
+
+  it("keeps the homepage choice when a second editor makes it too", async () => {
+    const { id } = await createProject({ showOnHome: true });
+
+    for (const [intent, showOnHome] of [
+      ["remove-from-home", false],
+      ["remove-from-home", false],
+      ["show-on-home", true],
+    ] as const) {
+      await onList({ intent, id });
+      expect(await savedProject(id)).toMatchObject({ showOnHome });
+    }
   });
 
   it("hides a project and leaves its posts published", async () => {
@@ -213,7 +246,7 @@ async function photosOf(id: string) {
 }
 
 describe("confirmed amounts", () => {
-  it("adds to the history with the editor and carries the goal forward", async () => {
+  it("adds each amount to the history with its editor", async () => {
     const { id } = await createProject();
 
     await saveAmount(id, { raised: "10.000", goal: "50.000", basedOn: "" });
@@ -269,7 +302,6 @@ describe("contribution methods", () => {
     const { id } = await createProject();
     const values = {
       intent: "save-contributions",
-      fundraising: "active",
       accountSource: "dedicated",
       domesticEnabled: "on",
       domesticRecipient: "Džemat Primjer",
@@ -286,6 +318,28 @@ describe("contribution methods", () => {
 
     await onProject(fundingAction, id, { ...values, confirmAccountChange: "on" });
     expect(await savedAccount()).toEqual({ domesticAccount: OTHER_FICTIONAL_ACCOUNT });
+  });
+
+  it("changes the fundraising status without touching the account", async () => {
+    const { id } = await createProject();
+
+    await onProject(fundingAction, id, { intent: "set-fundraising", fundraising: "ended" });
+
+    expect(
+      await prisma.project.findUniqueOrThrow({
+        where: { id },
+        select: { fundraising: true, contributions: { select: { domesticAccount: true } } },
+      }),
+    ).toEqual({ fundraising: "ended", contributions: { domesticAccount: FICTIONAL_ACCOUNT } });
+  });
+
+  it("refuses an unknown fundraising status", async () => {
+    const { id } = await createProject();
+
+    await expect(
+      onProject(fundingAction, id, { intent: "set-fundraising", fundraising: "sutra" }),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(await savedProject(id)).toMatchObject({ fundraising: "active" });
   });
 });
 
@@ -322,6 +376,73 @@ describe("phases", () => {
   });
 });
 
+describe("a phase another editor deleted", () => {
+  it("is saved again at the end, with what this editor typed", async () => {
+    const { id } = await createProject({
+      phases: {
+        create: [
+          { name: "Krov", position: 0 },
+          { name: "Fasada", position: 1 },
+        ],
+      },
+    });
+    const [roof] = await phasesOf(id);
+
+    await onProject(phasesAction, id, { intent: "delete", id: roof?.id ?? "" });
+    await onProject(phasesAction, id, {
+      intent: "save",
+      id: roof?.id ?? "",
+      name: "Krov i oluci",
+      status: "planned",
+    });
+    expect(await phaseNames(id)).toEqual(["Fasada", "Krov i oluci"]);
+  });
+});
+
+describe("next step of a phase", () => {
+  const phaseIn = async (status: "planned" | "active" | "completed", endsOn: Date) => {
+    const { id } = await createProject({
+      phases: { create: [{ name: "Krov", position: 0, status, endsOn }] },
+    });
+    const [phase] = await phasesOf(id);
+
+    return {
+      take: async (intent: "start" | "finish") => {
+        await onProject(phasesAction, id, { intent, id: phase?.id ?? "" });
+        const [saved] = await phasesOf(id);
+
+        return saved;
+      },
+    };
+  };
+
+  const plannedEnd = new Date("2099-06-01T00:00:00Z");
+
+  it("starts a planned phase and keeps its planned end", async () => {
+    const { take } = await phaseIn("planned", plannedEnd);
+
+    expect(await take("start")).toMatchObject({ status: "active", endsOn: plannedEnd });
+  });
+
+  it("finishes an active phase on the current day in Sarajevo", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-03-10T23:30:00Z") });
+    const { take } = await phaseIn("active", plannedEnd);
+
+    expect(await take("finish")).toMatchObject({
+      status: "completed",
+      endsOn: new Date("2027-03-11T00:00:00Z"),
+    });
+  });
+
+  it("keeps the day a phase ended when the request repeats", async () => {
+    const ended = new Date("2026-05-12T00:00:00Z");
+    const { take } = await phaseIn("completed", ended);
+
+    expect(await take("finish")).toMatchObject({ status: "completed", endsOn: ended });
+    expect(await take("start")).toMatchObject({ status: "completed", endsOn: ended });
+  });
+});
+
 describe("photos", () => {
   it("stores photos, moves the cover, and stops at the limit", async () => {
     const { id } = await createProject();
@@ -351,21 +472,32 @@ describe("photos", () => {
 });
 
 describe("list loader", () => {
-  it("offers deletion only without a confirmed amount", async () => {
-    await createProject({ name: "Bez iznosa" });
+  it("names the phases under way in their order", async () => {
     await createProject({
-      name: "S iznosom",
-      fundingEntries: { create: { raised: 100_000, asOf: new Date("2027-01-01") } },
+      phases: {
+        create: [
+          { name: "Krov", position: 2, status: "active" },
+          { name: "Temelji", position: 1, status: "active" },
+          { name: "Dozvole", position: 0, status: "completed" },
+        ],
+      },
     });
 
     const { projects } = expectData(
       await callLoader(listLoader, { url: testUrl("/admin/projekti"), context }),
     );
 
-    expect(
-      Object.fromEntries(
-        projects.map(({ name, hasConfirmedAmount }) => [name, hasConfirmedAmount]),
-      ),
-    ).toEqual({ "Bez iznosa": false, "S iznosom": true });
+    expect(projects).toMatchObject([{ activePhases: ["Temelji", "Krov"] }]);
+  });
+});
+
+describe("project header", () => {
+  it("says what a draft still needs", async () => {
+    const { id } = await createProject({ visibility: "draft", body: "" });
+    const { project } = expectData(
+      await callLoader(headerLoader, { url: testUrl("/"), params: { id }, context }),
+    );
+
+    expect(project.has).toEqual({ summary: true, body: false, cover: false });
   });
 });

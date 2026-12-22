@@ -35,7 +35,7 @@ type Props = {
   /** Another editor saved while this form was open; it now starts from their values. */
   stale: boolean;
   submitting: boolean;
-  onCancel?: VoidFunction;
+  onCancel: VoidFunction;
 };
 
 /** Render with `key={current?.id}`, so a new entry starts a fresh form. */
@@ -57,9 +57,9 @@ export function AmountForm({ projectId, current, lastResult, stale, submitting, 
     },
   });
 
-  const next = amountOf(raised);
+  const next = parseKm(raised);
   const lowersTotal =
-    isAmountText(settledRaised) && isDecrease(savedRaised, amountOf(settledRaised));
+    isAmountText(settledRaised) && isDecrease(savedRaised, parseKm(settledRaised));
   const raisedChanged = next !== savedRaised;
   // A new total is confirmed today unless the editor says otherwise. Changing
   // only the goal must not make the old total look freshly confirmed.
@@ -158,23 +158,16 @@ export function AmountForm({ projectId, current, lastResult, stale, submitting, 
         />
       </div>
 
-      {/* In the side sheet the button stays in view; on the page the form is short. */}
-      <FormActions sticky={onCancel !== undefined}>
-        {onCancel ? (
-          <Button type="button" variant="ghost" className="min-h-11" onClick={onCancel}>
-            Odustani
-          </Button>
-        ) : null}
+      <FormActions sticky>
+        <Button type="button" variant="ghost" className="min-h-11" onClick={onCancel}>
+          Odustani
+        </Button>
         <Button type="submit" className="min-h-11" disabled={submitting}>
           {submitting ? "Spremanje…" : "Potvrdi stanje"}
         </Button>
       </FormActions>
     </EditorForm>
   );
-}
-
-function amountOf(text: string): number | null {
-  return text.trim() === "" ? null : parseKm(text);
 }
 
 /** Empty text counts: it removes the total. */

@@ -108,10 +108,10 @@ the date once and never repeats it under important dates.
 
 ## Projects
 
-- A post can belong to one project, chosen in the post settings or on the project
-  page. Its public page then links to the project while the project is published.
-- A sergija in a project shows the project's current ways to help under its text.
-  The rules live in [the project specification](projects.md#ways-to-help).
+A post can belong to one project, chosen in the post settings or on the project
+page. Its public page then links to the project while the project is published,
+and a sergija also shows the project's current ways to help. The rules live in
+[the project specification](projects.md#phases-news-and-photos).
 
 ## New post templates
 

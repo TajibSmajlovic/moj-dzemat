@@ -1,15 +1,14 @@
-import { data, Link, useNavigate, useNavigation, useSearchParams } from "react-router";
+import { data, useNavigate, useNavigation, useSearchParams } from "react-router";
 
 import { parseWithZod } from "@conform-to/zod/v4";
-import { Plus } from "lucide-react";
 
-import { Button } from "#app/components/ui/button";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "#app/components/ui/sheet";
-import { useActionToast } from "#app/components/ui/sonner";
+import { EditorSheet } from "#app/components/admin/editor-sheet";
+import { useActionToast, withActionToast } from "#app/components/ui/sonner";
 import { adminUserContext } from "#app/features/auth/auth-context";
-import { PhaseForm, PhaseList } from "#app/features/projects/admin/components/phases-editor";
+import { PhaseForm, PhasesEditor } from "#app/features/projects/admin/components/phases-editor";
 import { PhaseIntents } from "#app/features/projects/admin/project-intents";
 import {
+  advancePhase,
   deletePhase,
   getProjectPhases,
   reorderPhases,
@@ -19,7 +18,7 @@ import { adminProjectPhasesHref } from "#app/features/projects/project-routes";
 import { ProjectPhaseSchema } from "#app/features/projects/project-schema";
 import { requireId } from "#app/lib/id";
 import { assertUnreachable, isSubmittingIntent, parseIntent } from "#app/lib/intent";
-import { createActionToast } from "#app/lib/toast";
+import { createActionToast, toastResult } from "#app/lib/toast";
 import { redirectWithToast } from "#app/server/toast.server";
 
 import type { Route } from "./+types/admin.projekti.$id.faze";
@@ -43,27 +42,35 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         return data({ result: submission.reply() }, { status: 400 });
       }
 
-      const phaseId = formData.get("id");
-
-      await savePhase(
-        params.id,
-        typeof phaseId === "string" ? phaseId : null,
-        submission.value,
-        user.id,
-      );
+      const id = formData.get("id");
+      const phaseId = typeof id === "string" ? id : null;
+      const result = await savePhase(params.id, phaseId, submission.value, user.id);
 
       return redirectWithToast(
         adminProjectPhasesHref(params.id),
-        createActionToast({ action: "update", description: "Faza je sačuvana." }),
+        createActionToast({
+          action: "update",
+          description:
+            phaseId && result === "added"
+              ? "Drugi urednik je u međuvremenu obrisao ovu fazu, pa je sačuvana kao nova."
+              : "Faza je sačuvana.",
+        }),
       );
+    }
+    case PhaseIntents.Start: {
+      await advancePhase(params.id, requireId(formData.get("id")), "active", user.id);
+
+      return toastResult({ action: "update", description: "Faza je u toku." });
+    }
+    case PhaseIntents.Finish: {
+      await advancePhase(params.id, requireId(formData.get("id")), "completed", user.id);
+
+      return toastResult({ action: "update", description: "Faza je završena." });
     }
     case PhaseIntents.Delete: {
       await deletePhase(params.id, requireId(formData.get("id")), user.id);
 
-      return {
-        ok: true,
-        toast: createActionToast({ action: "delete", description: "Faza je obrisana." }),
-      };
+      return toastResult({ action: "delete", description: "Faza je obrisana." });
     }
     case PhaseIntents.Reorder: {
       const order = requireId(formData.get("order")).split(",");
@@ -82,6 +89,10 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       assertUnreachable(intent);
     }
   }
+}
+
+export async function clientAction({ serverAction }: Route.ClientActionArgs) {
+  return withActionToast(serverAction());
 }
 
 const EDIT_PARAM = "uredi";
@@ -106,46 +117,21 @@ export default function AdminProjectPhases({
   useActionToast(actionData);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-muted-foreground max-w-xl text-sm">
-          Više faza može biti u toku istovremeno. Redoslijed ovdje je redoslijed na stranici
-          projekta.
-        </p>
-        <Button asChild className="min-h-11 gap-2">
-          <Link to={sheetHref(NEW)} preventScrollReset>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Nova faza
-          </Link>
-        </Button>
-      </div>
+    <>
+      <PhasesEditor phases={phases} newHref={sheetHref(NEW)} editHref={sheetHref} />
 
-      <PhaseList phases={phases} editHref={sheetHref} />
-
-      <Sheet
+      <EditorSheet
         open={phase !== null || edited === NEW}
-        onOpenChange={(open) => {
-          if (!open) closeSheet();
-        }}
+        onClose={closeSheet}
+        title={phase ? "Uredi fazu" : "Nova faza"}
       >
-        <SheetContent
-          side="right"
-          aria-describedby={undefined}
-          className="w-full gap-0 p-0 sm:max-w-lg"
-        >
-          <SheetHeader className="border-border border-b pr-14">
-            <SheetTitle className="font-display text-lg">
-              {phase ? "Uredi fazu" : "Nova faza"}
-            </SheetTitle>
-          </SheetHeader>
-          <PhaseForm
-            phase={phase}
-            lastResult={actionData && "result" in actionData ? actionData.result : null}
-            submitting={isSubmittingIntent(navigation, PhaseIntents.Save)}
-            onCancel={closeSheet}
-          />
-        </SheetContent>
-      </Sheet>
-    </div>
+        <PhaseForm
+          phase={phase}
+          lastResult={actionData && "result" in actionData ? actionData.result : null}
+          submitting={isSubmittingIntent(navigation, PhaseIntents.Save)}
+          onCancel={closeSheet}
+        />
+      </EditorSheet>
+    </>
   );
 }

@@ -37,9 +37,10 @@ keep working after collecting ends.
   confirmed. The form shows the current total, the new total and the difference.
 - A lower or removed total needs an explicit confirmation. The date cannot be in
   the future. Changing only the goal keeps the date of the total.
-- Every change adds an entry to a history with its editor and time. The history
-  is visible only to editors. A form opened before another editor saved is
-  refused, and saving the same values again adds nothing.
+- Every change adds an entry to a history with its editor and time. Editors see
+  it under the current amount, as the difference each entry made. Visitors never
+  do. A form opened before another editor saved is refused, and saving the same
+  values again adds nothing.
 - Visitors see the latest total, its date and an approximate EUR value at the
   statutory rate of 1.95583 KM. With a goal they also see the percentage, rounded
   down, and a bar that stops at full width. Totals may pass the goal.
@@ -52,9 +53,13 @@ keep working after collecting ends.
 - Editors enable each method separately: payment from Bosnia and Herzegovina,
   payment from abroad, and a personal donation to a contact person. An enabled
   method must be complete.
-- Bank methods use an account of the project or the džemat's account from the
-  contact page. The second follows every change there and disappears when the
-  contact page hides the account.
+- Bank methods use the džemat's account from the contact page or an account of
+  the project. A new project starts with the first one when the contact page
+  shows an account. It follows every change there and disappears when the contact
+  page hides the account.
+- The fundraising status is a menu beside the amount, saved on its own. Leaving
+  "Aktivno" removes payment details from pages people may be paying from, so it
+  asks first. A project without fundraising offers only to turn it on.
 - Domestic accounts are checked by their control digits and IBANs by their check
   digits. Changing a saved account needs an explicit confirmation.
 - Visitors see payment details only while the project is published and
@@ -64,16 +69,38 @@ keep working after collecting ends.
 
 - Phases have a name, a status, and an optional description and date. Several can
   be active at once. The date is a plan until the phase is completed. Editors
-  reorder them with buttons.
+  start a phase with one click. Finishing asks first, because it records today as
+  the last day in place of the planned one. Buttons change the order. Saving a
+  phase that another editor deleted meanwhile adds it again and says so.
 - A post belongs to at most one project and can be linked from the post or from
   the project. Linking changes nothing else about the post and never sends a
   notification.
 - Published linked posts are the project news, newest first, and add their photos
   to the gallery after the project's own.
-- A linked sergija shows the project's current ways to help under its text. The
-  sergija template leaves typed bank details out when a project is chosen. A
-  linked sergija whose text still contains an account is marked for editors.
-- A project has at most ten photos of its own. The first is the cover.
+- A linked sergija shows the project's current ways to help under its text. One
+  whose text still contains an account is marked for editors.
+- A project has at most ten photos of its own, added from the file picker,
+  dropped, or pasted. The first is the cover.
+
+## Editing
+
+- A card on the admin list opens the project. It shows "Dodaj novost", or "Dovrši
+  nacrt" on a draft, and "Novi iznos" unless fundraising is "Nije potrebno". The
+  public page or preview, the homepage and visibility are in its menu.
+- A project has five tabs with what editors change: Osnovno, Faze, Prikupljanje,
+  Novosti and Fotografije. The public page and the QR code are actions beside the
+  name of a published project. A draft or hidden project has a preview instead.
+- A draft lists what it still needs before publishing: short and full description,
+  and a recommended cover.
+- The status of the work is a menu beside the project name on every tab. Each
+  choice says what it means and is saved at once, without the form. Neither it nor
+  hiding or publishing the project takes away text that is not saved yet.
+- Editors confirm what they cannot simply take back or would not notice: deleting,
+  hiding, publishing for the first time, finishing a phase, ending a collection,
+  and unlinking or moving a post. "Sačuvaj i objavi" does not ask, because the
+  form beside it says that the address locks.
+- "Nova objava" on the news tab offers every type of post. Linking an existing
+  post starts from the newest ones, and typing narrows them by title.
 
 ## Public pages
 

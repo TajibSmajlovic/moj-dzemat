@@ -1,21 +1,20 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { href, Link } from "react-router";
 
 import {
   getFormProps,
   getInputProps,
-  getSelectProps,
   getTextareaProps,
   useForm,
   type FieldMetadata,
   type SubmissionResult,
 } from "@conform-to/react";
 import { parseWithZod } from "@conform-to/zod/v4";
+import { ChevronDown } from "lucide-react";
 
 import { ConfirmCheckbox } from "#app/components/forms/confirm-checkbox";
 import { EditorForm } from "#app/components/forms/editor-form";
 import { Field } from "#app/components/forms/field";
-import { FormActions } from "#app/components/forms/form-actions";
-import { SelectField } from "#app/components/forms/select-field";
 import { TextareaField } from "#app/components/forms/textarea-field";
 import { Button } from "#app/components/ui/button";
 import { Checkbox } from "#app/components/ui/checkbox";
@@ -32,23 +31,17 @@ import {
   type ContributionSettings,
 } from "#app/features/projects/project-schema";
 import {
-  FUNDRAISING_LABEL,
-  PROJECT_FUNDRAISING,
-  type ProjectFundraising,
-} from "#app/features/projects/project-status";
-import {
-  bankAccountLabel,
   formatBankAccount,
   isValidDomesticAccount,
   normalizeBankAccount,
   toDomesticAccount,
   toIban,
 } from "#app/lib/bank-account";
+import { cn } from "#app/lib/cn";
 import { BANK_ACCOUNT_MAX, BANK_SWIFT_MAX, PHONE_MAX } from "#app/lib/form-schema";
 import { IntentInput } from "#app/lib/intent";
 
 type Props = {
-  fundraising: ProjectFundraising;
   settings: ContributionSettings | null;
   communityAccount: CommunityAccount | null;
   lastResult: SubmissionResult<string[]> | null;
@@ -69,41 +62,33 @@ export function ContributionsForm(props: Props) {
     <EditorForm method="post" {...getFormProps(form)} className="space-y-6">
       <IntentInput intent={FundingIntents.SaveContributions} />
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <SelectField
-          label="Status prikupljanja"
-          hint="Podaci za uplatu se prikazuju samo dok je prikupljanje aktivno. Prikupljeni iznos ostaje vidljiv."
-          errors={fields.fundraising.errors}
-          selectProps={getSelectProps(fields.fundraising)}
-        >
-          {PROJECT_FUNDRAISING.map((status) => (
-            <option key={status} value={status}>
-              {FUNDRAISING_LABEL[status]}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
-          label="Račun za uplate"
-          hint="Račun džemata se uređuje na stranici Kontakt i ovdje se mijenja sam."
-          errors={fields.accountSource.errors}
-          selectProps={getSelectProps(fields.accountSource)}
-        >
-          <option value="dedicated">Poseban račun projekta</option>
-          <option value="community">Račun džemata s Kontakta</option>
-        </SelectField>
+      <fieldset>
+        <legend className="mb-2 text-sm font-medium">Na koji račun se uplaćuje?</legend>
+        <div className="grid gap-3 md:grid-cols-2">
+          <AccountOption field={fields.accountSource} value="community" title="Račun džemata">
+            <CommunityAccountNote account={communityAccount} />
+          </AccountOption>
+          <AccountOption
+            field={fields.accountSource}
+            value="dedicated"
+            title="Poseban račun za ovaj projekat"
+          >
+            Podatke upisujete ispod i vrijede samo za ovaj projekat.
+          </AccountOption>
+        </div>
+      </fieldset>
+
+      <div className="border-border bg-card divide-border divide-y rounded-2xl border shadow-xs">
+        <DomesticFields fields={fields} dedicated={source === "dedicated"} />
+        <ForeignFields
+          fields={fields}
+          dedicated={source === "dedicated"}
+          onUseDomesticAccount={(iban) =>
+            form.update({ name: fields.foreignIban.name, value: iban, validated: false })
+          }
+        />
+        <PersonalFields fields={fields} />
       </div>
-
-      {source === "community" ? <CommunityAccountNote account={communityAccount} /> : null}
-
-      <DomesticFields fields={fields} dedicated={source === "dedicated"} />
-      <ForeignFields
-        fields={fields}
-        dedicated={source === "dedicated"}
-        onUseDomesticAccount={(iban) =>
-          form.update({ name: fields.foreignIban.name, value: iban, validated: false })
-        }
-      />
-      <PersonalFields fields={fields} />
 
       {accountChanged || fields.confirmAccountChange.errors ? (
         <ConfirmCheckbox
@@ -112,11 +97,11 @@ export function ContributionsForm(props: Props) {
         />
       ) : null}
 
-      <FormActions sticky>
+      <div className="flex justify-end">
         <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={submitting}>
           {submitting ? "Spremanje…" : "Spremi način uplate"}
         </Button>
-      </FormActions>
+      </div>
     </EditorForm>
   );
 }
@@ -131,14 +116,14 @@ function checkboxValue(enabled: boolean | undefined): string {
   return enabled ? "on" : "";
 }
 
-function useContributionsForm({ fundraising, settings, lastResult }: Props) {
+function useContributionsForm({ settings, communityAccount, lastResult }: Props) {
   return useForm({
     id: "project-contributions",
     lastResult,
     defaultValue: {
       ...settings,
-      fundraising,
-      accountSource: settings?.accountSource ?? "dedicated",
+      // Most projects collect on the account people already know.
+      accountSource: settings?.accountSource ?? (communityAccount ? "community" : "dedicated"),
       domesticEnabled: checkboxValue(settings?.domesticEnabled),
       foreignEnabled: checkboxValue(settings?.foreignEnabled),
       personalEnabled: checkboxValue(settings?.personalEnabled),
@@ -153,42 +138,109 @@ function useContributionsForm({ fundraising, settings, lastResult }: Props) {
 
 type Fields = ReturnType<typeof useContributionsForm>[1];
 
+function AccountOption({
+  field,
+  value,
+  title,
+  children,
+}: {
+  field: Fields["accountSource"];
+  value: ContributionSettings["accountSource"];
+  title: string;
+  children: ReactNode;
+}) {
+  const id = `${field.id}-${value}`;
+
+  return (
+    <div className="border-border bg-card has-checked:border-primary has-checked:ring-primary relative flex gap-3 rounded-xl border p-4 has-checked:ring-1">
+      <input
+        id={id}
+        type="radio"
+        name={field.name}
+        value={value}
+        defaultChecked={field.initialValue === value}
+        aria-describedby={`${id}-details`}
+        className="accent-primary relative z-10 mt-0.5 size-4 shrink-0"
+      />
+      <div className="min-w-0 text-sm">
+        {/* The label covers the whole option; links inside stay above it. */}
+        <label htmlFor={id} className="cursor-pointer font-semibold after:absolute after:inset-0">
+          {title}
+        </label>
+        <div id={`${id}-details`} className="text-muted-foreground mt-1">
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** One line per method. The details open for editing, and by themselves when something is missing. */
 function MethodSection({
   title,
-  description,
+  summary,
+  incomplete = false,
   enabledField,
+  detailFields,
   children,
 }: {
   title: string;
-  description: string;
+  summary: string;
+  /** Lacks what a shown method needs. */
+  incomplete?: boolean;
   enabledField: FieldMetadata<unknown>;
+  detailFields: FieldMetadata<unknown>[];
   children: ReactNode;
 }) {
+  const [opened, setOpened] = useState(false);
+  const invalid = detailFields.some(({ errors }) => errors?.length);
+  const open = opened || invalid || (incomplete && enabledField.value === "on");
+  const detailsId = `${enabledField.id}-details`;
+
   return (
-    <section
-      aria-label={title}
-      className="border-border bg-card space-y-5 rounded-2xl border p-4 shadow-xs sm:p-6"
-    >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h3 className="font-display text-lg font-semibold">{title}</h3>
-          <p className="text-muted-foreground mt-1 text-sm">{description}</p>
+    <section aria-label={title} className="p-4 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <div className="min-w-0 flex-1 basis-52">
+          <h3 className="font-sans font-medium">{title}</h3>
+          <p className="text-muted-foreground text-sm wrap-anywhere">{summary}</p>
         </div>
-        <label
-          htmlFor={enabledField.id}
-          className="text-muted-foreground flex min-h-11 shrink-0 cursor-pointer items-center gap-2 text-sm font-medium"
-        >
-          <Checkbox
-            id={enabledField.id}
-            name={enabledField.name}
-            value="on"
-            defaultChecked={enabledField.initialValue === "on"}
-            aria-label={`Prikaži ${title.toLocaleLowerCase("bs-BA")}`}
-          />
-          Prikaži posjetiocima
-        </label>
+        <div className="flex items-center gap-3">
+          <Button
+            type="button"
+            variant="ghost"
+            className="text-primary min-h-11"
+            aria-expanded={open}
+            aria-controls={detailsId}
+            aria-label={`Uredi: ${title}`}
+            onClick={() => setOpened(!open)}
+          >
+            Uredi
+            <ChevronDown
+              className={cn("h-4 w-4 transition-transform", open && "rotate-180")}
+              aria-hidden="true"
+            />
+          </Button>
+          <label
+            htmlFor={enabledField.id}
+            className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium"
+          >
+            <Checkbox
+              id={enabledField.id}
+              name={enabledField.name}
+              value="on"
+              defaultChecked={enabledField.initialValue === "on"}
+              aria-label={`Prikaži ${title.toLocaleLowerCase("bs-BA")}`}
+              onCheckedChange={(checked) => {
+                if (checked === true) setOpened(true);
+              }}
+            />
+            Prikaži
+          </label>
+        </div>
       </div>
-      {children}
+      <div id={detailsId} hidden={!open} className="space-y-5 pt-4 pb-2">
+        {children}
+      </div>
     </section>
   );
 }
@@ -217,29 +269,52 @@ function TextField({
 }
 
 function CommunityAccountNote({ account }: { account: CommunityAccount | null }) {
-  return account ? (
-    <p className="bg-muted/40 rounded-xl border p-4 text-sm">
-      {account.recipient}, {account.bank ?? "banka nije unesena"}.{" "}
-      {bankAccountLabel(account.account)}: {formatBankAccount(account.account)}.
-      {account.swift ? null : " Za uplate iz inostranstva na Kontaktu nedostaje SWIFT/BIC."}
-    </p>
-  ) : (
-    <p
-      role="alert"
-      className="border-destructive/40 text-destructive rounded-xl border p-4 text-sm"
-    >
-      Na stranici Kontakt nema javnog računa, pa posjetioci neće vidjeti podatke za bankovnu uplatu.
-      Unesite račun na Kontaktu ili odaberite poseban račun projekta.
-    </p>
+  return (
+    <>
+      {account ? (
+        <>
+          <p>{[account.recipient, account.bank].filter(Boolean).join(", ")}</p>
+          <p className="text-foreground font-mono tabular-nums">
+            {formatBankAccount(account.account)}
+          </p>
+          {account.swift ? null : <p>Za uplate iz inostranstva još nedostaje SWIFT/BIC.</p>}
+        </>
+      ) : (
+        <p>Na Kontaktu još nema javnog računa.</p>
+      )}
+      <Link
+        to={href("/admin/kontakt")}
+        className="text-primary relative z-10 inline-flex min-h-9 items-center font-medium underline-offset-4 hover:underline"
+      >
+        {account ? "Uredi na Kontaktu" : "Unesi na Kontaktu"}
+      </Link>
+    </>
   );
+}
+
+function text(field: FieldMetadata<string | null | undefined>): string {
+  return typeof field.value === "string" ? field.value.trim() : "";
+}
+
+function accountSummary(value: string, dedicated: boolean): string {
+  if (!dedicated) return "Na račun džemata";
+
+  return value ? formatBankAccount(normalizeBankAccount(value)) : "Račun još nije unesen";
 }
 
 function DomesticFields({ fields, dedicated }: { fields: Fields; dedicated: boolean }) {
   return (
     <MethodSection
       title={CONTRIBUTION_LABEL.domestic}
-      description="Podaci za uplatnicu ili domaće internet bankarstvo."
+      summary={accountSummary(text(fields.domesticAccount), dedicated)}
+      incomplete={dedicated && !text(fields.domesticAccount)}
       enabledField={fields.domesticEnabled}
+      detailFields={[
+        fields.domesticRecipient,
+        fields.domesticAccount,
+        fields.domesticBank,
+        fields.domesticPurpose,
+      ]}
     >
       <div className="grid gap-5 sm:grid-cols-2">
         {dedicated ? (
@@ -278,8 +353,18 @@ function ForeignFields({
   return (
     <MethodSection
       title={CONTRIBUTION_LABEL.foreign}
-      description="Podaci koje traži banka u inostranstvu."
+      summary={accountSummary(text(fields.foreignIban), dedicated)}
+      incomplete={!text(fields.foreignRecipientAddress) || (dedicated && !text(fields.foreignIban))}
       enabledField={fields.foreignEnabled}
+      detailFields={[
+        fields.foreignRecipient,
+        fields.foreignRecipientAddress,
+        fields.foreignIban,
+        fields.foreignSwift,
+        fields.foreignBank,
+        fields.foreignBankAddress,
+        fields.foreignPurpose,
+      ]}
     >
       <div className="grid gap-5 sm:grid-cols-2">
         {dedicated ? <TextField field={fields.foreignRecipient} label="Primalac" /> : null}
@@ -320,9 +405,16 @@ function PersonalFields({ fields }: { fields: Fields }) {
   return (
     <MethodSection
       title={CONTRIBUTION_LABEL.personal}
-      description="Osoba kojoj se donacija može predati. Ime i telefon postaju javni, pa ih objavite samo uz njenu saglasnost."
+      summary={
+        [text(fields.personalContact), text(fields.personalPhone)].filter(Boolean).join(", ") ||
+        "Osoba kojoj se donacija može predati"
+      }
       enabledField={fields.personalEnabled}
+      detailFields={[fields.personalContact, fields.personalPhone, fields.personalInstructions]}
     >
+      <p className="text-muted-foreground text-sm">
+        Ime i telefon postaju javni, pa ih objavite samo uz saglasnost te osobe.
+      </p>
       <div className="grid gap-5 sm:grid-cols-2">
         <TextField field={fields.personalContact} label="Kontakt osoba" />
         <TextField field={fields.personalPhone} label="Telefon" type="tel" maxLength={PHONE_MAX} />

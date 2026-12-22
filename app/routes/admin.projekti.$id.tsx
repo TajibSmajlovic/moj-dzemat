@@ -1,15 +1,16 @@
 import { href, Link, NavLink, Outlet } from "react-router";
 
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, QrCode, ScanEye } from "lucide-react";
 
 import { SegmentErrorBoundary } from "#app/components/layout/segment-error-boundary";
 import { BackLink } from "#app/components/ui/back-link";
 import { Button } from "#app/components/ui/button";
 import { adminUserContext } from "#app/features/auth/auth-context";
-import { ProjectVisibilityBadge } from "#app/features/projects/admin/components/project-visibility-badge";
+import { DraftChecklist } from "#app/features/projects/admin/components/draft-checklist";
+import { ProjectVisibilityNote } from "#app/features/projects/admin/components/project-visibility-note";
 import { VisibilityButton } from "#app/features/projects/admin/components/visibility-button";
+import { WorkStatus } from "#app/features/projects/admin/components/work-status";
 import { getAdminProjectHeader } from "#app/features/projects/admin/project-admin.server";
-import { ProjectStatusBadge } from "#app/features/projects/components/project-status-badge";
 import {
   adminProjectFundingHref,
   adminProjectHref,
@@ -43,47 +44,69 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   return { project };
 }
 
+/** Only what editors change. The preview and the QR code are actions beside the name. */
 const PAGES = [
   { label: "Osnovno", to: adminProjectHref },
   { label: "Faze", to: adminProjectPhasesHref },
   { label: "Prikupljanje", to: adminProjectFundingHref },
   { label: "Novosti", to: adminProjectPostsHref },
   { label: "Fotografije", to: adminProjectPhotosHref },
-  { label: "QR kod", to: adminProjectQrHref },
-  { label: "Pregled", to: adminProjectPreviewHref },
 ];
 
 export default function AdminProject({ loaderData }: Route.ComponentProps) {
   const { project } = loaderData;
+  const isPublic = project.visibility === "published";
 
   return (
-    <main className="mx-auto max-w-4xl px-3 py-6 sm:px-4 sm:py-8 print:p-0">
-      <div className="mb-6 space-y-4 print:hidden">
+    <main className="mx-auto max-w-4xl px-3 py-6 sm:px-4 sm:py-8">
+      <div className="mb-6 space-y-5">
         <BackLink to={href("/admin/projekti")} label="Nazad na projekte" />
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 space-y-2">
             <h1 className="font-display text-foreground text-2xl font-semibold wrap-anywhere">
               {project.name}
             </h1>
-            <div className="flex flex-wrap gap-2">
-              <ProjectVisibilityBadge visibility={project.visibility} />
-              <ProjectStatusBadge status={project.status} />
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <WorkStatus id={project.id} status={project.status} />
+              <ProjectVisibilityNote visibility={project.visibility} />
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            {project.visibility === "published" ? (
-              <Button asChild variant="outline" className="min-h-11 gap-2">
-                <Link to={projectHref(project.slug)}>
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                  Javna stranica
+            {isPublic ? (
+              <>
+                <Button asChild variant="outline" className="min-h-11">
+                  <Link to={projectHref(project.slug)}>
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                    Javna stranica
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="min-h-11">
+                  <Link to={adminProjectQrHref(project.id)}>
+                    <QrCode className="h-4 w-4" aria-hidden="true" />
+                    QR kod
+                  </Link>
+                </Button>
+              </>
+            ) : (
+              <Button asChild variant="outline" className="min-h-11">
+                <Link to={adminProjectPreviewHref(project.id)}>
+                  <ScanEye className="h-4 w-4" aria-hidden="true" />
+                  Pregledaj
                 </Link>
               </Button>
-            ) : null}
-            <VisibilityButton id={project.id} visibility={project.visibility} />
+            )}
+            <VisibilityButton {...project} />
           </div>
         </div>
 
-        <nav aria-label="Dijelovi projekta" className="flex flex-wrap gap-1.5">
+        {project.visibility === "draft" ? (
+          <DraftChecklist projectId={project.id} has={project.has} />
+        ) : null}
+
+        <nav
+          aria-label="Dijelovi projekta"
+          className="border-border flex justify-between gap-2.5 overflow-x-auto border-b sm:justify-start sm:gap-7"
+        >
           {PAGES.map(({ label, to }) => (
             <NavLink
               key={label}
@@ -91,8 +114,10 @@ export default function AdminProject({ loaderData }: Route.ComponentProps) {
               end
               className={({ isActive }) =>
                 cn(
-                  "focus-visible:ring-ring inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2",
-                  isActive ? "bg-primary text-primary-foreground" : "bg-muted hover:bg-accent",
+                  "focus-visible:ring-ring inline-flex min-h-11 shrink-0 items-center border-b-2 px-0.5 text-sm transition-colors focus:outline-none focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-inset",
+                  isActive
+                    ? "border-primary text-foreground font-semibold"
+                    : "text-muted-foreground hover:text-foreground hover:border-border border-transparent font-medium",
                 )
               }
             >
@@ -102,7 +127,7 @@ export default function AdminProject({ loaderData }: Route.ComponentProps) {
         </nav>
       </div>
 
-      <Outlet context={project} />
+      <Outlet />
     </main>
   );
 }

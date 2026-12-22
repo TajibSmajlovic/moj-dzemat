@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { formatAmount, formatKm, MAX_AMOUNT, parseKm } from "#app/features/projects/project-money";
+import { formatKm, MAX_AMOUNT, parseKm } from "#app/features/projects/project-money";
 import {
   PHASE_STATUSES,
   PROJECT_FUNDRAISING,
@@ -59,7 +59,6 @@ export function projectBasicsSchema({ complete }: { complete: boolean }) {
         .string()
         .max(BODY_MAX, "Opis projekta može imati najviše 50.000 znakova.")
         .default(""),
-      status: z.enum(PROJECT_STATUSES, { error: "Odaberite status." }),
       startsOn: optionalDay,
       plannedEndOn: optionalDay,
     })
@@ -177,7 +176,7 @@ export function fundingSchema(currentRaised: number | null) {
         context.addIssue({
           code: "custom",
           path: ["confirmDecrease"],
-          message: `Novi iznos je manji od trenutnog (${formatAmount(currentRaised ?? 0)} KM). Potvrdite da je ispravan.`,
+          message: `Novi iznos je manji od trenutnog (${formatKm(currentRaised ?? 0)}). Potvrdite da je ispravan.`,
         });
       }
     })
@@ -228,30 +227,55 @@ const ContributionSettingsSchema = z.object({
 
 export type ContributionSettings = z.infer<typeof ContributionSettingsSchema>;
 
-type SettingName = keyof ContributionSettings;
+type RequiredField = {
+  method: "domesticEnabled" | "foreignEnabled" | "personalEnabled";
+  field: keyof ContributionSettings;
+  message: string;
+  /** The contact page supplies it when the project uses the džemat's account. */
+  ofAccount?: true;
+};
 
-/** What an enabled method cannot do without. Bank details come from the chosen account. */
-const REQUIRED_WITH_DEDICATED_ACCOUNT = {
-  domesticRecipient: "Unesite naziv primaoca.",
-  domesticAccount: "Unesite broj računa.",
-  foreignRecipient: "Unesite naziv primaoca.",
-  foreignIban: "Unesite IBAN.",
-  foreignSwift: "Unesite SWIFT/BIC banke.",
-  foreignBank: "Unesite naziv banke.",
-} satisfies Partial<Record<SettingName, string>>;
-
-const REQUIRED_ALWAYS = {
-  foreignRecipientAddress: "Unesite adresu primaoca. Strane banke je traže za uplatu.",
-  personalContact: "Unesite ime kontakt osobe.",
-  personalPhone: "Unesite broj telefona.",
-} satisfies Partial<Record<SettingName, string>>;
-
-function isEnabled(settings: ContributionSettings, name: string): boolean {
-  if (name.startsWith("domestic")) return settings.domesticEnabled;
-  if (name.startsWith("foreign")) return settings.foreignEnabled;
-
-  return settings.personalEnabled;
-}
+/** What an enabled method cannot do without. */
+const REQUIRED_FIELDS: RequiredField[] = [
+  {
+    method: "domesticEnabled",
+    field: "domesticRecipient",
+    message: "Unesite naziv primaoca.",
+    ofAccount: true,
+  },
+  {
+    method: "domesticEnabled",
+    field: "domesticAccount",
+    message: "Unesite broj računa.",
+    ofAccount: true,
+  },
+  {
+    method: "foreignEnabled",
+    field: "foreignRecipient",
+    message: "Unesite naziv primaoca.",
+    ofAccount: true,
+  },
+  {
+    method: "foreignEnabled",
+    field: "foreignRecipientAddress",
+    message: "Unesite adresu primaoca. Strane banke je traže za uplatu.",
+  },
+  { method: "foreignEnabled", field: "foreignIban", message: "Unesite IBAN.", ofAccount: true },
+  {
+    method: "foreignEnabled",
+    field: "foreignSwift",
+    message: "Unesite SWIFT/BIC banke.",
+    ofAccount: true,
+  },
+  {
+    method: "foreignEnabled",
+    field: "foreignBank",
+    message: "Unesite naziv banke.",
+    ofAccount: true,
+  },
+  { method: "personalEnabled", field: "personalContact", message: "Unesite ime kontakt osobe." },
+  { method: "personalEnabled", field: "personalPhone", message: "Unesite broj telefona." },
+];
 
 /** Whether visitors who saved the old details would now be paying a different account. */
 export function changesAccount(
@@ -268,19 +292,19 @@ export function changesAccount(
   );
 }
 
+export const ProjectStatusSchema = z.enum(PROJECT_STATUSES);
+
+export const FundraisingSchema = z.enum(PROJECT_FUNDRAISING);
+
 export function contributionsSchema(saved: ContributionSettings | null) {
   return ContributionSettingsSchema.extend({
-    fundraising: z.enum(PROJECT_FUNDRAISING, { error: "Odaberite status prikupljanja." }),
     confirmAccountChange: checkbox,
   }).superRefine((values, context) => {
-    const required: Partial<Record<SettingName, string>> = {
-      ...REQUIRED_ALWAYS,
-      ...(values.accountSource === "dedicated" && REQUIRED_WITH_DEDICATED_ACCOUNT),
-    };
+    for (const { method, field, message, ofAccount } of REQUIRED_FIELDS) {
+      const typedHere = !ofAccount || values.accountSource === "dedicated";
 
-    for (const [name, message] of Object.entries(required)) {
-      if (isEnabled(values, name) && values[name as SettingName] === null) {
-        context.addIssue({ code: "custom", path: [name], message });
+      if (typedHere && values[method] && values[field] === null) {
+        context.addIssue({ code: "custom", path: [field], message });
       }
     }
 

@@ -4,6 +4,7 @@ import { parseWithZod } from "@conform-to/zod/v4";
 
 import { AdminPanel } from "#app/components/admin/admin-panel";
 import { adminUserContext } from "#app/features/auth/auth-context";
+import { DeleteProject } from "#app/features/projects/admin/components/delete-project";
 import { ProjectForm } from "#app/features/projects/admin/components/project-form";
 import { updateProject } from "#app/features/projects/admin/project-admin.server";
 import { adminProjectHref } from "#app/features/projects/project-routes";
@@ -25,11 +26,10 @@ export async function loader({ context, params }: Route.LoaderArgs) {
       slug: true,
       summary: true,
       body: true,
-      status: true,
       startsOn: true,
       plannedEndOn: true,
       visibility: true,
-      updatedAt: true,
+      _count: { select: { fundingEntries: { where: { raised: { not: null } } } } },
     },
   });
 
@@ -68,19 +68,32 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   );
 }
 
-export default function AdminProjectBasics({ actionData, loaderData }: Route.ComponentProps) {
+export default function AdminProjectBasics({
+  actionData,
+  loaderData,
+  params,
+}: Route.ComponentProps) {
   const { project } = loaderData;
+  const { name, summary, body, startsOn, plannedEndOn } = project;
   const navigation = useNavigation();
 
   return (
-    <AdminPanel>
-      <ProjectForm
-        key={project.updatedAt.getTime()}
-        project={project}
-        lastResult={actionData?.result ?? null}
-        submitting={navigation.state === "submitting"}
-        cancelTo={href("/admin/projekti")}
+    <div className="space-y-4">
+      <AdminPanel>
+        <ProjectForm
+          // A save starts a fresh form. The status and visibility change beside it, and must not
+          // take away text that is not saved yet.
+          key={JSON.stringify([name, summary, body, startsOn, plannedEndOn])}
+          project={project}
+          lastResult={actionData?.result ?? null}
+          submitting={navigation.state === "submitting"}
+          cancelTo={href("/admin/projekti")}
+        />
+      </AdminPanel>
+      <DeleteProject
+        project={{ id: params.id, name: project.name }}
+        hasConfirmedAmount={project._count.fundingEntries > 0}
       />
-    </AdminPanel>
+    </div>
   );
 }

@@ -1,31 +1,36 @@
 import type { ProjectPhaseValues } from "#app/features/projects/project-schema";
+import { getTodayYmd, ymdToUtcDate } from "#app/lib/date";
 import { prisma } from "#app/server/db.server";
 import { logger } from "#app/server/logger.server";
-
-const phaseOrder = [{ position: "asc" }, { id: "asc" }] as const;
 
 export async function getProjectPhases(projectId: string) {
   return prisma.projectPhase.findMany({
     where: { projectId },
-    orderBy: [...phaseOrder],
+    orderBy: [{ position: "asc" }, { id: "asc" }],
     select: { id: true, name: true, description: true, status: true, endsOn: true },
   });
 }
 
 export type ProjectPhaseRow = Awaited<ReturnType<typeof getProjectPhases>>[number];
 
-/** Without a phase id the values become a new last phase. */
+/**
+   Without a phase id the values become a new last phase. So do the values of
+   a phase another editor deleted meanwhile, because this editor still needs it.
+ */
 export async function savePhase(
   projectId: string,
   phaseId: string | null,
   values: ProjectPhaseValues,
   userId: string,
-) {
-  await prisma.$transaction(async (tx) => {
+): Promise<"updated" | "added"> {
+  const result = await prisma.$transaction(async (tx) => {
     if (phaseId) {
-      await tx.projectPhase.update({ where: { id: phaseId, projectId }, data: values });
+      const { count } = await tx.projectPhase.updateMany({
+        where: { id: phaseId, projectId },
+        data: values,
+      });
 
-      return;
+      if (count > 0) return "updated";
     }
 
     const last = await tx.projectPhase.aggregate({
@@ -36,9 +41,29 @@ export async function savePhase(
     await tx.projectPhase.create({
       data: { ...values, projectId, position: (last._max.position ?? -1) + 1 },
     });
+
+    return "added";
   });
 
-  logger.info({ projectId, phaseId, userId, status: values.status }, "project phase saved");
+  logger.info({ projectId, phaseId, userId, result, status: values.status }, "project phase saved");
+
+  return result;
+}
+
+/** The next step of a phase in one click. Repeating it never moves the day a phase ended. */
+export async function advancePhase(
+  projectId: string,
+  phaseId: string,
+  to: "active" | "completed",
+  userId: string,
+) {
+  const finishing = to === "completed";
+
+  await prisma.projectPhase.updateMany({
+    where: { id: phaseId, projectId, status: finishing ? "active" : "planned" },
+    data: { status: to, ...(finishing && { endsOn: ymdToUtcDate(getTodayYmd()) }) },
+  });
+  logger.info({ projectId, phaseId, userId, status: to }, "project phase advanced");
 }
 
 export async function deletePhase(projectId: string, phaseId: string, userId: string) {

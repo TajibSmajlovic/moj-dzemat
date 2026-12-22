@@ -8,11 +8,11 @@ import { loader as homeLoader } from "#app/routes/_public._index";
 import { loader as postLoader } from "#app/routes/_public.objave.$slug";
 import { loader as listLoader } from "#app/routes/_public.projekti._index";
 import { loader as projectLoader } from "#app/routes/_public.projekti.$slug";
+import { loader as previewLoader } from "#app/routes/admin.projekti.$id_.pregled";
 import {
   action as postsAction,
   loader as postsLoader,
 } from "#app/routes/admin.projekti.$id.novosti";
-import { loader as previewLoader } from "#app/routes/admin.projekti.$id.pregled";
 import { loader as sitemapLoader } from "#app/routes/sitemap[.]xml";
 import { loader as photoLoader } from "#app/routes/slike.projekat.$id";
 import { prisma } from "#app/server/db.server";
@@ -321,6 +321,25 @@ describe("linked posts", () => {
     expect(await change("link")).toMatchObject({ projectId: id, status: "published" });
     expect(await change("unlink")).toMatchObject({ projectId: null, status: "published" });
     expect(await prisma.postNotification.count()).toBe(0);
+  });
+
+  it("offers the newest unlinked posts before a search, and none while the list is closed", async () => {
+    const { context } = await createAdminSession();
+    const { id } = await createProject();
+
+    await createPost({ title: "Starija", publishedAt: new Date("2026-08-01") });
+    await createPost({ title: "Novija", publishedAt: new Date("2026-09-01") });
+    await createPost({ title: "Već povezana", projectId: id });
+
+    const foundWith = async (search: string) => {
+      const url = testUrl(`${href("/admin/projekti/:id/novosti", { id })}${search}`);
+      const { found } = expectData(await callLoader(postsLoader, { url, params: { id }, context }));
+
+      return found.map(({ title }) => title);
+    };
+
+    expect(await foundWith("?trazi=")).toEqual(["Novija", "Starija"]);
+    expect(await foundWith("")).toEqual([]);
   });
 
   it("puts the newest published photo on a card without a cover", async () => {

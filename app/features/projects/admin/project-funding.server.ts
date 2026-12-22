@@ -6,6 +6,7 @@ import {
   fundingSchema,
   type ContributionSettings,
 } from "#app/features/projects/project-schema";
+import type { ProjectFundraising } from "#app/features/projects/project-status";
 import { prisma } from "#app/server/db.server";
 import { logger } from "#app/server/logger.server";
 
@@ -57,7 +58,7 @@ export async function saveFunding(
       select: { id: true, raised: true, asOf: true, goal: true },
     });
     const submission = parseWithZod(formData, { schema: fundingSchema(current?.raised ?? null) });
-    // The form carries the id of the entry it was opened on, empty before the first one.
+    // Both sides are empty before the first entry.
     const isCurrent = (formData.get("basedOn") ?? "") === String(current?.id ?? "");
 
     if (submission.status !== "success") {
@@ -81,6 +82,15 @@ export async function saveFunding(
   });
 }
 
+export async function setFundraising(
+  projectId: string,
+  fundraising: ProjectFundraising,
+  userId: string,
+) {
+  await prisma.project.update({ where: { id: projectId }, data: { fundraising } });
+  logger.info({ projectId, userId, fundraising }, "project fundraising changed");
+}
+
 export async function saveContributions(
   projectId: string,
   formData: FormData,
@@ -91,16 +101,14 @@ export async function saveContributions(
 
   if (submission.status !== "success") return { kind: "invalid", result: submission.reply() };
 
-  const { fundraising, confirmAccountChange: _confirmed, ...settings } = submission.value;
+  const { confirmAccountChange: _confirmed, ...settings } = submission.value;
 
-  await prisma.project.update({
-    where: { id: projectId },
-    data: {
-      fundraising,
-      contributions: { upsert: { create: settings, update: settings } },
-    },
+  await prisma.projectContributions.upsert({
+    where: { projectId },
+    create: { ...settings, projectId },
+    update: settings,
   });
-  logger.info({ projectId, userId, fundraising }, "project contributions saved");
+  logger.info({ projectId, userId }, "project contributions saved");
 
   return { kind: "saved" };
 }

@@ -1,8 +1,10 @@
 import type { Prisma } from "#generated/prisma/client";
 
 import { publicFunding, lastNewsOn } from "#app/features/projects/project-progress";
+import { projectCoverSrc } from "#app/features/projects/project-routes";
 import type { ProjectBasics } from "#app/features/projects/project-schema";
-import { sortProjects } from "#app/features/projects/project-status";
+import { sortProjects, type ProjectStatus } from "#app/features/projects/project-status";
+import { projectCardPhotos } from "#app/features/projects/public-projects.server";
 import { isBlankHtml } from "#app/lib/plain-text-html";
 import { freeSlug, slugify } from "#app/lib/slugify";
 import { prisma } from "#app/server/db.server";
@@ -17,8 +19,6 @@ const latestFunding = {
   select: { id: true, raised: true, asOf: true, goal: true },
 } satisfies Prisma.Project$fundingEntriesArgs;
 
-const confirmedAmounts = { where: { raised: { not: null } } } as const;
-
 export async function getAdminProjects() {
   const projects = await prisma.project.findMany({
     select: {
@@ -30,26 +30,27 @@ export async function getAdminProjects() {
       fundraising: true,
       showOnHome: true,
       createdAt: true,
+      summary: true,
+      body: true,
       fundingEntries: latestFunding,
-      phases: { select: { status: true, endsOn: true } },
-      posts: {
-        where: { status: "published" },
-        orderBy: { publishedAt: "desc" },
-        take: 1,
-        select: { publishedAt: true },
+      phases: {
+        orderBy: [{ position: "asc" }, { id: "asc" }],
+        select: { name: true, status: true, endsOn: true },
       },
-      _count: { select: { fundingEntries: confirmedAmounts } },
+      ...projectCardPhotos,
     },
   });
 
   return sortProjects(
-    projects.map(({ fundingEntries, phases, posts, _count, ...project }) => {
+    projects.map(({ fundingEntries, phases, images, posts, summary, body, ...project }) => {
       const [latest] = fundingEntries;
 
       return {
         ...project,
+        isReady: isReadyToPublish({ summary, body }),
         funding: latest ?? null,
-        hasConfirmedAmount: _count.fundingEntries > 0,
+        coverSrc: projectCoverSrc({ images, posts }),
+        activePhases: phases.filter(({ status }) => status === "active").map(({ name }) => name),
         lastNewsOn: lastNewsOn({
           funding: publicFunding(project.fundraising, latest),
           phases,
@@ -64,22 +65,42 @@ export type AdminProjectRow = Awaited<ReturnType<typeof getAdminProjects>>[numbe
 
 /** What every page of one project shows in its header. */
 export async function getAdminProjectHeader(id: string) {
-  return prisma.project.findUnique({
+  const record = await prisma.project.findUnique({
     where: { id },
-    select: { id: true, name: true, slug: true, visibility: true, status: true, fundraising: true },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      visibility: true,
+      status: true,
+      fundraising: true,
+      summary: true,
+      body: true,
+      _count: { select: { images: true } },
+    },
   });
+
+  if (!record) return null;
+
+  const { summary, body, _count, ...project } = record;
+
+  return {
+    ...project,
+    isReady: isReadyToPublish({ summary, body }),
+    /** What visitors would find, for the list of things a draft still needs. */
+    has: { summary: summary !== "", body: body !== "", cover: _count.images > 0 },
+  };
 }
 
 type SaveArgs = { values: ProjectBasics; publish: boolean; userId: string };
 
-function storedTexts({ name, summary, body, status, startsOn, plannedEndOn }: ProjectBasics) {
+function storedBasics({ name, summary, body, startsOn, plannedEndOn }: ProjectBasics) {
   const clean = sanitizeRichText(body);
 
   return {
     name,
     summary,
     body: isBlankHtml(clean) ? "" : clean,
-    status,
     startsOn,
     plannedEndOn,
   };
@@ -100,7 +121,7 @@ export async function createProject({ values, publish, userId }: SaveArgs) {
   const project = await prisma.$transaction(async (tx) =>
     tx.project.create({
       data: {
-        ...storedTexts(values),
+        ...storedBasics(values),
         slug: await slugForName(tx, values.name),
         visibility: publish ? "published" : "draft",
       },
@@ -124,7 +145,7 @@ export async function updateProject(id: string, { values, publish, userId }: Sav
     await tx.project.update({
       where: { id },
       data: {
-        ...storedTexts(values),
+        ...storedBasics(values),
         ...(visibility === "draft" && { slug: await slugForName(tx, values.name, id) }),
         ...(publish && { visibility: "published" }),
       },
@@ -134,7 +155,12 @@ export async function updateProject(id: string, { values, publish, userId }: Sav
   logger.info({ projectId: id, userId, publish }, "project updated");
 }
 
-/** Publishing needs the texts visitors read. Repeating either action changes nothing. */
+/** Publishing needs the texts visitors read. */
+function isReadyToPublish({ summary, body }: { summary: string; body: string }): boolean {
+  return summary !== "" && body !== "";
+}
+
+/** Repeating either action changes nothing. */
 export async function publishProject(
   id: string,
   userId: string,
@@ -144,7 +170,7 @@ export async function publishProject(
     select: { summary: true, body: true },
   });
 
-  if (!project.summary || !project.body) return "incomplete";
+  if (!isReadyToPublish(project)) return "incomplete";
 
   await prisma.project.update({ where: { id }, data: { visibility: "published" } });
   logger.info({ projectId: id, userId }, "project published");
@@ -160,16 +186,14 @@ export async function hideProject(id: string, userId: string) {
   logger.info({ projectId: id, userId }, "project hidden");
 }
 
-export async function toggleProjectOnHome(id: string, userId: string): Promise<boolean> {
-  const { showOnHome } = await prisma.project.findUniqueOrThrow({
-    where: { id },
-    select: { showOnHome: true },
-  });
+export async function setProjectStatus(id: string, status: ProjectStatus, userId: string) {
+  await prisma.project.update({ where: { id }, data: { status } });
+  logger.info({ projectId: id, userId, status }, "project status changed");
+}
 
-  await prisma.project.update({ where: { id }, data: { showOnHome: !showOnHome } });
-  logger.info({ projectId: id, userId, showOnHome: !showOnHome }, "project homepage toggled");
-
-  return !showOnHome;
+export async function setProjectOnHome(id: string, showOnHome: boolean, userId: string) {
+  await prisma.project.update({ where: { id }, data: { showOnHome } });
+  logger.info({ projectId: id, userId, showOnHome }, "project homepage choice set");
 }
 
 /**
@@ -182,7 +206,7 @@ export async function deleteProject(
 ): Promise<"deleted" | "has-confirmed-amount"> {
   const result = await prisma.$transaction(async (tx) => {
     const confirmed = await tx.projectFundingEntry.count({
-      where: { projectId: id, ...confirmedAmounts.where },
+      where: { projectId: id, raised: { not: null } },
     });
 
     if (confirmed > 0) return "has-confirmed-amount" as const;

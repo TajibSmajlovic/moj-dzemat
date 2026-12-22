@@ -6,6 +6,7 @@
 /** Fixed by the Law on the Central Bank of Bosnia and Herzegovina, article 32. */
 const KM_PER_EUR = 1.95583;
 
+/** Close to the largest number a Prisma `Int` holds. */
 export const MAX_AMOUNT = 2_000_000_000;
 
 const AMOUNT_RE = /^(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/;

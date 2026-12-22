@@ -10,7 +10,7 @@ export async function getProjectPhotos(projectId: string) {
   return prisma.projectImage.findMany({
     where: { projectId },
     orderBy: [...photoOrder],
-    select: { id: true, altText: true, width: true, height: true },
+    select: { id: true, altText: true },
   });
 }
 

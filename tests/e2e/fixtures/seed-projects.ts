@@ -7,8 +7,6 @@ export const COMPLETE_PROJECT = { name: "E2E izgradnja divanhane", slug: "e2e-di
 export const MINIMAL_PROJECT = { name: "E2E uređenje parka", slug: "e2e-park" };
 export const FINISHED_PROJECT = { name: "E2E završeni parking", slug: "e2e-parking" };
 
-const PROJECT_POST_SLUGS = ["e2e-divanhana-planovi", "e2e-divanhana-sergija"];
-
 const day = (value: string) => new Date(`${value}T00:00:00Z`);
 
 /** A plain drawing, so no real photo is needed and every image is easy to tell apart. */
@@ -102,10 +100,9 @@ export async function resetProjects() {
     fundingEntries: { create: { raised: 2_100_000, asOf: day("2026-08-01"), goal: 2_000_000 } },
   });
 
-  const [planSlug, appealSlug] = PROJECT_POST_SLUGS;
   const plans = await createPost({
     title: "E2E prvi planovi divanhane",
-    slug: planSlug,
+    slug: "e2e-divanhana-planovi",
     body: "<p>Pogledajte prve planove.</p>",
     type: "obavijest",
     status: "published",
@@ -123,7 +120,7 @@ export async function resetProjects() {
   });
   await createPost({
     title: "E2E sergija za divanhanu",
-    slug: appealSlug,
+    slug: "e2e-divanhana-sergija",
     body: "<p>U petak prikupljamo pomoć za temelje.</p>",
     type: "sergija",
     status: "published",
@@ -136,7 +133,7 @@ export async function resetProjects() {
 export async function removeProjects() {
   const projects = { slug: { startsWith: "e2e-" } };
 
-  await prisma.post.deleteMany({ where: { slug: { in: PROJECT_POST_SLUGS } } });
+  await prisma.post.deleteMany({ where: { slug: { startsWith: "e2e-divanhana-" } } });
   await prisma.projectFundingEntry.deleteMany({ where: { project: projects } });
   await prisma.project.deleteMany({ where: projects });
 }

@@ -1,8 +1,12 @@
 import { useState } from "react";
-import { useFetcher } from "react-router";
+import { Link, useFetcher } from "react-router";
 
-import { ImagePlus, Star, Trash2 } from "lucide-react";
+import { Pencil, Star, Trash2 } from "lucide-react";
 
+import { EditorSheet } from "#app/components/admin/editor-sheet";
+import { EditorForm } from "#app/components/forms/editor-form";
+import { ImageDropzone, ImageRefusals } from "#app/components/media/image-dropzone";
+import { useAddedImages } from "#app/components/media/use-added-images";
 import { Button } from "#app/components/ui/button";
 import { ConfirmAction } from "#app/components/ui/confirm-action";
 import { Label } from "#app/components/ui/label";
@@ -10,39 +14,200 @@ import { Textarea } from "#app/components/ui/textarea";
 import { PhotoIntents } from "#app/features/projects/admin/project-intents";
 import { projectImageHref } from "#app/features/projects/project-routes";
 import { MAX_PROJECT_IMAGES } from "#app/features/projects/project-schema";
+import { cn } from "#app/lib/cn";
 import { ACCEPTED_IMAGE_TYPES, checkNewImages } from "#app/lib/image-checks";
 import { IntentInput } from "#app/lib/intent";
 import { MAX_IMAGE_ALT_TEXT_LENGTH } from "#app/lib/upload-limits";
 
 type Photo = { id: string; altText: string | null };
 
-export function PhotosEditor({ photos }: { photos: Photo[] }) {
-  return (
-    <div className="space-y-6">
-      <AddPhotos savedCount={photos.length} />
+type PhotosEditorProps = {
+  photos: Photo[];
+  /** The photo open in the side panel. */
+  editedId: string | null;
+  editHref: (photoId: string) => string;
+  onClose: VoidFunction;
+  submitting: boolean;
+};
 
-      {photos.length > 0 ? (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-4">
+export function PhotosEditor({
+  photos,
+  editedId,
+  editHref,
+  onClose,
+  submitting,
+}: PhotosEditorProps) {
+  const edited = photos.find(({ id }) => id === editedId);
+  const adding = useAddPhotos(photos.length);
+  const { dragging, dropTarget } = useAddedImages(adding.add);
+
+  return (
+    <section {...dropTarget} aria-label="Fotografije projekta" className="space-y-3">
+      {photos.length === 0 ? (
+        <AddPhotos photos={adding} highlighted={dragging} />
+      ) : (
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3">
           {photos.map((photo, index) => (
-            <PhotoCard key={photo.id} photo={photo} isCover={index === 0} />
+            <PhotoTile
+              key={photo.id}
+              photo={photo}
+              isCover={index === 0}
+              editHref={editHref(photo.id)}
+            />
           ))}
+          {adding.slots > 0 ? (
+            <li className="min-w-0">
+              <AddPhotos photos={adding} highlighted={dragging} />
+            </li>
+          ) : null}
         </ul>
+      )}
+      <ImageRefusals refusals={adding.refusals} />
+      {photos.length > 0 ? (
+        <p className="text-muted-foreground text-xs">
+          {adding.slots > 0
+            ? FORMATS
+            : `Popunjeno je svih ${MAX_PROJECT_IMAGES} mjesta. Obrišite jednu fotografiju da dodate novu.`}{" "}
+          Fotografije iz povezanih objava pojavljuju se u galeriji same.
+        </p>
       ) : null}
+
+      <EditorSheet open={edited !== undefined} onClose={onClose} title="Uredi fotografiju">
+        {edited ? (
+          <PhotoForm photo={edited} isCover={edited === photos[0]} submitting={submitting} />
+        ) : null}
+      </EditorSheet>
+    </section>
+  );
+}
+
+function PhotoTile({
+  photo,
+  isCover,
+  editHref,
+}: {
+  photo: Photo;
+  isCover: boolean;
+  editHref: string;
+}) {
+  return (
+    <li className="min-w-0">
+      <div className="relative">
+        <img
+          src={projectImageHref(photo.id)}
+          alt={photo.altText ?? ""}
+          loading="lazy"
+          className="bg-muted aspect-4/3 w-full rounded-xl object-cover"
+        />
+        {isCover ? (
+          <span className="bg-background/95 text-foreground absolute top-3 left-3 rounded-full px-2.5 py-1 text-xs font-semibold shadow-sm">
+            Naslovna
+          </span>
+        ) : null}
+        <Button
+          asChild
+          variant="outline"
+          className="absolute top-2 right-2 size-11 rounded-full"
+          aria-label={`Uredi fotografiju${photo.altText ? `: ${photo.altText}` : " bez opisa"}`}
+        >
+          <Link to={editHref} preventScrollReset>
+            <Pencil className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </Button>
+      </div>
+      <p className={cn("mt-2 truncate text-sm", !photo.altText && "text-muted-foreground")}>
+        {photo.altText ?? "Bez opisa"}
+      </p>
+    </li>
+  );
+}
+
+function PhotoForm({
+  photo,
+  isCover,
+  submitting,
+}: {
+  photo: Photo;
+  isCover: boolean;
+  submitting: boolean;
+}) {
+  const fetcher = useFetcher();
+  const pending = submitting || fetcher.state !== "idle";
+  const altId = `photo-alt-${photo.id}`;
+  const submit = (intent: string) =>
+    void fetcher.submit({ intent, id: photo.id }, { method: "post" });
+
+  return (
+    <div className="space-y-6 overflow-y-auto p-5">
+      <img
+        src={projectImageHref(photo.id)}
+        alt=""
+        className="bg-muted max-h-80 w-full rounded-xl object-contain"
+      />
+
+      <EditorForm method="post" className="space-y-2">
+        <IntentInput intent={PhotoIntents.Describe} />
+        <Label htmlFor={altId}>Opis slike</Label>
+        <Textarea
+          id={altId}
+          name={`imageAltText:${photo.id}`}
+          defaultValue={photo.altText ?? ""}
+          maxLength={MAX_IMAGE_ALT_TEXT_LENGTH}
+          rows={3}
+          aria-describedby={`${altId}-hint`}
+        />
+        <p id={`${altId}-hint`} className="text-muted-foreground text-xs">
+          Jedna rečenica o tome šta se vidi, i za ljude koji sliku ne vide.
+        </p>
+        <Button type="submit" className="min-h-11" disabled={pending}>
+          Sačuvaj opis
+        </Button>
+      </EditorForm>
+
+      <div className="border-border flex flex-wrap justify-between gap-2 border-t pt-4">
+        {isCover ? (
+          <p className="text-muted-foreground flex min-h-11 items-center text-sm">
+            Ovo je naslovna fotografija.
+          </p>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            disabled={pending}
+            onClick={() => submit(PhotoIntents.MakeCover)}
+          >
+            <Star className="h-4 w-4" aria-hidden="true" />
+            Postavi kao naslovnu
+          </Button>
+        )}
+        <ConfirmAction
+          title="Obrisati fotografiju?"
+          description="Fotografija će biti trajno uklonjena iz projekta."
+          confirmLabel="Obriši fotografiju"
+          onConfirm={() => submit(PhotoIntents.Delete)}
+        >
+          <Button type="button" variant="remove" disabled={pending} className="min-h-11">
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            Obriši
+          </Button>
+        </ConfirmAction>
+      </div>
     </div>
   );
 }
 
-/** Photos are saved as soon as they are chosen; a refused file says why. */
-function AddPhotos({ savedCount }: { savedCount: number }) {
+/** Photos are saved as soon as they are chosen, dropped, or pasted. */
+function useAddPhotos(savedCount: number) {
   const fetcher = useFetcher<{ error?: string }>();
   const [refusals, setRefusals] = useState<string[]>([]);
   const pending = fetcher.state !== "idle";
-  const full = savedCount >= MAX_PROJECT_IMAGES;
+  const slots = MAX_PROJECT_IMAGES - savedCount;
 
   const add = (files: File[]) => {
     const checked = checkNewImages(files, {
       kept: [],
-      slots: MAX_PROJECT_IMAGES - savedCount,
+      slots,
       fullMessage: `Projekat može imati najviše ${MAX_PROJECT_IMAGES} fotografija.`,
     });
 
@@ -56,122 +221,49 @@ function AddPhotos({ savedCount }: { savedCount: number }) {
     void fetcher.submit(body, { method: "post", encType: "multipart/form-data" });
   };
 
-  const problems = fetcher.data?.error ? [...refusals, fetcher.data.error] : refusals;
+  return {
+    slots,
+    pending,
+    add: !pending && slots > 0 ? add : null,
+    refusals: fetcher.data?.error ? [...refusals, fetcher.data.error] : refusals,
+  };
+}
+
+const FORMATS = "JPEG, PNG ili WebP, do 15 MB. Na računaru ih možete i prevući ili zalijepiti.";
+
+function AddPhotos({
+  photos: { slots, pending, add },
+  highlighted,
+}: {
+  photos: ReturnType<typeof useAddPhotos>;
+  highlighted: boolean;
+}) {
+  const empty = slots === MAX_PROJECT_IMAGES;
 
   return (
-    <section aria-label="Dodavanje fotografija" className="space-y-2">
+    <>
       <input
         id="project-photos"
         type="file"
         accept={ACCEPTED_IMAGE_TYPES}
         multiple
-        disabled={full || pending}
+        disabled={!add}
         className="peer sr-only"
         onChange={(event) => {
-          add([...(event.currentTarget.files ?? [])]);
+          add?.([...(event.currentTarget.files ?? [])]);
           event.currentTarget.value = "";
         }}
       />
-      <label
+      <ImageDropzone
         htmlFor="project-photos"
-        className="border-border hover:bg-accent peer-focus-visible:ring-ring/50 peer-focus-visible:border-ring flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-3 text-sm font-medium peer-focus-visible:ring-[3px] peer-disabled:cursor-not-allowed peer-disabled:opacity-60"
+        title={pending ? "Dodavanje…" : empty ? "Dodajte prve fotografije" : "Dodaj fotografije"}
+        highlighted={highlighted}
+        className={empty ? "min-h-72" : "aspect-4/3 w-full"}
       >
-        <ImagePlus className="h-5 w-5" aria-hidden="true" />
-        {pending ? "Dodavanje…" : "Dodaj fotografije"}
-      </label>
-      <p className="text-muted-foreground text-xs">
-        {savedCount}/{MAX_PROJECT_IMAGES}. Prva fotografija je naslovna. Fotografije iz povezanih
-        objava se u galeriji prikazuju same.
-      </p>
-      <div aria-live="polite">
-        {problems.length > 0 ? (
-          <ul className="text-destructive space-y-1 text-xs">
-            {problems.map((problem) => (
-              <li key={problem}>{problem}</li>
-            ))}
-          </ul>
-        ) : null}
-      </div>
-    </section>
-  );
-}
-
-function PhotoCard({ photo, isCover }: { photo: Photo; isCover: boolean }) {
-  const fetcher = useFetcher();
-  const pending = fetcher.state !== "idle";
-  const altId = `photo-alt-${photo.id}`;
-
-  const submit = (intent: string) =>
-    void fetcher.submit({ intent, id: photo.id }, { method: "post" });
-
-  return (
-    <li className="border-border bg-card overflow-hidden rounded-xl border">
-      <div className="relative">
-        <img
-          src={projectImageHref(photo.id)}
-          alt={photo.altText ?? ""}
-          loading="lazy"
-          className="aspect-video w-full object-cover"
-        />
-        {isCover ? (
-          <span className="bg-background/95 text-foreground absolute top-2 left-2 rounded-full px-2.5 py-1 text-xs font-semibold shadow-sm">
-            Naslovna
-          </span>
-        ) : null}
-      </div>
-
-      <div className="space-y-3 p-3">
-        <fetcher.Form method="post" className="space-y-1.5">
-          <IntentInput intent={PhotoIntents.Describe} />
-          <Label htmlFor={altId} className="text-xs">
-            Opis slike
-          </Label>
-          <Textarea
-            id={altId}
-            name={`imageAltText:${photo.id}`}
-            defaultValue={photo.altText ?? ""}
-            maxLength={MAX_IMAGE_ALT_TEXT_LENGTH}
-            rows={2}
-            className="resize-none text-sm"
-          />
-          <Button type="submit" variant="outline" size="sm" className="min-h-10" disabled={pending}>
-            Sačuvaj opis
-          </Button>
-        </fetcher.Form>
-
-        <div className="border-border/60 flex flex-wrap justify-between gap-2 border-t pt-2">
-          {isCover ? null : (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="min-h-10"
-              disabled={pending}
-              onClick={() => submit(PhotoIntents.MakeCover)}
-            >
-              <Star className="h-4 w-4" aria-hidden="true" />
-              Postavi kao naslovnu
-            </Button>
-          )}
-          <ConfirmAction
-            title="Obrisati fotografiju?"
-            description="Fotografija će biti trajno uklonjena iz projekta."
-            confirmLabel="Obriši fotografiju"
-            onConfirm={() => submit(PhotoIntents.Delete)}
-          >
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={pending}
-              className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 ml-auto min-h-10"
-            >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-              Obriši
-            </Button>
-          </ConfirmAction>
-        </div>
-      </div>
-    </li>
+        {empty
+          ? `Prva postaje naslovna i prikazuje se na kartici projekta. ${FORMATS}`
+          : `Još ${slots} od ${MAX_PROJECT_IMAGES}`}
+      </ImageDropzone>
+    </>
   );
 }

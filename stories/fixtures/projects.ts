@@ -119,6 +119,8 @@ export const adminProject: AdminProjectRow = {
   showOnHome: true,
   createdAt: day("2026-04-01"),
   funding: { id: 2, raised: 1_250_000, asOf: day("2026-09-01"), goal: 5_000_000 },
-  hasConfirmedAmount: true,
+  coverSrc: projectImageHref("cover"),
+  isReady: true,
+  activePhases: ["Temelji", "Priključak na vodu"],
   lastNewsOn: day("2026-09-01"),
 };

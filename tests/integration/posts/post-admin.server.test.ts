@@ -547,11 +547,8 @@ describe("createOrUpdatePostFromForm", () => {
       await save(formData, user.id, "update");
       expect(await linkedProject()).toEqual({ projectId: project.id });
 
-      const withoutProject = validPostFormData({ slug: "novost" });
-
-      withoutProject.set("id", post.id);
-      withoutProject.set("projectId", "");
-      await save(withoutProject, user.id, "update");
+      formData.set("projectId", "");
+      await save(formData, user.id, "update");
       expect(await linkedProject()).toEqual({ projectId: null });
     });
 

@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 describe("projectBasicsSchema", () => {
-  const draft = { name: "Izgradnja divanhane", body: "<p></p>", status: "preparing" };
+  const draft = { name: "Izgradnja divanhane", body: "<p></p>" };
 
   it("lets a draft wait for its texts and asks for them before publishing", () => {
     expect(projectBasicsSchema({ complete: false }).safeParse(draft).success).toBe(true);
@@ -82,7 +82,6 @@ describe("fundingSchema", () => {
 
 describe("contributionsSchema", () => {
   const form = {
-    fundraising: "active",
     accountSource: "dedicated",
     domesticEnabled: "on",
     domesticRecipient: "Džemat Primjer",

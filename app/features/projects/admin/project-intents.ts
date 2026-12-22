@@ -2,19 +2,25 @@
 export const ProjectListIntents = {
   Publish: "publish",
   Hide: "hide",
-  ToggleHome: "toggle-home",
+  SetStatus: "set-status",
+  ShowOnHome: "show-on-home",
+  RemoveFromHome: "remove-from-home",
   Delete: "delete",
   SaveAmount: "save-amount",
 } as const;
 
 export const PhaseIntents = {
   Save: "save",
+  Start: "start",
+  Finish: "finish",
   Delete: "delete",
   Reorder: "reorder",
 } as const;
 
 export const FundingIntents = {
-  SaveAmount: "save-amount",
+  // One amount form serves the project list and the project's own page.
+  SaveAmount: ProjectListIntents.SaveAmount,
+  SetFundraising: "set-fundraising",
   SaveContributions: "save-contributions",
 } as const;
 

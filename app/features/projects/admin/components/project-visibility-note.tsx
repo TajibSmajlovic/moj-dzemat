@@ -1,6 +1,5 @@
 import { Eye, EyeOff, PencilLine, type LucideIcon } from "lucide-react";
 
-import { Badge } from "#app/components/ui/badge";
 import { VISIBILITY_LABEL, type ProjectVisibility } from "#app/features/projects/project-status";
 import { cn } from "#app/lib/cn";
 
@@ -10,19 +9,17 @@ const VISIBILITY_ICON: Record<ProjectVisibility, LucideIcon> = {
   hidden: EyeOff,
 };
 
-export function ProjectVisibilityBadge({ visibility }: { visibility: ProjectVisibility }) {
+/** Plain text beside the status badge, so the two do not read as one kind of label. */
+export function ProjectVisibilityNote({ visibility }: { visibility: ProjectVisibility }) {
   const Icon = VISIBILITY_ICON[visibility];
 
   return (
-    <Badge
-      className={cn(
-        visibility === "published"
-          ? "bg-primary/10 text-primary"
-          : "bg-muted text-muted-foreground ring-border ring-1 ring-inset",
-      )}
-    >
-      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+    <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs font-medium">
+      <Icon
+        className={cn("h-3.5 w-3.5", visibility === "published" && "text-primary")}
+        aria-hidden="true"
+      />
       {VISIBILITY_LABEL[visibility]}
-    </Badge>
+    </span>
   );
 }
