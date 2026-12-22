@@ -270,6 +270,14 @@ test.describe("seo", () => {
     ]);
   });
 
+  test("an unknown address says so on the page and in the tab", async ({ page }) => {
+    const response = await page.goto("/ne-postoji");
+
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Stranica nije pronađena");
+    await expect(page).toHaveTitle(`Stranica nije pronađena — ${SITE_NAME}`);
+  });
+
   test("robots.txt and sitemap.xml respond correctly", async ({ request }) => {
     const robots = await request.get(href("/robots.txt"));
 

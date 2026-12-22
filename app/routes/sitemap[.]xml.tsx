@@ -55,22 +55,23 @@ export async function loader() {
     prisma.contact.aggregate({ where: { onContactPage: true }, _max: { updatedAt: true } }),
   ]);
   const contactPageUpdatedAt = newestDate(communityInfo?.updatedAt, contacts._max.updatedAt);
-  const homepageLastmod = newestDate(
-    posts[0]?.updatedAt,
-    qaSitemap.lastAnsweredAt,
-    contactPageUpdatedAt,
-  )?.toISOString();
   const postsLastmod = posts[0]?.updatedAt.toISOString();
-  const guideLastmod = newestDate(
+  const guidePageUpdatedAt = newestDate(
     qaSitemap.lastAnsweredAt,
     ...guides.map(({ updatedAt }) => updatedAt),
+  );
+  const homepageLastmod = newestDate(
+    posts[0]?.updatedAt,
+    projects[0]?.updatedAt,
+    guidePageUpdatedAt,
+    contactPageUpdatedAt,
   )?.toISOString();
   const kontaktLastmod = contactPageUpdatedAt?.toISOString();
 
   const urls = [
     { loc: absoluteUrl(siteUrl, href("/")), lastmod: homepageLastmod },
     { loc: absoluteUrl(siteUrl, href("/objave")), lastmod: postsLastmod },
-    { loc: absoluteUrl(siteUrl, qaListHref()), lastmod: guideLastmod },
+    { loc: absoluteUrl(siteUrl, qaListHref()), lastmod: guidePageUpdatedAt?.toISOString() },
     { loc: absoluteUrl(siteUrl, href("/kontakt")), lastmod: kontaktLastmod },
     // The list has nothing to index before the first project.
     ...(projects[0]
