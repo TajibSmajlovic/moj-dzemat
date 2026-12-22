@@ -21,7 +21,7 @@ describe("sitemap route", () => {
     expect(body).toContain('<?xml version="1.0" encoding="UTF-8"?>');
     expect(body).toContain(`<loc>${env().APP_URL}/</loc>`);
     expect(body).toContain(`<loc>${env().APP_URL}${href("/objave")}</loc>`);
-    expect(body).toContain(`<loc>${env().APP_URL}${href("/pitanja-i-odgovori")}</loc>`);
+    expect(body).toContain(`<loc>${env().APP_URL}${href("/vodic")}</loc>`);
     expect(body).toContain(`<loc>${env().APP_URL}${href("/kontakt")}</loc>`);
     expect(body.match(/<url>/g)).toHaveLength(4);
     expect(body).not.toContain("<lastmod>");
@@ -133,7 +133,7 @@ describe("sitemap route", () => {
     const body = await response.text();
 
     expect(body).toContain(
-      `<loc>${env().APP_URL}${href("/pitanja-i-odgovori")}</loc><lastmod>${newestAnsweredAt.toISOString()}</lastmod>`,
+      `<loc>${env().APP_URL}${href("/vodic")}</loc><lastmod>${newestAnsweredAt.toISOString()}</lastmod>`,
     );
     expect(body).toContain(
       `<loc>${env().APP_URL}${qaQuestionHref(newest.id)}</loc><lastmod>${newestAnsweredAt.toISOString()}</lastmod>`,

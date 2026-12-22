@@ -37,6 +37,16 @@ Editors create, publish, hide and update projects, confirm amounts, and manage
 phases, photos, ways to help and linked posts. The contract lives in
 [the project specification](projects.md).
 
+### Guides
+
+Editors write, preview, publish, hide, reorder and delete guides, starting from
+prepared texts. The contract lives in [the guide specification](guides.md#editing).
+
+### Prayer times
+
+One singleton record holds the times the mosque decides. See
+[the prayer time specification](prayer-times.md#editing).
+
 ### Questions
 
 Editors work through unanswered and answered queues, save or edit answers, hide
@@ -55,12 +65,22 @@ post belongs in that post, not here.
 
 ### Contact and community information
 
-One singleton record owns about, imam, board, contact, bank, office-hour, and
-visibility fields. Editors can independently show or hide each public section.
+`/admin/kontakt` shows everything on one screen. Each row opens a form for only
+that part.
+
+- **People and numbers** is one list of contacts for the whole site. A contact
+  has a role and optionally a name, number, e-mail and note. Editors choose
+  whether the contact page shows it, and [guides](guides.md) choose from the same
+  list, so a changed number is right everywhere at once. A contact used in a
+  guide keeps a number. Deleting one names the guides that lose it.
+- **The other parts** are the text about the džemat, e-mail and office hours, the
+  bank account, and the location. One singleton record owns them, and each part
+  can be hidden.
+
 Bank supporting details require an account, and an account requires a
 beneficiary. Domestic accounts must have correct control digits. Replacing a
 saved account needs an explicit confirmation, because projects without their own
-account use it too. Public loaders receive only fields for enabled sections.
+account use it too. Public loaders receive only shown contacts and enabled parts.
 Enabled contact and payment information remains readable before JavaScript loads.
 
 ### Announcement bar

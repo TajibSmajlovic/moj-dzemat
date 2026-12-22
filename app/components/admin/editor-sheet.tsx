@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import {
   Sheet,
@@ -20,6 +20,7 @@ type EditorSheetProps = {
 export function EditorSheet({ open, onClose, ...content }: EditorSheetProps) {
   // Callers drop the record at once, but the panel shows it until it has slid out.
   const [lastOpen, setLastOpen] = useState(content);
+  const openerRef = useRef<Element | null>(null);
   const { title, description, children } = open ? content : lastOpen;
 
   if (open && lastOpen.children !== children) setLastOpen(content);
@@ -34,6 +35,15 @@ export function EditorSheet({ open, onClose, ...content }: EditorSheetProps) {
       <SheetContent
         side="right"
         className="w-full gap-0 p-0 sm:max-w-lg"
+        // Radix returns focus only to its own trigger, and the panel opens from any row.
+        onFocus={({ relatedTarget }) => {
+          openerRef.current ??= relatedTarget;
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          if (openerRef.current instanceof HTMLElement) openerRef.current.focus();
+          openerRef.current = null;
+        }}
         // Radix warns about a missing description unless this is left out on purpose.
         {...(description ? null : { "aria-describedby": undefined })}
       >

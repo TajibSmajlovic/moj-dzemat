@@ -3,10 +3,7 @@ import { href } from "react-router";
 import { describe, expect, it } from "vitest";
 
 import { HONEYPOT_FIELD, HONEYPOT_TIMESTAMP_FIELD } from "#app/lib/honeypot";
-import {
-  action as qaIndexAction,
-  loader as qaIndexLoader,
-} from "#app/routes/_public.pitanja-i-odgovori._index";
+import { action as qaIndexAction, loader as qaIndexLoader } from "#app/routes/_public.vodic._index";
 import { prisma } from "#app/server/db.server";
 
 import { createQuestion } from "../../factories";
@@ -14,7 +11,7 @@ import { expectData, expectResponse, payloadOf, statusOf } from "../../helpers/a
 import { withHoneypot } from "../../helpers/honeypot";
 import { callAction, callLoader, testUrl } from "../../helpers/route";
 
-const ENDPOINT = testUrl(href("/pitanja-i-odgovori"));
+const ENDPOINT = testUrl(href("/vodic"));
 
 type QaSubmitPayload = {
   result: { error?: Record<string, string[] | undefined> } | null;
@@ -110,9 +107,7 @@ describe("public Q&A index route", () => {
 
     expect(result).toBeInstanceOf(Response);
     expect((result as Response).status).toBe(302);
-    expect((result as Response).headers.get("Location")).toBe(
-      `${href("/pitanja-i-odgovori")}?page=2`,
-    );
+    expect((result as Response).headers.get("Location")).toBe(`${href("/vodic")}?page=2`);
   });
 
   it("returns empty results with safe pagination metadata when no questions are public", async () => {

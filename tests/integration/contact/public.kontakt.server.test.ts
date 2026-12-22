@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { invalidateCommunityInfo } from "#app/features/contact/contact.server";
 import { loader as contactLoader } from "#app/routes/_public.kontakt";
 
-import { createCommunityInfo } from "../../factories";
+import { createCommunityInfo, createContact } from "../../factories";
 
 describe("public contact route", () => {
   beforeEach(() => {
@@ -15,9 +15,16 @@ describe("public contact route", () => {
       aboutText: "Džemat Donje Moštre",
       contactEmail: "kontakt@example.com",
       bankAccount: "BA391290079401028494",
-      showImam: false,
       showLocation: false,
     });
+    await createContact({ role: "Blagajnik", onContactPage: false });
+    await createContact({
+      role: "Odbor džemata",
+      phone: null,
+      note: "- Prvi\n- Drugi",
+      position: 2,
+    });
+    await createContact({ role: "Imam", position: 1 });
 
     const result = await contactLoader();
 
@@ -27,11 +34,11 @@ describe("public contact route", () => {
       bankAccount: "BA391290079401028494",
       bankName: "Test banka",
       bankSwift: "TESTBA22",
-      showImam: false,
       showLocation: false,
-      imamName: null,
-      imamPhone: null,
-      imamEmail: null,
+      contacts: [
+        { role: "Imam", phone: "+387 61 000 000" },
+        { role: "Odbor džemata", phone: null, note: "- Prvi\n- Drugi" },
+      ],
     });
   });
 });

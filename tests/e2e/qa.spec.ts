@@ -35,7 +35,7 @@ test.describe("Q&A", () => {
       .getByRole("link", { name: "Pitanja i odgovori" })
       .click();
 
-    await expect(page).toHaveURL(exactPath(href("/pitanja-i-odgovori")));
+    await expect(page).toHaveURL(exactPath(href("/vodic")));
     await page.getByLabel("Vaše pitanje").fill(question);
     await page.getByRole("button", { name: "Pošalji pitanje" }).click();
 
@@ -44,7 +44,7 @@ test.describe("Q&A", () => {
 
     await page.getByRole("link", { name: "Postavi još jedno pitanje" }).click();
 
-    await expect(page).toHaveURL(exactPath(href("/pitanja-i-odgovori")));
+    await expect(page).toHaveURL(`${href("/vodic")}#postavi-pitanje`);
     await expect(page.getByLabel("Vaše pitanje")).toHaveValue("");
   });
 
@@ -79,7 +79,7 @@ test.describe("Q&A", () => {
     await expect(page.getByRole("row").filter({ hasText: question })).toBeVisible();
 
     await page.context().clearCookies();
-    await page.goto(href("/pitanja-i-odgovori"));
+    await page.goto(href("/vodic"));
 
     await openAccordionQuestion(page, question);
     await expect(page.getByText(answer)).toBeVisible();
@@ -125,7 +125,7 @@ test.describe("Q&A", () => {
     await expect(page.getByText("Pitanje je sakriveno.")).toBeVisible();
 
     await page.context().clearCookies();
-    await page.goto(href("/pitanja-i-odgovori"));
+    await page.goto(href("/vodic"));
     await expect(page.locator("summary").filter({ hasText: seededQuestion.question })).toHaveCount(
       0,
     );
@@ -146,7 +146,7 @@ test.describe("Q&A", () => {
     await expect(page.getByText("Pitanje je vraćeno na javnu listu.")).toBeVisible();
 
     await page.context().clearCookies();
-    await page.goto(href("/pitanja-i-odgovori"));
+    await page.goto(href("/vodic"));
     await expect(
       page.locator("summary").filter({ hasText: seededQuestion.question }),
     ).toBeVisible();
@@ -169,7 +169,7 @@ test.describe("Q&A", () => {
 });
 
 async function submitPublicQuestion(page: Page, question: string) {
-  await page.goto(href("/pitanja-i-odgovori"));
+  await page.goto(href("/vodic"));
   await page.getByLabel("Vaše pitanje").fill(question);
   await page.getByRole("button", { name: "Pošalji pitanje" }).click();
 

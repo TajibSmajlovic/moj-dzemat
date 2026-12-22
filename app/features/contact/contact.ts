@@ -3,18 +3,23 @@
    Keep Prisma / caching / env in `contact.server.ts`.
  */
 
+/** Someone people can call or write to. */
+export type ContactRecord = {
+  id: string;
+  role: string;
+  name: string | null;
+  phone: string | null;
+  email: string | null;
+  note: string | null;
+  onContactPage: boolean;
+};
+
 export type CommunityInfoRecord = {
   showAbout: boolean;
   showContact: boolean;
-  showImam: boolean;
-  showBoard: boolean;
   showBank: boolean;
   showLocation: boolean;
   aboutText: string | null;
-  imamName: string | null;
-  imamPhone: string | null;
-  imamEmail: string | null;
-  contactPhone: string | null;
   contactEmail: string | null;
   officeHours: string | null;
   bankAccount: string | null;
@@ -22,18 +27,14 @@ export type CommunityInfoRecord = {
   bankName: string | null;
   bankSwift: string | null;
   bankNote: string | null;
-  boardNote: string | null;
   updatedAt: Date;
+  contacts: ContactRecord[];
 };
 
 export function toPublicCommunityInfo(info: CommunityInfoRecord): CommunityInfoRecord {
   return {
     ...info,
     aboutText: info.showAbout ? info.aboutText : null,
-    imamName: info.showImam ? info.imamName : null,
-    imamPhone: info.showImam ? info.imamPhone : null,
-    imamEmail: info.showImam ? info.imamEmail : null,
-    contactPhone: info.showContact ? info.contactPhone : null,
     contactEmail: info.showContact ? info.contactEmail : null,
     officeHours: info.showContact ? info.officeHours : null,
     bankAccount: info.showBank ? info.bankAccount : null,
@@ -41,28 +42,26 @@ export function toPublicCommunityInfo(info: CommunityInfoRecord): CommunityInfoR
     bankName: info.showBank ? info.bankName : null,
     bankSwift: info.showBank ? info.bankSwift : null,
     bankNote: info.showBank ? info.bankNote : null,
-    boardNote: info.showBoard ? info.boardNote : null,
+    contacts: info.contacts.filter(({ onContactPage }) => onContactPage),
   };
 }
 
-function hasText(value: string | null | undefined): boolean {
-  return value != null && value.length > 0;
-}
+/** Whether visitors would find anything about the džemat on the contact page. */
+export function communityInfoHasContent(saved: CommunityInfoRecord): boolean {
+  const info = toPublicCommunityInfo(saved);
 
-export function communityInfoHasContent(info: CommunityInfoRecord): boolean {
   return (
-    (info.showAbout && hasText(info.aboutText)) ||
-    (info.showImam &&
-      (hasText(info.imamName) || hasText(info.imamPhone) || hasText(info.imamEmail))) ||
-    (info.showContact &&
-      (hasText(info.contactPhone) || hasText(info.contactEmail) || hasText(info.officeHours))) ||
-    (info.showBank &&
-      (hasText(info.bankAccount) ||
-        hasText(info.bankBeneficiary) ||
-        hasText(info.bankName) ||
-        hasText(info.bankSwift) ||
-        hasText(info.bankNote))) ||
-    (info.showBoard && hasText(info.boardNote))
+    info.contacts.length > 0 ||
+    [
+      info.aboutText,
+      info.contactEmail,
+      info.officeHours,
+      info.bankAccount,
+      info.bankBeneficiary,
+      info.bankName,
+      info.bankSwift,
+      info.bankNote,
+    ].some(Boolean)
   );
 }
 

@@ -4,6 +4,7 @@ import { CheckCircle2, Home, MessageCirclePlus } from "lucide-react";
 
 import { PageMain } from "#app/components/layout/page-main";
 import { Button } from "#app/components/ui/button";
+import { askQuestionHref } from "#app/features/qa/qa-routes";
 import { formatPageTitle } from "#app/lib/branding";
 import { buildNoindexMeta } from "#app/lib/seo";
 import { PublicTransitionLink } from "#app/platform/view-transitions/public-transition-link";
@@ -31,7 +32,7 @@ export default function QaThankYouPage() {
 
         <div className="mt-6 grid gap-2 sm:grid-cols-2">
           <Button asChild className="gap-2">
-            <PublicTransitionLink to={href("/pitanja-i-odgovori")}>
+            <PublicTransitionLink to={askQuestionHref()}>
               <MessageCirclePlus className="h-4 w-4" aria-hidden="true" />
               Postavi još jedno pitanje
             </PublicTransitionLink>

@@ -50,8 +50,22 @@ export function qaQuestionHref(id: string): string {
   return href("/pitanja-i-odgovori/:id", { id });
 }
 
+/** Opens the question form, also when it is behind a button on a phone. */
+export const ASK_QUESTION_HASH = "postavi-pitanje";
+
+export const QUESTIONS_HASH = "pitanja";
+
+/** The answered questions, which can stand below the guides. */
+export function questionsHref(): string {
+  return `${href("/vodic")}#${QUESTIONS_HASH}`;
+}
+
+export function askQuestionHref(): string {
+  return `${href("/vodic")}#${ASK_QUESTION_HASH}`;
+}
+
 export function qaListHref({ page = 1 }: { page?: number } = {}): string {
-  const pathname = href("/pitanja-i-odgovori");
+  const pathname = href("/vodic");
 
   return page > 1 ? `${pathname}?page=${page}` : pathname;
 }

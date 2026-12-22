@@ -20,7 +20,7 @@ test("the active announcement stays visible while reading", async ({ page }) => 
 });
 
 test("question sheet keeps keyboard focus and returns it to the reader", async ({ page }) => {
-  await page.goto("/pitanja-i-odgovori");
+  await page.goto("/vodic");
   const ask = page.getByRole("button", { name: "Postavi pitanje", exact: true });
 
   await ask.press("Enter");
@@ -35,11 +35,40 @@ test("question sheet keeps keyboard focus and returns it to the reader", async (
   await expect(page.getByRole("navigation", { name: "Mobilna navigacija" })).toBeVisible();
 });
 
+test("the question form fills a phone and keeps its button above the keyboard", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/vodic#postavi-pitanje");
+  const dialog = page.getByRole("dialog");
+  const field = dialog.getByLabel("Vaše pitanje");
+  const send = dialog.getByRole("button", { name: "Pošalji pitanje" });
+  const question = "Kada počinje mekteb i šta trebamo donijeti? ".repeat(20).trim();
+
+  await expect.poll(() => field.evaluate((element) => element.clientHeight)).toBeGreaterThan(500);
+  // Safari on iPhone zooms the page in when the text of a field is smaller.
+  await expect(field).toHaveCSS("font-size", "16px");
+  await field.fill(question);
+
+  // The browser under test has no on-screen keyboard, so report the space one leaves.
+  await page.evaluate(() => {
+    const viewport = window.visualViewport;
+
+    Object.defineProperty(viewport, "height", { value: 450 });
+    viewport?.dispatchEvent(new Event("resize"));
+  });
+  await expect
+    .poll(() => send.evaluate((element) => element.getBoundingClientRect().bottom))
+    .toBeLessThanOrEqual(450);
+  await expect(field).toBeInViewport({ ratio: 1 });
+  await expect(field).toHaveValue(question);
+});
+
 test("the floating question action leaves a keyboard-focused question accessible", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 400 });
-  await page.goto("/pitanja-i-odgovori");
+  await page.goto("/vodic");
   const summaries = page.getByRole("region", { name: "Odgovorena pitanja" }).locator("summary");
   const next = summaries.nth(1);
 

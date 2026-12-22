@@ -3,11 +3,17 @@ import { expect, fn, userEvent, within } from "storybook/test";
 
 import { AnnouncementForm } from "#app/features/announcements/admin/components/announcement-form";
 import { AnnouncementList } from "#app/features/announcements/admin/components/announcement-list";
-import { ContactForm } from "#app/features/contact/admin/components/contact-form";
+import {
+  ContactForm,
+  DeleteContactButton,
+} from "#app/features/contact/admin/components/contact-form";
+import { ContactSectionForm } from "#app/features/contact/admin/components/contact-section-forms";
+import { ContactSectionsList } from "#app/features/contact/admin/components/contact-sections-list";
+import { ContactsList } from "#app/features/contact/admin/components/contacts-list";
 import { ImportantDateForm } from "#app/features/important-dates/admin/components/important-date-form";
 import { ImportantDateList } from "#app/features/important-dates/admin/components/important-date-list";
 
-import { announcement, importantDate, contact } from "../fixtures/content";
+import { announcement, communityInfo, contacts, importantDate } from "../fixtures/content";
 const meta = { title: "Admin/Community", parameters: { demo: { path: "/admin" } } } satisfies Meta;
 
 export default meta;
@@ -80,11 +86,42 @@ export const EditDate: StoryObj = {
     />
   ),
 };
-export const Contact: StoryObj = {
-  render: () => <ContactForm info={contact} lastResult={null} submitting={false} />,
+const contactPanel = { lastResult: null, submitting: false, onCancel: fn() };
+const contactHref = (edited: string) => `/admin/kontakt?uredi=${edited}`;
+
+export const ContactPage: StoryObj = {
+  render: () => (
+    <div className="space-y-8">
+      <ContactsList contacts={contacts} newHref={contactHref("novi")} editHref={contactHref} />
+      <ContactSectionsList info={communityInfo} editHref={contactHref} />
+    </div>
+  ),
+};
+export const EmptyContacts: StoryObj = {
+  render: () => <ContactsList contacts={[]} newHref={contactHref("novi")} editHref={contactHref} />,
+};
+export const EditContact: StoryObj = {
+  render: () => (
+    <ContactForm
+      {...contactPanel}
+      contact={contacts[0]}
+      intent="save-contact"
+      phoneRequired
+      removal={<DeleteContactButton contact={contacts[0]!} />}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await userEvent.clear(canvas.getByLabelText("Telefon"));
+    await userEvent.click(canvas.getByRole("button", { name: "Sačuvaj" }));
+    await expect(
+      canvas.getByText("Unesite broj. Posjetioci ga zovu direktno iz upute."),
+    ).toBeVisible();
+  },
 };
 export const DifferentAccount: StoryObj = {
-  render: () => <ContactForm info={contact} lastResult={null} submitting={false} />,
+  render: () => <ContactSectionForm {...contactPanel} section="bank" info={communityInfo} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const account = canvas.getByLabelText("IBAN / broj računa");

@@ -77,7 +77,7 @@ for (const viewport of [
         await page.getByRole("link", { name: "Hutbe", exact: true }).click();
         await expectReadable(page.getByRole("heading", { name: "Sve hutbe" }));
 
-        await page.goto(href("/pitanja-i-odgovori"));
+        await page.goto(href("/vodic"));
         await expectReadable(
           page.getByRole("heading", { name: "Pitanja i odgovori", exact: true }),
         );

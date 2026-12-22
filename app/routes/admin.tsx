@@ -4,7 +4,9 @@ import { Form, href, Link, NavLink, Outlet, useLocation } from "react-router";
 import {
   ArrowLeft,
   BellRing,
+  BookOpen,
   CalendarDays,
+  Clock,
   ContactRound,
   DraftingCompass,
   HelpCircle,
@@ -26,6 +28,7 @@ import {
 } from "#app/components/ui/sheet";
 import { adminAuthMiddleware } from "#app/features/auth/admin-auth-middleware.server";
 import { adminUserContext } from "#app/features/auth/auth-context";
+import { getLastSaved } from "#app/features/prayer-times/prayer-times.server";
 import { countAdminQuestions } from "#app/features/qa/qa.server";
 import { ThemeToggle } from "#app/features/theme/components/theme-toggle";
 import { SITE_NAME } from "#app/lib/branding";
@@ -43,23 +46,23 @@ export const middleware: Route.MiddlewareFunction[] = [adminAuthMiddleware];
 
 export async function loader({ context }: Route.LoaderArgs) {
   const user = context.get(adminUserContext);
-  const [pendingQuestionCount, activeAnnouncementCount] = await Promise.all([
+  const [pendingQuestionCount, activeAnnouncementCount, prayerTimes] = await Promise.all([
     countAdminQuestions("neodgovorena"),
     prisma.siteAnnouncement.count({ where: { isActive: true } }),
+    getLastSaved(),
   ]);
 
   return {
     user: { email: user.email, name: user.name },
     pendingQuestionCount,
     hasActiveAnnouncement: activeAnnouncementCount > 0,
+    checkSabah: prayerTimes?.checkSabah ?? false,
   };
 }
 
 export default function AdminLayout({ loaderData }: Route.ComponentProps) {
-  const { user, pendingQuestionCount, hasActiveAnnouncement } = loaderData;
-
+  const { user, ...navigation } = loaderData;
   const { pathname } = useLocation();
-  const navigation = { pendingQuestionCount, hasActiveAnnouncement };
 
   return (
     <div className="admin-shell bg-background min-h-dvh min-[72rem]:grid min-[72rem]:grid-cols-[15rem_minmax(0,1fr)]">
@@ -112,13 +115,15 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
   );
 }
 
-type AdminNavigationProps = { hasActiveAnnouncement: boolean; pendingQuestionCount: number };
+type AdminNavigationProps = {
+  hasActiveAnnouncement: boolean;
+  pendingQuestionCount: number;
+  checkSabah: boolean;
+};
 
-function MobileAdminMenu({
-  pendingQuestionCount: count,
-  hasActiveAnnouncement,
-}: AdminNavigationProps) {
+function MobileAdminMenu(navigation: AdminNavigationProps) {
   const [open, setOpen] = useState(false);
+  const count = navigation.pendingQuestionCount;
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -148,11 +153,7 @@ function MobileAdminMenu({
         <SheetHeader className="px-2 pr-10">
           <SheetTitle className="font-display text-xl">Admin panel</SheetTitle>
         </SheetHeader>
-        <AdminNavigation
-          pendingQuestionCount={count}
-          hasActiveAnnouncement={hasActiveAnnouncement}
-          onNavigate={() => setOpen(false)}
-        />
+        <AdminNavigation {...navigation} onNavigate={() => setOpen(false)} />
         <Link
           className="text-primary mt-auto flex min-h-11 items-center gap-2 px-3 text-sm font-medium"
           to={href("/")}
@@ -168,6 +169,7 @@ function MobileAdminMenu({
 function AdminNavigation({
   hasActiveAnnouncement,
   pendingQuestionCount,
+  checkSabah,
   onNavigate,
 }: AdminNavigationProps & { onNavigate?: () => void }) {
   return (
@@ -184,6 +186,7 @@ function AdminNavigation({
         label="Projekti"
         icon={DraftingCompass}
       />
+      <AdminTab onNavigate={onNavigate} to={href("/admin/vodic")} label="Vodič" icon={BookOpen} />
       <AdminTab
         onNavigate={onNavigate}
         to={href("/admin/pitanja")}
@@ -191,6 +194,13 @@ function AdminNavigation({
         icon={HelpCircle}
         badgeCount={pendingQuestionCount}
         badgeLabel={`${pendingQuestionCount} neodgovorenih pitanja`}
+      />
+      <AdminTab
+        onNavigate={onNavigate}
+        to={href("/admin/namazi")}
+        label="Namazi u džamiji"
+        icon={Clock}
+        reminder={checkSabah ? "Provjerite sabah" : null}
       />
       <AdminTab
         onNavigate={onNavigate}
@@ -234,6 +244,7 @@ function AdminTab({
   badgeCount,
   badgeLabel,
   activeIndicator,
+  reminder,
 }: {
   to: string;
   label: string;
@@ -242,8 +253,10 @@ function AdminTab({
   badgeCount?: number;
   badgeLabel?: string;
   activeIndicator?: string | null;
+  reminder?: string | null;
 }) {
   const showBadge = badgeCount !== undefined && badgeCount > 0;
+  const dotLabel = reminder ?? activeIndicator;
 
   return (
     <NavLink
@@ -252,8 +265,8 @@ function AdminTab({
       aria-label={
         showBadge && badgeLabel
           ? `${label}, ${badgeLabel}`
-          : activeIndicator
-            ? `${label}, ${activeIndicator.toLowerCase()}`
+          : dotLabel
+            ? `${label}, ${dotLabel.toLowerCase()}`
             : undefined
       }
       className={({ isActive }) =>
@@ -267,10 +280,10 @@ function AdminTab({
     >
       <Icon className="h-4 w-4" aria-hidden="true" />
       {label}
-      {activeIndicator ? (
+      {dotLabel ? (
         <span
-          className="bg-primary h-2 w-2 rounded-full"
-          title={activeIndicator}
+          className={cn("h-2 w-2 rounded-full", reminder ? "bg-secondary" : "bg-primary")}
+          title={dotLabel}
           aria-hidden="true"
         />
       ) : null}
