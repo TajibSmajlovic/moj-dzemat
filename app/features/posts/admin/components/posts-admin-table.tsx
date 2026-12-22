@@ -150,7 +150,7 @@ function PostMobileCard({ post, deleting }: { post: PostRow; deleting: boolean }
   return (
     <article
       className={cn(
-        "border-border/70 bg-card min-w-0 rounded-xl border p-4 shadow-sm",
+        "border-border/70 bg-card flex min-w-0 flex-col rounded-xl border p-4 shadow-sm",
         post.pinned && "ring-primary/10 ring-1",
         deleting && "opacity-50",
       )}
@@ -168,7 +168,7 @@ function PostMobileCard({ post, deleting }: { post: PostRow; deleting: boolean }
       </Link>
       <p className="text-muted-foreground mt-1 truncate text-xs">/{post.slug}</p>
 
-      <div className="mt-4 flex min-w-0 flex-wrap items-center gap-2">
+      <div className="my-4 flex min-w-0 flex-wrap items-center gap-2">
         <PostTypeBadge type={post.type} />
         <span className="bg-muted text-muted-foreground inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium">
           {formatDateShort(post.publishedAt)}
@@ -179,7 +179,7 @@ function PostMobileCard({ post, deleting }: { post: PostRow; deleting: boolean }
         </span>
       </div>
 
-      <div className="border-border/60 mt-4 border-t pt-3">
+      <div className="border-border/60 mt-auto border-t pt-3">
         <PostRowActions post={post} mobile />
       </div>
     </article>

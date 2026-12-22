@@ -2,15 +2,6 @@ import type { ReactNode } from "react";
 
 import { Checkbox } from "#app/components/ui/checkbox";
 
-/** Lays post options side by side when there is room, one per row in the narrow settings panel. */
-export function FlagGrid({ children }: { children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-x-4 gap-y-1">
-      {children}
-    </div>
-  );
-}
-
 type FlagToggleProps = {
   id: string;
   name?: string;

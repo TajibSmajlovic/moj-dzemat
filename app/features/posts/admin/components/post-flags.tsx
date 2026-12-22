@@ -2,7 +2,7 @@ import type { Dispatch } from "react";
 
 import { Bell, Eye } from "lucide-react";
 
-import { FlagGrid, FlagToggle } from "#app/features/posts/admin/components/flag-toggle";
+import { FlagToggle } from "#app/features/posts/admin/components/flag-toggle";
 import {
   HighlightFields,
   type HighlightErrors,
@@ -37,7 +37,7 @@ export function PostFlags({
 }: PostFlagsProps) {
   return (
     <div className="space-y-3 pt-1">
-      <FlagGrid>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-x-4 gap-y-1">
         <FlagToggle
           id="post-publish"
           name="publish"
@@ -53,18 +53,17 @@ export function PostFlags({
           webPushEnabled={webPushEnabled}
           notificationDecisionRecorded={notificationDecisionRecorded}
         />
-      </FlagGrid>
+        <HighlightFields
+          saved={{ featured: post?.featured ?? null, pinned: post?.pinned ?? null }}
+          errors={highlightErrors}
+        />
+      </div>
 
       <p id={NOTIFY_HELP_ID} className="text-muted-foreground text-xs">
         {webPushEnabled
           ? "Obavijest se šalje samo pri prvoj objavi."
           : "Slanje obavijesti nije uključeno."}
       </p>
-
-      <HighlightFields
-        saved={{ featured: post?.featured ?? null, pinned: post?.pinned ?? null }}
-        errors={highlightErrors}
-      />
     </div>
   );
 }

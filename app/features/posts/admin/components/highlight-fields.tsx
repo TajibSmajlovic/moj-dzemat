@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Pin, Star } from "lucide-react";
 
 import { EndDateField } from "#app/components/forms/end-date-field";
-import { FlagGrid, FlagToggle } from "#app/features/posts/admin/components/flag-toggle";
+import { FlagToggle } from "#app/features/posts/admin/components/flag-toggle";
 import {
   HIGHLIGHT_KINDS,
   HIGHLIGHT_LABEL,
@@ -29,7 +29,7 @@ type HighlightFieldsProps = {
   errors: HighlightErrors;
 };
 
-/** The post form's "Istaknuto" and "Na vrhu" options, each with its own last day. */
+/** The post form's "Istaknuto" and "Na vrhu" options, each with its own last day. Fills grid cells. */
 export function HighlightFields({ saved, errors }: HighlightFieldsProps) {
   const [initial] = useState<Record<HighlightKind, EndDateChoice | null>>(() => ({
     featured: saved.featured && savedEndDate(saved.featured.lastDay),
@@ -46,39 +46,37 @@ export function HighlightFields({ saved, errors }: HighlightFieldsProps) {
 
   return (
     <>
-      <FlagGrid>
-        {HIGHLIGHT_KINDS.map((kind) => {
-          const choice = choices[kind];
+      {HIGHLIGHT_KINDS.map((kind) => {
+        const choice = choices[kind];
 
-          return (
-            <div key={kind}>
-              <FlagToggle
-                id={`post-${kind}`}
-                name={kind}
-                checked={choice !== null}
-                onCheckedChange={(on) => change(kind, on ? startingChoice(kind) : null)}
-                icon={ICON[kind]}
-                label={HIGHLIGHT_LABEL[kind]}
-              />
-              {choice ? (
-                <div className="pt-1 pb-3">
-                  <EndDateField
-                    id={`post-${kind}-until`}
-                    name={`${kind}Until`}
-                    label={DURATION_LABEL[kind]}
-                    choice={choice}
-                    onChange={(next) => change(kind, next)}
-                    errors={errors[kind]}
-                  />
-                </div>
-              ) : null}
-            </div>
-          );
-        })}
-      </FlagGrid>
+        return (
+          <div key={kind}>
+            <FlagToggle
+              id={`post-${kind}`}
+              name={kind}
+              checked={choice !== null}
+              onCheckedChange={(on) => change(kind, on ? startingChoice(kind) : null)}
+              icon={ICON[kind]}
+              label={HIGHLIGHT_LABEL[kind]}
+            />
+            {choice ? (
+              <div className="pt-1 pb-3">
+                <EndDateField
+                  id={`post-${kind}-until`}
+                  name={`${kind}Until`}
+                  label={DURATION_LABEL[kind]}
+                  choice={choice}
+                  onChange={(next) => change(kind, next)}
+                  errors={errors[kind]}
+                />
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
 
       {choices.featured && choices.pinned ? (
-        <p role="status" className="text-primary text-sm font-medium">
+        <p role="status" className="text-primary col-span-full pt-2 text-sm font-medium">
           Objava će imati obje oznake. Među objavama na vrhu novije se prikazuju prve.
         </p>
       ) : null}

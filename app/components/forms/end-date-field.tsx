@@ -69,7 +69,7 @@ export function EndDateField({ id, name, label, choice, onChange, errors }: EndD
         <input type="hidden" name={name} value={endDateFormValue(choice)} />
       )}
 
-      <p role="status" className="text-muted-foreground text-xs">
+      <p role="status" className="text-muted-foreground text-xs text-pretty">
         {choice.option === "none" ? "Ostaje dok je sami ne uklonite." : null}
         {choice.option === "date" ? lastDay : null}
         {choice.option === "7" || choice.option === "30" ? `Posljednji dan: ${lastDay}` : null}
