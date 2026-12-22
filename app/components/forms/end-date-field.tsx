@@ -1,3 +1,5 @@
+import { useEffect, useEffectEvent, useRef } from "react";
+
 import { Field } from "#app/components/forms/field";
 import { SelectField } from "#app/components/forms/select-field";
 import { formatYmdWithWeekday, getTodayYmd } from "#app/lib/date";
@@ -29,13 +31,33 @@ type EndDateFieldProps = {
 
 /** Asks how long something stays on show and names its last day before saving. */
 export function EndDateField({ id, name, label, choice, onChange, errors }: EndDateFieldProps) {
+  const optionRef = useRef<HTMLSelectElement>(null);
+  const dayRef = useRef<HTMLInputElement>(null);
   const lastDay = formatYmdWithWeekday(choice.day);
+
+  // An editor can change these fields before the page has loaded. React keeps what they
+  // show but not in its state, and the next render would quietly restore the old day.
+  const adoptShownChoice = useEffectEvent(() => {
+    const option = optionRef.current?.value;
+    const day = dayRef.current?.value ?? choice.day;
+
+    if (option && isEndDateOption(option) && option !== choice.option) {
+      onChange(changeEndDateOption({ ...choice, day }, option));
+    } else if (day !== choice.day) {
+      onChange({ ...choice, day });
+    }
+  });
+
+  useEffect(() => {
+    adoptShownChoice();
+  }, []);
 
   return (
     <div className="space-y-3">
       <SelectField
         label={label}
         selectProps={{
+          ref: optionRef,
           id: `${id}-option`,
           // The longest option must fit the narrow settings panel.
           className: "pr-8",
@@ -57,6 +79,7 @@ export function EndDateField({ id, name, label, choice, onChange, errors }: EndD
           label="Posljednji dan"
           errors={errors}
           inputProps={{
+            ref: dayRef,
             id,
             name,
             type: "date",

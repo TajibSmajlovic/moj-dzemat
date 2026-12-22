@@ -165,6 +165,48 @@ test.describe("posts", () => {
     expect(await stored()).toEqual(off);
   });
 
+  test("a last day changed before the page has loaded is saved", async ({ page }) => {
+    const where = { slug: SEEDED_POSTS[0].slug };
+    const { id } = await prisma.post.update({
+      where,
+      data: {
+        featured: true,
+        featuredUntil: new Date("2030-09-13T00:00:00Z"),
+        pinned: true,
+        pinnedUntil: new Date("2030-09-13T00:00:00Z"),
+      },
+    });
+    let releaseScripts!: () => void;
+    const scriptsReady = new Promise<void>((resolve) => {
+      releaseScripts = resolve;
+    });
+
+    await loginAsAdmin(page);
+    await page.route("**/*.js", async (route) => {
+      await scriptsReady;
+      await route.continue();
+    });
+    await page.goto(adminPostHref(id), { waitUntil: "commit" });
+    await page.locator("#post-featured-until").fill("2031-01-31");
+    await page.getByLabel("Koliko dugo je na vrhu").selectOption("Bez vremenskog ograničenja");
+    releaseScripts();
+
+    // Any later edit makes React write its own values back into the fields.
+    await expect(page.getByRole("textbox", { name: "Tekst", exact: true })).toBeVisible();
+    await page.getByRole("checkbox", { name: "Objavi odmah" }).uncheck();
+    await page.getByRole("checkbox", { name: "Objavi odmah" }).check();
+    await expect(page.getByText("petak, 31. januar 2031.")).toBeVisible();
+    await page.getByRole("button", { name: "Spremi izmjene" }).click();
+    await expect(page).toHaveURL(postHref(where.slug));
+
+    expect(await prisma.post.findUniqueOrThrow({ where })).toMatchObject({
+      featured: true,
+      featuredUntil: new Date("2031-01-31T00:00:00Z"),
+      pinned: true,
+      pinnedUntil: null,
+    });
+  });
+
   test("a post that moves to another page still confirms the change", async ({ page }) => {
     const older = SEEDED_POSTS.slice(ADMIN_POSTS_PAGE_SIZE, ADMIN_POSTS_PAGE_SIZE + 4);
     const where = { slug: { in: older.map(({ slug }) => slug) } };

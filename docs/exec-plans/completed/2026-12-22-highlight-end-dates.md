@@ -101,6 +101,10 @@ that sent the request. Removing an old post from the top lost 5 of 16 messages o
 9 of 16 on this branch. The admin routes now show the message in `clientAction`, as soon as the
 result arrives, and the same measurement lost none of 44.
 
+A CI run saved the old last day after the test had entered a new one. React hydrates a field
+without reading what was typed before it loaded, and the next render restores the old value.
+The duration field now adopts what it shows, and a browser test delays the scripts to prove it.
+
 ## Known limits
 
 - After a suspended Machine resumes, its clock
