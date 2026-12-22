@@ -6,6 +6,7 @@ import { adminQaHref, qaQuestionHref } from "../../app/features/qa/qa-routes";
 import { prisma } from "../../app/server/db.server";
 import { SEEDED_QA_VISIBLE } from "./fixtures/seed-qa";
 import { loginAsAdmin } from "./utils/admin";
+import { openBeforeScripts } from "./utils/early-edit";
 import { test } from "./utils/test";
 
 const PUBLIC_SUBMISSION_PREFIX = "E2E javno pitanje kroz formu";
@@ -86,6 +87,27 @@ test.describe("Q&A", () => {
     await page.goto(href("/"));
     await expect(page.locator("#qa-home-preview-heading")).toBeVisible();
     await expect(page.locator("summary").filter({ hasText: question })).toBeVisible();
+  });
+
+  test("an answer started before the page has loaded is saved whole", async ({ page }) => {
+    const { id } = await prisma.question.create({
+      data: { question: `${ADMIN_ANSWER_PREFIX} ${Date.now()}?` },
+    });
+
+    await loginAsAdmin(page);
+    const loadScripts = await openBeforeScripts(page, href("/admin/pitanja/:id", { id }));
+    const answer = page.getByRole("textbox", { name: "Odgovor" });
+
+    await answer.fill("Prvi dio odgovora");
+    await loadScripts();
+    await answer.press("End");
+    await answer.pressSequentially(" i nastavak.");
+    await page.getByRole("button", { name: "Spremi odgovor" }).click();
+    await expect(page.getByText("Odgovor je sačuvan i objavljen.")).toBeVisible();
+
+    expect(await prisma.question.findUniqueOrThrow({ where: { id } })).toMatchObject({
+      answer: "Prvi dio odgovora i nastavak.",
+    });
   });
 
   test("admin can hide and unhide an answered question", async ({ page }) => {

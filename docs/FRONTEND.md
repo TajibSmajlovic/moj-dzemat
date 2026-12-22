@@ -38,6 +38,9 @@ domain-specific.
   server.
 - Use the existing field, password, select, form-action, honeypot, intent, and
   toast patterns before creating another form abstraction.
+- Give every text field or select with a `value` prop the ref from `useEarlyEdit()`
+  in `app/components/forms/use-early-edit.ts`, or React discards what a person
+  entered before hydration; `defaultValue` keeps it.
 - Return field-level errors for correctable input and explicit route failures
   for missing or unauthorized resources.
 - Protect destructive and state-changing admin actions with the existing intent

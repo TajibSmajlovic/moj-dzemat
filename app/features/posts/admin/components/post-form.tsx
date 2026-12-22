@@ -16,6 +16,7 @@ import { EditorForm } from "#app/components/forms/editor-form";
 import { FieldFrame } from "#app/components/forms/field-frame";
 import { FormActions } from "#app/components/forms/form-actions";
 import { SelectField } from "#app/components/forms/select-field";
+import { useEarlyEdit } from "#app/components/forms/use-early-edit";
 import { Alert, AlertDescription } from "#app/components/ui/alert";
 import { Button } from "#app/components/ui/button";
 import { ConfirmAction } from "#app/components/ui/confirm-action";
@@ -515,6 +516,8 @@ function TitleField({
   const { defaultValue, ...inputProps } = getInputProps(field, { type: "text" });
   const noteId = `${field.id}-from-image`;
   const fromImage = draft.title.origin === "image";
+  const changeTitle = (value: string) => dispatch({ kind: "title-edited", value });
+  const titleRef = useEarlyEdit<HTMLInputElement>(draft.title.value, changeTitle);
 
   return (
     <FieldFrame
@@ -529,10 +532,9 @@ function TitleField({
           <Input
             {...inputProps}
             {...description}
+            ref={titleRef}
             value={draft.title.value}
-            onChange={(event) =>
-              dispatch({ kind: "title-edited", value: event.currentTarget.value })
-            }
+            onChange={(event) => changeTitle(event.currentTarget.value)}
             autoComplete="off"
             maxLength={MAX_TITLE_LENGTH}
             placeholder="Unesite naslov…"
@@ -565,6 +567,8 @@ function SlugField({
   const slug = draftSlug(draft);
   const noteId = `${field.id}-from-image`;
   const fromImage = draft.slugSource === "title" && draft.title.origin === "image";
+  const changeSlug = (value: string) => dispatch({ kind: "slug-edited", value });
+  const slugRef = useEarlyEdit<HTMLInputElement>(slug, changeSlug);
 
   return (
     <FieldFrame
@@ -581,10 +585,9 @@ function SlugField({
             <Input
               {...inputProps}
               {...description}
+              ref={slugRef}
               value={slug}
-              onChange={(event) =>
-                dispatch({ kind: "slug-edited", value: event.currentTarget.value })
-              }
+              onChange={(event) => changeSlug(event.currentTarget.value)}
               autoComplete="off"
               autoCapitalize="none"
               autoCorrect="off"
@@ -621,18 +624,21 @@ function TypeField({
 }) {
   const { defaultValue, ...selectProps } = getSelectProps(field);
 
+  const changeType = (value: string) => {
+    if (isPostType(value)) onChange(value);
+  };
+
+  const typeRef = useEarlyEdit<HTMLSelectElement>(type, changeType);
+
   return (
     <SelectField
       label="Vrsta"
       errors={field.errors}
       selectProps={{
         ...selectProps,
+        ref: typeRef,
         value: type,
-        onChange: (event) => {
-          const value = event.currentTarget.value;
-
-          if (isPostType(value)) onChange(value);
-        },
+        onChange: (event) => changeType(event.currentTarget.value),
       }}
     >
       {POST_TYPES.map((value) => (

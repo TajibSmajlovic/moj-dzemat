@@ -174,7 +174,9 @@ export default defineConfig(
       // `for (const entry of fs.readdirSync(dir, { withFileTypes: true }))`.
       "unicorn/max-nested-calls": "off",
       "unicorn/no-unreadable-for-of-expression": "off",
-      // tsconfig `lib` targets ES2022; `Promise.withResolvers()` is ES2024.
+      // tsconfig `lib` targets ES2022; `Array#toSorted()` is ES2023 and
+      // `Promise.withResolvers()` is ES2024.
+      "unicorn/no-array-sort": "off",
       "unicorn/prefer-promise-with-resolvers": "off",
 
       // General

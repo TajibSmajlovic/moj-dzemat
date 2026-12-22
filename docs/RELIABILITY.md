@@ -116,54 +116,32 @@ that exact commit only when GitHub reports `CLEAN`. These separate identities
 keep the latest-push approval rule in force and let branch updates and merges
 [trigger CI](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow).
 
-### Activate on GitHub
+### Required GitHub settings
 
-**Leave `DEPENDABOT_APP_CLIENT_ID` unset until the last step.** Adding it enables
-automatic approval and merging of existing and future eligible PRs. A merge can
-lead to a production deployment after `master` CI passes.
+Automatic merging is on, and a merge can lead to a production deployment after
+`master` CI passes. It depends on these settings:
 
-1. **Land the workflow through a normal PR.** Create a branch from the current
-   checkout, stage and commit the automation, bring the branch up to date with
-   `origin/master`, push it and open a PR targeting `master`. Review and merge it
-   manually. Wait for `master` CI to pass.
-2. **Check repository settings.** In [Actions settings](https://github.com/TajibSmajlovic/moj-dzemat/settings/actions)
-   under **Workflow permissions**, keep **Read repository contents and packages
-   permissions** and enable **Allow GitHub Actions to create and approve pull requests**.
-   Keep the [master ruleset](https://github.com/TajibSmajlovic/moj-dzemat/settings/rules/15467089)
-   active with one approval, latest-push approval, strict required checks and an
-   empty bypass list. Keep merge commits enabled. The workflow calls the merge
-   API directly, so it needs no per-PR auto-merge setting.
-3. **Register a private App.** Open [New GitHub App](https://github.com/settings/apps/new)
-   under your personal account. Choose a unique name and use
-   `https://github.com/TajibSmajlovic/moj-dzemat` as the homepage. Leave callback
-   and setup URLs blank, leave user authorization off and clear **Active** under
-   **Webhook**. Under **Repository permissions**, set **Contents** and
-   **Pull requests** to **Read and write**. Keep the automatic **Metadata**
-   read permission and leave other permissions at their defaults. Select
-   **Only on this account** and click **Create GitHub App**.
-4. **Install and identify the App.** Copy the **Client ID** from the App's
-   **General** page. The numeric App ID and OAuth client secret are different
-   values. Choose **Install App**, select the personal account, choose **Only
-   select repositories**, select only `moj-dzemat` and click **Install**.
-5. **Restrict the key to master.** In [repository environments](https://github.com/TajibSmajlovic/moj-dzemat/settings/environments),
-   create an environment named `dependabot`. Under **Deployment branches and tags**
-   choose **Selected branches and tags**, then **Add deployment branch or tag rule**.
-   Select **Branch**, enter `master` and save. Leave required environment reviewers
-   off so each run can start automatically.
-6. **Add the key.** Return to [GitHub Apps](https://github.com/settings/apps),
-   edit the App and choose **Generate a private key**. In the `dependabot`
-   environment, click **Add environment secret**. Name it
-   `DEPENDABOT_APP_PRIVATE_KEY` and paste the full downloaded PEM file, including
-   the header, footer and line breaks. Keep the key out of the repository, logs
-   and chat. Store any retained copy in a secure vault.
-7. **Preview, then enable.** Run `bash tests/dependabot.sh` offline. With Bash,
-   jq and an authenticated GitHub CLI, run `bash scripts/dependabot/run.sh --dry-run`
-   to preview open PRs without writing to GitHub. Set `APP_SLUG` to the slug
-   from the App's public URL when previewing branches already updated by the App.
-   In [Actions variables](https://github.com/TajibSmajlovic/moj-dzemat/settings/variables/actions),
-   choose **New repository variable**, enter `DEPENDABOT_APP_CLIENT_ID`, paste
-   the Client ID and click **Add variable**. The job checks this repository
-   variable before it enters the environment.
+- **[Actions](https://github.com/TajibSmajlovic/moj-dzemat/settings/actions):**
+  workflow permissions stay read-only, with **Allow GitHub Actions to create and
+  approve pull requests** enabled.
+- **[Master ruleset](https://github.com/TajibSmajlovic/moj-dzemat/settings/rules/15467089):**
+  one approval, latest-push approval, strict required checks and an empty bypass
+  list. Merge commits stay enabled. The workflow calls the merge API directly, so
+  it needs no per-PR auto-merge setting.
+- **[GitHub App](https://github.com/settings/apps):** private and installed only on
+  this repository, with read and write access to **Contents** and **Pull requests**.
+- **[`dependabot` environment](https://github.com/TajibSmajlovic/moj-dzemat/settings/environments):**
+  open only to the `master` branch, with no required reviewers so runs start on
+  their own. Its `DEPENDABOT_APP_PRIVATE_KEY` secret holds the App's full PEM key.
+  Keep the key out of the repository, logs and chat.
+- **[`DEPENDABOT_APP_CLIENT_ID` variable](https://github.com/TajibSmajlovic/moj-dzemat/settings/variables/actions):**
+  the App's Client ID, not its numeric App ID. The job runs only while this
+  repository variable is set.
+
+After changing the scripts, run `bash tests/dependabot.sh` offline. With Bash, jq
+and an authenticated GitHub CLI, `bash scripts/dependabot/run.sh --dry-run`
+previews open PRs without writing to GitHub. Set `APP_SLUG` to the slug from the
+App's public URL when previewing branches the App has already updated.
 
 ### Verify or pause
 

@@ -7,6 +7,7 @@ import { Save } from "lucide-react";
 
 import { EditorForm } from "#app/components/forms/editor-form";
 import { FormActions } from "#app/components/forms/form-actions";
+import { useEarlyEdit } from "#app/components/forms/use-early-edit";
 import { Button } from "#app/components/ui/button";
 import { Label } from "#app/components/ui/label";
 import { Textarea } from "#app/components/ui/textarea";
@@ -25,6 +26,7 @@ type QaAnswerFormProps = {
 
 export function QaAnswerForm({ question, lastResult, submitting, cancelTo }: QaAnswerFormProps) {
   const [answer, setAnswer] = useState(question.answer ?? "");
+  const answerRef = useEarlyEdit<HTMLTextAreaElement>(answer, setAnswer);
   const [form, fields] = useForm({
     id: `qa-answer-${question.id}`,
     lastResult,
@@ -68,6 +70,7 @@ export function QaAnswerForm({ question, lastResult, submitting, cancelTo }: QaA
           <Label htmlFor={fields.answer.id}>Odgovor</Label>
           <Textarea
             {...answerTextareaProps}
+            ref={answerRef}
             value={answer}
             maxLength={QA_ANSWER_MAX_LENGTH}
             placeholder="Upišite odgovor koji će biti prikazan javno."

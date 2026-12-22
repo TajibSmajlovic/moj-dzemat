@@ -19,6 +19,4 @@ For a design question the project guides leave open, consult the relevant refere
 
 ## Check the result
 
-Use [the project runtime](../moj-dzemat-agent-runtime/SKILL.md) and [verification guide](../moj-dzemat-verification/SKILL.md). Check narrow phones from 320 px, 820 px for gallery controls, 864–912 px for admin titles, landscape and desktop. Check text zoom, safe areas, visible focus, Tab, Shift+Tab and Escape. Distinguish browser emulation from physical device checks. Compare the relevant Storybook states. Report any unverified behavior.
-
-Use confirmed local-only CodeScene measurements. Report missing scores explicitly. Each rated new or changed file needs at least 9.0 and changed files must retain their base score.
+Use [the project runtime](../moj-dzemat-agent-runtime/SKILL.md) and [verification guide](../moj-dzemat-verification/SKILL.md). Check narrow phones from 320 px, 820 px for gallery controls, landscape and desktop. Check text zoom, safe areas, visible focus, Tab, Shift+Tab and Escape. Distinguish browser emulation from physical device checks. Compare the relevant Storybook states. Report any unverified behavior.

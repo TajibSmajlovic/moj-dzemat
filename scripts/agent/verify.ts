@@ -44,8 +44,8 @@ try {
   await runTasks(
     [
       ...tasks,
-      // Both dev-browser tools need real dependency paths inside the checkout. Storybook does not
-      // generate route types; smoke can replace them because typed checks use their own copy.
+      // These browser tools need real dependency paths inside the checkout. Only smoke rewrites
+      // the route types there, which is safe because typed checks use their own copy.
       {
         name: "test:storybook",
         command: process.execPath,

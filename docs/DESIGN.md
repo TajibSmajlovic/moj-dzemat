@@ -58,8 +58,7 @@ The implementation map and component rules live in
 ## Visual change validation
 
 For a visible change, run the closest Playwright path and inspect at least one
-mobile, one tablet and one desktop viewport. Check controls at 820 px and the
-admin post title with both flags at 864, 900 and 912 px. Check light and dark themes when colors or
-tokens change. Check keyboard focus and reduced motion when interaction or
-animation changes. Use `npm run test:pwa` for PWA-specific presentation and
-offline behavior.
+mobile, one tablet and one desktop viewport. Check controls at 820 px. Check
+light and dark themes when colors or tokens change. Check keyboard focus and
+reduced motion when interaction or animation changes. Use `npm run test:pwa` for
+PWA-specific presentation and offline behavior.

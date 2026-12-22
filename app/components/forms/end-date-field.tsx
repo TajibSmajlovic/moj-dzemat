@@ -1,7 +1,6 @@
-import { useEffect, useEffectEvent, useRef } from "react";
-
 import { Field } from "#app/components/forms/field";
 import { SelectField } from "#app/components/forms/select-field";
+import { useEarlyEdit } from "#app/components/forms/use-early-edit";
 import { formatYmdWithWeekday, getTodayYmd } from "#app/lib/date";
 import {
   END_DATE_OPTIONS,
@@ -31,26 +30,17 @@ type EndDateFieldProps = {
 
 /** Asks how long something stays on show and names its last day before saving. */
 export function EndDateField({ id, name, label, choice, onChange, errors }: EndDateFieldProps) {
-  const optionRef = useRef<HTMLSelectElement>(null);
-  const dayRef = useRef<HTMLInputElement>(null);
   const lastDay = formatYmdWithWeekday(choice.day);
 
-  // An editor can change these fields before the page has loaded. React keeps what they
-  // show but not in its state, and the next render would quietly restore the old day.
-  const adoptShownChoice = useEffectEvent(() => {
-    const option = optionRef.current?.value;
-    const day = dayRef.current?.value ?? choice.day;
+  const changeDay = (day: string) => onChange({ ...choice, day });
 
-    if (option && isEndDateOption(option) && option !== choice.option) {
-      onChange(changeEndDateOption({ ...choice, day }, option));
-    } else if (day !== choice.day) {
-      onChange({ ...choice, day });
-    }
-  });
+  const changeOption = (option: string) => {
+    if (isEndDateOption(option)) onChange(changeEndDateOption(choice, option));
+  };
 
-  useEffect(() => {
-    adoptShownChoice();
-  }, []);
+  // The option comes last, so it wins when both changed before the page loaded.
+  const dayRef = useEarlyEdit<HTMLInputElement>(choice.day, changeDay);
+  const optionRef = useEarlyEdit<HTMLSelectElement>(choice.option, changeOption);
 
   return (
     <div className="space-y-3">
@@ -62,9 +52,7 @@ export function EndDateField({ id, name, label, choice, onChange, errors }: EndD
           // The longest option must fit the narrow settings panel.
           className: "pr-8",
           value: choice.option,
-          onChange: ({ currentTarget: { value } }) => {
-            if (isEndDateOption(value)) onChange(changeEndDateOption(choice, value));
-          },
+          onChange: (event) => changeOption(event.currentTarget.value),
         }}
       >
         {END_DATE_OPTIONS.map((option) => (
@@ -85,7 +73,7 @@ export function EndDateField({ id, name, label, choice, onChange, errors }: EndD
             type: "date",
             min: getTodayYmd(),
             value: choice.day,
-            onChange: (event) => onChange({ ...choice, day: event.currentTarget.value }),
+            onChange: (event) => changeDay(event.currentTarget.value),
           }}
         />
       ) : (

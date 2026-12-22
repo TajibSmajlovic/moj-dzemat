@@ -20,8 +20,6 @@ type SelectedEvent = Prisma.PostEventGetPayload<{ select: typeof postEventSelect
 
 /** The events of one post, in the order they take place. */
 export function toPostEvents(rows: SelectedEvent[]): PostEvent[] {
-  // The project targets ES2022, where Array#toSorted is not available.
-  // eslint-disable-next-line unicorn/no-array-sort
   return rows.map((row) => toPostEvent(row)).sort(compareEvents);
 }
 
