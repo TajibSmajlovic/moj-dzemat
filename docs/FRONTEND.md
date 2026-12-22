@@ -24,6 +24,10 @@ in [architecture boundaries](architecture/boundaries.md).
   [`app/styles/tailwind.css`](../app/styles/tailwind.css).
 - Reusable primitives live in `app/components/ui/`. Dialogs and sheets use Radix;
   the accordion uses native `details` and `summary` elements.
+- Use the shared part before writing another: `EmptyState`, `FilterLink`,
+  `EditorSheet` for the side panel of an admin form, `ImageDropzone` with
+  `useAddedImages` for photos, `Alert` for a notice inside a page, and `ShowMore`
+  for the rest of a long section.
 - Form field and action composition lives in `app/components/forms/`.
 - Public and admin shell composition lives in `app/components/layout/`.
 - `cn()` in `app/lib/cn.ts` is the standard class-composition helper.

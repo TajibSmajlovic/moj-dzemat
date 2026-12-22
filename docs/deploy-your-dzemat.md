@@ -13,6 +13,7 @@ Islamic Community in Bosnia and Herzegovina. These stay fixed in every fork:
 - the `Europe/Sarajevo` time zone for dates
 - `BA` as the country in search-engine structured data
 - bank-account validation for BiH IBANs and 16-digit domestic accounts
+- project amounts in KM, with an approximate EUR value
 
 A džemat outside this scope needs code changes, not just configuration.
 
