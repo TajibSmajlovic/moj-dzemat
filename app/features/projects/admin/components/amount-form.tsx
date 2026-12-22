@@ -166,7 +166,7 @@ export function AmountForm({ projectId, current, lastResult, stale, submitting, 
         />
       </div>
 
-      <FormActions sticky>
+      <FormActions>
         <Button type="button" variant="ghost" className="min-h-11" onClick={onCancel}>
           Odustani
         </Button>

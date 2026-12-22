@@ -759,7 +759,7 @@ function PostFormActions({
   const notifiesSubscribers = canStillNotify && draft.publish.value && draft.notify.value;
 
   return (
-    <FormActions sticky className="flex-wrap gap-1.5 px-2 py-2 sm:px-4 sm:py-3">
+    <FormActions className="gap-1.5 px-2 py-2 sm:px-4 sm:py-3">
       <p
         id="post-submit-note"
         role="status"
@@ -803,28 +803,6 @@ function SavedImages({ postId, images }: { postId: string; images: PostFormImage
   );
 }
 
-function ImageAltTextarea({
-  defaultValue,
-  id,
-  name,
-}: {
-  defaultValue?: string | null;
-  id: string;
-  name: string;
-}) {
-  return (
-    <Textarea
-      id={id}
-      name={name}
-      defaultValue={defaultValue ?? ""}
-      maxLength={MAX_IMAGE_ALT_TEXT_LENGTH}
-      rows={2}
-      placeholder="Kratak opis slike"
-      className="resize-none px-2 py-1.5 text-xs leading-relaxed"
-    />
-  );
-}
-
 type ExistingImageProps = {
   postId: string;
   image: PostFormImage;
@@ -859,10 +837,14 @@ function ExistingImage({ postId, image }: ExistingImageProps) {
           <Label htmlFor={altInputId} className="text-xs">
             Opis slike
           </Label>
-          <ImageAltTextarea
+          <Textarea
             id={altInputId}
             name={`imageAltText:${imageId}`}
             defaultValue={image.altText ?? ""}
+            maxLength={MAX_IMAGE_ALT_TEXT_LENGTH}
+            rows={2}
+            placeholder="Kratak opis slike"
+            className="resize-none px-2 py-1.5 text-xs leading-relaxed"
           />
         </div>
 

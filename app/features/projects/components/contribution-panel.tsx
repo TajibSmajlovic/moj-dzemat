@@ -107,9 +107,8 @@ function hintFor(method: ContributionMethod): string {
 export function ContributionPanel({ methods }: { methods: ContributionMethod[] }) {
   return (
     <section
-      id="kako-mogu-pomoci"
       aria-labelledby="contributions-heading"
-      className="border-border bg-card scroll-mt-32 overflow-hidden rounded-2xl border shadow-sm"
+      className="border-border bg-card overflow-hidden rounded-2xl border shadow-sm"
     >
       <h2
         id="contributions-heading"

@@ -261,7 +261,7 @@ export function PhaseForm({ phase, lastResult, submitting, onCancel }: PhaseForm
         />
       </div>
 
-      <FormActions sticky>
+      <FormActions>
         {phase ? <DeletePhaseButton phase={phase} /> : null}
         <Button type="button" variant="ghost" className="min-h-11" onClick={onCancel}>
           Odustani

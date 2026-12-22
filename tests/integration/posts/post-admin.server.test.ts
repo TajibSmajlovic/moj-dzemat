@@ -1,5 +1,3 @@
-import { href } from "react-router";
-
 import { describe, expect, it } from "vitest";
 
 import { createOrUpdatePostFromForm } from "#app/features/posts/admin/post-admin.server";
@@ -9,13 +7,6 @@ import { prisma } from "#app/server/db.server";
 
 import { createPost, createProject, createUser } from "../../factories";
 import { tinyPngFile } from "../../helpers/png";
-import { testUrl } from "../../helpers/route";
-
-const ENDPOINT = testUrl(href("/admin/objave/nova"));
-
-function multipartRequest(formData: FormData) {
-  return new Request(ENDPOINT, { method: "POST", body: formData });
-}
 
 /**
  * Action helpers may return either a real `Response` (the redirect path)
@@ -57,7 +48,7 @@ function validPostFormData({ slug = `video-post-${Date.now()}` }: { slug?: strin
 }
 
 const save = (formData: FormData, authorId: string, intent: "create" | "update") =>
-  createOrUpdatePostFromForm({ request: multipartRequest(formData), authorId, intent });
+  createOrUpdatePostFromForm({ formData, authorId, intent });
 
 describe("createOrUpdatePostFromForm", () => {
   describe("create", () => {
@@ -72,7 +63,7 @@ describe("createOrUpdatePostFromForm", () => {
       formData.set("publish", "on");
 
       const response = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "create",
       });
@@ -109,7 +100,7 @@ describe("createOrUpdatePostFromForm", () => {
       formData.set("pinnedUntil", "none");
 
       await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "create",
       });
@@ -154,7 +145,7 @@ describe("createOrUpdatePostFromForm", () => {
       formData.set("body", "Tekst koji još nije javan.");
 
       const response = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "create",
       });
@@ -183,7 +174,7 @@ describe("createOrUpdatePostFromForm", () => {
       formData.set("body", "Tijelo.");
 
       const result = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "create",
       });
@@ -211,7 +202,7 @@ describe("createOrUpdatePostFromForm", () => {
       formData.set("publish", "on");
 
       const response = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "create",
       });
@@ -237,7 +228,7 @@ describe("createOrUpdatePostFromForm", () => {
       formData.set("publish", "on");
 
       const response = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "create",
       });
@@ -257,7 +248,7 @@ describe("createOrUpdatePostFromForm", () => {
       formData.set("body", "Tekst smrtovnice.");
 
       const result = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "create",
       });
@@ -276,7 +267,7 @@ describe("createOrUpdatePostFromForm", () => {
       formData.set("body", "Tekst.");
 
       const result = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "create",
       });
@@ -299,7 +290,7 @@ describe("createOrUpdatePostFromForm", () => {
       formData.append("newImageAltText", "  Džamija u Donjim Moštrama  ");
 
       const result = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "create",
       });
@@ -324,7 +315,7 @@ describe("createOrUpdatePostFromForm", () => {
       formData.append("videoUrl", `https://www.youtube.com/watch?v=${VIDEO_ONE}`);
 
       const result = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "create",
       });
@@ -353,7 +344,7 @@ describe("createOrUpdatePostFromForm", () => {
       }
 
       const result = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "create",
       });
@@ -375,7 +366,7 @@ describe("createOrUpdatePostFromForm", () => {
       formData.append("videoUrl", `https://youtu.be/${VIDEO_ONE}?si=abc`);
 
       const result = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "create",
       });
@@ -397,7 +388,7 @@ describe("createOrUpdatePostFromForm", () => {
       formData.append("videoUrl", `https://youtu.be/${VIDEO_ONE}`);
 
       const result = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "create",
       });
@@ -420,7 +411,7 @@ describe("createOrUpdatePostFromForm", () => {
       }
 
       const result = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "create",
       });
@@ -443,7 +434,7 @@ describe("createOrUpdatePostFromForm", () => {
       formData.append("videoUrl", "https://vimeo.com/1");
 
       const result = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "create",
       });
@@ -466,7 +457,7 @@ describe("createOrUpdatePostFromForm", () => {
       formData.append("videoUrl", `https://www.youtube.com/watch?v=${VIDEO_ONE}`);
 
       const result = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "create",
       });
@@ -486,7 +477,7 @@ describe("createOrUpdatePostFromForm", () => {
       const formData = validPostFormData({ slug: "bez-videa" });
 
       const result = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "create",
       });
@@ -514,7 +505,7 @@ describe("createOrUpdatePostFromForm", () => {
       }
 
       const result = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "create",
       });
@@ -581,7 +572,7 @@ describe("createOrUpdatePostFromForm", () => {
       formData.set("publish", "on");
 
       const response = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "update",
       });
@@ -619,7 +610,7 @@ describe("createOrUpdatePostFromForm", () => {
       formData.set("publish", "on");
 
       const response = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "update",
       });
@@ -664,7 +655,7 @@ describe("createOrUpdatePostFromForm", () => {
       formData.set("notifyOnPublish", "on");
 
       const response = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "update",
       });
@@ -698,7 +689,7 @@ describe("createOrUpdatePostFromForm", () => {
       formData.set("body", post.body);
 
       const result = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "update",
       });
@@ -733,7 +724,7 @@ describe("createOrUpdatePostFromForm", () => {
       formData.set(`imageAltText:${image.id}`, "  Novi opis slike  ");
 
       const result = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "update",
       });
@@ -758,7 +749,7 @@ describe("createOrUpdatePostFromForm", () => {
       formData.append("videoUrl", `https://youtu.be/${VIDEO_TWO}`);
 
       const result = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "update",
       });
@@ -805,7 +796,7 @@ describe("createOrUpdatePostFromForm", () => {
       formData.append("videoUrl", `https://www.youtube.com/watch?v=${VIDEO_THREE}`);
 
       const result = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "update",
       });
@@ -852,7 +843,7 @@ describe("createOrUpdatePostFromForm", () => {
       formData.set("body", post.body);
 
       const result = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "update",
       });
@@ -894,7 +885,7 @@ describe("createOrUpdatePostFromForm", () => {
       formData.append("videoUrl", `https://www.youtube.com/watch?v=${VIDEO_TWO}`);
 
       const result = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "update",
       });
@@ -959,7 +950,7 @@ describe("createOrUpdatePostFromForm", () => {
       formData.set("body", a.body);
 
       const result = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "update",
       });
@@ -1009,7 +1000,7 @@ describe("createOrUpdatePostFromForm", () => {
       formData.append("images", tinyPngFile("b.png"));
 
       const result = await createOrUpdatePostFromForm({
-        request: multipartRequest(formData),
+        formData,
         authorId: user.id,
         intent: "update",
       });
@@ -1032,7 +1023,7 @@ describe("createOrUpdatePostFromForm", () => {
 
       await expect(
         createOrUpdatePostFromForm({
-          request: multipartRequest(formData),
+          formData,
           authorId: user.id,
           intent: "update",
         }),

@@ -155,9 +155,9 @@ function ImportantDateMobileCard({
       )}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className="bg-primary/10 text-primary inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap">
+        <Badge className="bg-primary/10 text-primary">
           <time dateTime={ymd}>{formatImportantDate(importantDate, todayYmd)}</time>
-        </span>
+        </Badge>
         {importantDate.recursYearly ? <YearlyBadge /> : null}
         {status === "upcoming" ? null : <ImportantDateStatusBadge status={status} />}
       </div>

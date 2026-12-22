@@ -31,9 +31,9 @@ type DeleteRecordButtonProps = {
 
 /**
    Hidden-form + `ConfirmAction` + destructive `IconActionButton` combo
-   used by admin record rows. Submits `intent` (default `"delete"`) and
-   `id`; the parent route's `action` handles the actual deletion and
-   (typically) returns a toast envelope handled via `useActionToast`.
+   used by admin record rows. Submits `intent` and `id`; the parent
+   route's `action` handles the actual deletion and (typically) returns a
+   toast envelope handled via `useActionToast`.
  */
 export function DeleteRecordButton({
   id,

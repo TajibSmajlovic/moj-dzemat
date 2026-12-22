@@ -66,7 +66,7 @@ export function AnnouncementForm({ announcement, lastResult, submitting, onCance
         </div>
       </div>
 
-      <FormActions sticky>
+      <FormActions>
         <Button type="button" variant="ghost" onClick={onCancel}>
           Odustani
         </Button>

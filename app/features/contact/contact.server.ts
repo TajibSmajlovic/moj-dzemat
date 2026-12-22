@@ -113,5 +113,3 @@ export async function saveContactSection(values: ContactSectionValues): Promise<
   });
   invalidateCommunityInfo();
 }
-
-export { type CommunityInfoRecord } from "#app/features/contact/contact";

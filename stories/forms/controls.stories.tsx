@@ -75,7 +75,7 @@ export const StickyActions: StoryObj = {
   render: () => (
     <div className="max-w-xl">
       <p className="mb-8">Akcije ostaju dostupne na dnu obrasca.</p>
-      <FormActions sticky>
+      <FormActions>
         <Button variant="outline">Odustani</Button>
         <Button disabled>Čuvanje…</Button>
       </FormActions>

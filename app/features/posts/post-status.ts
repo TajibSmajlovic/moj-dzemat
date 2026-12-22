@@ -1,6 +1,4 @@
-const _POST_STATUSES = ["draft", "published"] as const;
-
-export type PostStatusValue = (typeof _POST_STATUSES)[number];
+export type PostStatusValue = "draft" | "published";
 
 export const POST_STATUS_LABEL: Record<PostStatusValue, string> = {
   draft: "Neobjavljeno",
