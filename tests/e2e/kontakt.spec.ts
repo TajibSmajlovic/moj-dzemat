@@ -3,6 +3,7 @@ import { href } from "react-router";
 import { expect, type BrowserContext, type Page } from "@playwright/test";
 
 import { DZEMAT_LOCATION } from "../../app/lib/maps";
+import { removeContacts } from "./fixtures/seed-guides";
 import { loginAsAdmin } from "./utils/admin";
 import { test } from "./utils/test";
 
@@ -15,25 +16,24 @@ async function omitExternalMap(context: BrowserContext) {
 
 test.describe("kontakt", () => {
   test.afterEach(async ({ page }) => {
-    // Authenticated tests clear the singleton through its action so the
-    // server-side public cache is invalidated for subsequent specs.
-    const response = await page.context().request.post(href("/admin/kontakt"), {
-      form: {
-        intent: "save",
-        showAbout: "on",
-        showContact: "on",
-        showImam: "on",
-        showBoard: "on",
-        showBank: "on",
-        showLocation: "on",
-      },
-    });
+    await removeContacts();
 
-    // Pathname and ok(), together: an unauthenticated POST follows through to
-    // a 2xx login page, and a 400 save stays on this path with ok() false.
-    // Either miss would skip the cache reset and leak into a later spec.
-    expect(response.ok()).toBe(true);
-    expect(new URL(response.url()).pathname).toBe(href("/admin/kontakt"));
+    // The server caches the public page, so the parts are cleared through its action.
+    for (const [section, shown] of [
+      ["about", "showAbout"],
+      ["reach", "showContact"],
+      ["bank", "showBank"],
+    ] as const) {
+      const response = await page.context().request.post(href("/admin/kontakt"), {
+        form: { intent: "save-section", section, [shown]: "on" },
+      });
+
+      // Pathname and ok(), together: an unauthenticated POST follows through to
+      // a 2xx login page, and a 400 save stays on this path with ok() false.
+      // Either miss would skip the cache reset and leak into a later spec.
+      expect(response.ok()).toBe(true);
+      expect(new URL(response.url()).pathname).toBe(href("/admin/kontakt"));
+    }
   });
 
   test("admin can save contact info and it appears on the public page", async ({
@@ -50,14 +50,27 @@ test.describe("kontakt", () => {
     const uniquePhone = `+38761${String(Date.now()).slice(-6)}`;
     const uniqueAbout = `E2E kontakt opis ${Date.now()}`;
 
+    await page.getByRole("link", { name: "Novi kontakt" }).click();
+    await page.getByLabel("Ko je to").fill("E2E imam");
+    await page.getByLabel(/^Telefon/).fill(uniquePhone);
+    await save(page, "Kontakt je sačuvan.");
+    await expect(page.getByRole("listitem").filter({ hasText: "E2E imam" })).toContainText(
+      "Na stranici Kontakt",
+    );
+
+    await page.getByRole("link", { name: "O džematu", exact: true }).click();
     await page.getByLabel("Tekst o džematu").fill(uniqueAbout);
-    await page.getByLabel("Telefon", { exact: true }).fill(uniquePhone);
+    await save(page, "Izmjene su sačuvane.");
+    await expect(page.getByRole("link", { name: "O džematu", exact: true })).toBeFocused();
+
+    await page.getByRole("link", { name: "E-mail i prijemno vrijeme" }).click();
     await page.getByLabel("E-mail", { exact: true }).fill("kontakt-e2e@example.com");
+    await save(page, "Izmjene su sačuvane.");
+
+    await page.getByRole("link", { name: "Žiro račun" }).click();
     await page.getByLabel("IBAN / broj računa").fill("BA391290079401028494");
     await page.getByLabel("Primalac").fill("Džemat E2E");
-
-    await page.getByRole("button", { name: "Spremi izmjene" }).click();
-    await expect(page.getByText("Kontakt informacije su uspješno sačuvane.")).toBeVisible();
+    await save(page, "Izmjene su sačuvane.");
     await expect(page).toHaveURL(new RegExp(`${href("/admin/kontakt")}$`));
 
     await page.goto(href("/kontakt"));
@@ -105,12 +118,20 @@ test.describe("kontakt", () => {
   });
 });
 
+async function save(page: Page, message: string) {
+  const panel = page.getByRole("dialog");
+
+  await panel.getByRole("button", { name: "Sačuvaj" }).click();
+  await expect(page.getByText(message).last()).toBeVisible();
+  await expect(panel).toBeHidden();
+}
+
 async function checkMobileShortcuts(page: Page, phone: string) {
   const shortcuts = page.locator("main header");
 
   await expect(shortcuts).toHaveCSS("opacity", "1");
 
-  await expect(shortcuts.getByRole("link", { name: "Pozovi" })).toHaveAttribute(
+  await expect(shortcuts.getByRole("link", { name: "Pozovi: E2E imam" })).toHaveAttribute(
     "href",
     `tel:${phone}`,
   );

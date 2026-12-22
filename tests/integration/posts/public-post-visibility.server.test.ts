@@ -10,7 +10,13 @@ import { loader as sitemapLoader } from "#app/routes/sitemap[.]xml";
 import { loader as imageLoader } from "#app/routes/slike.$id";
 import { prisma } from "#app/server/db.server";
 
-import { createCommunityInfo, createPost, createQuestion, createUser } from "../../factories";
+import {
+  createCommunityInfo,
+  createContact,
+  createPost,
+  createQuestion,
+  createUser,
+} from "../../factories";
 import { callLoader, testUrl } from "../../helpers/route";
 import { sessionCookieFor } from "../../helpers/session";
 
@@ -104,19 +110,17 @@ describe("public post visibility", () => {
     await createCommunityInfo({
       showAbout: false,
       showContact: false,
-      showImam: false,
-      showBoard: false,
       showBank: false,
     });
+    await createContact({ onContactPage: false });
 
     const result = await callHomeLoader();
 
     expect(result.communityInfo).toMatchObject({
       aboutText: null,
       contactEmail: null,
-      imamEmail: null,
-      boardNote: null,
       bankAccount: null,
+      contacts: [],
     });
   });
 

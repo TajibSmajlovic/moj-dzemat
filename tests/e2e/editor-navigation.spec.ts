@@ -13,35 +13,29 @@ test.beforeEach(async ({ page }) => {
 test("untouched contact settings open and close without a warning, even after toggling back", async ({
   page,
 }) => {
-  const nav = page.getByRole("navigation", { name: "Admin sekcije" });
-  const open = nav.getByRole("link", { name: "Kontakt" });
-  const leave = nav.getByRole("link", { name: "Objave" });
+  const field = page.getByRole("checkbox", { name: "Prikaži na stranici Kontakt" });
+  const cancel = page.getByRole("button", { name: "Odustani" });
+
+  await page
+    .getByRole("navigation", { name: "Admin sekcije" })
+    .getByRole("link", { name: "Kontakt" })
+    .click();
+  const open = page.getByRole("link", { name: "O džematu", exact: true });
 
   await open.click();
-  const field = page.getByRole("checkbox", { name: /Prikaži sekciju/ }).first();
-
-  await expect(field).toBeVisible();
-  await leave.click();
-  await expect(page).toHaveURL(/\/admin\/objave$/);
-  await expect(page.getByRole("link", { name: "Nova objava", exact: true })).toBeVisible();
-  await open.click();
-  await expect(page).toHaveURL(/\/admin\/kontakt$/);
   await expect(field).toBeChecked();
-  await field.click();
-  await expect(field).not.toBeChecked();
-  // Re-opening this sidebar entry must not make the edited value the saved value.
-  const reselected = page.waitForEvent("framenavigated");
+  await cancel.click();
+  await expect(field).toBeHidden();
 
   await open.click();
-  await reselected;
-  await expect(field).not.toBeChecked();
-  await leave.click();
+  await field.click();
+  await cancel.click();
   await expect(page.getByRole("alertdialog")).toBeVisible();
   await page.getByRole("button", { name: "Nastavi uređivati" }).click();
+  await expect(field).not.toBeChecked();
   await field.click();
-  await expect(field).toBeChecked();
-  await leave.click();
-  await expect(page).toHaveURL(/\/admin\/objave$/);
+  await cancel.click();
+  await expect(field).toBeHidden();
 });
 
 test("all five new post templates can be left unchanged", async ({ page }) => {

@@ -335,24 +335,17 @@ model ImportantDate {
 
 // Singleton contact / about page for the džemat. Always at most one row
 // (`id = "default"`). Address and map come from `app/dzemat.config.ts`; this model
-// holds the editable community details (phone, bank details, imam, hours, etc.).
+// holds the other editable community details. People and phone numbers are in `Contact`.
 model CommunityInfo {
   id String @id @default("default")
 
   showAbout    Boolean @default(true)
   showContact  Boolean @default(true)
-  showImam     Boolean @default(true)
-  showBoard    Boolean @default(true)
   showBank     Boolean @default(true)
   showLocation Boolean @default(true)
 
   aboutText String?
 
-  imamName  String?
-  imamPhone String?
-  imamEmail String?
-
-  contactPhone String?
   contactEmail String?
   officeHours  String?
 
@@ -362,10 +355,30 @@ model CommunityInfo {
   bankSwift       String?
   bankNote        String?
 
-  boardNote String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Someone people can call or write to. The contact page and the guides share
+// them, so a number changes in one place. The person agrees to a public number
+// before an editor enters it.
+model Contact {
+  id    String  @id @default(cuid())
+  role  String
+  name  String?
+  phone String?
+  email String?
+  // Only for the contact page, e.g. the members of the board.
+  note  String?
+
+  // A guide shows the contacts chosen for it either way.
+  onContactPage Boolean @default(true)
+  position      Int
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  guides Guide[]
 }
 
 // ---- Projects -----------------------------------------------------------
@@ -571,6 +584,9 @@ model Guide {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  // Who to call.
+  contacts Contact[]
 
   @@index([visibility, position])
 }

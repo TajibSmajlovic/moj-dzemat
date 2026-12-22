@@ -3,150 +3,158 @@ import { href } from "react-router";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import {
-  COMMUNITY_INFO_ID,
   getCommunityInfo,
+  getPublicCommunityInfo,
   invalidateCommunityInfo,
 } from "#app/features/contact/contact.server";
 import { action as contactAction, loader as contactLoader } from "#app/routes/admin.kontakt";
 import { prisma } from "#app/server/db.server";
 
-import { createCommunityInfo } from "../../factories";
+import { createCommunityInfo, createContact } from "../../factories";
 import { expectData, statusOf } from "../../helpers/action-result";
 import { createAdminSession, type AdminRouteContext } from "../../helpers/auth";
-import { callAction as runAction, callLoader as runLoader, testUrl } from "../../helpers/route";
+import { callAction, callLoader, testUrl } from "../../helpers/route";
 
 const ENDPOINT = testUrl(href("/admin/kontakt"));
 
-const callAction = (formData: FormData, context: AdminRouteContext) =>
-  runAction(contactAction, { url: ENDPOINT, formData, context });
+let context: AdminRouteContext;
 
-const callLoader = (context: AdminRouteContext) =>
-  runLoader(contactLoader, { url: ENDPOINT, context });
+beforeEach(async () => {
+  ({ context } = await createAdminSession());
+  invalidateCommunityInfo();
+});
 
-function saveAccount(context: AdminRouteContext, bankAccount: string, { confirmed = false } = {}) {
+function send(values: Record<string, string>) {
   const formData = new FormData();
 
-  formData.set("intent", "save");
-  formData.set("bankAccount", bankAccount);
-  formData.set("bankBeneficiary", "Džemat Test");
-  if (confirmed) formData.set("confirmAccountChange", "on");
+  for (const [name, value] of Object.entries(values)) formData.set(name, value);
 
-  return callAction(formData, context);
+  return callAction(contactAction, { url: ENDPOINT, formData, context });
 }
 
-describe("community contact admin route", () => {
-  let context: AdminRouteContext;
+async function adminContacts() {
+  const { contacts } = expectData(await callLoader(contactLoader, { url: ENDPOINT, context }));
 
-  beforeEach(async () => {
-    ({ context } = await createAdminSession());
-    invalidateCommunityInfo();
+  return contacts;
+}
+
+async function publicRoles() {
+  const { contacts } = await getPublicCommunityInfo();
+
+  return contacts.map(({ role }) => role);
+}
+
+const saveAccount = (bankAccount: string, extra: Record<string, string> = {}) =>
+  send({
+    intent: "save-section",
+    section: "bank",
+    bankAccount,
+    bankBeneficiary: "Džemat Test",
+    ...extra,
   });
 
-  describe("loader", () => {
-    it("returns the saved singleton row", async () => {
-      await createCommunityInfo({
-        contactPhone: "+38760000000",
-        aboutText: "O našem džematu",
-      });
+describe("a part of the contact page", () => {
+  it("is saved without touching the others and is public at once", async () => {
+    await createCommunityInfo({ contactEmail: "kontakt@example.com" });
+    expect(await getCommunityInfo()).toMatchObject({ aboutText: "Test džemat." });
 
-      const result = expectData(await callLoader(context));
+    const result = await send({
+      intent: "save-section",
+      section: "about",
+      showAbout: "on",
+      aboutText: "Novi opis džemata",
+    });
 
-      expect(result.info.contactPhone).toBe("+38760000000");
-      expect(result.info.aboutText).toBe("O našem džematu");
+    expect(statusOf(result)).toBe(302);
+    expect(await getPublicCommunityInfo()).toMatchObject({
+      aboutText: "Novi opis džemata",
+      contactEmail: "kontakt@example.com",
+      bankAccount: "BA391290079401028494",
     });
   });
 
-  describe("save", () => {
-    it("creates the singleton row and invalidates the public cache", async () => {
-      const cachedBeforeSave = await getCommunityInfo();
-
-      expect(cachedBeforeSave.aboutText).toBeNull();
-
-      const formData = new FormData();
-
-      formData.set("intent", "save");
-      formData.set("showAbout", "on");
-      formData.set("showContact", "on");
-      formData.set("showImam", "on");
-      formData.set("showBoard", "on");
-      formData.set("showBank", "on");
-      formData.set("showLocation", "on");
-      formData.set("aboutText", "Novi opis džemata");
-      formData.set("contactPhone", "+38761122334");
-      formData.set("contactEmail", "info@dzemat.ba");
-      formData.set("bankAccount", "BA39 1290 0794 0102 8494");
-      formData.set("bankBeneficiary", "Džemat Test");
-
-      const result = await callAction(formData, context);
-
-      expect(result).toBeInstanceOf(Response);
-      expect((result as Response).status).toBe(302);
-
-      const row = await prisma.communityInfo.findUnique({ where: { id: COMMUNITY_INFO_ID } });
-
-      expect(row?.aboutText).toBe("Novi opis džemata");
-      expect(row?.contactPhone).toBe("+38761122334");
-      expect(row?.contactEmail).toBe("info@dzemat.ba");
-      expect(row?.bankAccount).toBe("BA391290079401028494");
-      expect(row?.showContact).toBe(true);
-
-      const cached = await getCommunityInfo();
-
-      expect(cached.aboutText).toBe("Novi opis džemata");
+  it("can be saved before anything else is entered", async () => {
+    await send({
+      intent: "save-section",
+      section: "reach",
+      showContact: "on",
+      contactEmail: "info@example.com",
     });
 
-    it("updates an existing row in place", async () => {
-      await createCommunityInfo({ contactPhone: "+38760000000" });
+    expect(await getPublicCommunityInfo()).toMatchObject({
+      contactEmail: "info@example.com",
+      showLocation: true,
+    });
+  });
 
-      const formData = new FormData();
+  it("saves a different account only with a confirmation", async () => {
+    await createCommunityInfo({ bankAccount: "BA391290079401028494" });
 
-      formData.set("intent", "save");
-      formData.set("showContact", "on");
-      formData.set("showImam", "on");
-      formData.set("contactPhone", "+38769999888");
-      formData.set("imamName", "Hfz. Novi Imam");
+    expect(statusOf(await saveAccount("1290079401028591"))).toBe(400);
+    expect(await getCommunityInfo()).toMatchObject({ bankAccount: "BA391290079401028494" });
 
-      const result = await callAction(formData, context);
+    // The same account, typed as a domestic number.
+    expect(statusOf(await saveAccount("1290079401028494"))).toBe(302);
+    expect(statusOf(await saveAccount("1290079401028591", { confirmAccountChange: "on" }))).toBe(
+      302,
+    );
+    expect(await getCommunityInfo()).toMatchObject({ bankAccount: "1290079401028591" });
+  });
 
-      expect(result).toBeInstanceOf(Response);
-      expect((result as Response).status).toBe(302);
-
-      const rows = await prisma.communityInfo.findMany();
-
-      expect(rows).toHaveLength(1);
-      expect(rows[0]?.contactPhone).toBe("+38769999888");
-      expect(rows[0]?.imamName).toBe("Hfz. Novi Imam");
-      expect(rows[0]?.showImam).toBe(true);
-      expect(rows[0]?.showBank).toBe(false);
+  it("rejects invalid email input", async () => {
+    const result = await send({
+      intent: "save-section",
+      section: "reach",
+      contactEmail: "nije-email",
     });
 
-    it("saves a different account only with a confirmation", async () => {
-      await createCommunityInfo({ bankAccount: "BA391290079401028494" });
+    expect(statusOf(result)).toBe(400);
+  });
+});
 
-      expect(statusOf(await saveAccount(context, "1290079401028591"))).toBe(400);
-      await expect(prisma.communityInfo.findFirst()).resolves.toMatchObject({
-        bankAccount: "BA391290079401028494",
-      });
+describe("a contact", () => {
+  const imam = { intent: "save-contact", role: "Imam", phone: "+387 61 000 001" };
 
-      // The same account, typed as a domestic number.
-      expect(statusOf(await saveAccount(context, "1290079401028494"))).toBe(302);
-      expect(statusOf(await saveAccount(context, "1290079401028591", { confirmed: true }))).toBe(
-        302,
-      );
-      await expect(prisma.communityInfo.findFirst()).resolves.toMatchObject({
-        bankAccount: "1290079401028591",
-      });
-    });
+  it("joins the end of the list and is public only when an editor shows it", async () => {
+    await createContact({ role: "Telefon džemata" });
+    expect(await publicRoles()).toEqual(["Telefon džemata"]);
 
-    it("rejects invalid email input", async () => {
-      const formData = new FormData();
+    await send(imam);
+    expect(await adminContacts()).toMatchObject([{ role: "Telefon džemata" }, { role: "Imam" }]);
+    expect(await publicRoles()).toEqual(["Telefon džemata"]);
 
-      formData.set("intent", "save");
-      formData.set("contactEmail", "nije-email");
+    const saved = await prisma.contact.findFirstOrThrow({ where: { role: "Imam" } });
 
-      const result = await callAction(formData, context);
+    await send({ ...imam, id: saved.id, onContactPage: "on" });
+    expect(await publicRoles()).toEqual(["Telefon džemata", "Imam"]);
+  });
 
-      expect(statusOf(result)).toBe(400);
-    });
+  it("is saved as a new one when someone else deleted it meanwhile", async () => {
+    await send({ ...imam, id: "deleted-meanwhile" });
+
+    expect(await adminContacts()).toMatchObject([{ role: "Imam", phone: "+387 61 000 001" }]);
+  });
+
+  it("follows the order an editor sets", async () => {
+    const first = await createContact({ role: "Imam", position: 0 });
+    const second = await createContact({ role: "Odbor džemata", position: 1 });
+
+    await publicRoles();
+    await send({ intent: "reorder", order: [second.id, first.id].join(",") });
+
+    expect(await publicRoles()).toEqual(["Odbor džemata", "Imam"]);
+  });
+
+  it("added from a guide needs a number and does not leave the guide", async () => {
+    const fromGuide = { ...imam, intent: "save-contact-from-guide" };
+
+    expect(statusOf(await send({ ...fromGuide, phone: "", name: "Primjer Osoba" }))).toBe(400);
+
+    const saved = expectData(await send(fromGuide));
+
+    const [contact] = await adminContacts();
+
+    expect(contact).toMatchObject({ role: "Imam" });
+    expect(saved).toMatchObject({ contactId: contact?.id });
   });
 });
