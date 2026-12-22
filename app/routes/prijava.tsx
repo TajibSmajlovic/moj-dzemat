@@ -14,6 +14,7 @@ import { Button } from "#app/components/ui/button";
 import { getActiveAnnouncement } from "#app/features/announcements/site-announcement.server";
 import { DEFAULT_LOGGED_IN_REDIRECT } from "#app/features/auth/auth-routes";
 import { getCurrentUser, login } from "#app/features/auth/auth.server";
+import { hasPublicGuides } from "#app/features/guides/guides.server";
 import { hasPublicProjects } from "#app/features/projects/public-projects.server";
 import { formatPageTitle } from "#app/lib/branding";
 import { emailField, passwordField } from "#app/lib/form-schema";
@@ -45,7 +46,7 @@ export async function loader({ request, url }: Route.LoaderArgs) {
     honeypot: honeypotToken(),
     redirectTo: safeRedirect(url.searchParams.get("redirectTo") ?? undefined, ""),
     announcement: await getActiveAnnouncement(),
-    showProjects: await hasPublicProjects(),
+    navigation: { showProjects: await hasPublicProjects(), hasGuides: await hasPublicGuides() },
   };
 }
 
@@ -112,7 +113,7 @@ export default function LoginPage({ actionData, loaderData }: Route.ComponentPro
   return (
     <PublicAuthShell
       announcement={loaderData.announcement}
-      showProjects={loaderData.showProjects}
+      navigation={loaderData.navigation}
       eyebrow="Admin panel"
       title="Prijava za uredništvo"
       description="Upravljajte objavama i sadržajem džematske stranice."

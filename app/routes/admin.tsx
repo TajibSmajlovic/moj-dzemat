@@ -4,6 +4,7 @@ import { Form, href, Link, NavLink, Outlet, useLocation } from "react-router";
 import {
   ArrowLeft,
   BellRing,
+  BookOpen,
   CalendarDays,
   Clock,
   ContactRound,
@@ -185,6 +186,7 @@ function AdminNavigation({
         label="Projekti"
         icon={DraftingCompass}
       />
+      <AdminTab onNavigate={onNavigate} to={href("/admin/vodic")} label="Vodič" icon={BookOpen} />
       <AdminTab
         onNavigate={onNavigate}
         to={href("/admin/pitanja")}

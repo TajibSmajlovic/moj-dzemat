@@ -1,10 +1,12 @@
 import { href } from "react-router";
 
 import { COMMUNITY_INFO_ID } from "#app/features/contact/contact.server";
+import { guideHref } from "#app/features/guides/guide-routes";
+import { getPublicGuides } from "#app/features/guides/guides.server";
 import { postHref, postImageHref } from "#app/features/posts/post-routes";
 import { projectHref, projectImageHref, projectsHref } from "#app/features/projects/project-routes";
 import { getPublicProjectSitemap } from "#app/features/projects/public-projects.server";
-import { qaQuestionHref } from "#app/features/qa/qa-routes";
+import { qaListHref, qaQuestionHref } from "#app/features/qa/qa-routes";
 import { getPublicAnsweredQuestionSitemap } from "#app/features/qa/qa.server";
 import { MINUTE_SECONDS } from "#app/lib/time";
 import { absoluteUrl } from "#app/lib/url";
@@ -19,9 +21,9 @@ const RESERVED_QA_DYNAMIC_ENTRIES = 1000;
 
 /**
    Dynamic sitemap. Small enough to fit in a single file so we don't
-   bother with a sitemap index. Home, post archive, Q&A list, contact, and
-   projects come first, then posts by `updatedAt` and visible answered questions by
-   `answeredAt`. Public post images are attached with the Google image
+   bother with a sitemap index. Home, post archive, guide, contact, and
+   projects come first, then the guides, posts by `updatedAt`, and visible answered
+   questions by `answeredAt`. Public post images are attached with the Google image
    sitemap extension.
  */
 export async function loader() {
@@ -29,13 +31,13 @@ export async function loader() {
   const dynamicEntryLimit = Math.max(MAX_ENTRIES - STATIC_ENTRY_COUNT, 0);
   const questionEntryLimit = Math.min(RESERVED_QA_DYNAMIC_ENTRIES, dynamicEntryLimit);
   const qaSitemap = await getPublicAnsweredQuestionSitemap({ take: questionEntryLimit });
-  const projects = await getPublicProjectSitemap();
+  const [projects, guides] = await Promise.all([getPublicProjectSitemap(), getPublicGuides()]);
   const postEntryLimit = Math.max(
-    dynamicEntryLimit - qaSitemap.questions.length - projects.length,
+    dynamicEntryLimit - qaSitemap.questions.length - projects.length - guides.length,
     0,
   );
 
-  const [posts, communityInfo] = await Promise.all([
+  const [posts, communityInfo, contacts] = await Promise.all([
     prisma.post.findMany({
       where: { status: "published" },
       orderBy: { updatedAt: "desc" },
@@ -50,22 +52,25 @@ export async function loader() {
       where: { id: COMMUNITY_INFO_ID },
       select: { updatedAt: true },
     }),
+    prisma.contact.aggregate({ where: { onContactPage: true }, _max: { updatedAt: true } }),
   ]);
-  const communityInfoUpdatedAt =
-    communityInfo && communityInfo.updatedAt.getTime() > 0 ? communityInfo.updatedAt : null;
+  const contactPageUpdatedAt = newestDate(communityInfo?.updatedAt, contacts._max.updatedAt);
   const homepageLastmod = newestDate(
     posts[0]?.updatedAt,
     qaSitemap.lastAnsweredAt,
-    communityInfoUpdatedAt,
+    contactPageUpdatedAt,
   )?.toISOString();
   const postsLastmod = posts[0]?.updatedAt.toISOString();
-  const qaLastmod = qaSitemap.lastAnsweredAt?.toISOString();
-  const kontaktLastmod = communityInfoUpdatedAt?.toISOString();
+  const guideLastmod = newestDate(
+    qaSitemap.lastAnsweredAt,
+    ...guides.map(({ updatedAt }) => updatedAt),
+  )?.toISOString();
+  const kontaktLastmod = contactPageUpdatedAt?.toISOString();
 
   const urls = [
     { loc: absoluteUrl(siteUrl, href("/")), lastmod: homepageLastmod },
     { loc: absoluteUrl(siteUrl, href("/objave")), lastmod: postsLastmod },
-    { loc: absoluteUrl(siteUrl, href("/pitanja-i-odgovori")), lastmod: qaLastmod },
+    { loc: absoluteUrl(siteUrl, qaListHref()), lastmod: guideLastmod },
     { loc: absoluteUrl(siteUrl, href("/kontakt")), lastmod: kontaktLastmod },
     // The list has nothing to index before the first project.
     ...(projects[0]
@@ -82,6 +87,10 @@ export async function loader() {
       images: project.images.map((image) => ({
         loc: absoluteUrl(siteUrl, projectImageHref(image.id)),
       })),
+    })),
+    ...guides.map((guide) => ({
+      loc: absoluteUrl(siteUrl, guideHref(guide.slug)),
+      lastmod: guide.updatedAt.toISOString(),
     })),
     ...posts.map((post) => ({
       loc: absoluteUrl(siteUrl, postHref(post.slug)),

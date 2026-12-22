@@ -7,11 +7,12 @@ import {
   getPublicCommunityInfo,
   invalidateCommunityInfo,
 } from "#app/features/contact/contact.server";
+import { loader as guideLoader } from "#app/routes/_public.vodic.$slug";
 import { action as contactAction, loader as contactLoader } from "#app/routes/admin.kontakt";
 import { prisma } from "#app/server/db.server";
 
-import { createCommunityInfo, createContact } from "../../factories";
-import { expectData, statusOf } from "../../helpers/action-result";
+import { createCommunityInfo, createContact, createGuide } from "../../factories";
+import { expectData, payloadOf, statusOf } from "../../helpers/action-result";
 import { createAdminSession, type AdminRouteContext } from "../../helpers/auth";
 import { callAction, callLoader, testUrl } from "../../helpers/route";
 
@@ -52,6 +53,15 @@ const saveAccount = (bankAccount: string, extra: Record<string, string> = {}) =>
     bankBeneficiary: "Džemat Test",
     ...extra,
   });
+
+async function guideContacts(slug: string) {
+  const result = await callLoader(guideLoader, {
+    url: testUrl(href("/vodic/:slug", { slug })),
+    params: { slug },
+  });
+
+  return expectData(result).guide.contacts;
+}
 
 describe("a part of the contact page", () => {
   it("is saved without touching the others and is public at once", async () => {
@@ -127,6 +137,35 @@ describe("a contact", () => {
 
     await send({ ...imam, id: saved.id, onContactPage: "on" });
     expect(await publicRoles()).toEqual(["Telefon džemata", "Imam"]);
+  });
+
+  it("changes its number in every guide at once and cannot lose it there", async () => {
+    const { id } = await createContact({ onContactPage: false });
+
+    await createGuide({ slug: "dzenaza", title: "Dženaza", contacts: { connect: { id } } });
+    await createGuide({ slug: "akika", title: "Akika", contacts: { connect: { id } } });
+    expect(await adminContacts()).toMatchObject([{ guides: [{}, {}] }]);
+
+    const refused = await send({ ...imam, id, phone: "", email: "imam@example.com" });
+
+    expect(payloadOf(refused)).toMatchObject({
+      result: { error: { phone: ["Unesite broj. Posjetioci ga zovu direktno iz upute."] } },
+    });
+
+    await send({ ...imam, id });
+    expect(await guideContacts("dzenaza")).toMatchObject([{ phone: "+387 61 000 001" }]);
+    expect(await guideContacts("akika")).toMatchObject([{ phone: "+387 61 000 001" }]);
+    expect(await publicRoles()).toEqual([]);
+  });
+
+  it("disappears from the page and from the guides when it is deleted", async () => {
+    const { id } = await createContact();
+
+    await createGuide({ slug: "dzenaza", contacts: { connect: { id } } });
+    await send({ intent: "delete-contact", id });
+
+    expect(await publicRoles()).toEqual([]);
+    expect(await guideContacts("dzenaza")).toEqual([]);
   });
 
   it("is saved as a new one when someone else deleted it meanwhile", async () => {

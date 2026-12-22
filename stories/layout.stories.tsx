@@ -17,11 +17,14 @@ import embed from "./fixtures/embed.html?url";
 const meta = { title: "Layout", parameters: { layout: "fullscreen" } } satisfies Meta;
 
 export default meta;
-export const Header: StoryObj = { render: () => <SiteHeader /> };
+
+const nothingPublished = { showProjects: false, hasGuides: false };
+
+export const Header: StoryObj = { render: () => <SiteHeader navigation={nothingPublished} /> };
 export const Page: StoryObj = {
   render: () => (
     <>
-      <SiteHeader />
+      <SiteHeader navigation={nothingPublished} />
       <PageMain>
         <h1 className="font-display text-3xl">Naslov stranice</h1>
         <p className="mt-4">Primjer javnog sadržaja unutar zajedničkog okvira.</p>
@@ -34,7 +37,7 @@ export const Auth: StoryObj = {
   render: () => (
     <PublicAuthShell
       announcement={null}
-      showProjects={false}
+      navigation={nothingPublished}
       eyebrow="Administracija"
       title="Dobro došli nazad"
       description="Pristup upravljanju sadržajem."
@@ -104,11 +107,11 @@ export const ThemeControl: StoryObj = {
 };
 export const HeaderWithProjects: StoryObj = {
   parameters: { demo: { path: "/projekti" } },
-  render: () => <SiteHeader showProjects />,
+  render: () => <SiteHeader navigation={{ showProjects: true, hasGuides: true }} />,
 };
 export const MobileHeader: StoryObj = {
   globals: { viewport: { value: "mobile", isRotated: false } },
-  render: () => <SiteHeader />,
+  render: () => <SiteHeader navigation={nothingPublished} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 

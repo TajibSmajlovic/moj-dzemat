@@ -187,7 +187,7 @@ test.describe("production PWA", () => {
       "/prijava",
       "/zaboravljena-lozinka",
       "/kontakt",
-      "/pitanja-i-odgovori",
+      "/vodic",
     ]) {
       await page.goto(pathname);
     }

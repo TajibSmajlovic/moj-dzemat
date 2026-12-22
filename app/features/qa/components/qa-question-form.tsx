@@ -40,10 +40,9 @@ export function QaQuestionForm({
   const submitting = navigation.state !== "idle";
   const questionErrors = fields.question.errors;
   const questionErrorId = questionErrors?.length ? `${fields.question.id}-error` : undefined;
-  const questionHintId = `${fields.question.id}-hint`;
 
   return (
-    <div className="space-y-4">
+    <div className="flex grow flex-col gap-4">
       {rateLimited ? (
         <Alert>
           <AlertDescription>
@@ -58,25 +57,21 @@ export function QaQuestionForm({
         </Alert>
       ) : null}
 
-      <Form method="post" {...getFormProps(form)} className="space-y-4">
+      <Form method="post" {...getFormProps(form)} className="flex grow flex-col gap-4">
         <HoneypotInputs token={honeypot} />
 
-        <div className="space-y-1.5">
+        <div className="flex grow flex-col gap-1.5">
           <Label htmlFor={fields.question.id}>Vaše pitanje</Label>
           <Textarea
             {...getTextareaProps(fields.question)}
             maxLength={QA_QUESTION_MAX_LENGTH}
             placeholder="Upišite pitanje koje želite postaviti."
-            aria-describedby={[questionHintId, questionErrorId].filter(Boolean).join(" ")}
+            aria-describedby={questionErrorId}
             className={cn(
-              "min-h-36 resize-y text-sm leading-6",
+              "min-h-20 grow resize-none leading-6 max-sm:field-sizing-fixed sm:min-h-36 lg:resize-y",
               questionErrorId && "border-destructive",
             )}
           />
-
-          <p id={questionHintId} className="text-muted-foreground text-xs leading-5">
-            Pitanja prolaze pregled admina prije objave.
-          </p>
 
           {questionErrorId ? (
             <p id={questionErrorId} className="text-destructive text-xs">
@@ -85,7 +80,7 @@ export function QaQuestionForm({
           ) : null}
         </div>
 
-        <Button type="submit" className="w-full gap-2" disabled={submitting}>
+        <Button type="submit" className="h-11 w-full gap-2 lg:h-9" disabled={submitting}>
           <Send className="h-4 w-4" aria-hidden="true" />
           {submitting ? "Slanje…" : "Pošalji pitanje"}
         </Button>

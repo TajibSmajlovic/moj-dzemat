@@ -1,10 +1,11 @@
-import { href, Link } from "react-router";
+import { Link } from "react-router";
 
 import { ArrowRight, MessageCircleQuestion } from "lucide-react";
 
 import { EmptyState } from "#app/components/empty-state";
 import { Button } from "#app/components/ui/button";
 import { QaAccordion } from "#app/features/qa/components/qa-accordion";
+import { askQuestionHref, questionsHref } from "#app/features/qa/qa-routes";
 import type { PublicQuestion } from "#app/features/qa/qa.server";
 import { PublicTransitionLink } from "#app/platform/view-transitions/public-transition-link";
 
@@ -32,7 +33,7 @@ export function QaHomePreview({ questions }: QaHomePreviewProps) {
           <p className="text-muted-foreground text-sm leading-6 sm:text-base sm:leading-7">
             Pogledajte najnovije odgovore na pitanja ili{" "}
             <Link
-              to={`${href("/pitanja-i-odgovori")}#postavi-pitanje`}
+              to={askQuestionHref()}
               prefetch="intent"
               className="text-primary font-medium underline-offset-4 transition-colors hover:underline"
             >
@@ -51,7 +52,7 @@ export function QaHomePreview({ questions }: QaHomePreviewProps) {
             description="Pitanje objavljujemo zajedno s odgovorom, kad ga admin pripremi."
             action={
               <Button asChild variant="outline" className="min-h-11">
-                <Link to={`${href("/pitanja-i-odgovori")}#postavi-pitanje`} prefetch="intent">
+                <Link to={askQuestionHref()} prefetch="intent">
                   Postavi pitanje
                 </Link>
               </Button>
@@ -67,7 +68,7 @@ export function QaHomePreview({ questions }: QaHomePreviewProps) {
             size="lg"
             className="h-auto min-h-10 max-w-full rounded-full px-6 text-balance whitespace-normal shadow-sm"
           >
-            <PublicTransitionLink to={href("/pitanja-i-odgovori")} prefetch="intent">
+            <PublicTransitionLink to={questionsHref()} prefetch="intent">
               Pogledaj sva pitanja
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </PublicTransitionLink>
