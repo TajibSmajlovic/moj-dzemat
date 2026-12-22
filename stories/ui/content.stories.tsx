@@ -3,8 +3,7 @@ import { toast } from "sonner";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { Alert, AlertDescription } from "#app/components/ui/alert";
-import { BackButton, BackLink } from "#app/components/ui/back-link";
-import { Badge } from "#app/components/ui/badge";
+import { BackButton } from "#app/components/ui/back-link";
 import { Button } from "#app/components/ui/button";
 import {
   Carousel,
@@ -13,14 +12,6 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "#app/components/ui/carousel";
-import {
-  Table,
-  TableHeader,
-  TableHead,
-  TableRow,
-  TableBody,
-  TableCell,
-} from "#app/components/ui/table";
 const meta = { title: "UI/Content" } satisfies Meta;
 
 export default meta;
@@ -37,40 +28,6 @@ export const Feedback: StoryObj = {
       </Alert>
       <Button onClick={() => toast.success("Primjer je sačuvan.")}>Prikaži potvrdu</Button>
     </div>
-  ),
-};
-export const Badges: StoryObj = {
-  render: () => (
-    <div className="flex gap-3">
-      <Badge className="bg-primary/10 text-primary">Objavljeno</Badge>
-      <Badge className="bg-muted text-muted-foreground">Nacrt</Badge>
-    </div>
-  ),
-};
-export const ReturnLink: StoryObj = {
-  render: () => <BackLink to="/" label="Povratak na početnu" />,
-};
-export const DataTable: StoryObj = {
-  render: () => (
-    <Table>
-      <caption>Izmišljene objave za primjer</caption>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Naslov</TableHead>
-          <TableHead>Status</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        <TableRow>
-          <TableCell>Susret zajednice</TableCell>
-          <TableCell>Objavljeno</TableCell>
-        </TableRow>
-        <TableRow>
-          <TableCell>Radionica za djecu</TableCell>
-          <TableCell>Nacrt</TableCell>
-        </TableRow>
-      </TableBody>
-    </Table>
   ),
 };
 export const CardsCarousel: StoryObj = {

@@ -18,18 +18,19 @@ export const Default: Story = {
     await expect(args.onClick).toHaveBeenCalledOnce();
   },
 };
-export const Secondary: Story = { args: { variant: "secondary" } };
-export const Destructive: Story = { args: { variant: "destructive", children: "Obriši" } };
-export const Disabled: Story = { args: { disabled: true } };
 export const VariantsAndSizes: Story = {
   render: () => (
     <div className="flex flex-wrap items-center gap-4">
+      <Button variant="secondary">Odabrano</Button>
+      <Button variant="destructive">Obriši</Button>
+      <Button variant="remove">Ukloni</Button>
       <Button variant="outline" size="sm">
         Pregled
       </Button>
       <Button variant="ghost">Odustani</Button>
       <Button variant="link">Saznaj više</Button>
       <Button size="lg">Sačuvaj izmjene</Button>
+      <Button disabled>Spremanje…</Button>
     </div>
   ),
 };

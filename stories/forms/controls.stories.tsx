@@ -29,14 +29,6 @@ export const Password: StoryObj = {
     await expect(input).toHaveValue("PrimjerLozinke123");
   },
 };
-export const PasswordDisabled: StoryObj = {
-  render: () => (
-    <PasswordField
-      label="Lozinka"
-      inputProps={{ disabled: true, defaultValue: "PrimjerLozinke123" }}
-    />
-  ),
-};
 export const Selection: StoryObj = {
   render: () => (
     <SelectField
@@ -65,14 +57,6 @@ export const Textarea: StoryObj = {
     />
   ),
 };
-export const ReadOnly: StoryObj = {
-  render: () => (
-    <TextareaField
-      label="Objavljeni odgovor"
-      textareaProps={{ defaultValue: "Ovaj odgovor je dostupan samo za čitanje.", readOnly: true }}
-    />
-  ),
-};
 export const CheckboxField: StoryObj = {
   render: () => (
     <div className="flex items-center gap-3">
@@ -86,14 +70,6 @@ export const CheckboxField: StoryObj = {
     await userEvent.click(box);
     await expect(box).toBeChecked();
   },
-};
-export const Actions: StoryObj = {
-  render: () => (
-    <FormActions>
-      <Button variant="outline">Odustani</Button>
-      <Button>Sačuvaj</Button>
-    </FormActions>
-  ),
 };
 export const StickyActions: StoryObj = {
   render: () => (

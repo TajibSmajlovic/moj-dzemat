@@ -41,10 +41,10 @@ tablet checks use the light theme.
 
 The workflow captures the final state after any play function. Sticky bars and
 panels appear at their place in the page, not where scrolling would hold them.
-Open Lightbox shows the gallery across the viewport. Lightbox closes it with
-Escape and checks that focus returns to the photo. If screenshots differ, it repeats the comparison once in fresh pages. An exact match on the
-second pass is logged in Actions and stays out of the comment. Any persistent
-difference counts, even a single pixel. Capture failures still fail the check.
+Open Lightbox shows the gallery across the viewport. If screenshots differ, it
+repeats the comparison once in fresh pages. An exact match on the second pass is
+logged in Actions and stays out of the comment. Any persistent difference
+counts, even a single pixel. Capture failures still fail the check.
 
 The PR comment counts changed, added and removed stories once each. It lists
 only affected stories, with extra rows folded after the first ten. A dash

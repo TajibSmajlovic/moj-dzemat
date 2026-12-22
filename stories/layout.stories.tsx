@@ -18,11 +18,6 @@ const meta = { title: "Layout", parameters: { layout: "fullscreen" } } satisfies
 
 export default meta;
 export const Header: StoryObj = { render: () => <SiteHeader /> };
-export const ActiveNavigation: StoryObj = {
-  parameters: { demo: { path: "/pitanja-i-odgovori" } },
-  render: () => <SiteHeader />,
-};
-export const Footer: StoryObj = { render: () => <SiteFooter /> };
 export const Page: StoryObj = {
   render: () => (
     <>

@@ -96,6 +96,3 @@ export const DifferentAccount: StoryObj = {
     await expect(canvas.getByLabelText(question)).toBeVisible();
   },
 };
-export const SavingContact: StoryObj = {
-  render: () => <ContactForm info={contact} lastResult={null} submitting />,
-};

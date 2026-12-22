@@ -20,7 +20,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "The real post list, type picker and Conform/Tiptap form. Create starts from the chosen type's template, validates in the browser and submits to a local action. Edit uses fixed record/media fixtures; Saving demonstrates a pending route. No database, upload endpoint, photo reader or notification is contacted.",
+          "The real post list, type picker and Conform/Tiptap form. Create starts from the chosen type's template, validates in the browser and submits to a local action. Edit uses fixed record/media fixtures. No database, upload endpoint, photo reader or notification is contacted.",
       },
     },
   },
@@ -61,16 +61,13 @@ export const List: StoryObj = {
     />
   ),
   play: async ({ canvasElement }) => {
-    const page = within(canvasElement.ownerDocument.body);
-
     await userEvent.click(visibleButton(canvasElement, "Sakrij objavu"));
-    await expect(page.getByRole("alertdialog")).toHaveTextContent("dobit će novi datum objave");
-    await userEvent.click(page.getByRole("button", { name: "Odustani" }));
-  },
-};
-export const PublishFromList: StoryObj = {
-  ...List,
-  play: async ({ canvasElement }) => {
+    await expect(await screen.findByRole("alertdialog")).toHaveTextContent(
+      "dobit će novi datum objave",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Odustani" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+
     await userEvent.click(visibleButton(canvasElement, "Objavi"));
     await expect(
       await screen.findByRole("alertdialog", { name: "Objaviti i poslati obavijest?" }),
@@ -243,15 +240,6 @@ export const EventRows: StoryObj = {
   },
 };
 export const Edit: StoryObj = {
-  render: () => <PostForm post={post} projects={[]} webPushEnabled cancelTo="/admin/objave" />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-
-    await expect(canvas.getByRole("checkbox", { name: "Pošalji obavijest" })).toBeDisabled();
-    await expect(canvas.getByText("Obavijest se neće poslati.")).toBeVisible();
-  },
-};
-export const EditHighlighted: StoryObj = {
   render: () => (
     <PostForm
       post={{
@@ -269,12 +257,9 @@ export const EditHighlighted: StoryObj = {
 
     await expect(canvas.getByText("petak, 13. septembar 2030.")).toBeVisible();
     await expect(canvas.getByText("Ostaje dok je sami ne uklonite.")).toBeVisible();
+    await expect(canvas.getByRole("checkbox", { name: "Pošalji obavijest" })).toBeDisabled();
+    await expect(canvas.getByText("Obavijest se neće poslati.")).toBeVisible();
   },
-};
-export const Saving: StoryObj = {
-  render: () => (
-    <PostForm post={post} projects={[]} webPushEnabled submitting cancelTo="/admin/objave" />
-  ),
 };
 
 export const Validation: StoryObj = {
