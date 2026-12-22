@@ -4,7 +4,7 @@ import { ChevronDown } from "lucide-react";
 
 import { cn } from "#app/lib/cn";
 
-type SelectProps = React.ComponentPropsWithoutRef<"select"> & {
+type SelectProps = React.ComponentProps<"select"> & {
   placeholder?: string;
 };
 

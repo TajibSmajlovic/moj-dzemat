@@ -162,6 +162,25 @@ test("includes the fixed bottom bar in mobile navigation comparisons", async ({ 
   await expect(page.getByRole("heading", { level: 3 })).toHaveText("Mobile, light Changed");
 });
 
+test("captures a sticky bar at the end of a long page, not over its middle", async ({
+  page,
+}, info) => {
+  const stories = ["admin-posts--create"];
+  const longPage = `#storybook-root { display: flex; flex-direction: column; height: 2000px }
+    article { margin-top: auto; background: green }`;
+
+  catalogue(info.outputPath("base"), stories, longPage);
+  catalogue(
+    info.outputPath("candidate"),
+    stories,
+    longPage + " article { position: sticky; bottom: 0 }",
+  );
+  const { report } = review(info);
+
+  await page.goto(report);
+  await expect(page.getByText(/No visual changes · 3 views checked across 1 story/)).toBeVisible();
+});
+
 test("reports missing fonts as incomplete even when the fallback font looks identical", async ({
   page,
 }, info) => {

@@ -36,7 +36,7 @@ export const SEEDED_POSTS = Array.from({ length: SEEDED_POST_COUNT }, (_, index)
   title: `E2E objava ${String(index + 1).padStart(2, "0")}`,
   slug: `e2e-objava-${index + 1}`,
   type: POST_TYPE_SEQUENCE[index % POST_TYPE_SEQUENCE.length],
-})) as [SeededPost, ...SeededPost[]];
+})) as [SeededPost, SeededPost, ...SeededPost[]];
 
 export const POSTS_TITLES = SEEDED_POSTS.map((post) => post.title) as [string, ...string[]];
 

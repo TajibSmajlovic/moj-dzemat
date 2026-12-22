@@ -139,7 +139,9 @@ export async function createOrUpdatePostFromForm({
     publish,
     notifyOnPublish,
     featured,
+    featuredUntil,
     pinned,
+    pinnedUntil,
   } = submission.value;
   const body = sanitizePostBody(rawBody);
 
@@ -186,9 +188,11 @@ export async function createOrUpdatePostFromForm({
       body,
       existingId,
       featured,
+      featuredUntil,
       intent,
       notifyOnPublish,
       pinned,
+      pinnedUntil,
       processedImages,
       imageAltTextUpdates,
       slug,

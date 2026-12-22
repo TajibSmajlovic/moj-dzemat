@@ -182,7 +182,8 @@ export function checkAgentDocs(
       continue;
     }
 
-    if (!reachable.has(normalized)) {
+    // Plans are found by folder. A shared list of them would conflict in every pull request.
+    if (!reachable.has(normalized) && !PLAN_DOCUMENT.test(normalized)) {
       findings.push({
         file: normalized,
         line: 1,
@@ -231,6 +232,18 @@ export function checkAgentDocs(
   return findings;
 }
 
+/** `master` holds no active plans, so a forgotten one cannot outlive its pull request. */
+export function plansLeftActive(rootDir: string): DocsFinding[] {
+  return findAgentDocumentPaths(rootDir)
+    .filter((document) => document.startsWith("docs/exec-plans/active/"))
+    .map((file) => ({
+      file,
+      line: 1,
+      kind: "active-plan-at-merge",
+      detail: `Complete the plan before merging: npm run plan:complete -- ${file}. See "Completing a plan" in docs/PLANS.md for criteria that are still open.`,
+    }));
+}
+
 function indexFor(document: string): string | null {
   if (document !== "docs/design-docs/index.md" && document.startsWith("docs/design-docs/")) {
     return "docs/design-docs/index.md";
@@ -239,8 +252,6 @@ function indexFor(document: string): string | null {
   if (document !== "docs/product-specs/index.md" && document.startsWith("docs/product-specs/")) {
     return "docs/product-specs/index.md";
   }
-
-  if (PLAN_DOCUMENT.test(document)) return "docs/PLANS.md";
 
   return null;
 }
@@ -322,6 +333,8 @@ export function findRepositoryRoot(startDirectory: string): string {
 function runCli(): void {
   const rootDir = findRepositoryRoot(process.cwd());
   const findings = checkAgentDocs(rootDir);
+
+  if (process.argv.includes("--merge")) findings.push(...plansLeftActive(rootDir));
 
   if (findings.length === 0) {
     console.log("Agent documentation check passed.");

@@ -118,8 +118,18 @@ function useActionToast(actionData: unknown) {
   }, [actionData]);
 }
 
-function useFetcherToast(fetcher: { data?: unknown }) {
-  useActionToast(fetcher.data);
+/**
+ * Shows the toast of a route's server action as soon as the result arrives. Use it
+ * in `clientAction` when a list row or photo submits through a fetcher: the refreshed
+ * page can drop that element before it renders its own result. A form sent before
+ * hydration skips `clientAction`, so its page still needs `useActionToast`.
+ */
+async function withActionToast<Result>(serverAction: Promise<Result>): Promise<Result> {
+  const result = await serverAction;
+
+  if (hasSuccessToast(result)) showToast(result.toast);
+
+  return result;
 }
 
-export { Toaster, useActionToast, useFetcherToast, useToast };
+export { Toaster, useActionToast, useToast, withActionToast };

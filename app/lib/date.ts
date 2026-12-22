@@ -1,3 +1,5 @@
+import { DAY_MS } from "#app/lib/time";
+
 /**
    Public post dates are shown in the site timezone with Bosnian month
    names spelled out manually. That keeps SSR and the browser identical
@@ -147,7 +149,16 @@ export function toIsoDate(value: Date | string | number): string {
 // Derived from the existing long-month table so there is one source of truth.
 const MONTHS_ABBR_BS = MONTHS_LONG_BS.map((m) => m.slice(0, 3).toUpperCase());
 // Index 0 = Sunday, to match Date.prototype.getUTCDay().
-const WEEKDAYS_ABBR_BS = ["NED", "PON", "UTO", "SRI", "ČET", "PET", "SUB"] as const;
+const WEEKDAYS_LONG_BS = [
+  "nedjelja",
+  "ponedjeljak",
+  "utorak",
+  "srijeda",
+  "četvrtak",
+  "petak",
+  "subota",
+] as const;
+const WEEKDAYS_ABBR_BS = WEEKDAYS_LONG_BS.map((d) => d.slice(0, 3).toUpperCase());
 
 const YMD_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -195,6 +206,17 @@ export function formatYmdLong(ymd: string): string {
   const monthName = MONTHS_LONG_BS[parts.m - 1];
 
   return monthName ? `${parts.d}. ${monthName} ${parts.y}.` : "";
+}
+
+// "2026-06-16" -> "utorak, 16. jun 2026." when the editor picks a day by its weekday.
+export function formatYmdWithWeekday(ymd: string): string {
+  const parts = parseYmd(ymd);
+
+  if (!parts) return "";
+
+  const weekday = WEEKDAYS_LONG_BS[new Date(Date.UTC(parts.y, parts.m - 1, parts.d)).getUTCDay()];
+
+  return `${weekday}, ${formatYmdLong(ymd)}`;
 }
 
 // "2026-06-16" -> "16. jun" for annual dates whose year is shown separately.
@@ -254,4 +276,11 @@ export function dateToYmd(value: Date | string | number): string {
   if (Number.isNaN(dt.getTime())) return "";
 
   return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
+}
+
+// Calendar arithmetic on "YYYY-MM-DD". UTC days have no clock changes.
+export function addDaysToYmd(ymd: string, days: number): string {
+  const date = ymdToUtcDate(ymd);
+
+  return date ? dateToYmd(date.getTime() + days * DAY_MS) : "";
 }

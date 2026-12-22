@@ -21,7 +21,6 @@ import { Button } from "#app/components/ui/button";
 import { ConfirmAction } from "#app/components/ui/confirm-action";
 import { Input } from "#app/components/ui/input";
 import { Label } from "#app/components/ui/label";
-import { useFetcherToast } from "#app/components/ui/sonner";
 import { Textarea } from "#app/components/ui/textarea";
 import { FromImageNote } from "#app/features/posts/admin/components/from-image-note";
 import { NewImagesSection } from "#app/features/posts/admin/components/new-images-section";
@@ -47,6 +46,7 @@ import {
   useImageReading,
   type ReadingState,
 } from "#app/features/posts/admin/use-image-reading";
+import type { Highlight } from "#app/features/posts/post-highlight";
 import { adminPostPreviewHref, postHref, postImageHref } from "#app/features/posts/post-routes";
 import {
   MAX_IMAGES_PER_POST,
@@ -76,8 +76,8 @@ type SavedPost = {
   body: string;
   status: PostStatusValue;
   createdAt: Date;
-  featured: boolean;
-  pinned: boolean;
+  featured: Highlight | null;
+  pinned: Highlight | null;
   notifyOnPublish: boolean;
   images: PostFormImage[];
   videos?: PostFormVideo[];
@@ -183,6 +183,10 @@ export function PostForm({
               dispatch={dispatch}
               webPushEnabled={webPushEnabled}
               notificationDecisionRecorded={notificationDecisionRecorded}
+              highlightErrors={{
+                featured: fields.featuredUntil.errors,
+                pinned: fields.pinnedUntil.errors,
+              }}
             />
           }
         >
@@ -775,9 +779,6 @@ type ExistingImageProps = {
 
 function ExistingImage({ postId, image }: ExistingImageProps) {
   const fetcher = useFetcher();
-
-  useFetcherToast(fetcher);
-
   const pending = fetcher.state !== "idle";
   const imageId = image.id;
   const altInputId = `image-alt-${imageId}`;

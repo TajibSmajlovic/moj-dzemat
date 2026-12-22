@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  addDaysToYmd,
   dateToYmd,
   formatDateLong,
   formatDateTimeLong,
   formatDateShort,
   formatYmdDayMonth,
   formatYmdLong,
+  formatYmdWithWeekday,
   getTodayYmd,
   getYmdBadgeParts,
   isValidYmd,
@@ -224,5 +226,23 @@ describe("ymdWithYear", () => {
   it("rejects invalid input and invalid target years", () => {
     expect(ymdWithYear("2026-02-30", 2028)).toBeNull();
     expect(ymdWithYear("2026-06-16", NaN)).toBeNull();
+  });
+});
+
+describe("formatYmdWithWeekday", () => {
+  it("names the weekday before the long date", () => {
+    expect(formatYmdWithWeekday("2026-12-29")).toBe("utorak, 29. decembar 2026.");
+    expect(formatYmdWithWeekday("2026-09-13")).toBe("nedjelja, 13. septembar 2026.");
+    expect(formatYmdWithWeekday("")).toBe("");
+  });
+});
+
+describe("addDaysToYmd", () => {
+  it("counts calendar days across months, years and clock changes", () => {
+    expect(addDaysToYmd("2026-12-22", 7)).toBe("2026-12-29");
+    expect(addDaysToYmd("2026-12-22", 30)).toBe("2027-01-21");
+    expect(addDaysToYmd("2028-02-28", 1)).toBe("2028-02-29");
+    expect(addDaysToYmd("2026-03-28", 2)).toBe("2026-03-30");
+    expect(addDaysToYmd("2026-10-24", 2)).toBe("2026-10-26");
   });
 });
