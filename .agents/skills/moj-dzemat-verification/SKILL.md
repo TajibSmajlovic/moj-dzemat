@@ -47,7 +47,7 @@ before continuing.
 Use the same links, labels and controls as the user. Inspect the rendered result
 at the affected viewport. After a write, reopen the saved item or check it from
 the affected user's view. For example, after **Sakrij** on an answered question,
-verify as a signed-out visitor that it disappeared from `/pitanja-i-odgovori`
+verify as a signed-out visitor that it disappeared from `/vodic`
 and its previously working detail URL returns 404. After **Prikaži**, confirm
 the question reappears and the same URL works again.
 

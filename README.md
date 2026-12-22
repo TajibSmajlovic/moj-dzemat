@@ -14,10 +14,10 @@ džemats.
 
 It has two main surfaces:
 
-- a public website for posts, projects, answered questions, upcoming community dates,
-  and džemat contact details
-- an admin area for publishing posts and projects, answering questions, managing important
-  dates, contact info, and controlling the site-wide announcement banner
+- a public website for posts, projects, guides, answered questions, prayer times in the
+  mosque, upcoming community dates, and džemat contact details
+- an admin area for publishing posts, projects and guides, answering questions, managing
+  prayer times, important dates, contact info, and controlling the site-wide announcement banner
 
 The public site is installable as a Progressive Web App. It can retain
 text-only snapshots of the 20 most recently viewed published posts for offline
@@ -59,7 +59,7 @@ production builds. See the [catalogue authoring guide](stories/README.md).
 ```text
 app/
   components/          reusable UI primitives, layout chrome, forms, icons, and generic admin pieces
-  features/            vertical slices for posts, projects, Q&A, content management, auth, PWA, Web Push, and theme
+  features/            vertical slices for posts, projects, guides, Q&A, content management, auth, PWA, Web Push, and theme
   lib/                 small shared app helpers used across multiple slices
   platform/            cross-cutting browser capabilities shared by product features
   routes/              file-based routes for public pages, auth, admin, sitemap, and dev helpers
@@ -98,13 +98,13 @@ owner:
 
 Useful route groups:
 
-| Area      | Routes                                                                                                                                                                                                                                                                                                                                                          |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public    | `/`, `/objave`, `/objave/:slug`, `/objave/otvori/:id`, `/projekti`, `/projekti/:slug`, `/pitanja-i-odgovori`, `/pitanja-i-odgovori/:id`, `/pitanja-i-odgovori/hvala`, `/kontakt`, `/robots.txt`, `/sitemap.xml`                                                                                                                                                 |
-| Auth      | `/prijava`, `/zaboravljena-lozinka`, `/nova-lozinka/:token`, `/odjava`                                                                                                                                                                                                                                                                                          |
-| Admin     | `/admin`, `/admin/objave`, `/admin/objave/nova`, `/admin/objave/:id`, `/admin/objave/:id/pregled`, `/admin/projekti`, `/admin/projekti/novi`, `/admin/projekti/:id` with `/faze`, `/prikupljanje`, `/novosti`, `/fotografije`, `/pregled` and `/qr`, `/admin/pitanja`, `/admin/pitanja/:id`, `/admin/vazni-datumi`, `/admin/kontakt`, `/admin/obavijesna-traka` |
-| Dev-only  | `/dev/last-email` when `ENABLE_TEST_ROUTES=true`                                                                                                                                                                                                                                                                                                                |
-| Resources | `/slike/:id`, `/slike/projekat/:id`, `/manifest.webmanifest`, `/resources/healthcheck`, `/resources/readiness`, `/resources/web-push/subscription`                                                                                                                                                                                                              |
+| Area      | Routes                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public    | `/`, `/objave`, `/objave/:slug`, `/objave/otvori/:id`, `/projekti`, `/projekti/:slug`, `/vodic`, `/vodic/:slug`, `/pitanja-i-odgovori` (redirect), `/pitanja-i-odgovori/:id`, `/pitanja-i-odgovori/hvala`, `/kontakt`, `/robots.txt`, `/sitemap.xml`                                                                                                                                                                                                                  |
+| Auth      | `/prijava`, `/zaboravljena-lozinka`, `/nova-lozinka/:token`, `/odjava`                                                                                                                                                                                                                                                                                                                                                                                                |
+| Admin     | `/admin`, `/admin/objave`, `/admin/objave/nova`, `/admin/objave/:id`, `/admin/objave/:id/pregled`, `/admin/projekti`, `/admin/projekti/novi`, `/admin/projekti/:id` with `/faze`, `/prikupljanje`, `/novosti`, `/fotografije`, `/pregled` and `/qr`, `/admin/vodic`, `/admin/vodic/novi`, `/admin/vodic/:id`, `/admin/vodic/:id/pregled`, `/admin/namazi`, `/admin/pitanja`, `/admin/pitanja/:id`, `/admin/vazni-datumi`, `/admin/kontakt`, `/admin/obavijesna-traka` |
+| Dev-only  | `/dev/last-email` when `ENABLE_TEST_ROUTES=true`                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Resources | `/slike/:id`, `/slike/projekat/:id`, `/manifest.webmanifest`, `/resources/healthcheck`, `/resources/readiness`, `/resources/web-push/subscription`                                                                                                                                                                                                                                                                                                                    |
 
 ## Deployment
 
