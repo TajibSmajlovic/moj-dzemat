@@ -116,9 +116,12 @@ model Post {
 
   // Editorial flags the admin flips from the dashboard. `featured` posts
   // surface in the hero carousel; `pinned` posts float to the top of the
-  // grid within their current filter.
-  featured Boolean @default(false)
-  pinned   Boolean @default(false)
+  // grid within their current filter. Each stops counting after its last
+  // day, stored as UTC midnight like `ImportantDate.date`; null has no limit.
+  featured      Boolean   @default(false)
+  featuredUntil DateTime?
+  pinned        Boolean   @default(false)
+  pinnedUntil   DateTime?
 
   // Draft-only editorial preference. The durable PostNotification marker
   // records the actual first-publication decision independently of this flag.

@@ -112,7 +112,10 @@ test.describe("featured and pinned posts", () => {
     await prisma.post.updateMany({ where, data: { featured: true, pinned: true } });
   });
   test.afterEach(async () => {
-    await prisma.post.updateMany({ where, data: { featured: false, pinned: false } });
+    await prisma.post.updateMany({
+      where,
+      data: { featured: false, featuredUntil: null, pinned: false, pinnedUntil: null },
+    });
   });
   test("tablet readers can reach both slideshow arrows", async ({ page }) => {
     await page.goto("/");
@@ -167,6 +170,37 @@ test.describe("featured and pinned posts", () => {
 
       expect(box?.width).toBeGreaterThan(120);
     }
+  });
+
+  test("tablet cards side by side keep their actions level", async ({ page }) => {
+    const lastDay = new Date("2099-12-31T00:00:00Z");
+    const [flagged, plain] = SEEDED_POSTS;
+
+    await prisma.post.update({
+      where: { slug: flagged.slug },
+      data: { featuredUntil: lastDay, pinnedUntil: lastDay },
+    });
+    await prisma.post.update({
+      where: { slug: plain.slug },
+      data: { featured: false, pinned: false },
+    });
+    await page.setViewportSize({ width: 912, height: 1024 });
+    await loginAsAdmin(page);
+
+    const top = async (title: string, role: "link" | "button", name: string) => {
+      const card = page.getByRole("article").filter({ hasText: title });
+      const box = await card.getByRole(role, { name, exact: true }).boundingBox();
+
+      return Math.round(box?.y ?? NaN);
+    };
+
+    // The flagged card needs a second line of badges, so its title starts lower.
+    expect(await top(flagged.title, "link", flagged.title)).toBeGreaterThan(
+      await top(plain.title, "link", plain.title),
+    );
+    expect(await top(plain.title, "button", `Obriši "${plain.title}"`)).toBe(
+      await top(flagged.title, "button", `Obriši "${flagged.title}"`),
+    );
   });
 });
 

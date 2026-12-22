@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  addDaysToYmd,
   dateToYmd,
   formatDateLong,
   formatDateTimeLong,
@@ -231,9 +232,10 @@ describe("ymdWithYear", () => {
 });
 
 describe("formatYmdWithWeekday", () => {
-  it("names the weekday of the calendar day", () => {
-    expect(formatYmdWithWeekday("2027-01-02")).toBe("subota, 2. januar 2027.");
-    expect(formatYmdWithWeekday("2026-12-23")).toBe("srijeda, 23. decembar 2026.");
+  it("names the weekday before the long date", () => {
+    expect(formatYmdWithWeekday("2026-12-29")).toBe("utorak, 29. decembar 2026.");
+    expect(formatYmdWithWeekday("2026-09-13")).toBe("nedjelja, 13. septembar 2026.");
+    expect(formatYmdWithWeekday("")).toBe("");
     expect(formatYmdWithWeekday("2027-02-29")).toBe("");
   });
 });
@@ -268,5 +270,15 @@ describe("siteInstant", () => {
 
   it("stays on the day before midnight UTC for a time just after midnight", () => {
     expect(siteInstant("2027-01-01", 15).toISOString()).toBe("2026-12-31T23:15:00.000Z");
+  });
+});
+
+describe("addDaysToYmd", () => {
+  it("counts calendar days across months, years and clock changes", () => {
+    expect(addDaysToYmd("2026-12-22", 7)).toBe("2026-12-29");
+    expect(addDaysToYmd("2026-12-22", 30)).toBe("2027-01-21");
+    expect(addDaysToYmd("2028-02-28", 1)).toBe("2028-02-29");
+    expect(addDaysToYmd("2026-03-28", 2)).toBe("2026-03-30");
+    expect(addDaysToYmd("2026-10-24", 2)).toBe("2026-10-26");
   });
 });

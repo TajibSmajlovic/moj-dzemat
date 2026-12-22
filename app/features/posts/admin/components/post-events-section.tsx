@@ -14,9 +14,8 @@ import {
 } from "#app/features/posts/post-event";
 import { MAX_EVENT_LOCATION_LENGTH } from "#app/features/posts/post-event-schema";
 import type { PostFormInput } from "#app/features/posts/post-schema";
-import { dateToYmd, ymdToUtcDate } from "#app/lib/date";
+import { addDaysToYmd } from "#app/lib/date";
 import { DZEMAT_LOCATION } from "#app/lib/maps";
-import { DAY_MS } from "#app/lib/time";
 
 /** One row as the browser's form fields hold it, before the schema reads it. */
 type EventFormValue = Record<"day" | "time", string> &
@@ -120,10 +119,8 @@ type EventRowFields = ReturnType<EventRowField["getFieldset"]>;
 
 /** Another day of the same event: everything stays, the day moves by one. */
 function dayAfter({ day, time, start, end, location }: EventRowFields): EventFormValue {
-  const date = ymdToUtcDate(day.value ?? "");
-
   return {
-    day: date ? dateToYmd(date.getTime() + DAY_MS) : "",
+    day: addDaysToYmd(day.value ?? "", 1),
     time: time.value ?? "clock",
     start: start.value,
     end: end.value,

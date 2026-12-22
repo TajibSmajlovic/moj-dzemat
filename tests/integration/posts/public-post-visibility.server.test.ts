@@ -1,6 +1,6 @@
 import { href } from "react-router";
 
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { postHref, postImageHref } from "#app/features/posts/post-routes";
 import { DAY_SECONDS } from "#app/lib/time";
@@ -30,6 +30,18 @@ const callImageLoader = (id: string, cookie?: string) =>
     pattern: "/slike/:id",
     cookie,
   });
+
+const septemberMorning = (day: number) => new Date(Date.UTC(2026, 8, day, 10));
+
+const homepage = async () => {
+  const { featured, posts } = await callHomeLoader();
+
+  return {
+    featured: featured.map((post) => post.slug),
+    posts: posts.map((post) => post.slug),
+    pinned: posts.filter((post) => post.pinned).map((post) => post.slug),
+  };
+};
 
 describe("public post visibility", () => {
   it("shows published posts and hides drafts from the homepage", async () => {
@@ -131,6 +143,72 @@ describe("public post visibility", () => {
     const result = await callHomeLoader();
 
     expect(result.posts.map((post) => post.slug)).toEqual(["newly-published", "older-published"]);
+  });
+
+  describe("highlights with a last day", () => {
+    const september13 = new Date("2026-09-13T00:00:00Z");
+    const lastSecond = new Date("2026-09-13T21:59:59Z");
+    const midnight = new Date("2026-09-13T22:00:00Z");
+
+    beforeEach(async () => {
+      vi.useFakeTimers({ toFake: ["Date"], now: lastSecond });
+
+      await createPost({ slug: "nova", publishedAt: septemberMorning(12) });
+      await createPost({
+        slug: "samo-istaknuta",
+        publishedAt: septemberMorning(4),
+        featured: true,
+        featuredUntil: september13,
+      });
+      await createPost({
+        slug: "samo-na-vrhu",
+        publishedAt: septemberMorning(3),
+        pinned: true,
+        pinnedUntil: september13,
+      });
+      await createPost({
+        slug: "istaknuta-i-na-vrhu",
+        publishedAt: septemberMorning(2),
+        featured: true,
+        featuredUntil: september13,
+        pinned: true,
+        pinnedUntil: september13,
+      });
+      await createPost({
+        slug: "bez-roka",
+        publishedAt: septemberMorning(1),
+        featured: true,
+        pinned: true,
+      });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("keeps them through the whole last day", async () => {
+      await expect(homepage()).resolves.toEqual({
+        featured: ["istaknuta-i-na-vrhu", "bez-roka", "samo-istaknuta"],
+        posts: ["samo-na-vrhu", "istaknuta-i-na-vrhu", "bez-roka", "nova", "samo-istaknuta"],
+        pinned: ["samo-na-vrhu", "istaknuta-i-na-vrhu", "bez-roka"],
+      });
+    });
+
+    it("returns the posts to date order at midnight and leaves everything else alone", async () => {
+      const before = await prisma.post.findMany({ orderBy: { slug: "asc" } });
+
+      vi.setSystemTime(midnight);
+
+      await expect(homepage()).resolves.toEqual({
+        featured: ["bez-roka"],
+        posts: ["bez-roka", "nova", "samo-istaknuta", "samo-na-vrhu", "istaknuta-i-na-vrhu"],
+        pinned: ["bez-roka"],
+      });
+
+      const { post } = await callPostLoader("istaknuta-i-na-vrhu");
+
+      expect(post).toMatchObject({ slug: "istaknuta-i-na-vrhu", pinned: false });
+      await expect(prisma.post.findMany({ orderBy: { slug: "asc" } })).resolves.toEqual(before);
+    });
   });
 
   it("returns 404 for a draft on the public detail route", async () => {

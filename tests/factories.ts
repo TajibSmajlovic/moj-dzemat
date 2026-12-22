@@ -51,7 +51,9 @@ type CreatePostOptions = {
   type?: PostTypeValue;
   status?: PostStatusValue;
   featured?: boolean;
+  featuredUntil?: Date;
   pinned?: boolean;
+  pinnedUntil?: Date;
   publishedAt?: Date;
   createdAt?: Date;
 };
@@ -69,7 +71,9 @@ export async function createPost(options: CreatePostOptions = {}) {
       status: options.status,
       authorId: options.authorId,
       featured: options.featured,
+      featuredUntil: options.featuredUntil,
       pinned: options.pinned,
+      pinnedUntil: options.pinnedUntil,
       publishedAt: options.publishedAt,
       createdAt: options.createdAt,
     },

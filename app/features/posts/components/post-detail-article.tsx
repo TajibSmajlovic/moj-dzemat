@@ -214,11 +214,7 @@ function ExpandableImage({
       onClick={(event) => onOpen(index, event.currentTarget)}
       className="focus-visible:ring-ring group relative block w-full cursor-zoom-in overflow-hidden rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
     >
-      <ViewTransition
-        name={poster ? "auto" : `post-photo-${image.id}`}
-        default="none"
-        share={poster ? "none" : "post-photo"}
-      >
+      <ViewTransition name={`post-photo-${image.id}`} default="none" share="post-photo">
         <img
           src={postImageHref(image.id)}
           alt={formatImageAlt(image, index, fallbackAlt)}

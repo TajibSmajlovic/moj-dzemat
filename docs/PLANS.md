@@ -16,6 +16,9 @@ Create a checked-in plan when work:
 
 Small, atomic changes do not need a plan.
 
+One plan covers one pull request. Work for a later pull request gets its own
+plan, which links to the completed one.
+
 ## Location and naming
 
 - Active: `docs/exec-plans/active/YYYY-MM-DD-short-name.md`
@@ -25,12 +28,12 @@ Small, atomic changes do not need a plan.
 Create the `active/` directory only when an active plan exists. Empty
 directories and placeholder plans are not retained.
 
-When creating a plan, add a Markdown link under this page's Active plans section
-in the same change. Run `npm run docs:check` to verify links, anchors, documented
-npm scripts, and active-plan metadata. Every document under `docs/` must be
-reachable by links from `AGENTS.md`. Design documents, product specifications,
-and execution plans also require a direct link from their designated index;
-links between otherwise disconnected documents do not make them discoverable.
+The folders are the list of plans; nothing needs to link to a plan. Run
+`npm run docs:check` to verify links, anchors, documented npm scripts, and
+active-plan metadata. Every other document under `docs/` must be reachable by
+links from `AGENTS.md`. Design documents and product specifications also require
+a direct link from their designated index; links between otherwise disconnected
+documents do not make them discoverable.
 
 ## Required active-plan shape
 
@@ -50,8 +53,9 @@ evidence, recovery, and remaining work. Use facts and exact commands. Do not
 copy a task transcript.
 
 Write acceptance criteria as Markdown task items (`- [ ]`) under an
-`Acceptance criteria` heading. Check an item only when its evidence is in the
-plan. Task items elsewhere, such as remaining work, do not count.
+`Acceptance criteria` heading. Include only what can be proven before the merge.
+Check an item only when its evidence is in the plan. Task items elsewhere do not
+count.
 
 Update `Updated` after every meaningful work session. `npm run docs:check`
 requires active status, a nonempty owner, and a real calendar date. It also
@@ -62,7 +66,9 @@ plans more than 14 calendar days old; age alone does not fail CI.
 
 ## Completing a plan
 
-Complete a plan in the same session that checks its last acceptance criterion:
+Complete a plan before its pull request merges. CI runs
+`npm run docs:check -- --merge` on every pull request and fails while a plan is
+in `active/`, so none can be forgotten on `master`.
 
 1. Replace milestone state with the actual result.
 2. Record exact verification results and remaining limitations.
@@ -74,33 +80,24 @@ Complete a plan in the same session that checks its last acceptance criterion:
      document to [the design index](design-docs/index.md).
    - Accepted limitations that still require future work go to the
      [tech-debt tracker](exec-plans/tech-debt-tracker.md).
+   - Checks that need the deployed site or a real device go to the GitHub issue
+     behind the pull request. Write `Part of #N` instead of `Closes #N`, so the
+     issue stays open until the owner has done them.
    - Problems found outside the plan's scope go to GitHub issues. Propose them
      to the owner, who decides whether to file them.
 4. Run `npm run plan:complete -- docs/exec-plans/active/YYYY-MM-DD-name.md`.
    It refuses while any acceptance criterion is open. Otherwise it sets
    `Status: completed` and today's `Updated` date, moves the file to
-   `completed/`, moves its entry to the top of Completed plans on this page,
-   rewrites links to the old path, and removes an empty `active/` folder.
-   Nothing is staged.
-5. Run `npm run docs:check`.
+   `completed/`, rewrites links to the old path, and removes an empty `active/`
+   folder. Nothing is staged.
+5. Run `npm run docs:check -- --merge`.
 
 Do not mark a plan complete because time or context ran out.
 
-## Active plans
-
-- [Event times in posts and one upcoming list](exec-plans/active/2026-12-22-post-events.md)
-
 ## Completed plans
 
-Completed plans are dated historical records. Their starting state, test counts,
-and completion-time branch or deployment status describe that work session.
-Use the maintained guides linked from [AGENTS.md](../AGENTS.md) for current
-behavior and commands, and the [debt tracker](exec-plans/tech-debt-tracker.md) for
-unresolved limitations.
-
-- [Responsive public and editorial workflows](exec-plans/completed/2026-12-20-responsive-workflows.md)
-- [Prefill new posts from type templates and obituary photos](exec-plans/completed/2026-12-18-post-templates.md)
-- [Resolve actionable technical debt](exec-plans/completed/2026-09-13-technical-debt.md)
-- [Public Storybook component catalogue](exec-plans/completed/2026-09-09-storybook-component-catalogue.md)
-- [Maintenance, authentication, accessibility, and server rendering](exec-plans/completed/2026-09-08-maintenance-and-accessibility.md)
-- [Agent knowledge system](exec-plans/completed/2026-08-16-agent-knowledge-system.md)
+[Completed plans](exec-plans/completed/) are dated historical records. Their
+starting state, test counts, and completion-time branch or deployment status
+describe that work session. Use the maintained guides linked from
+[AGENTS.md](../AGENTS.md) for current behavior and commands, and the
+[debt tracker](exec-plans/tech-debt-tracker.md) for unresolved limitations.

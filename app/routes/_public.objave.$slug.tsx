@@ -11,6 +11,7 @@ import { Button } from "#app/components/ui/button";
 import { PostDetailArticle } from "#app/features/posts/components/post-detail-article";
 import { eventLine } from "#app/features/posts/post-event";
 import { postEventSelect, toPostEventViews } from "#app/features/posts/post-events.server";
+import { runningHighlight } from "#app/features/posts/post-highlight";
 import { adminPostHref, postHref } from "#app/features/posts/post-routes";
 import { buildPostPageMeta } from "#app/features/posts/post-seo";
 import { PostSnapshotCapture } from "#app/features/pwa/post-snapshot-capture";
@@ -23,7 +24,7 @@ import { env } from "#app/server/env.server";
 import type { Route } from "./+types/_public.objave.$slug";
 
 export async function loader({ params }: Route.LoaderArgs) {
-  const post = await prisma.post.findFirst({
+  const record = await prisma.post.findFirst({
     where: { slug: params.slug, status: "published" },
     select: {
       id: true,
@@ -34,6 +35,7 @@ export async function loader({ params }: Route.LoaderArgs) {
       publishedAt: true,
       updatedAt: true,
       pinned: true,
+      pinnedUntil: true,
       images: {
         orderBy: { position: "asc" },
         select: { id: true, altText: true, width: true, height: true },
@@ -46,13 +48,19 @@ export async function loader({ params }: Route.LoaderArgs) {
     },
   });
 
-  invariantResponse(post, "Objava nije pronađena.", { status: 404 });
+  invariantResponse(record, "Objava nije pronađena.", { status: 404 });
 
+  const { pinned, pinnedUntil, ...post } = record;
   const siteUrl = env().APP_URL;
   const events = toPostEventViews({ post, isPublic: true, siteUrl });
 
   return {
-    post: { ...post, events, eventLines: events.map((event) => eventLine(event)) },
+    post: {
+      ...post,
+      pinned: runningHighlight(pinned, pinnedUntil) !== null,
+      events,
+      eventLines: events.map((event) => eventLine(event)),
+    },
     siteUrl,
   };
 }

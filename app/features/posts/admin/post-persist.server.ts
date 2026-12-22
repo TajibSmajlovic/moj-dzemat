@@ -33,9 +33,11 @@ export type PersistPostArgs = {
   events: SubmittedPostEvent[];
   existingId: string | null;
   featured: boolean;
+  featuredUntil: Date | null;
   intent: "create" | "update";
   notifyOnPublish: boolean;
   pinned: boolean;
+  pinnedUntil: Date | null;
   processedImages: ProcessedPostImage[];
   imageAltTextUpdates: ImageAltTextUpdate[];
   slug: string;
@@ -66,9 +68,11 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
       body,
       existingId,
       featured,
+      featuredUntil,
       intent,
       notifyOnPublish,
       pinned,
+      pinnedUntil,
       processedImages,
       imageAltTextUpdates,
       slugOnConflict,
@@ -117,7 +121,9 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
               type,
               body,
               featured,
+              featuredUntil,
               pinned,
+              pinnedUntil,
               notifyOnPublish,
               status,
               ...(shouldStampPublishedAt && { publishedAt: now }),
@@ -137,7 +143,9 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
               type,
               body,
               featured,
+              featuredUntil,
               pinned,
+              pinnedUntil,
               notifyOnPublish,
               status,
               authorId,

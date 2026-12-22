@@ -1,6 +1,4 @@
-import { dateToYmd, ymdToUtcDate } from "#app/lib/date";
-import { invariant } from "#app/lib/invariant";
-import { DAY_MS } from "#app/lib/time";
+import { addDaysToYmd } from "#app/lib/date";
 
 /**
    One event a visitor can save to their own calendar, as an iCalendar file
@@ -27,7 +25,7 @@ export function googleCalendarHref({ title, notes, location, when }: CalendarEnt
     // Google ignores a link without an end, so an open-ended event ends as it starts.
     dates:
       when.kind === "day"
-        ? `${compactDay(when.day)}/${compactDay(dayAfter(when.day))}`
+        ? `${compactDay(when.day)}/${compactDay(addDaysToYmd(when.day, 1))}`
         : `${utcStamp(when.start)}/${utcStamp(when.end ?? when.start)}`,
     details: notes,
   });
@@ -47,7 +45,7 @@ export function calendarFile(entry: CalendarEntry): string {
     when.kind === "day"
       ? [
           `DTSTART;VALUE=DATE:${compactDay(when.day)}`,
-          `DTEND;VALUE=DATE:${compactDay(dayAfter(when.day))}`,
+          `DTEND;VALUE=DATE:${compactDay(addDaysToYmd(when.day, 1))}`,
           "TRANSP:TRANSPARENT",
         ]
       : [`DTSTART:${utcStamp(when.start)}`, ...(when.end ? [`DTEND:${utcStamp(when.end)}`] : [])];
@@ -73,14 +71,6 @@ export function calendarFile(entry: CalendarEntry): string {
 
 function compactDay(ymd: string): string {
   return ymd.replaceAll("-", "");
-}
-
-function dayAfter(ymd: string): string {
-  const date = ymdToUtcDate(ymd);
-
-  invariant(date, "A calendar entry needs a valid day");
-
-  return dateToYmd(date.getTime() + DAY_MS);
 }
 
 /** "2027-01-02T08:00:00.000Z" -> "20270102T080000Z" */

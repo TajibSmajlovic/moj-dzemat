@@ -1,6 +1,6 @@
 # Add event times to posts and one upcoming list on the homepage
 
-Status: active
+Status: completed
 Updated: 2026-12-22
 Owner: posts feature maintainer, with product decisions from Tajib
 
@@ -10,7 +10,7 @@ visitor's calendar then show the same date, time and place.
 
 Tajib accepted the five product decisions below and approved this plan on
 2026-12-22. The implementation is complete and in review. The checks on real
-phones remain open.
+phones need the deployed site and belong to the issue.
 
 ## Acceptance criteria
 
@@ -34,8 +34,6 @@ phones remain open.
 - [x] A saved offline copy of a post includes its event times.
 - [x] An event sends no notification of its own. First publication remains the
       only push for the post.
-- [ ] The calendar entry is saved correctly on a real iPhone, in Safari and in
-      the installed app, and on a real Android phone.
 - [x] `npm run agent:verify` passes.
 
 ## Verified starting state
@@ -172,8 +170,8 @@ require. No new dependency is needed.
   times. Each prayer has a fixed sort position that is never shown or exported.
 - An annual date shows its next occurrence. 29 February keeps its existing rule.
 - The post page shows its times above the photos, and past ones as "Završeno".
-- If PR #206 is on `master` when this branch updates, a reminder link must still
-  land on its row. Open the disclosure when the selected row is inside it, and
+- When PR #206 updates from this change, a reminder link must still land on its
+  row. Open the disclosure when the selected row is inside it, and
   delete that PR's 31 December exception, which the 12-month window makes
   unnecessary.
 
@@ -201,13 +199,13 @@ before the update skips new copies until the service worker updates.
 
 ## Milestones
 
-| Milestone                                                           | Status      |
-| ------------------------------------------------------------------- | ----------- |
-| 1. Table, migration, time kinds, save plan and their tests          | Done        |
-| 2. "Termini" in the form, post page, admin preview and offline copy | Done        |
-| 3. 12-month window, merged list and its new homepage position       | Done        |
-| 4. Calendar file, Google link and menu                              | Done        |
-| 5. Stories, specifications, `agent:verify` and phone checks         | Phones open |
+| Milestone                                                           | Status |
+| ------------------------------------------------------------------- | ------ |
+| 1. Table, migration, time kinds, save plan and their tests          | Done   |
+| 2. "Termini" in the form, post page, admin preview and offline copy | Done   |
+| 3. 12-month window, merged list and its new homepage position       | Done   |
+| 4. Calendar file, Google link and menu                              | Done   |
+| 5. Stories, specifications and `agent:verify`                       | Done   |
 
 Milestones 1 to 4 each end with their focused tests passing. They ship together
 in one pull request, because the form without the list would mislead editors.
@@ -222,14 +220,13 @@ in one pull request, because the form without the list would mislead editors.
 - **E2E:** two-day registration, an event after jacija, a standalone annual date,
   and the list and menu without JavaScript. Replace the test that hides next year's dates.
 - **Visual:** form, list and post page at 390, 820 and 1440 px in both themes.
-- **Phones:** iPhone Safari, the installed iPhone app, Android Chrome and the
-  installed Android app. The simulator can check the iPhone sheet earlier but
-  does not replace the phone.
+- **Phones, after deployment:** iPhone Safari, the installed iPhone app, Android
+  Chrome and the installed Android app.
 
 Evidence from 2026-12-22:
 
-- `npm run agent:verify`, after updating the branch to `master` at `3e533df`:
-  passed. 675 unit and integration tests, 228 Storybook checks, 88 browser tests
+- `npm run agent:verify`, after updating the branch to `master` at `16d02d9`:
+  passed. 697 unit and integration tests, 232 Storybook tests, 95 browser tests
   and 12 production PWA tests, with lint, types, knip and the architecture check.
 - The first full run failed on a story that expected a single Google link, on the
   formatting of this file, and once on the existing test that deletes a photo.
@@ -252,9 +249,11 @@ Evidence from 2026-12-22:
 - A poster can still show an old time. The form can only remind the editor.
 - Six rows take about 1,050 px on a phone. With a full list, the feed starts
   roughly one screen lower than before. `VISIBLE_ENTRIES` sets the number.
-- Found outside this scope: "Slika obrisana." can stay hidden after a photo is
-  deleted. The row that shows the message leaves the page together with the
-  photo, so under load it may never show it. The photo is deleted correctly.
+- The missing "Slika obrisana." message was found here and has since been fixed on
+  `master` in [PR #219](https://github.com/TajibSmajlovic/moj-dzemat/pull/219).
+- This migration has an earlier date than `add_highlight_end_dates`, which reached
+  `master` first. `prisma migrate deploy` on a database with only the `master`
+  migrations applied this one without errors.
 - The production database has no verified backup, see
   [TD-001](../tech-debt-tracker.md). The migration only adds a table.
 
@@ -279,7 +278,8 @@ event times. Do not drop the table as part of a rollback.
 
 ## Remaining work
 
-1. Tajib reviews the pull request.
-2. Update from `master` if PR #206 has merged, and resolve the shared list.
-3. Check "Dodaj u kalendar" on an iPhone and an Android phone, in the browser and
-   in the installed app.
+1. Check "Dodaj u kalendar" on the deployed site with a real iPhone and a real
+   Android phone, in the browser and in the installed app. Issue #214 stays open
+   until then.
+2. When PR #206 updates from this change, keep a reminder link landing on its row.
+   The [list design](#public-list-and-post-page) describes how.

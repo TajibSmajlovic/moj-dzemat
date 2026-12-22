@@ -103,12 +103,13 @@ function CardPhoto({ post, src, priority }: PostCardProps & { src: string }) {
   const showWholePoster = post.type === "smrtovnica" && post.thumbnailIsPortrait;
 
   return (
-    <div className="relative isolate aspect-video w-full overflow-hidden rounded-t-[calc(var(--radius-xl)-1px)]">
-      <ViewTransition
-        name={post.type === "smrtovnica" ? "auto" : `post-photo-${post.thumbnailId}`}
-        default="none"
-        share={post.type === "smrtovnica" ? "none" : "post-photo"}
-      >
+    <div
+      className={cn(
+        "relative isolate aspect-video w-full overflow-hidden rounded-t-[calc(var(--radius-xl)-1px)]",
+        showWholePoster && "bg-muted/50",
+      )}
+    >
+      <ViewTransition name={`post-photo-${post.thumbnailId}`} default="none" share="post-photo">
         <img
           src={src}
           alt=""
@@ -119,7 +120,7 @@ function CardPhoto({ post, src, priority }: PostCardProps & { src: string }) {
           fetchPriority={priority ? "high" : undefined}
           className={
             showWholePoster
-              ? "bg-muted/50 h-full w-full rounded-t-[calc(var(--radius-xl)-1px)] object-contain"
+              ? "mx-auto h-full w-auto"
               : "h-full w-full rounded-t-[calc(var(--radius-xl)-1px)] object-cover transition-transform duration-500 ease-out group-hover:will-change-transform motion-reduce:transition-none sm:group-hover:scale-[1.012] motion-reduce:sm:group-hover:scale-100"
           }
         />

@@ -1,5 +1,5 @@
 import { invariant } from "#app/lib/invariant";
-import { MINUTE_MS } from "#app/lib/time";
+import { DAY_MS, MINUTE_MS } from "#app/lib/time";
 
 /**
    Public post dates are shown in the site timezone with Bosnian month
@@ -277,6 +277,13 @@ export function dateToYmd(value: Date | string | number): string {
   if (Number.isNaN(dt.getTime())) return "";
 
   return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
+}
+
+// Calendar arithmetic on "YYYY-MM-DD". UTC days have no clock changes.
+export function addDaysToYmd(ymd: string, days: number): string {
+  const date = ymdToUtcDate(ymd);
+
+  return date ? dateToYmd(date.getTime() + days * DAY_MS) : "";
 }
 
 // ---- Upcoming window ----------------------------------------------------
