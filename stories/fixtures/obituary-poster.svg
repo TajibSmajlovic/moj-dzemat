@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1000" viewBox="0 0 1400 1000">
+  <rect width="1400" height="1000" fill="#0b8a4f"/>
+  <path d="M716 40a44 44 0 1 0 0 72a36 36 0 1 1 0-72Z" fill="#fff"/>
+  <rect x="170" y="165" width="1060" height="670" fill="#f7f6f2" stroke="#fff" stroke-width="8"/>
+  <rect x="190" y="185" width="190" height="240" fill="#c9cfcb"/>
+  <circle cx="285" cy="280" r="50" fill="#7d8a83"/>
+  <path d="M205 425Q215 345 285 345T365 425Z" fill="#7d8a83"/>
+  <g fill="#1c2b25" font-family="serif" text-anchor="middle">
+    <text x="700" y="500" font-size="60" font-weight="700">PREZIME (Ime oca) IME</text>
+    <text x="700" y="565" font-size="30">Primjer smrtovnice. Osoba ne postoji.</text>
+  </g>
+  <path d="M230 630H1170M230 675H1170M230 720H1170M420 780H980" stroke="#9aa39e" stroke-width="10"/>
+</svg>

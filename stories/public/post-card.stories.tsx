@@ -30,3 +30,18 @@ type Story = StoryObj<typeof meta>;
 export const WithImage: Story = {};
 export const WithoutImage: Story = { args: { post: { ...meta.args.post, thumbnailId: null } } };
 export const Pinned: Story = { args: { post: { ...meta.args.post, pinned: true } } };
+export const PinnedWithoutImage: Story = {
+  args: { post: { ...meta.args.post, pinned: true, thumbnailId: null } },
+};
+export const Obituary: Story = {
+  args: {
+    post: {
+      ...meta.args.post,
+      slug: "rahmetli-ime-prezime",
+      title: "Rahmetli Prezime (Ime oca) Ime",
+      excerpt: "Mi smo svi Allahovi i mi ćemo se Njemu vratiti. (El-Bekare; 156.)",
+      type: "smrtovnica",
+      thumbnailId: "fictional-obituary-poster",
+    },
+  },
+};
