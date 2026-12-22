@@ -56,7 +56,8 @@ them; everyone can read published posts without an account.
   days means today plus seven. The two highlights have separate last days, and
   the second one turned on starts from the first one's choice.
 - The post list asks the same question before it turns a highlight on, turns it
-  off with one click, and shows the last day beside each running highlight.
+  off with one click, and shows each running highlight with its last day. A
+  highlight without a limit shows only its name.
 - Publishing from the list or the preview asks first and says when subscribers
   will be notified, because a sent notification cannot be taken back.
   Hiding asks too, because publishing again gives a new date. When two editors
