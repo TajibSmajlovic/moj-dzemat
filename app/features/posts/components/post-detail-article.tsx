@@ -1,8 +1,6 @@
-import { ViewTransition, type RefObject, useRef, useState } from "react";
+import { ViewTransition, useRef, useState } from "react";
 
-import { ChevronLeft, ChevronRight, Maximize2, Pin, X } from "lucide-react";
-import { motion } from "motion/react";
-import { Dialog } from "radix-ui";
+import { Maximize2, Pin } from "lucide-react";
 
 import {
   Carousel,
@@ -11,27 +9,20 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "#app/components/ui/carousel";
-import { GalleryPhoto } from "#app/features/posts/components/gallery-photo";
+import { MediaLightbox } from "#app/features/posts/components/media-lightbox";
 import { PostArticleJsonLd } from "#app/features/posts/components/post-article-json-ld";
 import { PostTypeBadge } from "#app/features/posts/components/post-type-badge";
 import { YouTubeFacade } from "#app/features/posts/components/youtube-facade";
+import {
+  buildMedia,
+  formatImageAlt,
+  type MediaItem,
+  type PostImage,
+  type PostVideo,
+} from "#app/features/posts/post-media";
 import { postImageHref } from "#app/features/posts/post-routes";
 import type { PostTypeValue } from "#app/features/posts/post-type";
-import { youtubeEmbedUrl } from "#app/features/posts/post-video";
 import { formatDateLong, toIsoDate } from "#app/lib/date";
-import { motionTransitions } from "#app/lib/motion";
-
-type PostDetailImage = {
-  id: string;
-  altText: string | null;
-  width: number | null;
-  height: number | null;
-};
-
-type PostDetailVideo = {
-  id: string;
-  providerId: string;
-};
 
 type PostDetailPost = {
   slug: string;
@@ -41,8 +32,8 @@ type PostDetailPost = {
   publishedAt: Date | string;
   updatedAt: Date | string;
   pinned: boolean;
-  images: PostDetailImage[];
-  videos: PostDetailVideo[];
+  images: PostImage[];
+  videos: PostVideo[];
 };
 
 type PostDetailArticleProps = {
@@ -107,21 +98,6 @@ export function PostDetailArticle({
       </article>
     </>
   );
-}
-
-type MediaItem =
-  | { kind: "image"; key: string; image: PostDetailImage }
-  | { kind: "video"; key: string; videoId: string };
-
-function buildMedia(post: PostDetailPost): MediaItem[] {
-  return [
-    ...post.videos.map((video) => ({
-      kind: "video" as const,
-      key: video.id,
-      videoId: video.providerId,
-    })),
-    ...post.images.map((image) => ({ kind: "image" as const, key: image.id, image })),
-  ];
 }
 
 const PostMediaCarousel = ({
@@ -216,7 +192,7 @@ function ExpandableImage({
   onOpen,
   priority = false,
 }: {
-  image: PostDetailImage;
+  image: PostImage;
   poster: boolean;
   index: number;
   fallbackAlt: string;
@@ -261,179 +237,6 @@ function ExpandableImage({
         <Maximize2 className="h-3.5 w-3.5" />
         <span className="hidden sm:inline">Otvori sliku</span>
       </span>
-    </button>
-  );
-}
-
-function MediaLightbox({
-  media,
-  activeIndex,
-  fallbackAlt,
-  openerRef,
-  onClose,
-  onPrevious,
-  onNext,
-}: {
-  media: MediaItem[];
-  activeIndex: number;
-  fallbackAlt: string;
-  openerRef: RefObject<HTMLButtonElement | null>;
-  onClose: VoidFunction;
-  onPrevious: VoidFunction;
-  onNext: VoidFunction;
-}) {
-  const item = media[activeIndex];
-
-  if (!item) return null;
-
-  const canNavigate = media.length > 1;
-  const allImages = media.every((mediaItem) => mediaItem.kind === "image");
-
-  const activeNoun = item.kind === "video" ? "videa" : "slike";
-  const counterKind = item.kind === "video" ? "Video" : "Slika";
-  const closeLabel = item.kind === "video" ? "Zatvori prikaz videa" : "Zatvori prikaz slike";
-
-  return (
-    <Dialog.Root
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-    >
-      <Dialog.Portal>
-        <Dialog.Overlay className="bg-lightbox/95 fixed inset-0 z-10000 backdrop-blur-md" />
-        <Dialog.Content
-          asChild
-          aria-describedby={undefined}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            openerRef.current?.focus();
-          }}
-          onKeyDown={(event) => {
-            if (!canNavigate) return;
-
-            if (event.key === "ArrowLeft") {
-              event.preventDefault();
-              onPrevious();
-            } else if (event.key === "ArrowRight") {
-              event.preventDefault();
-              onNext();
-            }
-          }}
-        >
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={motionTransitions.lightbox}
-            className="text-lightbox-foreground fixed inset-0 z-10000 overflow-hidden overscroll-none p-3 sm:p-6"
-            onClick={(event) => {
-              if (event.target === event.currentTarget) onClose();
-            }}
-          >
-            <Dialog.Title className="sr-only">
-              Pregled {activeNoun} preko cijelog ekrana
-            </Dialog.Title>
-            <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 px-3 py-3 sm:px-6 sm:py-5">
-              <div className="border-lightbox-foreground/15 bg-lightbox-foreground/10 text-lightbox-foreground/85 rounded-full border px-3 py-1.5 text-xs font-medium shadow-sm backdrop-blur-md sm:text-sm">
-                {counterKind} {activeIndex + 1}
-                {canNavigate ? ` od ${media.length}` : null}
-              </div>
-
-              <Dialog.Close asChild>
-                <button
-                  type="button"
-                  aria-label={closeLabel}
-                  className="border-lightbox-foreground/15 bg-lightbox-foreground/10 text-lightbox-foreground/90 hover:bg-lightbox-foreground/20 focus-visible:ring-ring focus-visible:ring-offset-lightbox inline-flex size-11 items-center justify-center rounded-full border shadow-sm backdrop-blur-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-                >
-                  <X className="h-5 w-5" aria-hidden="true" />
-                </button>
-              </Dialog.Close>
-            </div>
-
-            <div className="flex h-full items-center justify-center px-0 pt-14 pb-10 sm:px-12">
-              {item.kind === "image" ? (
-                <GalleryPhoto
-                  key={item.image.id}
-                  src={postImageHref(item.image.id)}
-                  alt={formatImageAlt(item.image, activeIndex, fallbackAlt)}
-                  onPrevious={onPrevious}
-                  onNext={onNext}
-                  onClose={onClose}
-                />
-              ) : (
-                <iframe
-                  key={item.videoId}
-                  src={youtubeEmbedUrl(item.videoId, { autoplay: true })}
-                  title={fallbackAlt}
-                  className="ring-lightbox-foreground/10 aspect-video max-h-full w-full max-w-4xl rounded-lg shadow-[0_24px_80px_rgba(0,0,0,0.45)] ring-1"
-                  allow="autoplay; encrypted-media; picture-in-picture; web-share"
-                  allowFullScreen
-                  // YouTube's player does not load with an opaque origin. It keeps its own
-                  // cross-origin origin, so it still cannot reach this page.
-                  // eslint-disable-next-line @eslint-react/dom-no-unsafe-iframe-sandbox -- cross-origin embed, see above
-                  sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation"
-                />
-              )}
-            </div>
-
-            {canNavigate ? (
-              <>
-                <LightboxNavButton
-                  label={allImages ? "Prethodna slika" : "Prethodni medij"}
-                  direction="previous"
-                  onClick={onPrevious}
-                />
-                <LightboxNavButton
-                  label={allImages ? "Sljedeća slika" : "Sljedeći medij"}
-                  direction="next"
-                  onClick={onNext}
-                />
-              </>
-            ) : null}
-
-            {item.kind === "image" && item.image.altText ? (
-              <p className="text-lightbox-foreground/80 absolute inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] line-clamp-2 text-center text-sm">
-                {item.image.altText}
-              </p>
-            ) : null}
-          </motion.div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
-}
-
-function formatImageAlt(image: PostDetailImage, index: number, fallbackAlt: string) {
-  const normalizedAlt = image.altText?.trim();
-
-  if (normalizedAlt) return normalizedAlt;
-
-  const normalizedFallback = fallbackAlt.trim();
-
-  return normalizedFallback ? `${normalizedFallback} - slika ${index + 1}` : "";
-}
-
-function LightboxNavButton({
-  label,
-  direction,
-  onClick,
-}: {
-  label: string;
-  direction: "previous" | "next";
-  onClick: VoidFunction;
-}) {
-  const Icon = direction === "previous" ? ChevronLeft : ChevronRight;
-
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      onClick={onClick}
-      className={`border-lightbox-foreground/15 bg-lightbox-foreground/10 text-lightbox-foreground/90 hover:bg-lightbox-foreground/20 focus-visible:ring-ring focus-visible:ring-offset-lightbox absolute top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full border shadow-sm backdrop-blur-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
-        direction === "previous" ? "left-3 sm:left-5" : "right-3 sm:right-5"
-      }`}
-    >
-      <Icon className="h-5 w-5" aria-hidden="true" />
     </button>
   );
 }
