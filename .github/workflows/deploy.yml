@@ -82,7 +82,29 @@ jobs:
           version: 0.4.87
 
       - name: Deploy to Fly
+        id: deploy
         if: steps.target.outputs.deploy == 'true'
         run: flyctl deploy --remote-only --wait-timeout 300
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+
+      - name: Check readiness and homepage
+        if: steps.deploy.outcome == 'success'
+        timeout-minutes: 3
+        run: |
+          app=$(python3 -c 'import tomllib; print(tomllib.load(open("fly.toml", "rb"))["app"])')
+          body="$RUNNER_TEMP/deploy-response"
+
+          check() {
+            echo "Checking $1"
+            status=$(curl --silent --show-error --fail --location --proto '=https' \
+              --max-time 15 --retry 5 --retry-delay 3 --retry-max-time 60 --retry-connrefused \
+              --output "$body" --write-out '%{http_code}' "https://${app}.fly.dev$1")
+            if [[ "$status" != 200 ]] || ! grep -Eq "$2" "$body"; then
+              echo "::error::Unexpected response from $1 (HTTP $status)"
+              exit 1
+            fi
+          }
+
+          check /resources/readiness '^ready$'
+          check / '<main[ >]'
