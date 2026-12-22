@@ -77,18 +77,18 @@ export async function getProjectPosts(projectId: string) {
     where: { projectId, status: "published" },
     orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }, { id: "desc" }],
     select: {
-      ...publicPostCardSelect,
-      images: {
-        orderBy: { position: "asc" },
-        select: { id: true, altText: true, width: true, height: true },
-      },
+      slug: true,
+      title: true,
+      type: true,
+      publishedAt: true,
+      images: { orderBy: { position: "asc" }, select: { id: true, altText: true } },
     },
   });
 
   return {
-    cards: posts.map((post) => ({ ...toPublicPostCard(post), pinned: false })),
-    photos: posts.flatMap((post) =>
-      post.images.map(({ id, altText }) => ({ id, altText, postTitle: post.title })),
+    news: posts.map(({ images, ...post }) => ({ ...post, thumbnailId: images[0]?.id ?? null })),
+    photos: posts.flatMap(({ title, images }) =>
+      images.map((image) => ({ ...image, postTitle: title })),
     ),
   };
 }

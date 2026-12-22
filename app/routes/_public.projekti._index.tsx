@@ -1,11 +1,18 @@
-import { href } from "react-router";
+import { href, Link } from "react-router";
 
+import { DraftingCompass } from "lucide-react";
+
+import { EmptyState } from "#app/components/empty-state";
 import { PageMain } from "#app/components/layout/page-main";
 import { BreadcrumbListJsonLd } from "#app/components/seo/breadcrumb-list-json-ld";
+import { Button } from "#app/components/ui/button";
 import { ProjectCard } from "#app/features/projects/components/project-card";
 import { ProjectFilter } from "#app/features/projects/components/project-filter";
 import { projectFilterParam, projectsHref } from "#app/features/projects/project-routes";
-import { parseProjectFilter } from "#app/features/projects/project-status";
+import {
+  parseProjectFilter,
+  type ProjectFilter as Filter,
+} from "#app/features/projects/project-status";
 import { getPublicProjectCards } from "#app/features/projects/public-projects.server";
 import { formatPageTitle } from "#app/lib/branding";
 import { getRootSiteUrl, useRootSiteUrl } from "#app/lib/root-loader-data";
@@ -47,7 +54,7 @@ export async function loader({ url }: Route.LoaderArgs) {
 export default function ProjectsPage({ loaderData }: Route.ComponentProps) {
   const { filter, projects } = loaderData;
   const siteUrl = useRootSiteUrl();
-  const firstCover = projects.findIndex(({ coverId }) => coverId !== null);
+  const firstCover = projects.findIndex(({ coverSrc }) => coverSrc !== null);
 
   return (
     <PageMain>
@@ -69,7 +76,7 @@ export default function ProjectsPage({ loaderData }: Route.ComponentProps) {
             {DESCRIPTION}
           </p>
         </div>
-        <ProjectFilter active={filter} />
+        {filter === "svi" && projects.length === 0 ? null : <ProjectFilter active={filter} />}
       </div>
 
       {projects.length > 0 ? (
@@ -83,10 +90,42 @@ export default function ProjectsPage({ loaderData }: Route.ComponentProps) {
           </ul>
         </section>
       ) : (
-        <p className="text-muted-foreground py-20 text-center text-lg">
-          {filter === "svi" ? "Još nema objavljenih projekata." : "Nema projekata u ovoj grupi."}
-        </p>
+        <NoProjects filter={filter} />
       )}
     </PageMain>
+  );
+}
+
+const NO_PROJECTS: Record<Filter, { heading: string; description: string }> = {
+  svi: {
+    heading: "Još nema objavljenih projekata",
+    description:
+      "Kad džemat pokrene projekat, ovdje ćete pratiti dokle su radovi stigli i kako možete pomoći.",
+  },
+  aktivni: {
+    heading: "Trenutno nema aktivnih projekata",
+    description: "Pogledajte šta je džemat već završio.",
+  },
+  zavrseni: {
+    heading: "Još nema završenih projekata",
+    description: "Pogledajte projekte na kojima džemat trenutno radi.",
+  },
+};
+
+function NoProjects({ filter }: { filter: Filter }) {
+  return (
+    <EmptyState
+      icon={DraftingCompass}
+      {...NO_PROJECTS[filter]}
+      action={
+        <Button asChild variant="outline" className="min-h-11">
+          {filter === "svi" ? (
+            <Link to={href("/objave")}>Pogledaj objave</Link>
+          ) : (
+            <Link to={projectsHref()}>Svi projekti</Link>
+          )}
+        </Button>
+      }
+    />
   );
 }

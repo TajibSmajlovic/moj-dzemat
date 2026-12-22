@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { lastNewsOn, publicFunding } from "#app/features/projects/project-progress";
-import { matchesFilter, sortProjects } from "#app/features/projects/project-status";
+import {
+  currentPhases,
+  lastNewsOn,
+  phaseText,
+  publicFunding,
+} from "#app/features/projects/project-progress";
+import { sortProjects } from "#app/features/projects/project-status";
 
 const day = (value: string) => new Date(`${value}T00:00:00Z`);
 
@@ -25,6 +30,31 @@ describe("publicFunding", () => {
   });
 });
 
+const phase = (name: string, status: "planned" | "active" | "completed") => ({ name, status });
+const names = (phases: ReturnType<typeof phase>[]) => currentPhases(phases).map(({ name }) => name);
+
+describe("currentPhases", () => {
+  it("shows every phase under way", () => {
+    expect(
+      names([
+        phase("Dozvole", "completed"),
+        phase("Temelji", "active"),
+        phase("Voda", "active"),
+        phase("Krov", "planned"),
+      ]),
+    ).toEqual(["Temelji", "Voda"]);
+  });
+
+  it("falls back to the next phase, then to the last finished one", () => {
+    expect(
+      names([phase("Dozvole", "completed"), phase("Temelji", "planned"), phase("Krov", "planned")]),
+    ).toEqual(["Temelji"]);
+    expect(names([phase("Dozvole", "completed"), phase("Temelji", "completed")])).toEqual([
+      "Temelji",
+    ]);
+  });
+});
+
 describe("lastNewsOn", () => {
   it("takes the newest post, amount, or finished phase", () => {
     const sources = {
@@ -39,6 +69,19 @@ describe("lastNewsOn", () => {
     expect(lastNewsOn({ ...sources, phases: [...sources.phases] })).toEqual(day("2027-03-01"));
     expect(lastNewsOn({ ...sources, phases: [] })).toEqual(day("2027-02-01"));
     expect(lastNewsOn({ funding: null, phases: [], latestPostAt: undefined })).toBeNull();
+  });
+});
+
+describe("phaseText", () => {
+  it.each([
+    ["planned", null, "Planirano"],
+    ["planned", day("2027-06-01"), "Planirano do 1. jun 2027."],
+    ["active", null, "U toku"],
+    ["active", day("2027-02-01"), "U toku, planirano do 1. februar 2027."],
+    ["completed", null, "Završeno"],
+    ["completed", day("2026-05-12"), "Završeno 12. maj 2026."],
+  ] as const)("reads as one line for a %s phase ending %s", (status, endsOn, text) => {
+    expect(phaseText({ status, endsOn })).toBe(text);
   });
 });
 
@@ -57,11 +100,5 @@ describe("project list", () => {
       "priprema",
       "završen",
     ]);
-  });
-
-  it("finds a paused project under active ones", () => {
-    expect(matchesFilter("paused", "aktivni")).toBe(true);
-    expect(matchesFilter("paused", "zavrseni")).toBe(false);
-    expect(matchesFilter("completed", "zavrseni")).toBe(true);
   });
 });

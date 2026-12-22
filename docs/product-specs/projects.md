@@ -78,15 +78,30 @@ keep working after collecting ends.
 ## Public pages
 
 - The list has the filters Svi, Aktivni and Završeni. Aktivni includes every
-  project that is not completed. Work under way comes first, then the latest news.
+  project that is not completed. Work under way comes first, then projects in
+  preparation, paused and completed. The latest news decides within each group.
 - "Zadnja novost" is the newest published post, confirmed amount or completed
   phase. Editing text does not count.
-- The project page shows, in order: cover, name and status, money, ways to help,
-  description, phases, news, gallery. Empty sections are left out.
+- The project page shows, in order: cover, name, short description and status,
+  money, ways to help, description, progress, news, gallery. Empty sections are
+  left out.
+- Each section starts short, so all of them stay near the top: the first
+  paragraph of a long description, the phases under way, the three newest posts
+  and six photos. The rest opens in place.
+- Without a phase under way, progress shows the next planned one, or the last
+  one when all are finished. Up to three phases always show whole.
+- Several ways to help start as closed rows, here and under a linked sergija. A
+  single way is open from the start.
+- The cover opens every photo of the page.
 - The homepage shows up to three projects editors selected.
+- Without published projects the list says what will appear there and links to
+  posts. An empty filter links back to all projects.
+- A project card shows the cover, or else the newest photo from the project's
+  news.
 - Reading works before JavaScript loads.
-- "Podijeli" opens the system share menu on touch devices. Elsewhere it offers
-  Facebook, WhatsApp, Viber and copying the link.
+- "Podijeli", here and on posts and questions, opens the system share menu on
+  touch devices. Elsewhere it offers Facebook, WhatsApp, Viber and copying the
+  link.
 - Editors can print a poster with a QR code for the public address, or download
   the code, after first publication.
 

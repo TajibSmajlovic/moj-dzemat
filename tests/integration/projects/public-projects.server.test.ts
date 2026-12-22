@@ -12,6 +12,7 @@ import {
   action as postsAction,
   loader as postsLoader,
 } from "#app/routes/admin.projekti.$id.novosti";
+import { loader as previewLoader } from "#app/routes/admin.projekti.$id.pregled";
 import { loader as sitemapLoader } from "#app/routes/sitemap[.]xml";
 import { loader as photoLoader } from "#app/routes/slike.projekat.$id";
 import { prisma } from "#app/server/db.server";
@@ -23,7 +24,7 @@ import {
   FICTIONAL_ACCOUNT,
   OTHER_FICTIONAL_ACCOUNT,
 } from "../../factories";
-import { expectData, expectResponse } from "../../helpers/action-result";
+import { expectData } from "../../helpers/action-result";
 import { createAdminSession } from "../../helpers/auth";
 import { callAction, callLoader, testUrl } from "../../helpers/route";
 
@@ -52,6 +53,12 @@ async function list(search = "") {
   );
 
   return projects.map(({ name }) => name);
+}
+
+async function onlyCover() {
+  const { projects } = expectData(await callLoader(listLoader, { url: testUrl("/projekti") }));
+
+  return projects[0]?.coverSrc;
 }
 
 async function sitemap() {
@@ -91,11 +98,7 @@ describe("project visibility", () => {
         type: "sergija",
       });
 
-      await expect(project(secret.slug)).rejects.toSatisfy((error) => {
-        expectResponse(error, 404);
-
-        return true;
-      });
+      await expect(project(secret.slug)).rejects.toMatchObject({ status: 404 });
       expect(await list()).toEqual([]);
       expect(await projectOf(linked.slug)).toBeNull();
 
@@ -111,8 +114,27 @@ describe("project visibility", () => {
       await expect(
         callLoader(photoLoader, { url: testUrl("/"), params: { id: photo.id } }),
       ).rejects.toMatchObject({ status: 404 });
+
+      const { cookie } = await createAdminSession();
+      const forEditor = await callLoader(photoLoader, {
+        url: testUrl("/"),
+        params: { id: photo.id },
+        cookie,
+      });
+
+      expect(forEditor.headers.get("Cache-Control")).toBe("private, no-store");
     },
   );
+
+  it("shows editors a draft as visitors would see it", async () => {
+    const { context } = await createAdminSession();
+    const { id } = await createProject({ visibility: "draft" });
+    const preview = expectData(
+      await callLoader(previewLoader, { url: testUrl("/"), params: { id }, context }),
+    );
+
+    expect(preview.project.contributions).toMatchObject([{ account: FICTIONAL_ACCOUNT }]);
+  });
 
   it("shows a published project everywhere it belongs", async () => {
     const shown = await createProject({
@@ -219,10 +241,12 @@ describe("linked posts", () => {
   });
 
   it("follows the account on the contact page when the project uses it", async () => {
-    await createCommunityInfo({
+    const communityBank = {
       bankAccount: OTHER_FICTIONAL_ACCOUNT,
       bankBeneficiary: "Džemat Primjer",
-    });
+    };
+
+    await createCommunityInfo(communityBank);
     const { slug } = await createProject({
       contributions: { create: { accountSource: "community", domesticEnabled: true } },
     });
@@ -230,6 +254,10 @@ describe("linked posts", () => {
     expect(await project(slug)).toMatchObject({
       project: { contributions: [{ kind: "domestic", account: OTHER_FICTIONAL_ACCOUNT }] },
     });
+
+    await createCommunityInfo({ ...communityBank, showBank: false });
+    invalidateCommunityInfo();
+    expect(await project(slug)).toMatchObject({ project: { contributions: [] } });
   });
 
   it("builds news and the gallery from published posts, newest first", async () => {
@@ -254,7 +282,7 @@ describe("linked posts", () => {
     const titles = async () => {
       const { posts } = await project(slug);
 
-      return [posts.cards.map(({ title }) => title), posts.photos.map((photo) => photo.postTitle)];
+      return [posts.news.map(({ title }) => title), posts.photos.map((photo) => photo.postTitle)];
     };
 
     expect(await titles()).toEqual([
@@ -266,7 +294,7 @@ describe("linked posts", () => {
     expect(await titles()).toEqual([["Prvi planovi"], ["Prvi planovi"]]);
   });
 
-  it("links an old post without a notification and finds it without Bosnian letters", async () => {
+  it("finds an old post without Bosnian letters, and links and unlinks it without a notification", async () => {
     const { context } = await createAdminSession();
     const { id } = await createProject();
     const other = await createProject({ name: "Parking" });
@@ -280,16 +308,44 @@ describe("linked posts", () => {
 
     expect(found).toMatchObject([{ id: old.id, project: { name: "Parking" } }]);
 
-    const formData = new FormData();
+    const change = async (intent: "link" | "unlink") => {
+      const formData = new FormData();
 
-    formData.set("intent", "link");
-    formData.set("id", old.id);
-    await callAction(postsAction, { url, params: { id }, formData, context });
+      formData.set("intent", intent);
+      formData.set("id", old.id);
+      await callAction(postsAction, { url, params: { id }, formData, context });
 
-    expect(await prisma.post.findUniqueOrThrow({ where: { id: old.id } })).toMatchObject({
-      projectId: id,
-    });
+      return prisma.post.findUniqueOrThrow({ where: { id: old.id } });
+    };
+
+    expect(await change("link")).toMatchObject({ projectId: id, status: "published" });
+    expect(await change("unlink")).toMatchObject({ projectId: null, status: "published" });
     expect(await prisma.postNotification.count()).toBe(0);
+  });
+
+  it("puts the newest published photo on a card without a cover", async () => {
+    const { id } = await createProject();
+
+    const postWithPhoto = async (publishedAt: string, status: "published" | "draft") => {
+      const post = await createPost({ projectId: id, publishedAt: new Date(publishedAt), status });
+
+      return prisma.postImage.create({ data: { ...image, postId: post.id } });
+    };
+
+    expect(await onlyCover()).toBeNull();
+
+    await postWithPhoto("2026-08-01", "published");
+    const newest = await postWithPhoto("2026-09-01", "published");
+
+    await postWithPhoto("2026-10-01", "draft");
+    await createPost({ projectId: id, publishedAt: new Date("2026-11-01"), status: "published" });
+    expect(await onlyCover()).toBe(`/slike/${newest.id}`);
+
+    const cover = await prisma.projectImage.create({
+      data: { ...image, position: 0, projectId: id },
+    });
+
+    expect(await onlyCover()).toBe(`/slike/projekat/${cover.id}`);
   });
 
   it("marks a sergija whose text still has a typed account", async () => {

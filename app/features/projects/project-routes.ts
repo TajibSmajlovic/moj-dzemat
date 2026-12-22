@@ -4,7 +4,7 @@ import type { ProjectFilter } from "#app/features/projects/project-status";
 
 const FILTER_PARAM = "status";
 
-/** Opens the amount form for one project on the admin list. */
+/** Opens the amount form, on the project's own page or for the project it names on the list. */
 export const AMOUNT_PARAM = "iznos";
 
 export function projectsHref(filter: ProjectFilter = "svi"): string {
@@ -24,6 +24,26 @@ export function projectHref(slug: string): string {
 export function projectImageHref(id: string): string {
   return href("/slike/projekat/:id", { id });
 }
+
+type CardPhotos = {
+  images: { id: string }[];
+  /** Newest first. */
+  posts: { images: { id: string }[] }[];
+};
+
+/** The cover of a project, or the newest photo from its news when it has none. */
+export function projectCoverSrc({ images, posts }: CardPhotos): string | null {
+  const [cover] = images;
+
+  if (cover) return projectImageHref(cover.id);
+
+  const newsPhoto = posts.find((post) => post.images.length > 0)?.images[0];
+
+  return newsPhoto ? href("/slike/:id", { id: newsPhoto.id }) : null;
+}
+
+/** Every change to a project as a whole goes to the project list, from any page. */
+export const PROJECT_LIST_ACTION = `${href("/admin/projekti")}?index`;
 
 export function adminProjectHref(id: string): string {
   return href("/admin/projekti/:id", { id });

@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 
-import { Globe, HandHeart, Landmark, UserRound, type LucideIcon } from "lucide-react";
+import { ChevronDown, Globe, HandHeart, Landmark, UserRound, type LucideIcon } from "lucide-react";
 
 import { CopyButton } from "#app/components/copy-button";
+import { Accordion } from "#app/components/ui/accordion";
 import {
   CONTRIBUTION_LABEL,
   type ContributionKind,
@@ -70,7 +71,7 @@ function rowsFor(method: ContributionMethod): PanelRow[] {
           display: (
             <a
               href={`tel:${method.phone.replaceAll(/[^\d+]/g, "")}`}
-              className="text-primary inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+              className="text-primary -my-3 inline-flex min-h-11 items-center underline-offset-4 hover:underline"
             >
               {method.phone}
             </a>
@@ -82,7 +83,26 @@ function rowsFor(method: ContributionMethod): PanelRow[] {
   }
 }
 
-/** Current ways to contribute. Render only when there is at least one. */
+/** What a closed row says about its method. */
+function hintFor(method: ContributionMethod): string {
+  switch (method.kind) {
+    case "domestic": {
+      return method.bank ?? "Broj računa";
+    }
+    case "foreign": {
+      return "IBAN i SWIFT";
+    }
+    case "personal": {
+      return method.contact;
+    }
+  }
+}
+
+/**
+   Current ways to contribute. Render only when there is at least one. A
+   visitor needs one of them, so several start closed and leave room for
+   the rest of the page.
+ */
 export function ContributionPanel({ methods }: { methods: ContributionMethod[] }) {
   return (
     <section
@@ -97,47 +117,82 @@ export function ContributionPanel({ methods }: { methods: ContributionMethod[] }
         <HandHeart className="text-primary h-5 w-5 shrink-0" aria-hidden="true" />
         Kako mogu pomoći?
       </h2>
-      <div className="divide-border divide-y">
-        {methods.map((method) => (
-          <Method key={method.kind} method={method} />
-        ))}
-      </div>
+      {methods.length > 1 ? (
+        <Accordion
+          items={methods}
+          getItemId={({ kind }) => kind}
+          className="divide-border gap-0 divide-y"
+          itemClassName="group/method"
+          triggerClassName="hover:bg-accent/40 flex min-h-16 cursor-pointer items-center gap-3 px-5 py-3 transition-colors focus-visible:ring-inset focus-visible:ring-offset-0 sm:px-6"
+          contentClassName="px-5 pb-4 sm:px-6"
+          renderTrigger={(method) => (
+            <>
+              <MethodName method={method} hint={hintFor(method)} />
+              <ChevronDown
+                className="text-muted-foreground h-5 w-5 shrink-0 transition-transform group-open/method:rotate-180 motion-reduce:transition-none"
+                aria-hidden="true"
+              />
+            </>
+          )}
+          renderContent={(method) => <MethodDetails method={method} />}
+        />
+      ) : (
+        methods.map((method) => (
+          <div key={method.kind} className="px-5 py-4 sm:px-6">
+            <div className="flex items-center gap-3">
+              <MethodName method={method} />
+            </div>
+            <MethodDetails method={method} />
+          </div>
+        ))
+      )}
     </section>
   );
 }
 
-function Method({ method }: { method: ContributionMethod }) {
+function MethodName({ method, hint }: { method: ContributionMethod; hint?: string }) {
   const Icon = METHOD_ICON[method.kind];
 
   return (
-    <div className="px-5 py-4 sm:px-6">
-      <h3 className="text-foreground flex items-center gap-2 text-base font-semibold">
-        <Icon className="text-primary h-4 w-4" aria-hidden="true" />
-        {CONTRIBUTION_LABEL[method.kind]}
-      </h3>
-      <dl className="mt-1">
-        {rowsFor(method).map(({ label, value, copy, display, mono }) =>
-          value ? (
-            <div
-              key={label}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-1.5"
+    <>
+      <Icon className="text-primary h-5 w-5 shrink-0" aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        <span className="text-foreground block font-semibold">
+          {CONTRIBUTION_LABEL[method.kind]}
+        </span>
+        {hint ? (
+          <span className="text-muted-foreground block text-sm wrap-anywhere">{hint}</span>
+        ) : null}
+      </span>
+    </>
+  );
+}
+
+/** Lines up with the name, past the icon. */
+function MethodDetails({ method }: { method: ContributionMethod }) {
+  return (
+    <dl className="mt-1 pl-8">
+      {rowsFor(method).map(({ label, value, copy, display, mono }) =>
+        value ? (
+          <div
+            key={label}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-1.5"
+          >
+            <dt className="text-muted-foreground text-xs font-medium">{label}</dt>
+            <dd
+              className={cn(
+                "text-foreground col-start-1 min-w-0 text-sm font-medium wrap-anywhere whitespace-pre-line",
+                mono && "font-mono tracking-wide tabular-nums",
+              )}
             >
-              <dt className="text-muted-foreground text-xs font-medium">{label}</dt>
-              <dd
-                className={cn(
-                  "text-foreground col-start-1 min-w-0 text-sm font-medium wrap-anywhere whitespace-pre-line",
-                  mono && "font-mono tracking-wide tabular-nums",
-                )}
-              >
-                {display ?? value}
-              </dd>
-              <dd className="col-start-2 row-span-2 row-start-1">
-                <CopyButton value={value} what={copy} iconOnly />
-              </dd>
-            </div>
-          ) : null,
-        )}
-      </dl>
-    </div>
+              {display ?? value}
+            </dd>
+            <dd className="col-start-2 row-span-2 row-start-1">
+              <CopyButton value={value} what={copy} iconOnly />
+            </dd>
+          </div>
+        ) : null,
+      )}
+    </dl>
   );
 }

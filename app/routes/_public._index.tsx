@@ -177,9 +177,9 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
           </div>
         )}
 
-        <UpcomingHomeSection entries={upcoming} todayYmd={todayYmd} />
-
         <ProjectsHomeSection projects={projects} />
+
+        <UpcomingHomeSection entries={upcoming} todayYmd={todayYmd} />
 
         <QaHomePreview questions={qaPreview} />
 

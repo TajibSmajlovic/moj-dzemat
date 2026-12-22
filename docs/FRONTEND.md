@@ -54,6 +54,13 @@ API and do not reach into another feature to coordinate a transition. Section
 navigation animates through React's `<ViewTransition>`; React Router's
 deprecated `viewTransition` options and `useViewTransitionState()` are not used.
 
+`MovingPhoto` moves the photo of a post or a project between its card and the top
+of its page. Two lists that show the same photo change as whole pages. So does a
+card that shows only a narrow photo, as a portrait obituary or a low project row
+does, because it would visibly stretch. The moving photo is drawn above the page,
+so anything that lies on it, such as the badges on a card, needs its own snapshot
+named with `photoOverlayName()`.
+
 All animation must respect the OS reduced-motion preference. The global motion
 policy is configured in `app/root.tsx`, while CSS fallbacks and transition
 timings live in `app/styles/view-transitions.css`.

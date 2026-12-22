@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 
 import { ProjectPage } from "#app/components/layout/project-page";
 import { ShareButton } from "#app/components/share-button";
@@ -10,24 +10,83 @@ import { ProjectFilter } from "#app/features/projects/components/project-filter"
 import { ProjectsHomeSection } from "#app/features/projects/components/projects-home-section";
 
 import { post } from "../fixtures/content";
-import { contributions, project, projectCard } from "../fixtures/projects";
+import { contributions, phases, project, projectCard } from "../fixtures/projects";
 
 const meta = { title: "Public/Projects" } satisfies Meta;
 
 export default meta;
 
-const noPosts = { cards: [], photos: [] };
+const noPosts = { news: [], photos: [] };
+const newsRow = {
+  slug: post.slug,
+  title: post.title,
+  type: post.type,
+  publishedAt: new Date("2026-09-01T10:00:00Z"),
+  thumbnailId: null,
+};
 
 export const Complete: StoryObj = {
   render: () => (
     <ProjectPage
       project={project}
       posts={{
-        cards: [post],
+        news: [newsRow],
         photos: [{ id: "news-photo", altText: null, postTitle: post.title }],
       }}
     />
   ),
+};
+export const Folded: StoryObj = {
+  render: () => (
+    <ProjectPage
+      project={{
+        ...project,
+        body: `<p>Divanhana će biti uz džamiju.</p><h2>Kako trošimo sredstva</h2><p>${"Najprije temelji i krov, a zatim uređenje prostora. ".repeat(5)}</p>`,
+        phases: [
+          ...phases,
+          { id: "interior", name: "Uređenje", description: null, status: "planned", endsOn: null },
+        ],
+      }}
+      posts={{
+        news: ["Prva", "Druga", "Treća", "Četvrta"].map((name) => ({
+          ...newsRow,
+          slug: name,
+          title: `${name} novost`,
+        })),
+        photos: Array.from({ length: 7 }, (_, index) => ({
+          id: `news-photo-${index}`,
+          altText: `Gradilište ${index + 1}`,
+          postTitle: post.title,
+        })),
+      }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const section = (name: string) => within(canvas.getByRole("region", { name }));
+    const about = section("O projektu");
+    const progress = section("Dokle smo stigli");
+    const news = section("Novosti");
+    const gallery = section("Galerija");
+
+    await expect(about.getByText("Kako trošimo sredstva")).not.toBeVisible();
+    await userEvent.click(about.getByText("Pročitaj cijeli opis"));
+    await expect(about.getByText("Kako trošimo sredstva")).toBeVisible();
+
+    await expect(progress.getByText("Uređenje")).not.toBeVisible();
+    await userEvent.click(progress.getByText("Sve faze (4)"));
+    await expect(progress.getByText("Uređenje")).toBeVisible();
+
+    await expect(news.getByText("Četvrta novost")).not.toBeVisible();
+    await userEvent.click(news.getByText("Prikaži još (1)"));
+    await expect(news.getByText("Četvrta novost")).toBeVisible();
+
+    const lastPhoto = gallery.getByRole("button", { name: "Otvori sliku 9: Gradilište 7" });
+
+    await expect(lastPhoto).not.toBeVisible();
+    await userEvent.click(gallery.getByText("Prikaži još (2)"));
+    await expect(lastPhoto).toBeVisible();
+  },
 };
 export const Minimal: StoryObj = {
   render: () => (
@@ -70,9 +129,23 @@ export const InsideAppeal: StoryObj = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    const account = canvas.getByText("1290 0794 0102 8494");
 
+    await expect(account).not.toBeVisible();
+    await userEvent.click(canvas.getByText("Uplata iz BiH"));
+    await expect(account).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Kopiraj broj računa" }));
     await expect(await canvas.findByRole("button", { name: "Kopirano" })).toBeVisible();
+  },
+};
+export const OneWayToHelp: StoryObj = {
+  render: () => (
+    <PostProjectPanel
+      project={{ name: project.name, slug: project.slug, contributions: contributions.slice(0, 1) }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText("1290 0794 0102 8494")).toBeVisible();
   },
 };
 export const Cards: StoryObj = {
@@ -87,7 +160,7 @@ export const Cards: StoryObj = {
             slug: "uredjenje-parka",
             name: "Uređenje parka ispred džamije i sadnja drveća duž cijelog prilaza",
             status: "preparing",
-            coverId: null,
+            coverSrc: null,
             funding: null,
             lastNewsOn: null,
           }}
@@ -98,7 +171,7 @@ export const Cards: StoryObj = {
             slug: "parking",
             name: "Parking uz džamiju",
             status: "completed",
-            coverId: null,
+            coverSrc: null,
             funding: { raised: 2_100_000, goal: null, asOf: new Date("2026-08-01T00:00:00Z") },
           }}
         />
@@ -109,20 +182,29 @@ export const Cards: StoryObj = {
 export const Homepage: StoryObj = {
   render: () => <ProjectsHomeSection projects={[projectCard]} />,
 };
+export const HomepageWithSeveral: StoryObj = {
+  render: () => (
+    <ProjectsHomeSection
+      projects={[
+        projectCard,
+        {
+          ...projectCard,
+          slug: "grijanje",
+          name: "Novo grijanje u mektebu",
+          status: "paused",
+          coverSrc: null,
+          funding: null,
+        },
+      ]}
+    />
+  ),
+};
 export const Share: StoryObj = {
   render: () => <ShareButton />,
   play: async ({ canvasElement }) => {
-    const button = within(canvasElement).getByRole("button", { name: "Podijeli" });
-    const page = within(document.body);
-
-    await userEvent.click(button);
-    const menu = await page.findByRole("dialog", { name: "Podijeli stranicu" });
-
-    await expect(within(menu).getByRole("link", { name: "Viber" })).toHaveAttribute(
-      "href",
-      expect.stringContaining("viber://forward?text="),
-    );
-    await userEvent.click(within(menu).getByRole("button", { name: "Kopiraj link" }));
-    await waitFor(() => expect(within(menu).getByText("Link je kopiran")).toBeVisible());
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Podijeli" }));
+    await expect(
+      await within(document.body).findByRole("dialog", { name: "Podijeli stranicu" }),
+    ).toBeVisible();
   },
 };

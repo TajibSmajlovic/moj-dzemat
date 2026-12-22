@@ -25,8 +25,7 @@ import { Button } from "#app/components/ui/button";
 import { ConfirmAction } from "#app/components/ui/confirm-action";
 import { PhaseIntents } from "#app/features/projects/admin/project-intents";
 import type { ProjectPhaseRow } from "#app/features/projects/admin/project-phases.server";
-import { PhaseStatusBadge } from "#app/features/projects/components/phase-status-badge";
-import { phaseDateText } from "#app/features/projects/project-progress";
+import { PhaseText } from "#app/features/projects/components/phase-text";
 import {
   PHASE_DESCRIPTION_MAX,
   PHASE_NAME_MAX,
@@ -89,16 +88,12 @@ function PhaseRow({
   orderIfMovedDown: string[] | null;
 }) {
   const formId = `delete-phase-${phase.id}`;
-  const date = phaseDateText(phase);
 
   return (
     <li className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0 space-y-1.5">
         <h2 className="font-medium wrap-anywhere">{phase.name}</h2>
-        <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
-          <PhaseStatusBadge status={phase.status} />
-          {date}
-        </div>
+        <PhaseText phase={phase} />
         {phase.description ? (
           <p className="text-muted-foreground text-sm wrap-anywhere whitespace-pre-line">
             {phase.description}

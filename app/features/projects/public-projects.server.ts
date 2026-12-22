@@ -5,6 +5,7 @@ import {
   type CommunityAccount,
 } from "#app/features/projects/project-contributions";
 import { lastNewsOn, publicFunding } from "#app/features/projects/project-progress";
+import { projectCoverSrc } from "#app/features/projects/project-routes";
 import {
   sortProjects,
   matchesFilter,
@@ -12,7 +13,7 @@ import {
 } from "#app/features/projects/project-status";
 import { prisma } from "#app/server/db.server";
 
-const HOME_PROJECT_LIMIT = 3;
+export const HOME_PROJECT_LIMIT = 3;
 
 const published = { visibility: "published" } as const;
 
@@ -22,6 +23,22 @@ const currentFunding = {
   take: 1,
   select: { raised: true, asOf: true, goal: true },
 } satisfies Prisma.Project$fundingEntriesArgs;
+
+export const firstImage = {
+  orderBy: [{ position: "asc" }, { id: "asc" }],
+  take: 1,
+  select: { id: true },
+} satisfies Prisma.Post$imagesArgs;
+
+/** The cover, and the published posts whose photos stand in for a missing one. */
+export const projectCardPhotos = {
+  images: firstImage,
+  posts: {
+    where: { status: "published" },
+    orderBy: { publishedAt: "desc" },
+    select: { publishedAt: true, images: firstImage },
+  },
+} satisfies Prisma.ProjectSelect;
 
 const contributionSettings = { omit: { projectId: true } } as const;
 
@@ -41,13 +58,7 @@ async function publicCards(where: Prisma.ProjectWhereInput) {
       createdAt: true,
       fundingEntries: currentFunding,
       phases: { select: { status: true, endsOn: true } },
-      images: { orderBy: [{ position: "asc" }, { id: "asc" }], take: 1, select: { id: true } },
-      posts: {
-        where: { status: "published" },
-        orderBy: { publishedAt: "desc" },
-        take: 1,
-        select: { publishedAt: true },
-      },
+      ...projectCardPhotos,
     },
   });
 
@@ -61,7 +72,7 @@ async function publicCards(where: Prisma.ProjectWhereInput) {
         summary: project.summary,
         status: project.status,
         createdAt: project.createdAt,
-        coverId: project.images[0]?.id ?? null,
+        coverSrc: projectCoverSrc(project),
         funding,
         lastNewsOn: lastNewsOn({
           funding,

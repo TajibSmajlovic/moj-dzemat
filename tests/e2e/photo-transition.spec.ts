@@ -2,8 +2,9 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import sharp from "sharp";
 
 import { postImageHref } from "../../app/features/posts/post-routes";
+import { projectImageHref } from "../../app/features/projects/project-routes";
 import { prisma } from "../../app/server/db.server";
-import { createPost } from "../factories";
+import { createPost, createProject } from "../factories";
 import { test } from "./utils/test";
 
 type Photo = { type: "obavijest" | "smrtovnica"; width: number; height: number };
@@ -65,6 +66,37 @@ test("a card shows its badges before the page stops moving", async ({ page }) =>
   await expectOnPhoto(page, post.card(page), ["Na vrhu", "Obavijest"]);
 });
 
+test("a project cover moves between its card and its page", async ({ page }) => {
+  await using project = await createProjectWithCover();
+
+  await page.goto("/projekti");
+  await decodePhoto(project.cover(page));
+  await pauseTransitions(page);
+
+  await page.getByRole("link", { name: project.name, exact: true }).click();
+  await expectRedPhoto(page, project.cover(page));
+  await page.getByRole("button", { name: "Nazad na projekte" }).click();
+  await expectRedPhoto(page, project.cover(page));
+
+  await page.getByRole("link", { name: project.name, exact: true }).click();
+  await expectOnPhoto(page, page.getByRole("article"), ["Sve fotografije (2)"]);
+});
+
+test("a low project row on a phone does not stretch its cover", async ({ page }) => {
+  await using project = await createProjectWithCover();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await project.cover(page).scrollIntoViewIfNeeded();
+  await decodePhoto(project.cover(page));
+  await pauseTransitions(page);
+
+  await page.getByRole("link", { name: project.name, exact: true }).click();
+  await expectNoMovingPhoto(page);
+  await page.getByRole("button", { name: "Nazad na projekte" }).click();
+  await expectNoMovingPhoto(page);
+});
+
 async function redPhoto(width: number, height: number) {
   const data = await sharp({ create: { width, height, channels: 3, background: "red" } })
     .png()
@@ -76,6 +108,27 @@ async function redPhoto(width: number, height: number) {
     byteSize: data.byteLength,
     width,
     height,
+  };
+}
+
+async function createProjectWithCover() {
+  const photo = await redPhoto(160, 90);
+  const { id, name } = await createProject({
+    name: "Projekat s naslovnom fotografijom",
+    showOnHome: true,
+    images: { create: [0, 1].map((position) => ({ ...photo, position })) },
+  });
+  const cover = await prisma.projectImage.findFirstOrThrow({
+    where: { projectId: id, position: 0 },
+    select: { id: true },
+  });
+
+  return {
+    name,
+    cover: (page: Page) => page.locator(`main img[src="${projectImageHref(cover.id)}"]`),
+    [Symbol.asyncDispose]: async () => {
+      await prisma.project.delete({ where: { id } });
+    },
   };
 }
 

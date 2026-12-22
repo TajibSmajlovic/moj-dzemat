@@ -1,19 +1,25 @@
 import type { ReactNode } from "react";
 
+import { Images } from "lucide-react";
+
+import { useLightbox } from "#app/components/media/media-lightbox";
+import { ShowMore } from "#app/components/ui/show-more";
 import { ContributionPanel } from "#app/features/projects/components/contribution-panel";
 import { FundingSummary } from "#app/features/projects/components/funding-summary";
-import { PhaseStatusBadge } from "#app/features/projects/components/phase-status-badge";
 import {
   ProjectGallery,
   type GalleryImage,
 } from "#app/features/projects/components/project-gallery";
+import { ProjectPhases } from "#app/features/projects/components/project-phases";
 import { ProjectStatusBadge } from "#app/features/projects/components/project-status-badge";
-import { phaseDateText } from "#app/features/projects/project-progress";
-import { projectImageHref } from "#app/features/projects/project-routes";
-import type { PhaseStatus } from "#app/features/projects/project-status";
+import { projectHref, projectImageHref } from "#app/features/projects/project-routes";
 import type { ProjectPageData } from "#app/features/projects/public-projects.server";
 import { cn } from "#app/lib/cn";
 import { dateToYmd, formatYmdLong } from "#app/lib/date";
+import { splitOpening } from "#app/lib/plain-text-html";
+import { MovingPhoto } from "#app/platform/view-transitions/moving-photo";
+import { usePublicTransitionOf } from "#app/platform/view-transitions/public-view-transition-provider";
+import { photoOverlayName } from "#app/platform/view-transitions/view-transition-model";
 
 type ProjectDetailProps = {
   project: ProjectPageData;
@@ -26,32 +32,68 @@ type ProjectDetailProps = {
 /** The project page in reading order. Sections without content are left out. */
 export function ProjectDetail({ project, news, newsPhotos }: ProjectDetailProps) {
   const { cover, funding, contributions, phases } = project;
-  const gallery: GalleryImage[] = [
-    ...project.photos.map((photo) => ({
-      id: photo.id,
-      src: projectImageHref(photo.id),
-      altText: photo.altText,
-      title: project.name,
+  const transition = usePublicTransitionOf(projectHref(project.slug));
+  const toGalleryImage = (photo: ProjectPageData["photos"][number]): GalleryImage => ({
+    id: photo.id,
+    src: projectImageHref(photo.id),
+    altText: photo.altText,
+    title: project.name,
+  });
+  const coverPhoto = cover && toGalleryImage(cover);
+  const gallery = [...project.photos.map((photo) => toGalleryImage(photo)), ...newsPhotos];
+  const photos = coverPhoto ? [coverPhoto, ...gallery] : gallery;
+  const { open, lightbox } = useLightbox(
+    photos.map((photo) => ({
+      kind: "image" as const,
+      key: photo.id,
+      src: photo.src,
+      alt: photo.altText ?? photo.title,
+      caption: photo.altText ?? photo.title,
     })),
-    ...newsPhotos,
-  ];
+  );
 
   return (
     <article className="space-y-8 sm:space-y-10">
       <header>
-        {cover ? (
-          <img
-            src={projectImageHref(cover.id)}
-            alt={cover.altText ?? ""}
-            width={cover.width}
-            height={cover.height}
-            fetchPriority="high"
-            className="bg-muted mb-5 aspect-video w-full rounded-2xl object-cover"
-          />
+        {coverPhoto ? (
+          <button
+            type="button"
+            onClick={(event) => open(0, event.currentTarget)}
+            className="focus-visible:ring-ring relative mb-5 block w-full cursor-zoom-in overflow-hidden rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+          >
+            <MovingPhoto src={coverPhoto.src}>
+              <img
+                src={coverPhoto.src}
+                alt={coverPhoto.altText ?? ""}
+                fetchPriority="high"
+                className="bg-muted aspect-video w-full rounded-2xl object-cover"
+              />
+            </MovingPhoto>
+            {photos.length > 1 ? (
+              <span
+                style={{
+                  viewTransitionName: photoOverlayName(
+                    transition && (transition === "opening" ? "incoming" : "outgoing"),
+                  ),
+                }}
+                className="bg-lightbox/75 text-lightbox-foreground absolute right-3 bottom-3 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium"
+              >
+                <Images className="h-4 w-4" aria-hidden="true" />
+                Sve fotografije ({photos.length})
+              </span>
+            ) : (
+              <span className="sr-only">Otvori sliku</span>
+            )}
+          </button>
         ) : null}
         <h1 className="font-display text-foreground text-2xl leading-tight font-bold text-balance wrap-anywhere sm:text-4xl">
           {project.name}
         </h1>
+        {project.summary ? (
+          <p className="text-foreground/85 mt-2 max-w-prose leading-relaxed wrap-anywhere">
+            {project.summary}
+          </p>
+        ) : null}
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           <ProjectStatusBadge status={project.status} />
           <ProjectDates project={project} />
@@ -63,21 +105,16 @@ export function ProjectDetail({ project, news, newsPhotos }: ProjectDetailProps)
 
       {project.body ? (
         <Section title="O projektu">
-          <div
-            className="prose prose-stone prose-headings:text-foreground prose-h2:mt-6 prose-h2:mb-2 prose-h2:text-lg prose-h3:mt-5 prose-h3:mb-2 prose-h3:text-base prose-a:text-primary prose-strong:text-foreground dark:prose-invert dark:prose-a:text-primary text-foreground/90 prose-a:underline-offset-4 max-w-prose min-w-0 leading-[1.8] wrap-anywhere"
-            // eslint-disable-next-line @eslint-react/dom-no-dangerously-set-innerhtml -- sanitized on write
-            dangerouslySetInnerHTML={{ __html: project.body }}
-          />
+          <Description html={project.body} />
         </Section>
       ) : null}
 
       {phases.length > 0 ? (
-        <Section title="Faze projekta">
-          <ol className="border-border ml-2 space-y-6 border-l-2 pl-5">
-            {phases.map((phase) => (
-              <Phase key={phase.id} phase={phase} />
-            ))}
-          </ol>
+        <Section
+          title="Dokle smo stigli"
+          note={`Završeno ${phases.filter(({ status }) => status === "completed").length} od ${phases.length}`}
+        >
+          <ProjectPhases phases={phases} />
         </Section>
       ) : null}
 
@@ -85,21 +122,56 @@ export function ProjectDetail({ project, news, newsPhotos }: ProjectDetailProps)
 
       {gallery.length > 0 ? (
         <Section title="Galerija">
-          <ProjectGallery images={gallery} />
+          <ProjectGallery
+            images={gallery}
+            firstIndex={photos.length - gallery.length}
+            onOpen={open}
+          />
         </Section>
       ) : null}
+
+      {lightbox}
     </article>
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
     <section aria-label={title}>
-      <h2 className="font-display text-foreground mb-4 text-xl font-semibold sm:text-2xl">
-        {title}
-      </h2>
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4">
+        <h2 className="font-display text-foreground text-xl font-semibold sm:text-2xl">{title}</h2>
+        {note ? <p className="text-muted-foreground text-sm tabular-nums">{note}</p> : null}
+      </div>
       {children}
     </section>
+  );
+}
+
+function Description({ html }: { html: string }) {
+  const { opening, rest } = splitOpening(html);
+
+  return (
+    <>
+      <RichText html={opening} />
+      {rest ? (
+        <ShowMore label="Pročitaj cijeli opis" variant="text">
+          <RichText html={rest} className="mt-5" />
+        </ShowMore>
+      ) : null}
+    </>
+  );
+}
+
+function RichText({ html, className }: { html: string; className?: string }) {
+  return (
+    <div
+      className={cn(
+        "prose prose-stone prose-headings:text-foreground prose-h2:mt-6 prose-h2:mb-2 prose-h2:text-lg prose-h3:mt-5 prose-h3:mb-2 prose-h3:text-base prose-a:text-primary prose-strong:text-foreground dark:prose-invert dark:prose-a:text-primary text-foreground/90 prose-a:underline-offset-4 max-w-prose min-w-0 leading-[1.8] wrap-anywhere",
+        className,
+      )}
+      // eslint-disable-next-line @eslint-react/dom-no-dangerously-set-innerhtml -- sanitized on write
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
   );
 }
 
@@ -113,39 +185,10 @@ function ProjectDates({ project }: { project: ProjectPageData }) {
   ].filter((part) => part !== null);
 
   return parts.length > 0 ? (
-    <p className="text-muted-foreground text-sm">{parts.join(" · ")}</p>
+    <p className="text-muted-foreground flex flex-wrap gap-x-4 text-sm">
+      {parts.map((part) => (
+        <span key={part}>{part}</span>
+      ))}
+    </p>
   ) : null;
-}
-
-/** The badge beside the name says the same in words. */
-const PHASE_DOT: Record<PhaseStatus, string> = {
-  planned: "bg-background",
-  active: "bg-secondary",
-  completed: "bg-primary",
-};
-
-function Phase({ phase }: { phase: ProjectPageData["phases"][number] }) {
-  const date = phaseDateText(phase);
-
-  return (
-    <li className="relative">
-      <span
-        aria-hidden="true"
-        className={cn(
-          "border-background ring-border absolute top-1.5 -left-[1.75rem] size-3.5 rounded-full border-2 ring-1",
-          PHASE_DOT[phase.status],
-        )}
-      />
-      <h3 className="text-foreground font-semibold wrap-anywhere">{phase.name}</h3>
-      <div className="text-muted-foreground mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
-        <PhaseStatusBadge status={phase.status} />
-        {date}
-      </div>
-      {phase.description ? (
-        <p className="text-foreground/85 mt-2 text-sm leading-6 wrap-anywhere whitespace-pre-line">
-          {phase.description}
-        </p>
-      ) : null}
-    </li>
-  );
 }

@@ -1,5 +1,6 @@
 import type { AdminProjectRow } from "#app/features/projects/admin/project-admin.server";
 import type { ContributionMethod } from "#app/features/projects/project-contributions";
+import { projectImageHref } from "#app/features/projects/project-routes";
 import type { ContributionSettings } from "#app/features/projects/project-schema";
 import type {
   ProjectCardData,
@@ -103,7 +104,7 @@ export const projectCard: ProjectCardData = {
   summary: project.summary,
   status: "active",
   createdAt: day("2026-04-01"),
-  coverId: "cover",
+  coverSrc: projectImageHref("cover"),
   funding: project.funding,
   lastNewsOn: day("2026-09-01"),
 };

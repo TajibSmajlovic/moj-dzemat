@@ -1,7 +1,14 @@
 import { useRef, useState } from "react";
 import { href, Link, useLocation } from "react-router";
 
-import { ContactRound, HardHat, HelpCircle, Home, LockKeyhole, Newspaper } from "lucide-react";
+import {
+  ContactRound,
+  DraftingCompass,
+  HelpCircle,
+  Home,
+  LockKeyhole,
+  Newspaper,
+} from "lucide-react";
 import { useMotionValueEvent, useScroll } from "motion/react";
 
 import { SiteLogo } from "#app/components/icons/site-logo";
@@ -16,7 +23,7 @@ import { PublicTransitionLink } from "#app/platform/view-transitions/public-tran
 const items = [
   { label: "Početna", to: href("/"), Icon: Home },
   { label: "Objave", to: href("/objave"), Icon: Newspaper },
-  { label: "Projekti", to: href("/projekti"), Icon: HardHat },
+  { label: "Projekti", to: href("/projekti"), Icon: DraftingCompass },
   {
     label: "Pitanja i odgovori",
     short: "Pitanja",

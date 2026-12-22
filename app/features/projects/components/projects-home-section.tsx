@@ -29,10 +29,10 @@ export function ProjectsHomeSection({ projects }: { projects: ProjectCardData[] 
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </PublicTransitionLink>
       </div>
-      <ul className={cn("grid gap-4", !alone && "sm:grid-cols-2 lg:grid-cols-3")}>
+      <ul className={cn("grid gap-3 sm:gap-4", !alone && "sm:grid-cols-2 lg:grid-cols-3")}>
         {projects.map((project) => (
           <li key={project.slug} className="min-w-0">
-            <ProjectCard project={project} wide={alone} />
+            <ProjectCard project={project} compact wide={alone} />
           </li>
         ))}
       </ul>

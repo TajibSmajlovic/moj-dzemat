@@ -6,7 +6,7 @@ import {
   BellRing,
   CalendarDays,
   ContactRound,
-  HardHat,
+  DraftingCompass,
   HelpCircle,
   LogOut,
   Newspaper,
@@ -182,7 +182,7 @@ function AdminNavigation({
         onNavigate={onNavigate}
         to={href("/admin/projekti")}
         label="Projekti"
-        icon={HardHat}
+        icon={DraftingCompass}
       />
       <AdminTab
         onNavigate={onNavigate}

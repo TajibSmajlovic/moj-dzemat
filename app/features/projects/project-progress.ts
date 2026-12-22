@@ -1,4 +1,8 @@
-import type { PhaseStatus, ProjectFundraising } from "#app/features/projects/project-status";
+import {
+  PHASE_STATUS_LABEL,
+  type PhaseStatus,
+  type ProjectFundraising,
+} from "#app/features/projects/project-status";
 import { dateToYmd, formatYmdLong } from "#app/lib/date";
 
 export type FundingEntry = { raised: number | null; asOf: Date | null; goal: number | null };
@@ -37,17 +41,29 @@ export function lastNewsOn({ funding, phases, latestPostAt }: NewsSources): Date
   return dates.length === 0 ? null : new Date(Math.max(...dates.map((date) => date.getTime())));
 }
 
+/** What the work is at: phases under way, else the next one, else the last one finished. */
+export function currentPhases<TPhase extends { status: PhaseStatus }>(phases: TPhase[]): TPhase[] {
+  const active = phases.filter(({ status }) => status === "active");
+
+  if (active.length > 0) return active;
+
+  const nearest = phases.find(({ status }) => status === "planned") ?? phases.at(-1);
+
+  return nearest ? [nearest] : [];
+}
+
 /** One stored date means the plan until the phase is completed, then the day it ended. */
-export function phaseDateText({
+export function phaseText({
   status,
   endsOn,
 }: {
   status: PhaseStatus;
   endsOn: Date | null;
-}): string | null {
-  if (!endsOn) return null;
+}): string {
+  const day = endsOn && formatYmdLong(dateToYmd(endsOn));
 
-  const day = formatYmdLong(dateToYmd(endsOn));
+  if (status === "completed") return day ? `Završeno ${day}` : PHASE_STATUS_LABEL.completed;
+  if (status === "active") return day ? `U toku, planirano do ${day}` : PHASE_STATUS_LABEL.active;
 
-  return status === "completed" ? `Završeno ${day}` : `Planirano do ${day}`;
+  return day ? `Planirano do ${day}` : PHASE_STATUS_LABEL.planned;
 }
