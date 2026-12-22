@@ -1,4 +1,6 @@
+import { parseWithZod } from "@conform-to/zod/v4";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 
 import {
   contributionsSchema,
@@ -31,6 +33,20 @@ describe("projectBasicsSchema", () => {
     ]);
   });
 
+  it("names everything that is missing at once, also without a name", () => {
+    const form = new FormData();
+
+    form.set("name", "");
+
+    const submission = parseWithZod(form, { schema: projectBasicsSchema({ complete: true }) });
+
+    expect(submission.reply().error).toEqual({
+      name: ["Naziv je obavezan."],
+      summary: ["Kratak opis je obavezan za objavljivanje."],
+      body: ["Opis projekta je obavezan za objavljivanje."],
+    });
+  });
+
   it("refuses a planned end before the start", () => {
     const result = projectBasicsSchema({ complete: false }).safeParse({
       ...draft,
@@ -56,6 +72,12 @@ describe("ProjectPhaseSchema", () => {
 describe("fundingSchema", () => {
   const schema = fundingSchema(1_000_000);
 
+  function errorMessages(input: Record<string, string>) {
+    const { error } = schema.safeParse(input);
+
+    return error ? z.flattenError(error).fieldErrors : {};
+  }
+
   it("reads a confirmed total with its date", () => {
     expect(schema.parse({ raised: "12.500", asOf: "2027-03-10", goal: "50.000" })).toEqual({
       raised: 1_250_000,
@@ -69,6 +91,25 @@ describe("fundingSchema", () => {
     expect(errorPaths(schema.safeParse({ raised: "12.500", asOf: "2027-03-11" }))).toEqual([
       "asOf",
     ]);
+  });
+
+  it("names the missing day also beside a goal that is not an amount", () => {
+    expect(errorMessages({ raised: "12.500", goal: "puno" })).toEqual({
+      asOf: ["Unesite dan na koji je iznos potvrđen."],
+      goal: ["Unesite iznos u KM, npr. 12.500 ili 12.500,50."],
+    });
+  });
+
+  it("asks for no confirmation while the total itself is not an amount", () => {
+    expect(errorMessages({ raised: "-5", asOf: "2027-03-10" })).toEqual({
+      raised: ["Unesite iznos u KM, npr. 12.500 ili 12.500,50."],
+    });
+  });
+
+  it("refuses an amount above the highest one", () => {
+    const amount = { raised: "12.500", asOf: "2027-03-10", goal: "99.999.999.999" };
+
+    expect(errorMessages(amount).goal?.[0]).toMatch(/^Najveći iznos je/);
   });
 
   it("needs a confirmation to lower or remove the total", () => {

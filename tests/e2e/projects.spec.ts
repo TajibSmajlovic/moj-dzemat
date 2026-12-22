@@ -53,6 +53,13 @@ test.describe("editors", () => {
 
     await page.getByRole("button", { name: "Sačuvaj i objavi" }).click();
     await expect(page.getByText("Kratak opis je obavezan za objavljivanje.")).toBeVisible();
+    await page.getByLabel("Naziv projekta").press("End");
+    await page.getByLabel("Naziv projekta").pressSequentially(".");
+    await page.getByLabel("Naziv projekta").press("Backspace");
+    await expect(page.getByText("Kratak opis je obavezan za objavljivanje.")).toBeVisible();
+
+    await page.getByRole("button", { name: "Sačuvaj nacrt" }).click();
+    await expect(page.getByText("Kratak opis je obavezan za objavljivanje.")).toBeHidden();
 
     await page.getByLabel("Kratak opis").fill("Česma ispred džamije.");
     await page.getByRole("textbox", { name: "O projektu" }).click();
