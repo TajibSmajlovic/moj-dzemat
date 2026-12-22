@@ -237,7 +237,7 @@ test.describe("posts", () => {
 
   test("a title typed before the page has loaded still sets the address", async ({ page }) => {
     await loginAsAdmin(page);
-    const loadScripts = await openBeforeScripts(page, adminNewPostHref("obavijest"));
+    const loadScripts = await openBeforeScripts(page, adminNewPostHref({ type: "obavijest" }));
 
     await page.getByRole("textbox", { name: "Naslov" }).fill("Radovi na džamiji");
     await loadScripts();
