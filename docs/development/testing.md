@@ -181,8 +181,10 @@ earn its place.
   shows, such as its heading. Text that both pages share can match the old page.
 
 Playwright fails the E2E and PWA suites if a test passes only on retry, both
-locally and in CI. Local runs default to zero retries. CI retries each failed
-test once to record a trace.
+locally and in CI. Local runs default to zero retries, and CI retries each failed
+test once. Every failed attempt keeps a trace. Open it with
+`npx playwright show-trace <trace.zip>` to see the requests, console, and page at
+each step.
 
 A test that fails only sometimes usually acts before the page is ready. Slow the
 browser down to make it fail every time, then fix the cause:

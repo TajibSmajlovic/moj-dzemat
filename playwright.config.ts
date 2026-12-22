@@ -29,7 +29,7 @@ export default defineConfig({
   expect: { timeout: 5000 },
   use: {
     baseURL,
-    trace: "on-first-retry",
+    trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: "retain-on-failure",
     // This suite runs against a production build, which registers the service

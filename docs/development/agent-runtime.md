@@ -102,7 +102,7 @@ disable checks, or kill processes by name or port.
 controls without a recovery reload, checks each Vite connection uses its own
 port, correlates a redacted request log, and verifies stop, cancellation, and
 readiness-failure cleanup. It uses fictional fixtures and omits external embeds.
-Successful runs remove artifacts; failures retain logs, browser evidence, and
+Successful runs remove artifacts; failures retain logs, browser traces, and
 screenshots in the printed temporary directory, or `test-results/agent` in CI.
 
 Install Chromium using the [browser setup instructions](testing.md#browser-tests)

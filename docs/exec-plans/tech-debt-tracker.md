@@ -125,6 +125,32 @@ application uses SQLite.
 3.22.0 and `mysql2` newer than 3.24.6, verified by a clean `npm ci`, both audit commands, and
 `npm run agent:verify`.
 
+## TD-010: The browser sometimes stops for seconds during full verification
+
+**Status:** Open. The cause is unknown.
+
+**Evidence and impact:** On 2026-12-22, at least 6 of 69 local `agent:verify` runs
+failed because a page stopped responding for 5 to 31 seconds:
+
+- `tests/e2e/auth.spec.ts`, after a click on "Odjava" (three runs).
+- `npm run agent:smoke`, while opening `/vodic` (two runs).
+- `tests/e2e/announcements.spec.ts` (one run).
+
+The same tests passed when repeated, once 25 times in a row under load. None of the
+nine failed CI runs that day had this cause. The leaked-password service is ruled out.
+Each failure costs another full run.
+
+Those runs kept no trace. Since 2026-12-23 failed browser and smoke tests keep one.
+The first trace, from the "Odjava" test that day, shows that the click worked. The
+browser then requested `POST /odjava.data` and the `odjava` script, and neither got a
+response in the 21 seconds before the test timed out. Another checkout was running
+its own full verification at the time. The trace cannot show whether the requests
+reached the server, because the E2E server keeps no request log.
+
+**Exit condition:** Find out whether the waiting requests reach the server, for
+example from a request log kept with the failed run. Then reproduce the wait and fix
+its cause. Raising a timeout or adding a retry does not resolve this item.
+
 ## Resolved items
 
 The following items are no longer active debt. TD-004 to TD-006 were verified
