@@ -1,8 +1,6 @@
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, data, useLoaderData } from "react-router";
 
-import interLatinExtWghtNormal from "@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2?url";
 import interLatinWghtNormal from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
-import loraLatinExtWghtNormal from "@fontsource-variable/lora/files/lora-latin-ext-wght-normal.woff2?url";
 import loraLatinWghtNormal from "@fontsource-variable/lora/files/lora-latin-wght-normal.woff2?url";
 import { MotionConfig } from "motion/react";
 
@@ -39,21 +37,7 @@ export const links: Route.LinksFunction = () => [
   },
   {
     rel: "preload",
-    href: interLatinExtWghtNormal,
-    as: "font",
-    type: "font/woff2",
-    crossOrigin: "anonymous",
-  },
-  {
-    rel: "preload",
     href: loraLatinWghtNormal,
-    as: "font",
-    type: "font/woff2",
-    crossOrigin: "anonymous",
-  },
-  {
-    rel: "preload",
-    href: loraLatinExtWghtNormal,
     as: "font",
     type: "font/woff2",
     crossOrigin: "anonymous",
