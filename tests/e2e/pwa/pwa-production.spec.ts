@@ -12,7 +12,14 @@ import {
 } from "#app/features/pwa/pwa-config";
 
 import { test } from "../utils/test";
-import { PWA_TEST_EVENT, PWA_TEST_POSTS, type PwaTestPost } from "./fixtures";
+import {
+  PWA_TEST_ACCOUNT,
+  PWA_TEST_APPEAL,
+  PWA_TEST_EVENT,
+  PWA_TEST_POSTS,
+  PWA_TEST_PROJECT,
+  type PwaTestPost,
+} from "./fixtures";
 
 test.beforeEach(async ({ context }, testInfo) => {
   // Every Playwright test represents an isolated browser, but the production
@@ -147,6 +154,27 @@ test.describe("production PWA", () => {
     }
   });
 
+  test("keeps payment details of a project out of browser storage", async ({ page }) => {
+    await page.goto(`/projekti/${PWA_TEST_PROJECT.slug}`);
+    await expect(page.getByText("1290 0794 0102 8494")).toBeVisible();
+    await waitForAppPwaControl(page);
+    await page.reload();
+    await expect(page.getByText("1290 0794 0102 8494")).toBeVisible();
+
+    await page.goto(`/objave/${PWA_TEST_APPEAL.slug}`);
+    await expect(page.getByText("1290 0794 0102 8494")).toBeVisible();
+    await expectSnapshotIds(page, [PWA_TEST_APPEAL.id]);
+
+    const stored = await readStoredText(page);
+
+    expect(stored).toContain("Pomozimo projekat.");
+    expect(stored).not.toContain(PWA_TEST_ACCOUNT);
+    expect(stored).not.toContain("1290 0794 0102 8494");
+    expect(await readPwaCacheUrls(page)).toEqual([
+      new URL(PWA_OFFLINE_SHELL_PATH, page.url()).href,
+    ]);
+  });
+
   test("stores no route, data, resource, admin, auth, form, Q&A, or announcement responses", async ({
     page,
   }) => {
@@ -178,10 +206,7 @@ test.describe("production PWA", () => {
   });
 });
 
-type SnapshotSummary = {
-  id: string;
-  slug: string;
-};
+type Snapshot = { id: string };
 
 type ManifestResponse = {
   id: string;
@@ -228,14 +253,14 @@ async function expectSnapshotIds(page: Page, expectedIds: readonly string[]): Pr
     .toBe(true);
 }
 
-async function readSnapshots(page: Page): Promise<SnapshotSummary[]> {
+async function readSnapshots(page: Page): Promise<Snapshot[]> {
   return page.evaluate(
     async ({ databaseName, storeName }) => {
       const databases = await indexedDB.databases();
 
       if (databases.every((database) => database.name !== databaseName)) return [];
 
-      return new Promise<SnapshotSummary[]>((resolve, reject) => {
+      return new Promise<Snapshot[]>((resolve, reject) => {
         const openRequest = indexedDB.open(databaseName);
 
         openRequest.addEventListener("error", () => {
@@ -251,13 +276,8 @@ async function readSnapshots(page: Page): Promise<SnapshotSummary[]> {
             reject(recordsRequest.error ?? new Error("Could not read PWA test snapshots."));
           });
           recordsRequest.addEventListener("success", () => {
-            const snapshots = recordsRequest.result.map((record: SnapshotSummary) => ({
-              id: record.id,
-              slug: record.slug,
-            }));
-
             database.close();
-            resolve(snapshots);
+            resolve(recordsRequest.result);
           });
         });
       });
@@ -267,6 +287,28 @@ async function readSnapshots(page: Page): Promise<SnapshotSummary[]> {
       storeName: PWA_POST_SNAPSHOT_STORE,
     },
   );
+}
+
+/** Every saved record and cached response as text. */
+async function readStoredText(page: Page): Promise<string> {
+  const snapshots = await readSnapshots(page);
+  const saved = await page.evaluate(async () => {
+    const texts = [JSON.stringify({ ...localStorage })];
+
+    for (const name of await caches.keys()) {
+      const cache = await caches.open(name);
+
+      for (const request of await cache.keys()) {
+        const response = await cache.match(request);
+
+        if (response) texts.push(await response.text());
+      }
+    }
+
+    return texts;
+  });
+
+  return [JSON.stringify(snapshots), ...saved].join("\n");
 }
 
 async function readPwaCacheUrls(page: Page): Promise<string[]> {

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { EVENT_PRAYERS, type EventTime } from "#app/features/posts/post-event";
 import { isValidYmd } from "#app/lib/date";
-import { requiredString } from "#app/lib/form-schema";
+import { optionalText, requiredString } from "#app/lib/form-schema";
 
 export const MAX_EVENT_LOCATION_LENGTH = 160;
 
@@ -32,15 +32,10 @@ export const PostEventSchema = z
     time: z.enum(EVENT_TIME_CHOICES, { error: "Odaberite vrijeme." }),
     start: clockMinute,
     end: clockMinute,
-    location: z
-      .string()
-      .trim()
-      .max(
-        MAX_EVENT_LOCATION_LENGTH,
-        `Mjesto može imati najviše ${MAX_EVENT_LOCATION_LENGTH} znakova.`,
-      )
-      .optional()
-      .transform((value) => (value && value.length > 0 ? value : null)),
+    location: optionalText(
+      MAX_EVENT_LOCATION_LENGTH,
+      `Mjesto može imati najviše ${MAX_EVENT_LOCATION_LENGTH} znakova.`,
+    ),
   })
   .transform(({ id, day, time, start, end, location }, context) => ({
     id: id ?? null,

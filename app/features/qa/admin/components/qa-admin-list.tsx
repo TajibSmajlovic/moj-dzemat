@@ -1,13 +1,13 @@
 import { Link } from "react-router";
 
-import { Eye, EyeOff, MessageCircle, Pencil } from "lucide-react";
+import { CircleCheck, Eye, EyeOff, MessageCircle, Pencil } from "lucide-react";
 
 import { AdminPanel } from "#app/components/admin/admin-panel";
 import { DeleteRecordButton } from "#app/components/admin/delete-record-button";
-import { EmptyState } from "#app/components/admin/empty-state";
 import { IconActionButton } from "#app/components/admin/icon-action-button";
 import { OptimisticToggleIconButton } from "#app/components/admin/optimistic-toggle-button";
 import { PaginationControls } from "#app/components/admin/pagination-controls";
+import { EmptyState } from "#app/components/empty-state";
 import {
   Table,
   TableBody,
@@ -42,6 +42,7 @@ export function QaAdminList({
   if (questions.length === 0) {
     return (
       <EmptyState
+        icon={tab === "neodgovorena" ? CircleCheck : MessageCircle}
         heading={tab === "neodgovorena" ? "Nema neodgovorenih pitanja" : "Nema odgovorenih pitanja"}
         description={
           tab === "neodgovorena"

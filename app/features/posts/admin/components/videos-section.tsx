@@ -112,11 +112,10 @@ function VideoRow({
         />
         <Button
           type="button"
-          variant="ghost"
+          variant="remove"
           size="icon"
           aria-label={`Ukloni video ${index + 1}`}
           onClick={onRemove}
-          className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
         >
           <Trash2 className="h-4 w-4" aria-hidden="true" />
         </Button>

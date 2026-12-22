@@ -260,7 +260,7 @@ describe("admin posts list route", () => {
 
       const publish = new FormData();
 
-      publish.set("intent", "toggle-status");
+      publish.set("intent", "publish");
       publish.set("id", draft.id);
 
       const publishResult = await callAction(publish, context);
@@ -273,7 +273,7 @@ describe("admin posts list route", () => {
 
       const unpublish = new FormData();
 
-      unpublish.set("intent", "toggle-status");
+      unpublish.set("intent", "hide");
       unpublish.set("id", draft.id);
 
       const unpublishResult = await callAction(unpublish, context);
@@ -282,6 +282,33 @@ describe("admin posts list route", () => {
       const hiddenPost = await prisma.post.findUnique({ where: { id: draft.id } });
 
       expect(hiddenPost?.status).toBe("draft");
+    });
+
+    it("changes nothing when a second editor makes the same choice", async () => {
+      const post = await createPost({
+        authorId: userId,
+        status: "published",
+        publishedAt: new Date("2026-04-01T10:00:00Z"),
+      });
+
+      const choose = async (intent: "publish" | "hide") => {
+        const formData = new FormData();
+
+        formData.set("intent", intent);
+        formData.set("id", post.id);
+        await callAction(formData, context);
+
+        return prisma.post.findUnique({
+          where: { id: post.id },
+          select: { status: true, publishedAt: true },
+        });
+      };
+
+      const { publishedAt } = post;
+
+      expect(await choose("publish")).toEqual({ status: "published", publishedAt });
+      expect(await choose("hide")).toEqual({ status: "draft", publishedAt });
+      expect(await choose("hide")).toEqual({ status: "draft", publishedAt });
     });
 
     it("keeps the delete action working on paginated results and falls back from an empty last page", async () => {

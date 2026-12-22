@@ -29,7 +29,7 @@ test.describe("event times in posts", () => {
 
   test("an editor enters a two-day event once and corrects it later", async ({ page }) => {
     await loginAsAdmin(page);
-    await page.goto(adminNewPostHref("obavijest"));
+    await page.goto(adminNewPostHref({ type: "obavijest" }));
     await fillPostForm(page, {
       title: "Upis u novu mektebsku godinu",
       slug: SLUG,
@@ -78,7 +78,7 @@ test.describe("event times in posts", () => {
 
   test("mistakes stay on their field and Enter never adds a row", async ({ page }) => {
     await loginAsAdmin(page);
-    await page.goto(adminNewPostHref("obavijest"));
+    await page.goto(adminNewPostHref({ type: "obavijest" }));
     await fillPostForm(page, { title: "Predavanje", slug: SLUG, body: "Dobro došli." });
     await page.getByRole("button", { name: "Dodaj termin" }).click();
 

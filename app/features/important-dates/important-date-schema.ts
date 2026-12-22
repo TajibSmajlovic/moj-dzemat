@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { isValidYmd } from "#app/lib/date";
-import { requiredString } from "#app/lib/form-schema";
+import { checkbox, optionalText, requiredString } from "#app/lib/form-schema";
 
 export const TITLE_MAX = 120;
 export const DESCRIPTION_MAX = 300;
@@ -14,16 +14,6 @@ export const ImportantDateFormSchema = z.object({
     isValidYmd,
     "Unesite ispravan datum (format: GGGG-MM-DD).",
   ),
-  recursYearly: z
-    .literal("on")
-    .optional()
-    .transform((value) => value === "on"),
-  // Optional. Empty string from the textarea becomes null so we store a clean
-  // value and the public card can branch on `description != null`.
-  description: z
-    .string()
-    .trim()
-    .max(DESCRIPTION_MAX, `Opis može imati najviše ${DESCRIPTION_MAX} znakova.`)
-    .optional()
-    .transform((value) => (value && value.length > 0 ? value : null)),
+  recursYearly: checkbox,
+  description: optionalText(DESCRIPTION_MAX, `Opis može imati najviše ${DESCRIPTION_MAX} znakova.`),
 });

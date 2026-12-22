@@ -21,7 +21,8 @@ them; everyone can read published posts without an account.
   with reduced motion and stops on focus or manual navigation. A single item
   has no playback controls.
 - The homepage previews six posts. Older posts remain available in the archive.
-  The [upcoming list](#event-times) sits between the feed and the Q&A preview.
+  Below them come the [projects](projects.md#public-pages) editors selected, the
+  [upcoming list](#event-times) and the Q&A preview.
 - A post card crops its photo to fill the full width. A portrait obituary poster
   stays whole, because cropping it could hide the name. The post page always
   shows the whole poster.
@@ -56,7 +57,12 @@ them; everyone can read published posts without an account.
   days means today plus seven. The two highlights have separate last days, and
   the second one turned on starts from the first one's choice.
 - The post list asks the same question before it turns a highlight on, turns it
-  off with one click, and shows the last day beside each running highlight.
+  off with one click, and shows each running highlight with its last day. A
+  highlight without a limit shows only its name.
+- Publishing from the list or the preview asks first and says when subscribers
+  will be notified, because a sent notification cannot be taken back.
+  Hiding asks too, because publishing again gives a new date. When two editors
+  make the same choice, the second one changes nothing.
 - The date the editor saw is what is saved, so later edits do not extend it. An
   expired highlight reads as off in the list and the form. A draft's last day
   counts from the save, not from its later publication.
@@ -100,6 +106,13 @@ the date once and never repeats it under important dates.
   the file are never cached.
 - An event time sends no notification of its own.
 
+## Projects
+
+A post can belong to one project, chosen in the post settings or on the project
+page. Its public page then links to the project while the project is published,
+and a sergija also shows the project's current ways to help. The rules live in
+[the project specification](projects.md#phases-news-and-photos).
+
 ## New post templates
 
 - A new post starts with its type: `/admin/objave/nova` asks what is being
@@ -111,7 +124,8 @@ the date once and never repeats it under important dates.
     Push is enabled.
   - Hutba: the title `Hutba - `.
   - Sergija: an "Uplate" block with the bank details from the contact
-    settings, only when an account is set and shown publicly.
+    settings, only when an account is set and shown publicly. A sergija for a
+    project starts without it.
   - Obavijest and priča: an empty form.
 - Every template value is a suggestion. A template or a photo reading fills a
   field only while the editor has not changed it or it is blank. Switching the

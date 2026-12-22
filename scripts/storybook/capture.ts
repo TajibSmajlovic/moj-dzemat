@@ -193,7 +193,7 @@ async function screenshot(page: Page, subject: Locator, id: string, size: View[0
     size !== "Desktop" &&
     [
       "layout--header",
-      "layout--active-navigation",
+      "layout--header-with-projects",
       "layout--mobile-header",
       "layout--page",
     ].includes(id);

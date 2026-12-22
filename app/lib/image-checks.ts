@@ -1,4 +1,3 @@
-import { MAX_IMAGES_PER_POST } from "#app/features/posts/post-schema";
 import { MAX_REQUEST_BYTES, MAX_UPLOAD_BYTES } from "#app/lib/upload-limits";
 
 export const ACCEPTED_IMAGE_TYPES = "image/jpeg,image/png,image/webp";
@@ -18,7 +17,7 @@ type ImageCheck = { accepted: File[]; refusals: string[] };
  */
 export function checkNewImages(
   files: File[],
-  { kept, slots }: { kept: File[]; slots: number },
+  { kept, slots, fullMessage }: { kept: File[]; slots: number; fullMessage: string },
 ): ImageCheck {
   const accepted: File[] = [];
   const refusals: string[] = [];
@@ -28,6 +27,7 @@ export function checkNewImages(
     const reason = refusalReason(file, {
       slotsLeft: slots - kept.length - accepted.length,
       totalBytes,
+      fullMessage,
     });
 
     if (reason) {
@@ -44,7 +44,11 @@ export function checkNewImages(
 
 function refusalReason(
   file: File,
-  { slotsLeft, totalBytes }: { slotsLeft: number; totalBytes: number },
+  {
+    slotsLeft,
+    totalBytes,
+    fullMessage,
+  }: { slotsLeft: number; totalBytes: number; fullMessage: string },
 ): string | null {
   if (!ACCEPTED_IMAGE_TYPES.split(",").includes(file.type)) {
     return "Ovaj format nije podržan. Koristite JPEG, PNG ili WebP.";
@@ -54,9 +58,7 @@ function refusalReason(
     return `Slika je veća od ${MAX_UPLOAD_BYTES / MB} MB.`;
   }
 
-  if (slotsLeft <= 0) {
-    return `Objava može imati najviše ${MAX_IMAGES_PER_POST} slike.`;
-  }
+  if (slotsLeft <= 0) return fullMessage;
 
   if (totalBytes + file.size > MAX_NEW_IMAGES_BYTES) {
     return `Nove slike zajedno mogu imati najviše ${MAX_NEW_IMAGES_BYTES / MB} MB. Dodajte manju sliku.`;

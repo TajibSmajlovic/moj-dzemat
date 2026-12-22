@@ -1,7 +1,14 @@
 import { useRef, useState } from "react";
 import { href, Link, useLocation } from "react-router";
 
-import { ContactRound, HelpCircle, Home, LockKeyhole, Newspaper } from "lucide-react";
+import {
+  ContactRound,
+  DraftingCompass,
+  HelpCircle,
+  Home,
+  LockKeyhole,
+  Newspaper,
+} from "lucide-react";
 import { useMotionValueEvent, useScroll } from "motion/react";
 
 import { SiteLogo } from "#app/components/icons/site-logo";
@@ -16,6 +23,7 @@ import { PublicTransitionLink } from "#app/platform/view-transitions/public-tran
 const items = [
   { label: "Početna", to: href("/"), Icon: Home },
   { label: "Objave", to: href("/objave"), Icon: Newspaper },
+  { label: "Projekti", to: href("/projekti"), Icon: DraftingCompass },
   {
     label: "Pitanja i odgovori",
     short: "Pitanja",
@@ -27,19 +35,23 @@ const items = [
 const headerButton =
   "size-[44px] lg:size-10 rounded-full border-border bg-background shadow-xs hover:bg-accent backdrop-blur-none dark:border-input dark:bg-input/30 dark:shadow-xs";
 
-function Navigation({ mobile = false }: { mobile?: boolean }) {
+function Navigation({ mobile = false, showProjects }: { mobile?: boolean; showProjects: boolean }) {
   const { pathname } = useLocation();
+  const visibleItems = showProjects ? items : items.filter(({ to }) => to !== href("/projekti"));
 
   return (
     <nav
       aria-label={mobile ? "Mobilna navigacija" : "Glavna navigacija"}
       className={
         mobile
-          ? "public-mobile-nav bg-card border-border/70 @container fixed inset-x-1.5 bottom-[calc(0.375rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-xl grid-cols-4 gap-0.5 rounded-full border p-1 shadow-md lg:hidden"
+          ? cn(
+              "public-mobile-nav bg-card border-border/70 @container fixed inset-x-1.5 bottom-[calc(0.375rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-xl gap-0.5 rounded-full border p-1 shadow-md lg:hidden",
+              showProjects ? "grid-cols-10" : "grid-cols-4",
+            )
           : "border-border/70 bg-card/75 hidden items-center gap-1 rounded-full border p-1 shadow-sm lg:flex"
       }
     >
-      {items.map(({ label, short = label, to, Icon }) => {
+      {visibleItems.map(({ label, short = label, to, Icon }) => {
         const active = pathname === to || pathname.startsWith(to + "/");
 
         return (
@@ -51,15 +63,22 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
             className={cn(
               "focus-visible:ring-ring flex min-w-0 items-center justify-center gap-1 rounded-full font-medium transition-colors focus-visible:ring-2",
               mobile
-                ? "min-h-12 flex-col px-0.5 py-1 text-xs @max-[16rem]:col-span-2 @max-[16rem]:min-h-[max(44px,1.75rem)] @max-[16rem]:flex-row @max-[16rem]:py-0 @max-[16rem]:[&_svg]:size-[20px]"
-                : "h-9 gap-2 px-3.5 text-sm",
+                ? "min-h-12 flex-col px-0.5 py-1 text-xs @max-[16rem]:min-h-[max(44px,1.75rem)] @max-[16rem]:flex-row @max-[16rem]:py-0 @max-[16rem]:[&_svg]:size-[20px]"
+                : cn("h-9 gap-2 text-sm", showProjects ? "px-2.5" : "px-3.5"),
+              // Enlarged text folds the bar into rows of two. Five links need a third row,
+              // so each keeps only the height a finger needs.
+              mobile &&
+                (showProjects
+                  ? "col-span-2 @max-[16rem]:col-span-5 @max-[16rem]:min-h-[44px]"
+                  : "@max-[16rem]:col-span-2"),
               active
                 ? "bg-primary text-primary-foreground shadow-sm"
                 : "text-muted-foreground hover:bg-accent/70 hover:text-primary active:bg-accent",
             )}
           >
             <Icon aria-hidden="true" className={mobile ? "size-5" : "size-4"} />
-            {mobile ? short : label}
+            {/* With five links the full label would push the džemat name onto a second line. */}
+            {mobile || showProjects ? short : label}
           </PublicTransitionLink>
         );
       })}
@@ -84,9 +103,12 @@ function useTuckedHeader() {
 export function SiteHeader({
   adminHref = href("/prijava"),
   announcement,
+  showProjects = false,
 }: {
   adminHref?: string;
   announcement?: React.ReactNode;
+  /** The link appears with the first published project. */
+  showProjects?: boolean;
 }) {
   const tucked = useTuckedHeader();
   const signedIn = adminHref === href("/admin");
@@ -103,7 +125,7 @@ export function SiteHeader({
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-[min(3vw,0.75rem)] py-2.5 sm:px-4 sm:py-3">
             <BrandLink />
             <div className="flex shrink-0 items-center gap-1">
-              <Navigation />
+              <Navigation showProjects={showProjects} />
               <SocialLinks headerButton={headerButton} />
               <ThemeToggle className={headerButton} iconClassName="text-foreground" />
               <Button
@@ -124,7 +146,7 @@ export function SiteHeader({
           <NavigationProgress />
         </header>
       </div>
-      <Navigation mobile />
+      <Navigation mobile showProjects={showProjects} />
     </>
   );
 }

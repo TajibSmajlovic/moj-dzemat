@@ -13,6 +13,7 @@ import { UpcomingHomeSection } from "#app/features/important-dates/components/up
 import { getUpcomingImportantDates } from "#app/features/important-dates/important-dates.server";
 import { upcomingEntries, type UpcomingEntry } from "#app/features/important-dates/upcoming";
 import { FeaturedPosts } from "#app/features/posts/components/featured-posts";
+import { NoPosts } from "#app/features/posts/components/no-posts";
 import { PostCard } from "#app/features/posts/components/post-card";
 import { PostFilter } from "#app/features/posts/components/post-filter";
 import { eventDayPosition, eventTimeLabel } from "#app/features/posts/post-event";
@@ -26,6 +27,8 @@ import {
   getPublicPostCards,
   HOME_POST_LIMIT,
 } from "#app/features/posts/public-posts.server";
+import { ProjectsHomeSection } from "#app/features/projects/components/projects-home-section";
+import { getHomeProjectCards } from "#app/features/projects/public-projects.server";
 import { QaHomePreview } from "#app/features/qa/components/qa-home-preview";
 import { getPublicAnsweredQuestions, QA_HOME_PREVIEW_LIMIT } from "#app/features/qa/qa.server";
 import { SITE_DESCRIPTION, SITE_NAME } from "#app/lib/branding";
@@ -75,8 +78,9 @@ export async function loader({ url }: Route.LoaderArgs) {
   const importantDatesPromise = getUpcomingImportantDates(nextYear);
   const upcomingPostsPromise = getUpcomingPosts(nextYear);
   const communityInfoPromise = getPublicCommunityInfo();
+  const projectsPromise = getHomeProjectCards();
 
-  const [featured, posts, qaPreview, importantDates, upcomingPosts, communityInfo] =
+  const [featured, posts, qaPreview, importantDates, upcomingPosts, communityInfo, projects] =
     await Promise.all([
       featuredPromise,
       postsPromise,
@@ -84,6 +88,7 @@ export async function loader({ url }: Route.LoaderArgs) {
       importantDatesPromise,
       upcomingPostsPromise,
       communityInfoPromise,
+      projectsPromise,
     ]);
   const siteUrl = env().APP_URL;
 
@@ -97,6 +102,7 @@ export async function loader({ url }: Route.LoaderArgs) {
       upcomingPosts.map((post) => toUpcomingEntry(post, siteUrl)),
     ),
     communityInfo,
+    projects,
     activeType,
   };
 }
@@ -119,7 +125,8 @@ function toUpcomingEntry({ next, later, ...post }: UpcomingPost, siteUrl: string
 }
 
 export default function HomePage({ loaderData }: Route.ComponentProps) {
-  const { posts, featured, qaPreview, upcoming, todayYmd, communityInfo, activeType } = loaderData;
+  const { posts, featured, projects, qaPreview, upcoming, todayYmd, communityInfo, activeType } =
+    loaderData;
   const siteUrl = useRootSiteUrl();
   const suppressRouteMotion = useSuppressPublicRouteMotion();
   const softFadeMotion = useEntranceMotion(softFade, suppressRouteMotion);
@@ -149,25 +156,28 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
             ))}
           </section>
         ) : (
-          <motion.div {...softFadeMotion} className="py-20 text-center">
-            <p className="text-muted-foreground text-lg text-pretty hyphens-auto">
-              Nema objava u ovoj kategoriji.
-            </p>
+          <motion.div {...softFadeMotion}>
+            <NoPosts activeType={activeType} />
           </motion.div>
         )}
 
-        <div className="mt-6 flex justify-center sm:mt-8">
-          <Button
-            asChild
-            size="lg"
-            className="h-auto min-h-10 max-w-full rounded-full px-6 text-balance whitespace-normal shadow-sm"
-          >
-            <PublicTransitionLink to={href("/objave")} prefetch="intent">
-              Pogledaj sve objave
-              <ArrowRight className="h-4 w-4" />
-            </PublicTransitionLink>
-          </Button>
-        </div>
+        {/* Without any post the archive would only repeat that there are none. */}
+        {activeType === "all" && posts.length === 0 ? null : (
+          <div className="mt-6 flex justify-center sm:mt-8">
+            <Button
+              asChild
+              size="lg"
+              className="h-auto min-h-10 max-w-full rounded-full px-6 text-balance whitespace-normal shadow-sm"
+            >
+              <PublicTransitionLink to={href("/objave")} prefetch="intent">
+                Pogledaj sve objave
+                <ArrowRight className="h-4 w-4" />
+              </PublicTransitionLink>
+            </Button>
+          </div>
+        )}
+
+        <ProjectsHomeSection projects={projects} />
 
         <UpcomingHomeSection entries={upcoming} todayYmd={todayYmd} />
 

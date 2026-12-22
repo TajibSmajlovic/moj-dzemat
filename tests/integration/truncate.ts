@@ -15,6 +15,8 @@ export async function truncateAllTables() {
   await prisma.postVideo.deleteMany();
   await prisma.postEvent.deleteMany();
   await prisma.post.deleteMany();
+  await prisma.projectFundingEntry.deleteMany();
+  await prisma.project.deleteMany();
   await prisma.session.deleteMany();
   await prisma.password.deleteMany();
   await prisma.user.deleteMany();

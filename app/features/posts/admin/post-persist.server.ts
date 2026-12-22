@@ -1,13 +1,8 @@
 import { savePostEvents } from "#app/features/posts/admin/post-event-persist.server";
-import {
-  createImageRows,
-  type ImageAltTextUpdate,
-  type ProcessedPostImage,
-} from "#app/features/posts/admin/post-images.server";
+import { createImageRows } from "#app/features/posts/admin/post-images.server";
 import { reconcilePostVideos } from "#app/features/posts/admin/post-videos.server";
 import type { SubmittedPostEvent } from "#app/features/posts/post-event-schema";
 import { postNotificationResolverHref } from "#app/features/posts/post-routes";
-import { suffixedSlug } from "#app/features/posts/post-slug";
 import type { PostStatusValue } from "#app/features/posts/post-status";
 import type { PostTypeValue } from "#app/features/posts/post-type";
 import type { ParsedVideo } from "#app/features/posts/post-video";
@@ -17,8 +12,10 @@ import {
   recordFirstPublicationDecision,
   type PublicationDecision,
 } from "#app/features/web-push/post-publication.server";
+import { freeSlug } from "#app/lib/slugify";
 import { isPrismaKnownRequestError, prisma } from "#app/server/db.server";
 import { FormError } from "#app/server/form-error.server";
+import type { ImageAltTextUpdate, ProcessedUpload } from "#app/server/image-upload.server";
 
 /**
    Single source of truth for "write a post to the DB". Wraps the slug
@@ -38,7 +35,8 @@ export type PersistPostArgs = {
   notifyOnPublish: boolean;
   pinned: boolean;
   pinnedUntil: Date | null;
-  processedImages: ProcessedPostImage[];
+  processedImages: ProcessedUpload[];
+  projectId: string | null;
   imageAltTextUpdates: ImageAltTextUpdate[];
   slug: string;
   /**
@@ -74,6 +72,7 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
       pinned,
       pinnedUntil,
       processedImages,
+      projectId,
       imageAltTextUpdates,
       slugOnConflict,
       status,
@@ -88,15 +87,20 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
         select: { id: true },
       })) !== null;
 
-    let slug = args.slug;
+    const slug = slugOnConflict === "suffix" ? await freeSlug(args.slug, isTaken) : args.slug;
 
-    if (slugOnConflict === "suffix") {
-      for (let attempt = 2; await isTaken(slug); attempt += 1) {
-        slug = suffixedSlug(args.slug, attempt);
-      }
-    } else if (await isTaken(slug)) {
+    if (slugOnConflict === "reject" && (await isTaken(slug))) {
       throw new FormError("Ovaj dio URL-a je već zauzet. Odaberite drugi.", {
         fieldErrors: { slug: ["Slug je već zauzet. Odaberite drugi."] },
+      });
+    }
+
+    if (
+      projectId &&
+      !(await tx.project.findUnique({ where: { id: projectId }, select: { id: true } }))
+    ) {
+      throw new FormError("Odabrani projekat više ne postoji. Odaberite drugi.", {
+        fieldErrors: { projectId: ["Projekat više ne postoji. Odaberite drugi."] },
       });
     }
 
@@ -125,6 +129,7 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
               pinned,
               pinnedUntil,
               notifyOnPublish,
+              projectId,
               status,
               ...(shouldStampPublishedAt && { publishedAt: now }),
             },
@@ -147,6 +152,7 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
               pinned,
               pinnedUntil,
               notifyOnPublish,
+              projectId,
               status,
               authorId,
               ...(status === "published" && { publishedAt: now }),

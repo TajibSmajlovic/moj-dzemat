@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 
-import { RichEditor } from "#app/features/posts/admin/components/rich-editor";
+import { RichEditor } from "#app/components/forms/rich-editor";
 
 function EditorDemo({ disabled = false }: { disabled?: boolean }) {
   const [value, setValue] = useState("<p>Dobro došli u našu zajednicu.</p>");

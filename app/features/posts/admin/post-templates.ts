@@ -1,13 +1,13 @@
 import { OBITUARY_TITLE_START } from "#app/features/posts/admin/obituary-name";
-import { escapeHtml } from "#app/features/posts/plain-text-html";
 import type { PostTypeValue } from "#app/features/posts/post-type";
+import { escapeHtml } from "#app/lib/plain-text-html";
 
 /**
    What a new post of each type starts with. Templates only prefill the
    ordinary form fields; nothing about them is stored with the post.
  */
 
-export type BankDetails = { account: string; beneficiary: string | null; bankName: string | null };
+type BankDetails = { account: string; recipient: string; bank: string | null };
 
 export type TemplateContext = {
   /** Present only when the community shows its bank account publicly. */
@@ -103,10 +103,10 @@ export function isBareTitleStart(type: PostTypeValue, title: string): boolean {
   return start.length > 0 && title.trim() === start;
 }
 
-function bankBlock({ account, beneficiary, bankName }: BankDetails): string {
+function bankBlock({ account, recipient, bank }: BankDetails): string {
   const lines = [
-    beneficiary ? `Primalac: ${beneficiary}` : null,
-    bankName ? `Banka: ${bankName}` : null,
+    `Primalac: ${recipient}`,
+    bank ? `Banka: ${bank}` : null,
     `Broj računa: ${account}`,
   ].filter((line) => line !== null);
 

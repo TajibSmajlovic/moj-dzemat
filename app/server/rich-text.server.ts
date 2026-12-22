@@ -1,10 +1,9 @@
 import sanitizeHtml from "sanitize-html";
 
-import { bodyAsHtml } from "#app/features/posts/plain-text-html";
-import { normalizeNonBreakingSpaces } from "#app/features/posts/post-excerpt";
+import { bodyAsHtml, normalizeNonBreakingSpaces } from "#app/lib/plain-text-html";
 
 /**
-   Server-side HTML sanitizer for post bodies.
+   Server-side HTML sanitizer for text written in the admin rich editor.
 
    The admin rich-text editor (Tiptap StarterKit + Underline + Link +
    TextAlign + Typography) emits a constrained tag/attribute set. This
@@ -90,10 +89,10 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
 };
 
 /**
- * Canonicalise + sanitize a post body. Returns HTML safe to pass
+ * Canonicalise + sanitize rich text. Returns HTML safe to pass
  * directly to `dangerouslySetInnerHTML`.
  */
-export function sanitizePostBody(rawBody: string): string {
+export function sanitizeRichText(rawBody: string): string {
   const normalized = normalizeNonBreakingSpaces(rawBody).trim();
 
   if (!normalized) return "";

@@ -2,6 +2,7 @@ import type { Prisma } from "#generated/prisma/client";
 
 import { withRunningHighlights } from "#app/features/posts/post-highlight";
 import { findPostsPinnedFirst } from "#app/features/posts/post-highlight.server";
+import { postsThatWouldNotify } from "#app/features/web-push/post-publication.server";
 import { ADMIN_POSTS_PAGE_SIZE, getPaginationState } from "#app/lib/pagination";
 import { prisma } from "#app/server/db.server";
 
@@ -11,6 +12,7 @@ const adminPostListSelect = {
   title: true,
   type: true,
   status: true,
+  notifyOnPublish: true,
   publishedAt: true,
   featured: true,
   featuredUntil: true,
@@ -39,5 +41,13 @@ export async function getAdminPostListPage({ page }: { page: number }) {
     { where: {}, skip: pagination.skip, take: pagination.pageSize },
   );
 
-  return { posts: posts.map((post) => withRunningHighlights(post)), pagination };
+  const notifying = await postsThatWouldNotify(posts);
+
+  return {
+    posts: posts.map(({ notifyOnPublish: _preference, ...post }) => ({
+      ...withRunningHighlights(post),
+      notifiesOnPublish: notifying.has(post.id),
+    })),
+    pagination,
+  };
 }

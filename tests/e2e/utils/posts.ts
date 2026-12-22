@@ -35,7 +35,7 @@ export async function createPostThroughAdmin(
     type?: PostTypeValue;
   },
 ) {
-  await page.goto(adminNewPostHref(options.type ?? "obavijest"));
+  await page.goto(adminNewPostHref({ type: options.type ?? "obavijest" }));
   await expect(page).toHaveURL(ADMIN_POST_NEW_URL);
 
   await fillPostForm(page, {

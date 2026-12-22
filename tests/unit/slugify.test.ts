@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { slugify } from "#app/lib/slugify";
+import { freeSlug, slugify } from "#app/lib/slugify";
 
 describe("slugify", () => {
   it("lowercases and replaces whitespace with dashes", () => {
@@ -38,5 +38,25 @@ describe("slugify", () => {
 
   it("returns empty string when nothing survives", () => {
     expect(slugify("!!!")).toBe("");
+  });
+});
+
+function takenOnly(...taken: string[]) {
+  return (slug: string) => Promise.resolve(taken.includes(slug));
+}
+
+describe("freeSlug", () => {
+  it("keeps a free slug and numbers a taken one", async () => {
+    expect(await freeSlug("hutba-petak", takenOnly())).toBe("hutba-petak");
+    expect(await freeSlug("hutba-petak", takenOnly("hutba-petak", "hutba-petak-2"))).toBe(
+      "hutba-petak-3",
+    );
+  });
+
+  it("shortens the base at a word boundary so the number fits in 80 characters", async () => {
+    const base = `${"rijec-".repeat(13)}kr`;
+
+    expect(base).toHaveLength(80);
+    expect(await freeSlug(base, takenOnly(base))).toBe(`${"rijec-".repeat(12)}rijec-2`);
   });
 });

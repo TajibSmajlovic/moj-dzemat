@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkNewImages } from "#app/features/posts/admin/new-image-checks";
+import { checkNewImages } from "#app/lib/image-checks";
 
 const MB = 1024 * 1024;
 
@@ -21,7 +21,7 @@ describe("checkNewImages", () => {
         file("IMG_0001.HEIC", "image/heic"),
         file("velika.png", "image/png", 16),
       ],
-      { kept: [], slots: 3 },
+      { kept: [], slots: 3, fullMessage: "Nema mjesta." },
     );
 
     expect(result.accepted.map((accepted) => accepted.name)).toEqual(["smrtovnica.jpg"]);
@@ -35,16 +35,18 @@ describe("checkNewImages", () => {
     const result = checkNewImages([file("a.jpg", "image/jpeg"), file("b.webp", "image/webp")], {
       kept: [file("vec-dodana.jpg", "image/jpeg")],
       slots: 2,
+      fullMessage: "Nema mjesta.",
     });
 
     expect(result.accepted.map((accepted) => accepted.name)).toEqual(["a.jpg"]);
-    expect(result.refusals).toEqual(["b.webp: Objava može imati najviše 3 slike."]);
+    expect(result.refusals).toEqual(["b.webp: Nema mjesta."]);
   });
 
   it("refuses a photo that would make the request too large", () => {
     const result = checkNewImages([file("treca.jpg", "image/jpeg", 6)], {
       kept: [file("prva.jpg", "image/jpeg", 7), file("druga.jpg", "image/jpeg", 7)],
       slots: 3,
+      fullMessage: "Nema mjesta.",
     });
 
     expect(result.accepted).toEqual([]);

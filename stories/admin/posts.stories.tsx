@@ -20,20 +20,33 @@ const meta = {
     docs: {
       description: {
         component:
-          "The real post list, type picker and Conform/Tiptap form. Create starts from the chosen type's template, validates in the browser and submits to a local action. Edit uses fixed record/media fixtures; Saving demonstrates a pending route. No database, upload endpoint, photo reader or notification is contacted.",
+          "The real post list, type picker and Conform/Tiptap form. Create starts from the chosen type's template, validates in the browser and submits to a local action. Edit uses fixed record/media fixtures. No database, upload endpoint, photo reader or notification is contacted.",
       },
     },
   },
 } satisfies Meta;
 
 export default meta;
+
+/** The list draws every post as a row and as a card, and shows one of them. */
+function visibleButton(canvasElement: HTMLElement, name: string) {
+  const button = within(canvasElement)
+    .getAllByRole("button", { name })
+    .find((candidate) => candidate.checkVisibility());
+
+  if (!button) throw new Error(`The list must show the button "${name}".`);
+
+  return button;
+}
+
 export const List: StoryObj = {
   render: () => (
     <PostsAdminTable
       posts={[
-        post,
+        { ...post, notifiesOnPublish: false },
         {
           ...post,
+          notifiesOnPublish: true,
           id: "second",
           title: "Radionica za djecu",
           status: "draft",
@@ -47,17 +60,25 @@ export const List: StoryObj = {
       getPageHref={(page) => "/admin/objave?page=" + page}
     />
   ),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(visibleButton(canvasElement, "Sakrij objavu"));
+    await expect(await screen.findByRole("alertdialog")).toHaveTextContent(
+      "dobit će novi datum objave",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Odustani" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+
+    await userEvent.click(visibleButton(canvasElement, "Objavi"));
+    await expect(
+      await screen.findByRole("alertdialog", { name: "Objaviti i poslati obavijest?" }),
+    ).toHaveTextContent("poslana obavijest se ne može povući");
+    await userEvent.click(screen.getByRole("button", { name: "Odustani" }));
+  },
 };
 export const HighlightFromList: StoryObj = {
   ...List,
   play: async ({ canvasElement }) => {
-    const button = within(canvasElement)
-      .getAllByRole("button", { name: "Istakni" })
-      .find((candidate) => candidate.checkVisibility());
-
-    if (!button) throw new Error("The list must show an Istakni button.");
-
-    await userEvent.click(button);
+    await userEvent.click(visibleButton(canvasElement, "Istakni"));
 
     const alertDialog = await screen.findByRole("alertdialog", { name: "Istakni objavu" });
 
@@ -89,7 +110,7 @@ export const Empty: StoryObj = {
 const templateContext: TemplateContext = { bankDetails: null, webPushEnabled: true };
 
 export const TypePicker: StoryObj = {
-  render: () => <PostTypePicker typeHref={adminNewPostHref} />,
+  render: () => <PostTypePicker typeHref={(type) => adminNewPostHref({ type })} />,
 };
 
 function CreateDemo({
@@ -103,7 +124,8 @@ function CreateDemo({
 
   return (
     <PostForm
-      newPost={{ type, templateContext: context }}
+      newPost={{ type, templateContext: context, projectId: null }}
+      projects={[]}
       webPushEnabled={context.webPushEnabled}
       submitting={navigation.state !== "idle"}
       cancelTo="/admin/objave"
@@ -157,8 +179,8 @@ export const CreateSergija: StoryObj = {
         ...templateContext,
         bankDetails: {
           account: "1234567890123456",
-          beneficiary: "Medžlis Islamske zajednice",
-          bankName: "Primjer banka d.d.",
+          recipient: "Medžlis Islamske zajednice",
+          bank: "Primjer banka d.d.",
         },
       }}
     />
@@ -218,15 +240,6 @@ export const EventRows: StoryObj = {
   },
 };
 export const Edit: StoryObj = {
-  render: () => <PostForm post={post} webPushEnabled cancelTo="/admin/objave" />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-
-    await expect(canvas.getByRole("checkbox", { name: "Pošalji obavijest" })).toBeDisabled();
-    await expect(canvas.getByText("Obavijest se neće poslati.")).toBeVisible();
-  },
-};
-export const EditHighlighted: StoryObj = {
   render: () => (
     <PostForm
       post={{
@@ -234,6 +247,7 @@ export const EditHighlighted: StoryObj = {
         featured: { lastDay: new Date("2030-09-13T00:00:00Z") },
         pinned: { lastDay: null },
       }}
+      projects={[]}
       webPushEnabled
       cancelTo="/admin/objave"
     />
@@ -243,10 +257,9 @@ export const EditHighlighted: StoryObj = {
 
     await expect(canvas.getByText("petak, 13. septembar 2030.")).toBeVisible();
     await expect(canvas.getByText("Ostaje dok je sami ne uklonite.")).toBeVisible();
+    await expect(canvas.getByRole("checkbox", { name: "Pošalji obavijest" })).toBeDisabled();
+    await expect(canvas.getByText("Obavijest se neće poslati.")).toBeVisible();
   },
-};
-export const Saving: StoryObj = {
-  render: () => <PostForm post={post} webPushEnabled submitting cancelTo="/admin/objave" />,
 };
 
 export const Validation: StoryObj = {

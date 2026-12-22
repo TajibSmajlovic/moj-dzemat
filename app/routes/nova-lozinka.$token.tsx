@@ -22,6 +22,7 @@ import { DEFAULT_LOGGED_IN_REDIRECT } from "#app/features/auth/auth-routes";
 import { hashPassword, startSessionFor, validateNewPassword } from "#app/features/auth/auth.server";
 import { resetPassword } from "#app/features/auth/reset-password.server";
 import { verifyResetToken } from "#app/features/auth/reset-token.server";
+import { hasPublicProjects } from "#app/features/projects/public-projects.server";
 import { formatPageTitle } from "#app/lib/branding";
 import { passwordField, requiredString } from "#app/lib/form-schema";
 import { buildNoindexMeta } from "#app/lib/seo";
@@ -50,21 +51,22 @@ export function meta() {
 }
 
 export async function loader({ params }: Route.LoaderArgs) {
-  const [verification, announcement] = await Promise.all([
+  const [verification, announcement, showProjects] = await Promise.all([
     verifyResetToken(params.token),
     getActiveAnnouncement(),
+    hasPublicProjects(),
   ]);
 
   if (!verification.ok) {
     logger.warn({ reason: verification.reason }, "password reset page opened with invalid token");
 
     return data(
-      { invalid: true as const, honeypot: honeypotToken(), announcement },
+      { invalid: true as const, honeypot: honeypotToken(), announcement, showProjects },
       { status: 400 },
     );
   }
 
-  return { invalid: false as const, honeypot: honeypotToken(), announcement };
+  return { invalid: false as const, honeypot: honeypotToken(), announcement, showProjects };
 }
 
 export async function action({ params, request }: Route.ActionArgs) {
@@ -137,6 +139,7 @@ export default function NewPasswordPage({ actionData, loaderData }: Route.Compon
     return (
       <PublicAuthShell
         announcement={loaderData.announcement}
+        showProjects={loaderData.showProjects}
         eyebrow="Siguran pristup"
         title="Link nije važeći"
         description="Ovaj link je istekao, već iskorišten ili više ne odgovara trenutnom stanju naloga."
@@ -173,6 +176,7 @@ export default function NewPasswordPage({ actionData, loaderData }: Route.Compon
   return (
     <PublicAuthShell
       announcement={loaderData.announcement}
+      showProjects={loaderData.showProjects}
       eyebrow="Admin pristup"
       title="Postavite novu lozinku"
       description="Odaberite novu lozinku za admin nalog. Kada je sačuvate, odmah ćemo vas prijaviti."

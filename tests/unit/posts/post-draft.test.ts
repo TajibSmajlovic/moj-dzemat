@@ -11,7 +11,7 @@ import {
 } from "#app/features/posts/admin/post-draft";
 
 const context = {
-  bankDetails: { account: "1234567890123456", beneficiary: "Džemat Primjer", bankName: "Banka" },
+  bankDetails: { account: "1234567890123456", recipient: "Džemat Primjer", bank: "Banka" },
   webPushEnabled: true,
 };
 
@@ -60,6 +60,30 @@ describe("post draft", () => {
       "<h3>Uplate</h3><p>Primalac: Džemat Primjer<br>Banka: Banka<br>Broj računa: 1234567890123456</p>",
     );
     expect(newPostDraft("sergija", { ...context, bankDetails: null }).body.value).toBe("");
+  });
+
+  it("leaves bank details out of a project's sergija while its text is untouched", () => {
+    const bankBlock = newPostDraft("sergija", context).body.value;
+    const inProject = apply(newPostDraft("sergija", context), {
+      kind: "project-changed",
+      projectId: "divanhana",
+      context,
+    });
+
+    expect(newPostDraft("sergija", context, "divanhana").body.value).toBe("");
+    expect(inProject.body.value).toBe("");
+    expect(apply(inProject, { kind: "project-changed", projectId: null, context }).body.value).toBe(
+      bankBlock,
+    );
+
+    const typed = apply(
+      newPostDraft("sergija", context),
+      { kind: "body-edited", value: "<p>Pomozimo.</p>" },
+      { kind: "project-changed", projectId: "divanhana", context },
+    );
+
+    expect(typed.body.value).toBe("<p>Pomozimo.</p>");
+    expect(typed.projectId).toBe("divanhana");
   });
 
   it("follows the title with the slug until the editor types a slug", () => {
@@ -197,6 +221,7 @@ describe("post draft", () => {
         body: "<p>Tekst.</p>",
         published: true,
         notifyOnPublish: false,
+        projectId: null,
       }),
       { kind: "type-changed", type: "smrtovnica", context },
     );
@@ -216,6 +241,7 @@ describe("post draft", () => {
         body: "Prvi red.\n\nDrugi <red>.",
         published: true,
         notifyOnPublish: false,
+        projectId: null,
       }),
       {
         kind: "text-transcribed",

@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type Locator } from "@playwright/test";
 
 import { prisma } from "../../app/server/db.server";
 import { ensurePosts, POSTS_TITLES, SEEDED_POSTS } from "./fixtures/seed-posts";
@@ -201,20 +201,15 @@ test.describe("featured and pinned posts", () => {
     await page.setViewportSize({ width: 912, height: 1024 });
     await loginAsAdmin(page);
 
-    const top = async (title: string, role: "link" | "button", name: string) => {
-      const card = page.getByRole("article").filter({ hasText: title });
-      const box = await card.getByRole(role, { name, exact: true }).boundingBox();
+    const top = async (title: string, find: (card: Locator) => Locator) => {
+      const box = await find(page.getByRole("article").filter({ hasText: title })).boundingBox();
 
       return Math.round(box?.y ?? NaN);
     };
 
-    // The flagged card needs a second line of badges, so its title starts lower.
-    expect(await top(flagged.title, "link", flagged.title)).toBeGreaterThan(
-      await top(plain.title, "link", plain.title),
-    );
-    expect(await top(plain.title, "button", `Obriši "${plain.title}"`)).toBe(
-      await top(flagged.title, "button", `Obriši "${flagged.title}"`),
-    );
+    // The flagged card has one more line above its date.
+    expect(await top(flagged.title, cardDate)).toBeGreaterThan(await top(plain.title, cardDate));
+    expect(await top(flagged.title, deleteButton)).toBe(await top(plain.title, deleteButton));
   });
 });
 
@@ -278,6 +273,23 @@ test("an editor can reach an obituary from the lock and upload before typing", a
   await expect(page).toHaveURL(/\/admin\/objave$/);
 });
 
+test("admin lists stay tables in a 1280 px window whose scrollbars take up space", async ({
+  page,
+}) => {
+  await loginAsAdmin(page);
+  // The page keeps room for a scrollbar on both sides. That is nothing on macOS and up to
+  // 34 px elsewhere, so leave the page the least it can get on any of them.
+  const gutters = await page.evaluate(() => innerWidth - document.documentElement.offsetWidth);
+
+  await page.setViewportSize({ width: 1280 - 34 + gutters, height: 800 });
+
+  for (const path of ["/admin/objave", "/admin/vazni-datumi"]) {
+    await page.goto(path);
+    await expect(page.getByRole("table")).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+  }
+});
+
 test("editors keep unsaved changes and can discard them explicitly", async ({ page }) => {
   await loginAsAdmin(page);
   const trigger = page.getByRole("button", { name: /Admin meni/ });
@@ -309,3 +321,11 @@ test("editors keep unsaved changes and can discard them explicitly", async ({ pa
   await page.getByRole("button", { name: "Odbaci izmjene" }).click();
   await expect(page).toHaveURL(/\/admin\/objave$/);
 });
+
+function cardDate(card: Locator) {
+  return card.getByText(/^\d{2}\.\d{2}\.\d{4}/);
+}
+
+function deleteButton(card: Locator) {
+  return card.getByRole("button", { name: /^Obriši/ });
+}

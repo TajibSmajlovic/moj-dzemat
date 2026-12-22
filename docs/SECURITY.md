@@ -78,10 +78,15 @@ test-only flags. Environment validation rejects them when enabled in production.
 - Each uploaded image is limited to 15 MiB, checked by content signature,
   decoded with Sharp, orientation-normalized, metadata-stripped, resized to a
   2000 pixel maximum edge, and re-encoded as WebP.
-- Post bodies are sanitized on write to the editor's supported tags and
+- Post and project bodies are sanitized on write to the editor's supported tags and
   text-alignment styles. Links may be relative or use `http`, `https`, or
   `mailto`; protocol-relative URLs and other explicit schemes are rejected.
-- Public queries select only published posts and answered, non-hidden questions.
+- Public queries select only published posts, published projects, and answered,
+  non-hidden questions.
+- Payment details of a project live in their own table and reach visitors only
+  through `app/features/projects/project-contributions.ts`, while the project is
+  published and collecting.
+  The history of amounts and its editors are never part of a public loader.
 - Resource loaders must enforce the same publication and authorization rules as
   the page that references the resource.
 
@@ -101,7 +106,8 @@ test-only flags. Environment validation rejects them when enabled in production.
 - Logged request paths omit query strings and replace password-reset tokens
   with a route placeholder, including route-data requests.
 - Offline post snapshots exclude sessions, admin state, author and media ids,
-  announcements, contact information, and donation details. See
+  announcements, contact information, and payment details that the app adds to a
+  page. See
   [the PWA data boundary](design-docs/pwa-runtime-and-recovery.md#runtime-and-offline-data-boundaries).
 
 ## HTTP and deployment controls

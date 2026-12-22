@@ -70,6 +70,11 @@ export function createActionToast(args: {
   });
 }
 
+/** The result of an action that stays on its page, which then shows the toast. */
+export function toastResult(args: Parameters<typeof createActionToast>[0]) {
+  return { ok: true as const, toast: createActionToast(args) };
+}
+
 type ToastEnvelope = { ok?: unknown; toast?: unknown };
 
 export function hasSuccessToast(value: unknown): value is { ok: true; toast: Toast } {

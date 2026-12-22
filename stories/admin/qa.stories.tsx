@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { QaAdminList } from "#app/features/qa/admin/components/qa-admin-list";
 import { QaAnswerForm } from "#app/features/qa/admin/components/qa-answer-form";
-import { QaQuestionStatusBadge } from "#app/features/qa/admin/components/qa-question-status-badge";
 
 import { question, pagination } from "../fixtures/content";
 const meta = {
@@ -62,14 +61,5 @@ export const Saving: StoryObj = {
       submitting
       cancelTo="/admin/pitanja-i-odgovori"
     />
-  ),
-};
-export const Statuses: StoryObj = {
-  render: () => (
-    <div className="flex flex-wrap gap-3">
-      <QaQuestionStatusBadge question={question} />
-      <QaQuestionStatusBadge question={{ ...question, answer: null }} />
-      <QaQuestionStatusBadge question={{ ...question, isHidden: true }} />
-    </div>
   ),
 };

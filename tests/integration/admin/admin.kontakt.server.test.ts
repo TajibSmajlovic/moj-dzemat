@@ -23,6 +23,17 @@ const callAction = (formData: FormData, context: AdminRouteContext) =>
 const callLoader = (context: AdminRouteContext) =>
   runLoader(contactLoader, { url: ENDPOINT, context });
 
+function saveAccount(context: AdminRouteContext, bankAccount: string, { confirmed = false } = {}) {
+  const formData = new FormData();
+
+  formData.set("intent", "save");
+  formData.set("bankAccount", bankAccount);
+  formData.set("bankBeneficiary", "Džemat Test");
+  if (confirmed) formData.set("confirmAccountChange", "on");
+
+  return callAction(formData, context);
+}
+
 describe("community contact admin route", () => {
   let context: AdminRouteContext;
 
@@ -107,6 +118,24 @@ describe("community contact admin route", () => {
       expect(rows[0]?.imamName).toBe("Hfz. Novi Imam");
       expect(rows[0]?.showImam).toBe(true);
       expect(rows[0]?.showBank).toBe(false);
+    });
+
+    it("saves a different account only with a confirmation", async () => {
+      await createCommunityInfo({ bankAccount: "BA391290079401028494" });
+
+      expect(statusOf(await saveAccount(context, "1290079401028591"))).toBe(400);
+      await expect(prisma.communityInfo.findFirst()).resolves.toMatchObject({
+        bankAccount: "BA391290079401028494",
+      });
+
+      // The same account, typed as a domestic number.
+      expect(statusOf(await saveAccount(context, "1290079401028494"))).toBe(302);
+      expect(statusOf(await saveAccount(context, "1290079401028591", { confirmed: true }))).toBe(
+        302,
+      );
+      await expect(prisma.communityInfo.findFirst()).resolves.toMatchObject({
+        bankAccount: "1290079401028591",
+      });
     });
 
     it("rejects invalid email input", async () => {

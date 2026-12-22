@@ -1,6 +1,3 @@
-const RE_NBSP_ENTITY = /&(?:nbsp|#160|#x0*a0);/gi;
-const NBSP = String.fromCodePoint(160);
-
 const DEFAULT_EXCERPT_CHARS = 450;
 
 const NAMED_HTML_ENTITIES: Record<string, string> = {
@@ -11,10 +8,6 @@ const NAMED_HTML_ENTITIES: Record<string, string> = {
   nbsp: " ",
   quot: '"',
 };
-
-export function normalizeNonBreakingSpaces(value: string): string {
-  return value.replaceAll(RE_NBSP_ENTITY, " ").replaceAll(NBSP, " ");
-}
 
 export function plainExcerpt(body: string, maxChars = DEFAULT_EXCERPT_CHARS): string {
   const plain = decodeHtmlEntities(body.replaceAll(/<[^>]*>/g, " "));

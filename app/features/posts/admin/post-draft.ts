@@ -9,10 +9,11 @@ import {
   templateValues,
   type TemplateContext,
 } from "#app/features/posts/admin/post-templates";
-import { bodyAsHtml, plainTextToHtml } from "#app/features/posts/plain-text-html";
-import { MAX_IMAGE_ALT_TEXT_LENGTH, MAX_TITLE_LENGTH } from "#app/features/posts/post-schema";
+import { MAX_TITLE_LENGTH } from "#app/features/posts/post-schema";
 import { slugFromTitle, type SlugSource } from "#app/features/posts/post-slug";
 import type { PostTypeValue } from "#app/features/posts/post-type";
+import { bodyAsHtml, isBlankHtml, plainTextToHtml } from "#app/lib/plain-text-html";
+import { MAX_IMAGE_ALT_TEXT_LENGTH } from "#app/lib/upload-limits";
 
 /**
    The post form's editable values and where each one came from. Templates
@@ -42,11 +43,13 @@ export type PostDraft = {
   body: Prefilled<string>;
   publish: Prefilled<boolean>;
   notify: Prefilled<boolean>;
+  projectId: string | null;
   newImages: NewImage[];
 };
 
 export type PostDraftAction =
   | { kind: "type-changed"; type: PostTypeValue; context: TemplateContext }
+  | { kind: "project-changed"; projectId: string | null; context: TemplateContext }
   | { kind: "title-edited"; value: string }
   | { kind: "slug-edited"; value: string }
   | { kind: "slug-follows-title" }
@@ -65,10 +68,15 @@ type SavedValues = {
   body: string;
   published: boolean;
   notifyOnPublish: boolean;
+  projectId: string | null;
 };
 
-export function newPostDraft(type: PostTypeValue, context: TemplateContext): PostDraft {
-  const values = templateValues(type, context);
+export function newPostDraft(
+  type: PostTypeValue,
+  context: TemplateContext,
+  projectId: string | null = null,
+): PostDraft {
+  const values = templateValues(type, contextFor(projectId, context));
 
   return {
     type,
@@ -78,6 +86,7 @@ export function newPostDraft(type: PostTypeValue, context: TemplateContext): Pos
     body: { value: values.body, origin: "template" },
     publish: { value: values.publish, origin: "template" },
     notify: { value: values.notify, origin: "template" },
+    projectId,
     newImages: [],
   };
 }
@@ -93,6 +102,7 @@ export function savedPostDraft(post: SavedValues): PostDraft {
     body: { value: bodyAsHtml(post.body), origin: "editor" },
     publish: { value: post.published, origin: "editor" },
     notify: { value: post.notifyOnPublish, origin: "editor" },
+    projectId: post.projectId,
     newImages: [],
   };
 }
@@ -105,6 +115,9 @@ export function postDraftReducer(draft: PostDraft, action: PostDraftAction): Pos
   switch (action.kind) {
     case "type-changed": {
       return changeType(draft, action.type, action.context);
+    }
+    case "project-changed": {
+      return changeProject(draft, action.projectId, action.context);
     }
     case "title-edited": {
       return { ...draft, title: edited(action.value) };
@@ -146,8 +159,27 @@ function edited<T>(value: T): Prefilled<T> {
   return { value, origin: "editor" };
 }
 
+/** A sergija for a project shows the project's current payment details, so none are typed in. */
+function contextFor(projectId: string | null, context: TemplateContext): TemplateContext {
+  return projectId ? { ...context, bankDetails: null } : context;
+}
+
+function changeProject(
+  draft: PostDraft,
+  projectId: string | null,
+  context: TemplateContext,
+): PostDraft {
+  const values = templateValues(draft.type, contextFor(projectId, context));
+
+  return {
+    ...draft,
+    projectId,
+    body: templateOr(draft.body, values.body, false),
+  };
+}
+
 function changeType(draft: PostDraft, type: PostTypeValue, context: TemplateContext): PostDraft {
-  const values = templateValues(type, context);
+  const values = templateValues(type, contextFor(draft.projectId, context));
 
   return {
     ...draft,
@@ -218,11 +250,6 @@ function updateImage(
 
 function isBlankTitle(type: PostTypeValue, title: string): boolean {
   return title.trim() === "" || isBareTitleStart(type, title);
-}
-
-/** The rich editor's empty value is `<p></p>`. */
-function isBlankHtml(html: string): boolean {
-  return html.replaceAll(/<[^>]*>/g, "").trim() === "";
 }
 
 const MIN_TITLE_LETTERS = 3;

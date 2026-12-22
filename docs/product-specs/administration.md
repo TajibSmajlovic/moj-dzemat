@@ -31,6 +31,12 @@ Editors create, preview, update, publish, unpublish, pin, feature, and delete
 posts. The complete editorial and first-publication contract lives in
 [the posts specification](posts.md#editorial-behavior).
 
+### Projects
+
+Editors create, publish, hide and update projects, confirm amounts, and manage
+phases, photos, ways to help and linked posts. The contract lives in
+[the project specification](projects.md).
+
 ### Questions
 
 Editors work through unanswered and answered queues, save or edit answers, hide
@@ -52,7 +58,9 @@ post belongs in that post, not here.
 One singleton record owns about, imam, board, contact, bank, office-hour, and
 visibility fields. Editors can independently show or hide each public section.
 Bank supporting details require an account, and an account requires a
-beneficiary. Public loaders receive only fields for enabled sections.
+beneficiary. Domestic accounts must have correct control digits. Replacing a
+saved account needs an explicit confirmation, because projects without their own
+account use it too. Public loaders receive only fields for enabled sections.
 Enabled contact and payment information remains readable before JavaScript loads.
 
 ### Announcement bar
@@ -67,7 +75,11 @@ the process-local read cache.
 - Forms return field-level validation where the editor can correct input.
 - Mutations produce explicit success or failure feedback through the shared
   toast and error-boundary patterns.
-- Destructive actions use confirmation and missing records return not found.
+- Actions that destroy something, or that editors cannot take back, ask for
+  confirmation. The specifications of posts and projects name the other changes
+  that ask.
+- Missing records return not found, except where repeating a finished change is
+  harmless.
 - Server-side authorization and validation remain authoritative even when the
   browser UI disables or hides an action.
 

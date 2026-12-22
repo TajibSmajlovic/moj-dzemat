@@ -1,7 +1,6 @@
-import { ViewTransition, useRef, useState } from "react";
-
 import { Maximize2, Pin } from "lucide-react";
 
+import { useLightbox } from "#app/components/media/media-lightbox";
 import {
   Carousel,
   CarouselContent,
@@ -9,7 +8,6 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "#app/components/ui/carousel";
-import { MediaLightbox } from "#app/features/posts/components/media-lightbox";
 import { PostArticleJsonLd } from "#app/features/posts/components/post-article-json-ld";
 import { PostEvents, type PostEventView } from "#app/features/posts/components/post-events";
 import { PostTypeBadge } from "#app/features/posts/components/post-type-badge";
@@ -17,6 +15,7 @@ import { YouTubeFacade } from "#app/features/posts/components/youtube-facade";
 import {
   buildMedia,
   formatImageAlt,
+  toLightboxItem,
   type MediaItem,
   type PostImage,
   type PostVideo,
@@ -24,6 +23,7 @@ import {
 import { postImageHref } from "#app/features/posts/post-routes";
 import type { PostTypeValue } from "#app/features/posts/post-type";
 import { formatDateLong, toIsoDate } from "#app/lib/date";
+import { MovingPhoto } from "#app/platform/view-transitions/moving-photo";
 
 type PostDetailPost = {
   slug: string;
@@ -51,7 +51,7 @@ export function PostDetailArticle({
   showPinnedBadge = false,
   showStructuredData = false,
 }: PostDetailArticleProps) {
-  // `body` is stored already sanitised by `sanitizePostBody` at write
+  // `body` is stored already sanitised by `sanitizeRichText` at write
   // time, so the renderer trusts the value as-is.
   const bodyHtml = post.body;
   const media = buildMedia(post);
@@ -113,29 +113,9 @@ const PostMediaCarousel = ({
   media: MediaItem[];
   fallbackAlt: string;
 }) => {
-  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  const openerRef = useRef<HTMLButtonElement | null>(null);
-
-  const openLightbox = (index: number, opener: HTMLButtonElement) => {
-    openerRef.current = opener;
-    setLightboxIndex(index);
-  };
-
-  const showPrevious = () => {
-    setLightboxIndex((current) => {
-      if (current === null) return current;
-
-      return (current === 0 ? media.length : current) - 1;
-    });
-  };
-
-  const showNext = () => {
-    setLightboxIndex((current) => {
-      if (current === null) return current;
-
-      return current === media.length - 1 ? 0 : current + 1;
-    });
-  };
+  const { open, lightbox } = useLightbox(
+    media.map((item, index) => toLightboxItem(item, index, fallbackAlt)),
+  );
 
   const renderItem = (item: MediaItem, index: number) =>
     item.kind === "image" ? (
@@ -144,14 +124,14 @@ const PostMediaCarousel = ({
         poster={poster}
         index={index}
         fallbackAlt={fallbackAlt}
-        onOpen={openLightbox}
+        onOpen={open}
         priority={index === 0}
       />
     ) : (
       <YouTubeFacade
         videoId={item.videoId}
         title={fallbackAlt}
-        onExpand={(event) => openLightbox(index, event.currentTarget)}
+        onExpand={(event) => open(index, event.currentTarget)}
       />
     );
 
@@ -173,17 +153,7 @@ const PostMediaCarousel = ({
         </Carousel>
       )}
 
-      {lightboxIndex === null ? null : (
-        <MediaLightbox
-          media={media}
-          activeIndex={lightboxIndex}
-          fallbackAlt={fallbackAlt}
-          openerRef={openerRef}
-          onClose={() => setLightboxIndex(null)}
-          onPrevious={showPrevious}
-          onNext={showNext}
-        />
-      )}
+      {lightbox}
     </div>
   );
 };
@@ -214,7 +184,7 @@ function ExpandableImage({
       onClick={(event) => onOpen(index, event.currentTarget)}
       className="focus-visible:ring-ring group relative block w-full cursor-zoom-in overflow-hidden rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
     >
-      <ViewTransition name={`post-photo-${image.id}`} default="none" share="post-photo">
+      <MovingPhoto src={postImageHref(image.id)}>
         <img
           src={postImageHref(image.id)}
           alt={formatImageAlt(image, index, fallbackAlt)}
@@ -229,7 +199,7 @@ function ExpandableImage({
               : "aspect-video h-full w-full rounded-xl object-cover transition-transform duration-300 ease-out group-hover:scale-[1.015] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           }
         />
-      </ViewTransition>
+      </MovingPhoto>
       <span
         aria-hidden="true"
         className="bg-background/90 text-foreground ring-border/60 absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium opacity-0 shadow-sm ring-1 backdrop-blur-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"

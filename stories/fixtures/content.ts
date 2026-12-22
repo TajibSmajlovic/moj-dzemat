@@ -18,6 +18,7 @@ export const post = {
   featured: false,
   pinned: false,
   notifyOnPublish: false,
+  projectId: null,
   images: [
     { id: "fictional-image", altText: "Ilustracija džamije za primjer", width: 1200, height: 800 },
   ],
