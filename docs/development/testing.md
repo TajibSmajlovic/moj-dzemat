@@ -78,7 +78,10 @@ stays outside ignored directories and includes local copies of the `@react-route
 packages so Vite can serve their client entry with its default filesystem rules.
 Other dependencies remain linked. CI logs stay in `test-results/agent`.
 
-The command waits for every started group and fails if any group fails. On
+The command waits for every started group and fails if any group fails. It prints
+one line per group. For a failed group it adds the end of the output, and the last
+lines name every group that failed. Run it without redirecting or piping its output:
+each group's full log is in `test-results/verify/logs/`, which every run replaces. On
 cancellation, browser tools and runtime smoke finish shutting down their owned
 servers before the temporary source copies are removed. Failed browser runs print
 their evidence locations; reports written inside a temporary copy are preserved

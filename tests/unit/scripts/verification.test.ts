@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Task = { name: string; command: string; args: string[]; graceful?: boolean };
-let runTasks: (tasks: Task[], concurrency?: number) => Promise<void>;
+let runTasks: (tasks: Task[], concurrency?: number, logDirectory?: string) => Promise<void>;
 let checkStaged: (root: string) => Promise<boolean>;
 let copyWorkspace: (
   root: string,
@@ -102,6 +102,48 @@ describe("verification process queue", () => {
 
       await result;
     }
+  });
+
+  it("names every check that failed, not only the first", async () => {
+    await expect(
+      runTasks(
+        [
+          nodeTask("lint", "process.exit(1);"),
+          nodeTask("types", ""),
+          nodeTask("browser", "setTimeout(() => process.exit(2), 200);"),
+        ],
+        3,
+      ),
+    ).rejects.toThrow("lint failed (1).\nbrowser failed (2).");
+  });
+
+  it("logs the full output to files and prints only the end of a failed check", async () => {
+    const printed = [vi.spyOn(console, "log"), vi.spyOn(console, "error")];
+    const directory = temporaryDirectory();
+    const failed = path.join(directory, "test-e2e.log");
+
+    await expect(
+      runTasks(
+        [
+          nodeTask("check:push", "console.log('\\u001B[32mall good\\u001B[39m');"),
+          nodeTask(
+            "test:e2e",
+            "for (let line = 1; line <= 100; line++) console.log('line ' + line); process.exitCode = 1;",
+          ),
+        ],
+        2,
+        directory,
+      ),
+    ).rejects.toThrow(`test:e2e failed (1). Full log: ${failed}`);
+
+    const output = printed.flatMap(({ mock }) => mock.calls.flat().map(String)).join("\n");
+
+    expect(output).toContain("[verify] check:push passed");
+    expect(output).not.toContain("all good");
+    expect(output).toContain("line 100");
+    expect(output).not.toContain("line 20\n");
+    expect(fs.readFileSync(path.join(directory, "check-push.log"), "utf8")).toBe("all good\n");
+    expect(fs.readFileSync(failed, "utf8")).toMatch(/^line 1\nline 2\n[^]*\nline 100\n$/u);
   });
 
   it("runs every queued check on success and reports spawn errors", async () => {

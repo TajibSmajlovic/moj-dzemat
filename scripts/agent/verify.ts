@@ -9,6 +9,8 @@ import { copyWorkspace } from "../checks/workspace";
 prepareCheckout();
 
 const root = path.resolve(import.meta.dirname, "../..");
+const evidenceDirectory = path.join(root, "test-results", "verify");
+const logDirectory = path.join(evidenceDirectory, "logs");
 
 // Keep signals from exiting during synchronous copying or removal. runTasks stops active groups.
 function cancel(signal: NodeJS.Signals): void {
@@ -30,6 +32,9 @@ const suites = [
 ];
 
 try {
+  fs.rmSync(logDirectory, { recursive: true, force: true });
+  fs.mkdirSync(logDirectory, { recursive: true });
+
   const tasks = suites.map(({ name, directory, args }) => {
     const cwd = path.join(temporaryDirectory, directory);
 
@@ -73,12 +78,12 @@ try {
       },
     ],
     tasks.length + 3,
+    logDirectory,
   );
   console.log(
-    `[verify] All checks passed in ${((performance.now() - started) / 1000).toFixed(1)}s`,
+    `[verify] All checks passed in ${((performance.now() - started) / 1000).toFixed(1)}s. Full logs: ${logDirectory}`,
   );
 } catch (error) {
-  console.error(error instanceof Error ? error.message : error);
   process.exitCode ??= 1;
 
   // CI reporters write inside their workspace; preserve those reports before removing the copies.
@@ -89,9 +94,7 @@ try {
       if (!fs.existsSync(source)) continue;
 
       const destination = path.join(
-        root,
-        "test-results",
-        "verify",
+        evidenceDirectory,
         path.basename(temporaryDirectory),
         directory,
         name,
@@ -101,6 +104,9 @@ try {
       console.error(`[verify] Evidence retained at ${destination}`);
     }
   }
+
+  // Last, so that the end of the output names every failed group.
+  console.error(error instanceof Error ? error.message : error);
 } finally {
   fs.rmSync(temporaryDirectory, { recursive: true, force: true });
   process.off("SIGINT", cancel);
