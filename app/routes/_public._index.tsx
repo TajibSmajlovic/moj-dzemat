@@ -132,8 +132,6 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
       <PageMain className="pb-0 sm:pb-0">
         {featured.length > 0 ? <FeaturedPosts posts={featured} /> : null}
 
-        <UpcomingHomeSection entries={upcoming} todayYmd={todayYmd} />
-
         <section className="mb-6 space-y-3 sm:mb-8 sm:space-y-4">
           <h2 className="font-display text-foreground text-lg font-semibold text-balance sm:text-xl">
             {latestTitle}
@@ -170,6 +168,8 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
             </PublicTransitionLink>
           </Button>
         </div>
+
+        <UpcomingHomeSection entries={upcoming} todayYmd={todayYmd} />
 
         <QaHomePreview questions={qaPreview} />
 

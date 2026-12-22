@@ -21,8 +21,7 @@ them; everyone can read published posts without an account.
   with reduced motion and stops on focus or manual navigation. A single item
   has no playback controls.
 - The homepage previews six posts. Older posts remain available in the archive.
-  The [upcoming list](#event-times) sits between the featured posts and the feed,
-  and the Q&A preview follows the feed.
+  The [upcoming list](#event-times) sits between the feed and the Q&A preview.
 - A post card crops its photo to fill the full width. A portrait obituary poster
   stays whole, because cropping it could hide the name. The post page always
   shows the whole poster.
@@ -89,7 +88,7 @@ the date once and never repeats it under important dates.
 - The homepage list "Događaji i važni datumi" merges event times with
   [important dates](administration.md#important-dates) for the 12 months starting
   today. A post appears once, at its next event time, and names its later days.
-  Three rows are visible and "Prikaži još" opens the rest.
+  Four rows are visible and "Prikaži još" opens the rest.
 - An event time leaves the list the day after it takes place. The post page keeps
   it, marked "Završeno".
 - "Dodaj u kalendar" offers a Google Calendar link and an `.ics` file, because

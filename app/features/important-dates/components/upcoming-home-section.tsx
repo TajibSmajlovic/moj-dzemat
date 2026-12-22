@@ -5,7 +5,7 @@ import type { UpcomingEntry } from "#app/features/important-dates/upcoming";
 import { formatYmdDayMonth, formatYmdLong, getYmdBadgeParts } from "#app/lib/date";
 import { PublicTransitionLink } from "#app/platform/view-transitions/public-transition-link";
 
-const VISIBLE_ENTRIES = 3;
+const VISIBLE_ENTRIES = 4;
 
 type Props = {
   entries: UpcomingEntry[];
@@ -21,15 +21,26 @@ export function UpcomingHomeSection({ entries, todayYmd }: Props) {
   const rest = entries.slice(VISIBLE_ENTRIES);
 
   return (
-    <section aria-labelledby="upcoming-home-heading" className="mb-8 sm:mb-10">
-      <h2
-        id="upcoming-home-heading"
-        className="font-display text-foreground mb-3 text-lg font-semibold text-balance sm:mb-4 sm:text-xl"
-      >
-        Događaji i važni datumi
-      </h2>
+    <section
+      aria-labelledby="upcoming-home-heading"
+      className="border-border/60 mt-8 grid grid-cols-1 gap-6 border-t pt-8 wrap-anywhere sm:mt-10 sm:pt-10 lg:grid-cols-[0.9fr_2fr] lg:gap-8"
+    >
+      <div className="space-y-3">
+        <p className="text-gold-foreground text-xs font-semibold tracking-[0.14em] uppercase">
+          Nadolazeći datumi
+        </p>
+        <h2
+          id="upcoming-home-heading"
+          className="font-display text-foreground text-2xl leading-tight font-semibold text-balance sm:text-3xl"
+        >
+          Događaji i važni datumi
+        </h2>
+        <p className="text-muted-foreground text-sm leading-6 sm:text-base sm:leading-7">
+          Pogledajte šta nas očekuje u narednih 12 mjeseci.
+        </p>
+      </div>
 
-      <div className="border-border/60 bg-card @container rounded-xl border wrap-anywhere shadow-xs">
+      <div className="border-border/60 bg-card @container self-start rounded-xl border shadow-xs">
         <EntryList entries={visible} todayYmd={todayYmd} />
 
         {rest.length > 0 ? (

@@ -76,18 +76,18 @@ test("mobile home keeps community information within reach and links to older po
 
   expect(firstCard?.height).toBeLessThan(300);
 
-  const dates = await page
-    .getByRole("heading", { name: "Događaji i važni datumi", exact: true })
-    .boundingBox();
   const feed = await page
     .getByRole("heading", { name: "Najnovije objave", exact: true })
+    .boundingBox();
+  const dates = await page
+    .getByRole("heading", { name: "Događaji i važni datumi", exact: true })
     .boundingBox();
   const questions = await page
     .getByRole("heading", { name: "Pitanja i odgovori", exact: true })
     .boundingBox();
 
-  expect(dates?.y).toBeLessThan(feed!.y);
-  expect(feed?.y).toBeLessThan(questions!.y);
+  expect(feed?.y).toBeLessThan(dates!.y);
+  expect(dates?.y).toBeLessThan(questions!.y);
   expect(questions?.y).toBeLessThan(3 * 844);
   await expectNoHorizontalOverflow(page);
 

@@ -66,9 +66,11 @@ Inspected `master` at `4ec7673` and the live site on 2026-12-22.
 
 1. **Several event times per post.** One time cannot hold the registration notice
    that motivated the issue.
-2. **The list moves above "Najnovije objave".** It shows three rows and a native
-   "Prikaži još" disclosure. Tajib reduced it from six after trying the page. This changes the order set in
-   [PR #218](https://github.com/TajibSmajlovic/moj-dzemat/pull/218).
+2. **The list stays between "Najnovije objave" and the Q&A preview**, the order
+   set in [PR #218](https://github.com/TajibSmajlovic/moj-dzemat/pull/218). It
+   first moved above the posts with six rows. Tajib moved it back after trying the
+   page. Four rows fit on one phone screen, about 760 of 844 px, and a native
+   "Prikaži još" disclosure opens the rest.
 3. **A rolling 12 months replaces the calendar-year limit** for important dates
    as well. One rule for the whole list avoids a special case for events.
 4. **Every post type can have event times.** The section starts closed. This needs
@@ -203,7 +205,7 @@ before the update skips new copies until the service worker updates.
 | ------------------------------------------------------------------- | ------ |
 | 1. Table, migration, time kinds, save plan and their tests          | Done   |
 | 2. "Termini" in the form, post page, admin preview and offline copy | Done   |
-| 3. 12-month window, merged list and its new homepage position       | Done   |
+| 3. 12-month window and the merged homepage list                     | Done   |
 | 4. Calendar file, Google link and menu                              | Done   |
 | 5. Stories, specifications and `agent:verify`                       | Done   |
 
