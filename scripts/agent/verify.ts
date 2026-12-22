@@ -44,12 +44,23 @@ try {
   await runTasks(
     [
       ...tasks,
-      // Both dev-browser tools need real dependency paths inside the checkout. Storybook does not
-      // generate route types; smoke can replace them because typed checks use their own copy.
+      // These browser tools need real dependency paths inside the checkout. Only smoke rewrites
+      // the route types there, which is safe because typed checks use their own copy.
       {
         name: "test:storybook",
         command: process.execPath,
         args: ["node_modules/vitest/vitest.mjs", "run", "--config", "vitest.storybook.config.ts"],
+        cwd: root,
+        graceful: true,
+      },
+      {
+        name: "test:visual-review",
+        command: process.execPath,
+        args: [
+          "node_modules/@playwright/test/cli.js",
+          "test",
+          "--config=playwright.visual-review.config.ts",
+        ],
         cwd: root,
         graceful: true,
       },
@@ -61,7 +72,7 @@ try {
         graceful: true,
       },
     ],
-    tasks.length + 2,
+    tasks.length + 3,
   );
   console.log(
     `[verify] All checks passed in ${((performance.now() - started) / 1000).toFixed(1)}s`,

@@ -49,9 +49,10 @@ admin navigation reflect pending questions. See
 
 Editors create, edit, and delete dated community items. A date is stored as UTC
 midnight for a calendar day so display does not shift across time zones. Annual
-items are projected onto the current year without changing the stored source
-date. The homepage shows only upcoming occurrences in the current calendar
-year, ordered nearest first.
+items show their next occurrence without changing the stored source date. The
+homepage shows occurrences in the 12 months starting today, nearest first, in one
+list with [event times from posts](posts.md#event-times). A date that has its own
+post belongs in that post, not here.
 
 ### Contact and community information
 

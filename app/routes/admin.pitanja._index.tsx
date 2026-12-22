@@ -4,7 +4,7 @@ import { HelpCircle } from "lucide-react";
 
 import { AdminPageHeader } from "#app/components/admin/admin-page-header";
 import { Button } from "#app/components/ui/button";
-import { useActionToast } from "#app/components/ui/sonner";
+import { useActionToast, withActionToast } from "#app/components/ui/sonner";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import { QaAdminList } from "#app/features/qa/admin/components/qa-admin-list";
 import { parseAdminQuestionTab } from "#app/features/qa/admin/qa-admin-tabs";
@@ -56,6 +56,10 @@ export async function action({ request, context }: Route.ActionArgs) {
       assertUnreachable(intent);
     }
   }
+}
+
+export async function clientAction({ serverAction }: Route.ClientActionArgs) {
+  return withActionToast(serverAction());
 }
 
 export default function AdminQaIndex({ actionData, loaderData }: Route.ComponentProps) {

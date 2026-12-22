@@ -1,9 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { postHref } from "../../app/features/posts/post-routes";
 import { prisma } from "../../app/server/db.server";
 import { createPost } from "../factories";
 import { TINY_PNG_BASE64 } from "../helpers/png";
+import { test } from "./utils/test";
 
 test.afterAll(async () => {
   await prisma.$disconnect();

@@ -1,6 +1,6 @@
 import type { Prisma } from "#generated/prisma/client";
 
-import { dateToYmd, getTodayYmd, ymdToUtcDate, ymdWithYear } from "#app/lib/date";
+import { dateToYmd, getTodayYmd, ymdToUtcDate, ymdWithYear, type DayWindow } from "#app/lib/date";
 import { invariant } from "#app/lib/invariant";
 import { prisma } from "#app/server/db.server";
 
@@ -16,10 +16,6 @@ export type AdminImportantDateRow = PublicImportantDate & {
   createdAt: Date;
 };
 
-type ImportantDateQueryOptions = {
-  todayYmd?: string;
-};
-
 const candidateSelect = {
   id: true,
   title: true,
@@ -33,57 +29,32 @@ const adminSelect = {
   ...candidateSelect,
 } satisfies Prisma.ImportantDateSelect;
 
-// Public dates are limited to the rest of the current calendar year.
-// Annual rows are projected onto the current year without changing the stored row.
-export async function getUpcomingImportantDates(
-  options: ImportantDateQueryOptions = {},
-): Promise<PublicImportantDate[]> {
-  const bounds = getCurrentYearBounds(options.todayYmd);
+// Each row appears at most once: a yearly row at its next occurrence, without
+// changing the stored date.
+export async function getUpcomingImportantDates({
+  fromYmd,
+  untilYmd,
+}: DayWindow): Promise<PublicImportantDate[]> {
+  const from = ymdToUtcDate(fromYmd);
+  const until = ymdToUtcDate(untilYmd);
+
+  invariant(from && until, "The window must have valid days");
 
   const candidates = await prisma.importantDate.findMany({
     where: {
       OR: [
-        {
-          recursYearly: false,
-          date: { gte: bounds.todayUtc, lt: bounds.nextYearUtc },
-        },
-        {
-          recursYearly: true,
-          date: { lt: bounds.nextYearUtc },
-        },
+        { recursYearly: false, date: { gte: from, lt: until } },
+        { recursYearly: true, date: { lt: until } },
       ],
     },
-    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     select: candidateSelect,
   });
 
-  const occurrences = candidates.flatMap((candidate) => {
-    const occurrenceDate = candidate.recursYearly
-      ? getYearlyOccurrenceDate(candidate.date, bounds.currentYear)
-      : candidate.date;
+  return candidates.flatMap(({ id, title, description, recursYearly, date: sourceDate }) => {
+    const date = recursYearly ? getNextYearlyOccurrence(sourceDate, fromYmd) : sourceDate;
 
-    if (!occurrenceDate) return [];
-
-    const occurrenceYmd = dateToYmd(occurrenceDate);
-
-    if (occurrenceYmd < bounds.todayYmd || occurrenceYmd >= bounds.nextYearYmd) return [];
-
-    return { ...candidate, date: occurrenceDate };
+    return date >= from && date < until ? { id, title, date, description } : [];
   });
-
-  occurrences.sort(
-    (left, right) =>
-      left.date.getTime() - right.date.getTime() ||
-      left.createdAt.getTime() - right.createdAt.getTime() ||
-      left.id.localeCompare(right.id),
-  );
-
-  return occurrences.map(({ id, title, date, description }) => ({
-    id,
-    title,
-    date,
-    description,
-  }));
 }
 
 /**
@@ -91,28 +62,11 @@ export async function getUpcomingImportantDates(
    past dates (most recently passed first) so the admin's attention lands
    on what is coming up while still keeping the full history reachable.
  */
-export async function getAdminImportantDates(
-  options: ImportantDateQueryOptions = {},
-): Promise<AdminImportantDateRow[]> {
-  const bounds = getCurrentYearBounds(options.todayYmd);
+export async function getAdminImportantDates(): Promise<AdminImportantDateRow[]> {
+  const todayYmd = getTodayYmd();
   const dates = await prisma.importantDate.findMany({ select: adminSelect });
 
-  // The project targets ES2022, where Array#toSorted is not available.
-  // eslint-disable-next-line unicorn/no-array-sort
-  return [...dates].sort((left, right) => compareAdminDates(left, right, bounds.todayYmd));
-}
-
-function getCurrentYearBounds(todayOverride?: string) {
-  const todayYmd = todayOverride ?? getTodayYmd();
-  const currentYear = Number(todayYmd.slice(0, 4));
-  const nextYearYmd = `${currentYear + 1}-01-01`;
-  const todayUtc = ymdToUtcDate(todayYmd);
-  const nextYearUtc = ymdToUtcDate(nextYearYmd);
-
-  invariant(todayUtc, "Today must be a valid YMD date");
-  invariant(nextYearUtc, "Next year boundary must be a valid YMD date");
-
-  return { todayYmd, todayUtc, currentYear, nextYearYmd, nextYearUtc };
+  return [...dates].sort((left, right) => compareAdminDates(left, right, todayYmd));
 }
 
 function getYearlyOccurrenceDate(sourceDate: Date, year: number): Date | null {

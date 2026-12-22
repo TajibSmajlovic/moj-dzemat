@@ -186,6 +186,8 @@ async function screenshot(page: Page, subject: Locator, id: string, size: View[0
   // The gallery lives in a fixed portal above the article.
   if (id === openLightbox) return page.screenshot(options);
 
+  await placeStickyElements(page);
+
   // The fixed bottom bar is outside the header's bounding box.
   const includeBottomBar =
     size !== "Desktop" &&
@@ -214,6 +216,19 @@ async function screenshot(page: Page, subject: Locator, id: string, size: View[0
   });
 
   return page.screenshot({ ...options, fullPage: true, clip });
+}
+
+/** A capture taller than the viewport would show a sticky bar floating over the middle of the page. */
+async function placeStickyElements(page: Page) {
+  await page.locator("body").evaluate((body) => {
+    const view = body.ownerDocument.defaultView;
+
+    for (const element of body.querySelectorAll<HTMLElement>("*")) {
+      if (view?.getComputedStyle(element).position !== "sticky") continue;
+      element.style.position = "relative";
+      element.style.inset = "auto";
+    }
+  });
 }
 
 // Asset names appear in HTML, Markdown and the Actions output file.

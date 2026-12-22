@@ -21,8 +21,8 @@ available offline. Admin, authentication, form, Q&A, announcement, and contact
 content is never stored for offline rendering.
 
 After a published post renders successfully, the browser may retain a
-normalized snapshot containing its public title, sanitized body markup, type,
-slug, timestamps, and booleans indicating online-only media. IndexedDB retains
+normalized snapshot containing its public title, event times, sanitized body
+markup, type, slug, timestamps, and booleans indicating online-only media. IndexedDB retains
 at most the 20 most recently viewed snapshots and evicts the least recently
 viewed record first.
 

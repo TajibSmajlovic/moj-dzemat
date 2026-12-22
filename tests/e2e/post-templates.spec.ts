@@ -1,6 +1,6 @@
 import { href } from "react-router";
 
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import sharp from "sharp";
 
 import { adminNewPostHref, postHref } from "../../app/features/posts/post-routes";
@@ -14,6 +14,7 @@ import {
   renderPoster,
 } from "./utils/poster";
 import { ADMIN_POST_PREVIEW_URL } from "./utils/posts";
+import { test } from "./utils/test";
 
 // The first read loads the OCR engine (about 2.5 MB) into the browser.
 const READING_TIMEOUT = 60_000;

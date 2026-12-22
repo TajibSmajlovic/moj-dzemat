@@ -39,6 +39,11 @@ jobs:
       - run: npm run knip
       - run: npm run build
 
+      # Last, so a plan still in progress does not hide other failures.
+      - name: Check that the execution plan is completed
+        if: github.event_name == 'pull_request'
+        run: npm run docs:check -- --merge
+
   test:
     name: Unit · Integration
     runs-on: ubuntu-latest

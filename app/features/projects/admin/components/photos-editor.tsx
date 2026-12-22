@@ -6,7 +6,6 @@ import { ImagePlus, Star, Trash2 } from "lucide-react";
 import { Button } from "#app/components/ui/button";
 import { ConfirmAction } from "#app/components/ui/confirm-action";
 import { Label } from "#app/components/ui/label";
-import { useFetcherToast } from "#app/components/ui/sonner";
 import { Textarea } from "#app/components/ui/textarea";
 import { PhotoIntents } from "#app/features/projects/admin/project-intents";
 import { projectImageHref } from "#app/features/projects/project-routes";
@@ -39,8 +38,6 @@ function AddPhotos({ savedCount }: { savedCount: number }) {
   const [refusals, setRefusals] = useState<string[]>([]);
   const pending = fetcher.state !== "idle";
   const full = savedCount >= MAX_PROJECT_IMAGES;
-
-  useFetcherToast(fetcher);
 
   const add = (files: File[]) => {
     const checked = checkNewImages(files, {
@@ -103,8 +100,6 @@ function PhotoCard({ photo, isCover }: { photo: Photo; isCover: boolean }) {
   const fetcher = useFetcher();
   const pending = fetcher.state !== "idle";
   const altId = `photo-alt-${photo.id}`;
-
-  useFetcherToast(fetcher);
 
   const submit = (intent: string) =>
     void fetcher.submit({ intent, id: photo.id }, { method: "post" });

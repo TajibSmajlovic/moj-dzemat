@@ -7,6 +7,7 @@ import { ConfirmCheckbox } from "#app/components/forms/confirm-checkbox";
 import { EditorForm } from "#app/components/forms/editor-form";
 import { Field } from "#app/components/forms/field";
 import { FormActions } from "#app/components/forms/form-actions";
+import { useEarlyEdit } from "#app/components/forms/use-early-edit";
 import { Alert, AlertDescription } from "#app/components/ui/alert";
 import { Button } from "#app/components/ui/button";
 import { ProjectListIntents } from "#app/features/projects/admin/project-intents";
@@ -64,6 +65,11 @@ export function AmountForm({ projectId, current, lastResult, stale, submitting, 
   // only the goal must not make the old total look freshly confirmed.
   const savedDay = current?.asOf ? dateToYmd(current.asOf) : null;
   const day = chosenDay ?? (raisedChanged ? getTodayYmd() : (savedDay ?? getTodayYmd()));
+  const raisedRef = useEarlyEdit<HTMLInputElement>(raised, (value) => {
+    setRaised(value);
+    setSettledRaised(value);
+  });
+  const dayRef = useEarlyEdit<HTMLInputElement>(day, setChosenDay);
   const { defaultValue: _raised, ...raisedProps } = getInputProps(fields.raised, { type: "text" });
   const { defaultValue: _asOf, ...dayProps } = getInputProps(fields.asOf, { type: "date" });
 
@@ -91,6 +97,7 @@ export function AmountForm({ projectId, current, lastResult, stale, submitting, 
             ...raisedProps,
             inputMode: "decimal",
             autoComplete: "off",
+            ref: raisedRef,
             value: raised,
             onChange: (event) => setRaised(event.currentTarget.value),
             onBlur: () => setSettledRaised(raised),
@@ -133,6 +140,7 @@ export function AmountForm({ projectId, current, lastResult, stale, submitting, 
           inputProps={{
             ...dayProps,
             max: getTodayYmd(),
+            ref: dayRef,
             value: day,
             onChange: (event) => setChosenDay(event.currentTarget.value),
           }}

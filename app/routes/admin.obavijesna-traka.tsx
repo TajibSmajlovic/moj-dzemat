@@ -12,7 +12,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "#app/components/ui/sheet";
-import { useActionToast } from "#app/components/ui/sonner";
+import { useActionToast, withActionToast } from "#app/components/ui/sonner";
 import {
   AnnouncementIntents,
   type AnnouncementIntent,
@@ -193,6 +193,10 @@ async function handleUpsert(
           },
     ),
   );
+}
+
+export async function clientAction({ serverAction }: Route.ClientActionArgs) {
+  return withActionToast(serverAction());
 }
 
 export default function AdminAnnouncementBar({ actionData, loaderData }: Route.ComponentProps) {

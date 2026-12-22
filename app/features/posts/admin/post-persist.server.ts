@@ -1,5 +1,7 @@
+import { savePostEvents } from "#app/features/posts/admin/post-event-persist.server";
 import { createImageRows } from "#app/features/posts/admin/post-images.server";
 import { reconcilePostVideos } from "#app/features/posts/admin/post-videos.server";
+import type { SubmittedPostEvent } from "#app/features/posts/post-event-schema";
 import { postNotificationResolverHref } from "#app/features/posts/post-routes";
 import type { PostStatusValue } from "#app/features/posts/post-status";
 import type { PostTypeValue } from "#app/features/posts/post-type";
@@ -18,18 +20,21 @@ import type { ImageAltTextUpdate, ProcessedUpload } from "#app/server/image-uplo
 /**
    Single source of truth for "write a post to the DB". Wraps the slug
    uniqueness check, Post create/update, image inserts and alt-text updates,
-   and video reconciliation in one `prisma.$transaction` so a failure anywhere
-   never leaves partially updated media behind.
+   videos, and event times in one `prisma.$transaction` so a failure anywhere
+   never leaves a partly updated post behind.
  */
 
 export type PersistPostArgs = {
   authorId: string;
   body: string;
+  events: SubmittedPostEvent[];
   existingId: string | null;
   featured: boolean;
+  featuredUntil: Date | null;
   intent: "create" | "update";
   notifyOnPublish: boolean;
   pinned: boolean;
+  pinnedUntil: Date | null;
   processedImages: ProcessedUpload[];
   projectId: string | null;
   imageAltTextUpdates: ImageAltTextUpdate[];
@@ -61,9 +66,11 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
       body,
       existingId,
       featured,
+      featuredUntil,
       intent,
       notifyOnPublish,
       pinned,
+      pinnedUntil,
       processedImages,
       projectId,
       imageAltTextUpdates,
@@ -118,7 +125,9 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
               type,
               body,
               featured,
+              featuredUntil,
               pinned,
+              pinnedUntil,
               notifyOnPublish,
               projectId,
               status,
@@ -139,7 +148,9 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
               type,
               body,
               featured,
+              featuredUntil,
               pinned,
+              pinnedUntil,
               notifyOnPublish,
               projectId,
               status,
@@ -157,6 +168,7 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
 
     await createImageRows(tx, post.id, processedImages);
     await reconcilePostVideos(tx, post.id, videoInputs);
+    await savePostEvents(tx, post.id, args.events);
 
     if (intent === "update" && existingId && imageAltTextUpdates.length > 0) {
       await Promise.all(

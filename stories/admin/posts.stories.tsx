@@ -1,7 +1,7 @@
 import { useNavigation } from "react-router";
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, fireEvent, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { PostForm } from "#app/features/posts/admin/components/post-form";
 import { PostTypePicker } from "#app/features/posts/admin/components/post-type-picker";
@@ -10,7 +10,9 @@ import type { TemplateContext } from "#app/features/posts/admin/post-templates";
 import { adminNewPostHref } from "#app/features/posts/post-routes";
 import type { PostTypeValue } from "#app/features/posts/post-type";
 
-import { post, pagination } from "../fixtures/content";
+import { pagination, post as publicPost } from "../fixtures/content";
+
+const post = { ...publicPost, featured: null, pinned: null };
 const meta = {
   title: "Admin/Posts",
   parameters: {
@@ -35,8 +37,8 @@ export const List: StoryObj = {
           id: "second",
           title: "Radionica za djecu",
           status: "draft",
-          pinned: true,
-          featured: true,
+          featured: { lastDay: new Date("2026-09-13T00:00:00Z") },
+          pinned: { lastDay: null },
           images: [],
         },
       ]}
@@ -45,6 +47,33 @@ export const List: StoryObj = {
       getPageHref={(page) => "/admin/objave?page=" + page}
     />
   ),
+};
+export const HighlightFromList: StoryObj = {
+  ...List,
+  play: async ({ canvasElement }) => {
+    const button = within(canvasElement)
+      .getAllByRole("button", { name: "Istakni" })
+      .find((candidate) => candidate.checkVisibility());
+
+    if (!button) throw new Error("The list must show an Istakni button.");
+
+    await userEvent.click(button);
+
+    const alertDialog = await screen.findByRole("alertdialog", { name: "Istakni objavu" });
+
+    await waitFor(() => expect(alertDialog).toBeVisible());
+
+    const dialog = within(alertDialog);
+    const duration = dialog.getByRole("combobox", { name: "Koliko dugo" });
+
+    await expect(duration).toHaveValue("30");
+    await expect(dialog.getByText(/^Posljednji dan: /)).toBeVisible();
+
+    await userEvent.selectOptions(duration, "Do određenog datuma");
+    await userEvent.clear(dialog.getByLabelText("Posljednji dan"));
+    await userEvent.click(dialog.getByRole("button", { name: "Istakni" }));
+    await expect(await dialog.findByText("Odaberite posljednji dan.")).toBeVisible();
+  },
 };
 export const Empty: StoryObj = {
   render: () => (
@@ -97,7 +126,12 @@ export const PublicationFeedback: StoryObj = {
     await userEvent.click(publish);
     await expect(canvas.getByText("Obavijest se neće poslati.")).toBeVisible();
     await userEvent.click(canvas.getByRole("checkbox", { name: "Istaknuto" }));
+    await userEvent.selectOptions(
+      canvas.getByRole("combobox", { name: "Koliko dugo je istaknuto" }),
+      "7 dana",
+    );
     await userEvent.click(canvas.getByRole("checkbox", { name: "Na vrhu" }));
+    await expect(canvas.getByRole("combobox", { name: "Koliko dugo je na vrhu" })).toHaveValue("7");
     await expect(
       canvas.getByText(
         "Objava će imati obje oznake. Među objavama na vrhu novije se prikazuju prve.",
@@ -164,6 +198,26 @@ export const VideoRows: StoryObj = {
     await expect(remaining).toHaveValue("https://youtu.be/third-video");
   },
 };
+export const EventRows: StoryObj = {
+  ...Create,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await userEvent.click(canvas.getByRole("button", { name: "Dodaj termin" }));
+    const first = within(await canvas.findByRole("group", { name: "Termin 1" }));
+
+    await fireEvent.change(first.getByLabelText("Datum"), { target: { value: "2026-12-31" } });
+    await fireEvent.change(first.getByLabelText("Od"), { target: { value: "09:00" } });
+    await userEvent.click(canvas.getByRole("button", { name: "Dodaj još jedan termin" }));
+    const second = within(await canvas.findByRole("group", { name: "Termin 2" }));
+
+    await expect(second.getByLabelText("Datum")).toHaveValue("2027-01-01");
+    await expect(second.getByLabelText("Od")).toHaveValue("09:00");
+    await userEvent.selectOptions(second.getByLabelText("Vrijeme"), "Poslije jacije");
+    await waitFor(() => expect(second.queryByLabelText("Od")).not.toBeInTheDocument());
+    await expect(first.getByLabelText("Od")).toHaveValue("09:00");
+  },
+};
 export const Edit: StoryObj = {
   render: () => <PostForm post={post} projects={[]} webPushEnabled cancelTo="/admin/objave" />,
   play: async ({ canvasElement }) => {
@@ -171,6 +225,26 @@ export const Edit: StoryObj = {
 
     await expect(canvas.getByRole("checkbox", { name: "Pošalji obavijest" })).toBeDisabled();
     await expect(canvas.getByText("Obavijest se neće poslati.")).toBeVisible();
+  },
+};
+export const EditHighlighted: StoryObj = {
+  render: () => (
+    <PostForm
+      post={{
+        ...post,
+        featured: { lastDay: new Date("2030-09-13T00:00:00Z") },
+        pinned: { lastDay: null },
+      }}
+      projects={[]}
+      webPushEnabled
+      cancelTo="/admin/objave"
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await expect(canvas.getByText("petak, 13. septembar 2030.")).toBeVisible();
+    await expect(canvas.getByText("Ostaje dok je sami ne uklonite.")).toBeVisible();
   },
 };
 export const Saving: StoryObj = {

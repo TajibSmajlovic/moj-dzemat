@@ -37,3 +37,10 @@ export const PWA_TEST_APPEAL = {
   slug: "pwa-test-sergija-projekta",
   title: "PWA test sergija projekta",
 };
+/** Belongs to the post that the offline reading test saves. */
+export const PWA_TEST_EVENT = {
+  postIndex: 2,
+  day: new Date("2026-07-25T00:00:00.000Z"),
+  location: "Mekteb, prizemlje",
+  offlineText: "subota, 25. jul 2026. · poslije jacije · Mekteb, prizemlje",
+} as const;

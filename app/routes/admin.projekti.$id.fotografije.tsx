@@ -1,5 +1,6 @@
 import { parseFormData } from "@mjackson/form-data-parser";
 
+import { useActionToast, withActionToast } from "#app/components/ui/sonner";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import { PhotosEditor } from "#app/features/projects/admin/components/photos-editor";
 import { PhotoIntents } from "#app/features/projects/admin/project-intents";
@@ -73,6 +74,12 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   }
 }
 
-export default function AdminProjectPhotos({ loaderData }: Route.ComponentProps) {
+export async function clientAction({ serverAction }: Route.ClientActionArgs) {
+  return withActionToast(serverAction());
+}
+
+export default function AdminProjectPhotos({ actionData, loaderData }: Route.ComponentProps) {
+  useActionToast(actionData);
+
   return <PhotosEditor photos={loaderData.photos} />;
 }

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import {
   PWA_CACHE_PREFIX,
@@ -11,9 +11,11 @@ import {
   PWA_SERVICE_WORKER_PATH,
 } from "#app/features/pwa/pwa-config";
 
+import { test } from "../utils/test";
 import {
   PWA_TEST_ACCOUNT,
   PWA_TEST_APPEAL,
+  PWA_TEST_EVENT,
   PWA_TEST_POSTS,
   PWA_TEST_PROJECT,
   type PwaTestPost,
@@ -113,7 +115,7 @@ test.describe("production PWA", () => {
     context,
     page,
   }) => {
-    const savedPost = pwaTestPost(2);
+    const savedPost = pwaTestPost(PWA_TEST_EVENT.postIndex);
 
     await page.goto("/");
     await registerPwaWorkerDirectly(page);
@@ -127,6 +129,9 @@ test.describe("production PWA", () => {
       await page.goto(postPath(savedPost));
       await expect(page.getByText("Sačuvana verzija")).toBeVisible();
       await expect(page.getByRole("heading", { level: 1, name: savedPost.title })).toBeVisible();
+      await expect(page.getByRole("list", { name: "Termini" })).toHaveText(
+        PWA_TEST_EVENT.offlineText,
+      );
       await expect(page.getByText(/Objavljeno 20\. jul 2026\. u \d{2}:\d{2}/)).toBeVisible();
       await expect(page.getByText("M07")).toHaveCount(0);
 

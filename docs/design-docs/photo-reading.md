@@ -110,4 +110,5 @@ reasons that constrain later changes to where and how reading runs.
   public pages keep the strict policy and request no reading file, and an editor
   reads a fictional obituary under the admin policy.
 - A WebKit run once, locally, read a fictional obituary under the production
-  policy. Tajib's check on an iPhone after deployment is still open.
+  policy. After deployment, Tajib confirmed on an iPhone that the camera picker
+  opens and the photo fills in the fields.

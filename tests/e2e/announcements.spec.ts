@@ -1,10 +1,11 @@
 import { href } from "react-router";
 
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { prisma } from "../../app/server/db.server";
 import { SEEDED_ANNOUNCEMENT_MESSAGE } from "./fixtures/seed-announcements";
 import { loginAsAdmin } from "./utils/admin";
+import { test } from "./utils/test";
 
 const path = href("/admin/obavijesna-traka");
 const uniqueMessage = `E2E poruka ${Date.now()}`;

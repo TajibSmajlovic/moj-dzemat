@@ -4,7 +4,6 @@ import { Eye, EyeOff } from "lucide-react";
 
 import { Button } from "#app/components/ui/button";
 import { ConfirmAction } from "#app/components/ui/confirm-action";
-import { useFetcherToast } from "#app/components/ui/sonner";
 import { ProjectListIntents } from "#app/features/projects/admin/project-intents";
 import type { ProjectVisibility } from "#app/features/projects/project-status";
 import { IntentInput } from "#app/lib/intent";
@@ -21,8 +20,6 @@ export function VisibilityButton({
 }) {
   const fetcher = useFetcher();
   const pending = fetcher.state !== "idle";
-
-  useFetcherToast(fetcher);
 
   if (visibility === "published") {
     return (

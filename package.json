@@ -48,6 +48,7 @@
     "test:e2e": "node --import tsx scripts/run-e2e-tests.ts",
     "test:e2e:ui": "node --import tsx scripts/run-e2e-tests.ts --headed",
     "test:pwa": "node --import tsx scripts/pwa/run-tests.ts",
+    "test:visual-review": "playwright test --config=playwright.visual-review.config.ts",
     "agent:start": "node --import tsx scripts/agent/runtime.ts start",
     "agent:logs": "node --import tsx scripts/agent/runtime.ts logs",
     "agent:stop": "node --import tsx scripts/agent/runtime.ts stop",

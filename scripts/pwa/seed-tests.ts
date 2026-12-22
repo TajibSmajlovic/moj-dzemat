@@ -4,6 +4,7 @@ import { ensureAdmin } from "../../tests/e2e/fixtures/seed-admin";
 import {
   PWA_TEST_ACCOUNT,
   PWA_TEST_APPEAL,
+  PWA_TEST_EVENT,
   PWA_TEST_POSTS,
   PWA_TEST_PROJECT,
 } from "../../tests/e2e/pwa/fixtures";
@@ -51,6 +52,14 @@ try {
           publishedAt: new Date("2026-07-01T12:00:00.000Z"),
         },
       },
+    },
+  });
+  await prisma.postEvent.create({
+    data: {
+      postId: PWA_TEST_POSTS[PWA_TEST_EVENT.postIndex]!.id,
+      day: PWA_TEST_EVENT.day,
+      afterPrayer: "jacija",
+      location: PWA_TEST_EVENT.location,
     },
   });
   await prisma.siteAnnouncement.create({

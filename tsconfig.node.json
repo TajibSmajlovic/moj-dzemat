@@ -11,6 +11,7 @@
     ".storybook/vite.config.ts",
     "playwright.config.ts",
     "playwright.pwa.config.ts",
+    "playwright.visual-review.config.ts",
     "eslint.config.js",
     "react-router.config.ts",
     "prisma.config.ts"

@@ -7,7 +7,6 @@ import { Badge } from "#app/components/ui/badge";
 import { Button } from "#app/components/ui/button";
 import { ConfirmAction } from "#app/components/ui/confirm-action";
 import { Input } from "#app/components/ui/input";
-import { useFetcherToast } from "#app/components/ui/sonner";
 import { ProjectPostIntents } from "#app/features/projects/admin/project-intents";
 import { formatDateShort } from "#app/lib/date";
 import { IntentInput } from "#app/lib/intent";
@@ -144,8 +143,6 @@ function PostLinkButton({
   const fetcher = useFetcher();
   const linking = intent === ProjectPostIntents.Link;
   const Icon = linking ? Link2 : Link2Off;
-
-  useFetcherToast(fetcher);
 
   const button = (
     <Button

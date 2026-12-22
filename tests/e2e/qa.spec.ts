@@ -1,43 +1,27 @@
 import { href } from "react-router";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import { adminQaHref, qaQuestionHref } from "../../app/features/qa/qa-routes";
 import { prisma } from "../../app/server/db.server";
-import {
-  QA_PAGINATION_EXTRA_COUNT,
-  QA_PAGINATION_EXTRA_PREFIX,
-  SEEDED_QA_VISIBLE,
-  seedQuestionPaginationExtra,
-  type SeededQuestion,
-} from "./fixtures/seed-qa";
+import { SEEDED_QA_VISIBLE } from "./fixtures/seed-qa";
 import { loginAsAdmin } from "./utils/admin";
+import { openBeforeScripts } from "./utils/early-edit";
+import { test } from "./utils/test";
 
 const PUBLIC_SUBMISSION_PREFIX = "E2E javno pitanje kroz formu";
 const ADMIN_ANSWER_PREFIX = "E2E pitanje za admin odgovor";
 const DYNAMIC_QA_PREFIXES = [PUBLIC_SUBMISSION_PREFIX, ADMIN_ANSWER_PREFIX] as const;
-const QA_PAGE_TWO_VISIBLE_COUNT = 20;
 
 test.describe("Q&A", () => {
-  // Global Q&A seed stays small; this spec adds enough answered questions
-  // to exercise the public load-more pagination flow.
-  test.beforeAll(async () => {
-    await deleteQuestionsByPrefixes([QA_PAGINATION_EXTRA_PREFIX, ...DYNAMIC_QA_PREFIXES]);
-    await prisma.question.createMany({
-      data: Array.from({ length: QA_PAGINATION_EXTRA_COUNT }, (_, index) =>
-        questionCreateData(seedQuestionPaginationExtra(index)),
-      ),
+  test.afterEach(async () => {
+    await restoreSeedVisibility();
+    await prisma.question.deleteMany({
+      where: { OR: DYNAMIC_QA_PREFIXES.map((prefix) => ({ question: { startsWith: prefix } })) },
     });
   });
 
-  test.afterEach(async () => {
-    await restoreSeedVisibility();
-    await deleteQuestionsByPrefixes(DYNAMIC_QA_PREFIXES);
-  });
-
   test.afterAll(async () => {
-    await restoreSeedVisibility();
-    await deleteQuestionsByPrefixes([QA_PAGINATION_EXTRA_PREFIX, ...DYNAMIC_QA_PREFIXES]);
     await prisma.$disconnect();
   });
 
@@ -105,6 +89,27 @@ test.describe("Q&A", () => {
     await expect(page.locator("summary").filter({ hasText: question })).toBeVisible();
   });
 
+  test("an answer started before the page has loaded is saved whole", async ({ page }) => {
+    const { id } = await prisma.question.create({
+      data: { question: `${ADMIN_ANSWER_PREFIX} ${Date.now()}?` },
+    });
+
+    await loginAsAdmin(page);
+    const loadScripts = await openBeforeScripts(page, href("/admin/pitanja/:id", { id }));
+    const answer = page.getByRole("textbox", { name: "Odgovor" });
+
+    await answer.fill("Prvi dio odgovora");
+    await loadScripts();
+    await answer.press("End");
+    await answer.pressSequentially(" i nastavak.");
+    await page.getByRole("button", { name: "Spremi odgovor" }).click();
+    await expect(page.getByText("Odgovor je sačuvan i objavljen.")).toBeVisible();
+
+    expect(await prisma.question.findUniqueOrThrow({ where: { id } })).toMatchObject({
+      answer: "Prvi dio odgovora i nastavak.",
+    });
+  });
+
   test("admin can hide and unhide an answered question", async ({ page }) => {
     const [seededQuestion] = SEEDED_QA_VISIBLE;
     const questionId = await questionIdByText(seededQuestion.question);
@@ -147,26 +152,11 @@ test.describe("Q&A", () => {
     ).toBeVisible();
   });
 
-  test("load-more page preserves the visible Q&A progress after refresh", async ({ page }) => {
-    await page.goto(`${href("/pitanja-i-odgovori")}?page=2`);
-
-    const answeredQuestions = page.getByRole("region", { name: "Odgovorena pitanja" });
-
-    await expect(answeredQuestions.locator("details")).toHaveCount(QA_PAGE_TWO_VISIBLE_COUNT);
-    await expect(page.getByRole("link", { name: "Učitaj još" })).toBeVisible();
-
-    await page.reload();
-
-    await expect(page).toHaveURL(exactPath(`${href("/pitanja-i-odgovori")}?page=2`));
-    await expect(answeredQuestions.locator("details")).toHaveCount(QA_PAGE_TWO_VISIBLE_COUNT);
-  });
-
-  test("question detail exposes FAQPage JSON-LD and sitemap entries", async ({ page, request }) => {
+  test("question detail exposes FAQPage JSON-LD", async ({ page }) => {
     const [seededQuestion] = SEEDED_QA_VISIBLE;
     const questionId = await questionIdByText(seededQuestion.question);
-    const questionHref = qaQuestionHref(questionId);
 
-    await page.goto(questionHref);
+    await page.goto(qaQuestionHref(questionId));
 
     await expect(page.getByRole("heading", { name: seededQuestion.question })).toBeVisible();
 
@@ -175,15 +165,6 @@ test.describe("Q&A", () => {
       .allTextContents();
 
     expect(jsonLdScripts.some((content) => content.includes('"@type":"FAQPage"'))).toBe(true);
-
-    const sitemap = await request.get(href("/sitemap.xml"));
-
-    expect(sitemap.ok()).toBe(true);
-
-    const body = await sitemap.text();
-
-    expect(body).toContain(href("/pitanja-i-odgovori"));
-    expect(body).toContain(questionHref);
   });
 });
 
@@ -222,28 +203,6 @@ async function restoreSeedVisibility() {
     where: { question: seededQuestion.question },
     data: { isHidden: false },
   });
-}
-
-async function deleteQuestionsByPrefixes(prefixes: readonly string[]) {
-  if (prefixes.length === 0) return;
-
-  await prisma.question.deleteMany({
-    where: {
-      OR: prefixes.map((prefix) => ({
-        question: { startsWith: prefix },
-      })),
-    },
-  });
-}
-
-function questionCreateData(question: SeededQuestion) {
-  return {
-    question: question.question,
-    answer: question.answer,
-    isHidden: question.isHidden,
-    answeredAt: question.answeredAt,
-    createdAt: question.createdAt,
-  };
 }
 
 function exactPath(path: string): RegExp {

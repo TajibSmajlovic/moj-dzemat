@@ -136,10 +136,13 @@ export async function createOrUpdatePostFromForm({
     slug,
     type,
     body: rawBody,
+    events,
     publish,
     notifyOnPublish,
     featured,
+    featuredUntil,
     pinned,
+    pinnedUntil,
     projectId,
   } = submission.value;
   const body = sanitizeRichText(rawBody);
@@ -185,11 +188,14 @@ export async function createOrUpdatePostFromForm({
     savedPost = await persistPostAndImages({
       authorId,
       body,
+      events,
       existingId,
       featured,
+      featuredUntil,
       intent,
       notifyOnPublish,
       pinned,
+      pinnedUntil,
       processedImages,
       projectId,
       imageAltTextUpdates,
@@ -211,6 +217,7 @@ export async function createOrUpdatePostFromForm({
         type,
         imageCount: processedImages.length,
         videoCount: videoInputs.length,
+        eventCount: events.length,
       },
       "post saved",
     );
@@ -218,23 +225,15 @@ export async function createOrUpdatePostFromForm({
     if (error instanceof FormError) {
       if (error.fieldErrors?.slug) {
         logger.warn({ authorId, intent, slug }, "post save rejected because of duplicate slug");
-
-        return data(
-          {
-            result: submission.reply({
-              fieldErrors: { slug: ["Slug je već zauzet. Odaberite drugi."] },
-            }),
-          },
-          { status: 400 },
-        );
       }
 
       return data(
         {
-          result: submission.reply({
-            formErrors: [error.message],
-            fieldErrors: error.fieldErrors,
-          }),
+          result: submission.reply(
+            error.fieldErrors
+              ? { fieldErrors: error.fieldErrors }
+              : { formErrors: [error.message] },
+          ),
         },
         { status: 400 },
       );

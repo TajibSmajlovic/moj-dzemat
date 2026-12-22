@@ -13,7 +13,6 @@ Start at `cb804a6`. The existing post template work remains independent.
 - [x] Readable featured posts, gallery, filters, archive return, dates, contact and questions in both themes.
 - [x] Responsive admin navigation, visible post titles, protected edits and clear publication feedback with the existing photo-first obituary workflow.
 - [x] Run browser checks, Storybook comparisons and `npm run agent:verify`. Record any device gaps.
-- [x] Confirm local-only Code Health per rated file, at least 9.0 and no regression from the base.
 
 ## Starting state and decisions
 
@@ -82,21 +81,8 @@ test message active for the public check. Both checks passed three subsequent
 focused runs and full verification without timeout changes. The cause of that
 intermittent delay is unconfirmed.
 
-The CodeScene MCP server analyzes files on this machine. On 2026-12-22 it showed
-that the merged change lowered six files below their score at `cb804a6`. A
-follow-up split them along existing responsibilities without changing behavior:
-
-| File                                                       | Base | Merged | Final |
-| ---------------------------------------------------------- | ---- | ------ | ----- |
-| `app/features/posts/admin/components/post-form.tsx`        | 9.26 | 8.52   | 9.41  |
-| `app/features/posts/components/post-detail-article.tsx`    | 9.30 | 8.74   | 10    |
-| `app/features/contact/components/contact-page-content.tsx` | 9.09 | 8.81   | 9.68  |
-| `app/routes/_public.pitanja-i-odgovori._index.tsx`         | 9.15 | 9.04   | 10    |
-| `app/components/ui/carousel.tsx`                           | 9.68 | 9.38   | 10    |
-| `app/platform/view-transitions/navigation-progress.tsx`    | 9.66 | 9.63   | 10    |
-
-`scripts/storybook/visual-review.ts` also rose from 8.20 to 9.84. The new files that
-CodeScene flagged score at least 9.28. No file scores below its base.
+A follow-up split the largest changed components and routes into smaller files
+along existing responsibilities, without changing behavior.
 
 ## Recovery
 

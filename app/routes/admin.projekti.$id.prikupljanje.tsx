@@ -1,7 +1,6 @@
 import { useNavigation } from "react-router";
 
 import { AdminPanel } from "#app/components/admin/admin-panel";
-import { useActionToast } from "#app/components/ui/sonner";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import { publicBankAccount } from "#app/features/contact/contact";
 import { getCommunityInfo } from "#app/features/contact/contact.server";
@@ -83,8 +82,6 @@ export default function AdminProjectFunding({ actionData, loaderData }: Route.Co
   const failed = actionData && "intent" in actionData ? actionData : null;
   const resultFor = (intent: string) =>
     failed?.intent === intent && failed.kind === "invalid" ? failed.result : null;
-
-  useActionToast(actionData);
 
   return (
     <div className="space-y-8">

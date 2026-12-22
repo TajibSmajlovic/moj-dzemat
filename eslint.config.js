@@ -174,7 +174,9 @@ export default defineConfig(
       // `for (const entry of fs.readdirSync(dir, { withFileTypes: true }))`.
       "unicorn/max-nested-calls": "off",
       "unicorn/no-unreadable-for-of-expression": "off",
-      // tsconfig `lib` targets ES2022; `Promise.withResolvers()` is ES2024.
+      // tsconfig `lib` targets ES2022; `Array#toSorted()` is ES2023 and
+      // `Promise.withResolvers()` is ES2024.
+      "unicorn/no-array-sort": "off",
       "unicorn/prefer-promise-with-resolvers": "off",
 
       // General
@@ -292,6 +294,22 @@ export default defineConfig(
     files: ["tests/e2e/**/*.ts"],
     rules: {
       "unicorn/isolated-functions": ["error", { overrideGlobals: globals.browser }],
+    },
+  },
+  {
+    files: ["tests/e2e/**/*.spec.ts"],
+    // These open no page of the app.
+    ignores: ["tests/e2e/request-limits.spec.ts", "tests/e2e/visual-review/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          name: "@playwright/test",
+          importNames: ["test"],
+          message:
+            "Import `test` from tests/e2e/utils/test. It waits until an opened page responds to clicks.",
+        },
+      ],
     },
   },
 

@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { HandHeart, Newspaper } from "lucide-react";
 
 import { Button } from "#app/components/ui/button";
+import { useActionToast, withActionToast } from "#app/components/ui/sonner";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import { adminNewPostHref, adminPostHref } from "#app/features/posts/post-routes";
 import { POST_TYPE_LABEL } from "#app/features/posts/post-type";
@@ -86,8 +87,18 @@ function listed(post: PostSummary) {
   };
 }
 
-export default function AdminProjectPosts({ loaderData, params }: Route.ComponentProps) {
+export async function clientAction({ serverAction }: Route.ClientActionArgs) {
+  return withActionToast(serverAction());
+}
+
+export default function AdminProjectPosts({
+  actionData,
+  loaderData,
+  params,
+}: Route.ComponentProps) {
   const { query, linked, found } = loaderData;
+
+  useActionToast(actionData);
 
   return (
     <div className="space-y-8">

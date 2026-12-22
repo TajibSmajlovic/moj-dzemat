@@ -104,7 +104,9 @@ describe("createOrUpdatePostFromForm", () => {
       formData.set("body", "Tekst hutbe.");
       formData.set("publish", "on");
       formData.set("featured", "on");
+      formData.set("featuredUntil", "2030-09-13");
       formData.set("pinned", "on");
+      formData.set("pinnedUntil", "none");
 
       await createOrUpdatePostFromForm({
         request: multipartRequest(formData),
@@ -114,8 +116,32 @@ describe("createOrUpdatePostFromForm", () => {
 
       const stored = await prisma.post.findUnique({ where: { slug: "naslov" } });
 
-      expect(stored?.featured).toBe(true);
-      expect(stored?.pinned).toBe(true);
+      expect(stored).toMatchObject({
+        featured: true,
+        featuredUntil: new Date("2030-09-13T00:00:00Z"),
+        pinned: true,
+        pinnedUntil: null,
+      });
+    });
+
+    it("asks for the last day of a highlight whose date was cleared", async () => {
+      const { user } = await createUser();
+      const formData = validPostFormData({ slug: "bez-datuma" });
+
+      formData.set("featured", "on");
+      formData.set("featuredUntil", "");
+
+      const result = await createOrUpdatePostFromForm({
+        formData,
+        authorId: user.id,
+        intent: "create",
+      });
+
+      expect(statusOf(result)).toBe(400);
+      expect(payloadOf(result)).toMatchObject({
+        result: { error: { featuredUntil: ["Odaberite posljednji dan."] } },
+      });
+      await expect(prisma.post.count({ where: { slug: "bez-datuma" } })).resolves.toBe(0);
     });
 
     it("can save a draft and redirects to the admin preview instead of the public URL", async () => {

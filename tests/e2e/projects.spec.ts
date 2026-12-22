@@ -1,6 +1,6 @@
 import { href } from "react-router";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import { prisma } from "../../app/server/db.server";
 import {
@@ -12,6 +12,7 @@ import {
 } from "./fixtures/seed-projects";
 import { loginAsAdmin } from "./utils/admin";
 import { expectNoHorizontalOverflow } from "./utils/layout";
+import { test } from "./utils/test";
 
 const PHONE = { width: 390, height: 844 };
 const projectPath = ({ slug }: { slug: string }) => href("/projekti/:slug", { slug });

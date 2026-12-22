@@ -121,6 +121,12 @@ html:not([data-theme-transition]) .public-site-header {
   }
 }
 
+@keyframes view-transition-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
 @keyframes view-transition-route-out {
   to {
     opacity: 0;
@@ -165,9 +171,25 @@ html:not([data-theme-transition]) .public-site-header {
     animation-duration: 240ms;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
+  /*
+     A card can crop a photo that the article shows whole. Both keep the full
+     width around the same center, so they line up while they move. The old photo
+     fades out over a solid new one: it is the sharper of the two at the start.
+   */
+  ::view-transition-image-pair(.post-photo) {
+    overflow: clip;
+  }
   ::view-transition-old(.post-photo),
   ::view-transition-new(.post-photo) {
-    height: 100%;
-    object-fit: cover;
+    top: 50%;
+    translate: 0 -50%;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-old(.post-photo) {
+    z-index: 1;
+    animation: view-transition-fade-out 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  ::view-transition-new(.post-photo) {
+    animation: none;
   }
 }

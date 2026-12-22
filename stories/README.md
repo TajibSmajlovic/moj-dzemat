@@ -39,10 +39,10 @@ and post forms at 820 px. The post forms include creation, editing, sergija,
 publication feedback and validation. The admin post list uses 912 px. All
 tablet checks use the light theme.
 
-The workflow captures the final state after any play function. Open Lightbox
-shows the gallery across the viewport. Lightbox closes it with Escape and
-checks that focus returns to the photo. If screenshots
-differ, it repeats the comparison once in fresh pages. An exact match on the
+The workflow captures the final state after any play function. Sticky bars and
+panels appear at their place in the page, not where scrolling would hold them.
+Open Lightbox shows the gallery across the viewport. Lightbox closes it with
+Escape and checks that focus returns to the photo. If screenshots differ, it repeats the comparison once in fresh pages. An exact match on the
 second pass is logged in Actions and stays out of the comment. Any persistent
 difference counts, even a single pixel. Capture failures still fail the check.
 
@@ -75,8 +75,8 @@ npm run review:storybook -- ../moj-dzemat-base/build/storybook build/storybook
 Set `STORYBOOK_BROWSER_CHANNEL=chrome` to run the comparison in Google Chrome.
 Open `test-results/visual-review.html`. The report uses the existing catalogue's
 fictional data and needs no app server or credentials. Run
-`npm run test:e2e -- visual-review.spec.ts` to check the comparison and reporting
-behavior against small fixture catalogues.
+`npm run test:visual-review` to check the comparison and reporting behavior
+against small fixture catalogues. The workflow runs it before each comparison.
 
 ## Add a story
 

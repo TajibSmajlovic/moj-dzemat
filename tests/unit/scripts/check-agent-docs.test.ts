@@ -153,7 +153,6 @@ describe("agent documentation checker", () => {
   });
 
   it.each([
-    ["docs/PLANS.md", "docs/exec-plans/active/task.md"],
     ["docs/design-docs/index.md", "docs/design-docs/decision.md"],
     ["docs/product-specs/index.md", "docs/product-specs/feature.md"],
   ])("requires durable documents to be linked from %s", (index, document) => {
@@ -161,7 +160,7 @@ describe("agent documentation checker", () => {
       "package.json": JSON.stringify({ scripts: {} }),
       "AGENTS.md": `[Index](${index})\n[Document](${document})`,
       [index]: "# Index",
-      [document]: "# Document\nStatus: active\nUpdated: 2026-09-09\nOwner: maintainer",
+      [document]: "# Document",
     });
 
     expect(docs.checkAgentDocs(root, ["AGENTS.md", index, document])).toEqual([
@@ -169,15 +168,14 @@ describe("agent documentation checker", () => {
     ]);
   });
 
-  it("checks active-plan structure without turning age into a CI failure", () => {
+  it("accepts an old active plan that nothing links to, and checks its structure", () => {
     const document = "docs/exec-plans/active/task.md";
     const root = fixture({
       "package.json": JSON.stringify({ scripts: {} }),
-      "AGENTS.md": "[Plans](docs/PLANS.md)",
-      "docs/PLANS.md": "[Task](exec-plans/active/task.md)",
+      "AGENTS.md": "# Guide",
       [document]: "# Task\nStatus: active\nUpdated: 2000-01-01\nOwner: maintainer",
     });
-    const paths = ["AGENTS.md", "docs/PLANS.md", document];
+    const paths = ["AGENTS.md", document];
 
     expect(docs.checkAgentDocs(root, paths)).toEqual([]);
     fs.writeFileSync(
@@ -194,14 +192,14 @@ describe("agent documentation checker", () => {
     const document = "docs/exec-plans/active/task.md";
     const root = fixture({
       "package.json": JSON.stringify({ scripts: {} }),
-      "AGENTS.md": "[Plans](docs/PLANS.md)",
-      "docs/PLANS.md": "[Task](exec-plans/active/task.md)",
+      "AGENTS.md": "# Guide",
       [document]: "# Task\nOwner: \nStatus: active\n## Example\nUpdated: 2026-09-09",
     });
 
-    expect(
-      docs.checkAgentDocs(root, ["AGENTS.md", "docs/PLANS.md", document]).map((f) => f.kind),
-    ).toEqual(["missing-active-plan-owner", "missing-active-plan-date"]);
+    expect(docs.checkAgentDocs(root, ["AGENTS.md", document]).map((f) => f.kind)).toEqual([
+      "missing-active-plan-owner",
+      "missing-active-plan-date",
+    ]);
   });
 
   it("keeps the Storybook coverage table aligned with component modules", () => {

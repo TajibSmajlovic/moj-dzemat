@@ -20,9 +20,9 @@ import { Field } from "#app/components/forms/field";
 import { FormActions } from "#app/components/forms/form-actions";
 import { SelectField } from "#app/components/forms/select-field";
 import { TextareaField } from "#app/components/forms/textarea-field";
+import { useEarlyEdit } from "#app/components/forms/use-early-edit";
 import { Button } from "#app/components/ui/button";
 import { ConfirmAction } from "#app/components/ui/confirm-action";
-import { useFetcherToast } from "#app/components/ui/sonner";
 import { PhaseIntents } from "#app/features/projects/admin/project-intents";
 import type { ProjectPhaseRow } from "#app/features/projects/admin/project-phases.server";
 import { PhaseStatusBadge } from "#app/features/projects/components/phase-status-badge";
@@ -159,8 +159,6 @@ function MoveButton({
   const fetcher = useFetcher();
   const Icon = direction === "up" ? ArrowUp : ArrowDown;
 
-  useFetcherToast(fetcher);
-
   return (
     <fetcher.Form method="post">
       <IntentInput intent={PhaseIntents.Reorder} />
@@ -186,6 +184,7 @@ type PhaseFormProps = {
 
 export function PhaseForm({ phase, lastResult, submitting, onCancel }: PhaseFormProps) {
   const [endsOn, setEndsOn] = useState(() => (phase?.endsOn ? dateToYmd(phase.endsOn) : ""));
+  const endsOnRef = useEarlyEdit<HTMLInputElement>(endsOn, setEndsOn);
   const [form, fields] = useForm({
     id: phase ? `phase-${phase.id}` : "phase-new",
     lastResult,
@@ -246,6 +245,7 @@ export function PhaseForm({ phase, lastResult, submitting, onCancel }: PhaseForm
           errors={fields.endsOn.errors}
           inputProps={{
             ...dateProps,
+            ref: endsOnRef,
             value: endsOn,
             onChange: (event) => setEndsOn(event.currentTarget.value),
           }}

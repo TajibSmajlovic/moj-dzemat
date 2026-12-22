@@ -11,7 +11,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "#app/components/ui/sheet";
-import { useActionToast } from "#app/components/ui/sonner";
+import { useActionToast, withActionToast } from "#app/components/ui/sonner";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import { adminNewPostHref } from "#app/features/posts/post-routes";
 import { AmountForm } from "#app/features/projects/admin/components/amount-form";
@@ -109,6 +109,10 @@ export async function action({ request, context }: Route.ActionArgs) {
       assertUnreachable(intent);
     }
   }
+}
+
+export async function clientAction({ serverAction }: Route.ClientActionArgs) {
+  return withActionToast(serverAction());
 }
 
 export default function AdminProjects({ actionData, loaderData }: Route.ComponentProps) {

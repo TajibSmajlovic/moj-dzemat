@@ -11,6 +11,9 @@ import { Button } from "#app/components/ui/button";
 import { publicBankAccount } from "#app/features/contact/contact";
 import { getCommunityInfo } from "#app/features/contact/contact.server";
 import { PostDetailArticle } from "#app/features/posts/components/post-detail-article";
+import { eventLine } from "#app/features/posts/post-event";
+import { postEventSelect, toPostEventViews } from "#app/features/posts/post-events.server";
+import { runningHighlight } from "#app/features/posts/post-highlight";
 import { adminPostHref, postHref } from "#app/features/posts/post-routes";
 import { buildPostPageMeta } from "#app/features/posts/post-seo";
 import { PostProjectPanel } from "#app/features/projects/components/post-project-panel";
@@ -25,7 +28,7 @@ import { env } from "#app/server/env.server";
 import type { Route } from "./+types/_public.objave.$slug";
 
 export async function loader({ params }: Route.LoaderArgs) {
-  const post = await prisma.post.findFirst({
+  const record = await prisma.post.findFirst({
     where: { slug: params.slug, status: "published" },
     select: {
       id: true,
@@ -36,6 +39,7 @@ export async function loader({ params }: Route.LoaderArgs) {
       publishedAt: true,
       updatedAt: true,
       pinned: true,
+      pinnedUntil: true,
       projectId: true,
       images: {
         orderBy: { position: "asc" },
@@ -45,20 +49,28 @@ export async function loader({ params }: Route.LoaderArgs) {
         orderBy: { position: "asc" },
         select: { id: true, providerId: true },
       },
+      events: { select: postEventSelect },
     },
   });
 
-  invariantResponse(post, "Objava nije pronađena.", { status: 404 });
+  invariantResponse(record, "Objava nije pronađena.", { status: 404 });
 
-  const { projectId, ...publicPost } = post;
+  const { pinned, pinnedUntil, projectId, ...post } = record;
+  const siteUrl = env().APP_URL;
+  const events = toPostEventViews({ post, isPublic: true, siteUrl });
 
   return {
-    post: publicPost,
+    post: {
+      ...post,
+      pinned: runningHighlight(pinned, pinnedUntil) !== null,
+      events,
+      eventLines: events.map((event) => eventLine(event)),
+    },
     project: await getPostProject(
       { projectId, type: post.type },
       publicBankAccount(await getCommunityInfo()),
     ),
-    siteUrl: env().APP_URL,
+    siteUrl,
   };
 }
 

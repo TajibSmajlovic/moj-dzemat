@@ -16,15 +16,19 @@ import { FieldFrame } from "#app/components/forms/field-frame";
 import { FormActions } from "#app/components/forms/form-actions";
 import { RichTextField } from "#app/components/forms/rich-text-field";
 import { SelectField } from "#app/components/forms/select-field";
+import { useEarlyEdit } from "#app/components/forms/use-early-edit";
 import { Alert, AlertDescription } from "#app/components/ui/alert";
 import { Button } from "#app/components/ui/button";
 import { ConfirmAction } from "#app/components/ui/confirm-action";
 import { Input } from "#app/components/ui/input";
 import { Label } from "#app/components/ui/label";
-import { useFetcherToast } from "#app/components/ui/sonner";
 import { Textarea } from "#app/components/ui/textarea";
 import { FromImageNote } from "#app/features/posts/admin/components/from-image-note";
 import { NewImagesSection } from "#app/features/posts/admin/components/new-images-section";
+import {
+  PostEventsSection,
+  toEventFormValue,
+} from "#app/features/posts/admin/components/post-events-section";
 import { PostFlags } from "#app/features/posts/admin/components/post-flags";
 import { VideosSection } from "#app/features/posts/admin/components/videos-section";
 import { readObituaryName } from "#app/features/posts/admin/obituary-name";
@@ -45,11 +49,15 @@ import {
   useImageReading,
   type ReadingState,
 } from "#app/features/posts/admin/use-image-reading";
+import type { PostEvent } from "#app/features/posts/post-event";
+import type { Highlight } from "#app/features/posts/post-highlight";
 import { adminPostPreviewHref, postHref, postImageHref } from "#app/features/posts/post-routes";
 import {
   MAX_IMAGES_PER_POST,
   MAX_TITLE_LENGTH,
   PostFormSchema,
+  type PostFormInput,
+  type PostFormOutput,
 } from "#app/features/posts/post-schema";
 import type { PostStatusValue } from "#app/features/posts/post-status";
 import {
@@ -75,12 +83,13 @@ type SavedPost = {
   body: string;
   status: PostStatusValue;
   createdAt: Date;
-  featured: boolean;
-  pinned: boolean;
+  featured: Highlight | null;
+  pinned: Highlight | null;
   notifyOnPublish: boolean;
   projectId: string | null;
   images: PostFormImage[];
   videos?: PostFormVideo[];
+  events: PostEvent[];
 };
 
 type PostFormProps = {
@@ -203,6 +212,10 @@ export function PostForm({
                 dispatch={dispatch}
                 webPushEnabled={webPushEnabled}
                 notificationDecisionRecorded={notificationDecisionRecorded}
+                highlightErrors={{
+                  featured: fields.featuredUntil.errors,
+                  pinned: fields.pinnedUntil.errors,
+                }}
               />
             </>
           }
@@ -210,6 +223,8 @@ export function PostForm({
           <TitleField field={fields.title} draft={draft} dispatch={dispatch} />
           <SlugField field={fields.slug} draft={draft} dispatch={dispatch} isEdit={isEdit} />
           <TypeField field={fields.type} type={draft.type} onChange={changeType} />
+
+          <PostEventsSection form={form} field={fields.events} />
 
           <RichTextField
             id={fields.body.id}
@@ -308,11 +323,17 @@ function savedPostDraftOf(post: SavedPost): PostDraft {
 }
 
 function usePostForm(post: SavedPost | undefined, lastResult: PostFormProps["lastResult"]) {
-  return useForm({
+  return useForm<PostFormInput, PostFormOutput>({
     id: "post-form",
     lastResult,
     defaultValue: post
-      ? { title: post.title, slug: post.slug, type: post.type, body: post.body }
+      ? {
+          title: post.title,
+          slug: post.slug,
+          type: post.type,
+          body: post.body,
+          events: post.events.map((event) => toEventFormValue(event)),
+        }
       : undefined,
     shouldValidate: "onBlur",
     shouldRevalidate: "onInput",
@@ -527,6 +548,8 @@ function TitleField({
   const { defaultValue, ...inputProps } = getInputProps(field, { type: "text" });
   const noteId = `${field.id}-from-image`;
   const fromImage = draft.title.origin === "image";
+  const changeTitle = (value: string) => dispatch({ kind: "title-edited", value });
+  const titleRef = useEarlyEdit<HTMLInputElement>(draft.title.value, changeTitle);
 
   return (
     <FieldFrame
@@ -541,10 +564,9 @@ function TitleField({
           <Input
             {...inputProps}
             {...description}
+            ref={titleRef}
             value={draft.title.value}
-            onChange={(event) =>
-              dispatch({ kind: "title-edited", value: event.currentTarget.value })
-            }
+            onChange={(event) => changeTitle(event.currentTarget.value)}
             autoComplete="off"
             maxLength={MAX_TITLE_LENGTH}
             placeholder="Unesite naslov…"
@@ -577,6 +599,8 @@ function SlugField({
   const slug = draftSlug(draft);
   const noteId = `${field.id}-from-image`;
   const fromImage = draft.slugSource === "title" && draft.title.origin === "image";
+  const changeSlug = (value: string) => dispatch({ kind: "slug-edited", value });
+  const slugRef = useEarlyEdit<HTMLInputElement>(slug, changeSlug);
 
   return (
     <FieldFrame
@@ -593,10 +617,9 @@ function SlugField({
             <Input
               {...inputProps}
               {...description}
+              ref={slugRef}
               value={slug}
-              onChange={(event) =>
-                dispatch({ kind: "slug-edited", value: event.currentTarget.value })
-              }
+              onChange={(event) => changeSlug(event.currentTarget.value)}
               autoComplete="off"
               autoCapitalize="none"
               autoCorrect="off"
@@ -633,18 +656,21 @@ function TypeField({
 }) {
   const { defaultValue, ...selectProps } = getSelectProps(field);
 
+  const changeType = (value: string) => {
+    if (isPostType(value)) onChange(value);
+  };
+
+  const typeRef = useEarlyEdit<HTMLSelectElement>(type, changeType);
+
   return (
     <SelectField
       label="Vrsta"
       errors={field.errors}
       selectProps={{
         ...selectProps,
+        ref: typeRef,
         value: type,
-        onChange: (event) => {
-          const value = event.currentTarget.value;
-
-          if (isPostType(value)) onChange(value);
-        },
+        onChange: (event) => changeType(event.currentTarget.value),
       }}
     >
       {POST_TYPES.map((value) => (
@@ -668,6 +694,9 @@ function ProjectField({
   onChange: (projectId: string | null) => void;
 }) {
   const { defaultValue, ...selectProps } = getSelectProps(field);
+  const value = draft.projectId ?? "";
+  const changeProject = (id: string) => onChange(id || null);
+  const projectRef = useEarlyEdit<HTMLSelectElement>(value, changeProject);
 
   return (
     <div className="mb-4">
@@ -681,8 +710,9 @@ function ProjectField({
         errors={field.errors}
         selectProps={{
           ...selectProps,
-          value: draft.projectId ?? "",
-          onChange: (event) => onChange(event.currentTarget.value || null),
+          ref: projectRef,
+          value,
+          onChange: (event) => changeProject(event.currentTarget.value),
         }}
       >
         <option value="">Nije dio projekta</option>
@@ -797,9 +827,6 @@ type ExistingImageProps = {
 
 function ExistingImage({ postId, image }: ExistingImageProps) {
   const fetcher = useFetcher();
-
-  useFetcherToast(fetcher);
-
   const pending = fetcher.state !== "idle";
   const imageId = image.id;
   const altInputId = `image-alt-${imageId}`;
