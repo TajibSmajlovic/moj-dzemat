@@ -157,6 +157,12 @@
 /* Register the semantic tokens with Tailwind v4 so utility classes such as
    `bg-background`, `text-primary`, `border-border`, `font-display` exist. */
 @theme inline {
+  /*
+     Where an admin list turns from cards into a table. A 1280 px window leaves it 992 px
+     on macOS and down to 974 px where scrollbars take up space.
+   */
+  --container-admin-table: 60rem;
+
   --color-story-background: hsl(var(--story-background));
   --color-story-foreground: hsl(var(--story-foreground));
   --color-story-overlay-foreground: hsl(var(--story-overlay-foreground));

@@ -273,6 +273,23 @@ test("an editor can reach an obituary from the lock and upload before typing", a
   await expect(page).toHaveURL(/\/admin\/objave$/);
 });
 
+test("admin lists stay tables in a 1280 px window whose scrollbars take up space", async ({
+  page,
+}) => {
+  await loginAsAdmin(page);
+  // The page keeps room for a scrollbar on both sides. That is nothing on macOS and up to
+  // 34 px elsewhere, so leave the page the least it can get on any of them.
+  const gutters = await page.evaluate(() => innerWidth - document.documentElement.offsetWidth);
+
+  await page.setViewportSize({ width: 1280 - 34 + gutters, height: 800 });
+
+  for (const path of ["/admin/objave", "/admin/vazni-datumi"]) {
+    await page.goto(path);
+    await expect(page.getByRole("table")).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+  }
+});
+
 test("editors keep unsaved changes and can discard them explicitly", async ({ page }) => {
   await loginAsAdmin(page);
   const trigger = page.getByRole("button", { name: /Admin meni/ });

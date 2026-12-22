@@ -57,7 +57,7 @@ export function ImportantDateList({ importantDates, deletingId, getEditHref }: P
 
   return (
     <AdminPanel className="@container overflow-visible rounded-none border-0 bg-transparent shadow-none">
-      <div className="grid gap-3 @2xl:grid-cols-2 @min-[62rem]:hidden">
+      <div className="@admin-table:hidden grid gap-3 @2xl:grid-cols-2">
         {importantDates.map((importantDate) => (
           <ImportantDateMobileCard
             key={importantDate.id}
@@ -70,7 +70,7 @@ export function ImportantDateList({ importantDates, deletingId, getEditHref }: P
         ))}
       </div>
 
-      <div className="bg-card hidden overflow-hidden rounded-2xl border shadow-sm @min-[62rem]:block">
+      <div className="bg-card @admin-table:block hidden overflow-hidden rounded-2xl border shadow-sm">
         <Table className="table-fixed">
           <TableHeader>
             <TableRow className="bg-muted/50">
