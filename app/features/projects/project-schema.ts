@@ -7,10 +7,11 @@ import {
   PROJECT_STATUSES,
 } from "#app/features/projects/project-status";
 import { toDomesticAccount, toIban } from "#app/lib/bank-account";
-import { getTodayYmd, isValidYmd, ymdToUtcDate } from "#app/lib/date";
+import { isFutureDay } from "#app/lib/date";
 import {
   checkbox,
   optionalBankAccount,
+  optionalDay,
   optionalPhone,
   optionalSwift,
   optionalText,
@@ -28,20 +29,6 @@ export const PHASE_DESCRIPTION_MAX = 500;
 export const PAYMENT_TEXT_MAX = 200;
 export const INSTRUCTIONS_MAX = 500;
 export const MAX_PROJECT_IMAGES = 10;
-
-/** A calendar day from a date input, stored as UTC midnight. */
-const optionalDay = z
-  .string()
-  .trim()
-  .optional()
-  .refine((value) => !value || isValidYmd(value), "Unesite ispravan datum.")
-  .transform((value) => (value ? ymdToUtcDate(value) : null));
-
-function isFuture(day: Date): boolean {
-  const today = ymdToUtcDate(getTodayYmd());
-
-  return today !== null && day > today;
-}
 
 /** `complete` is required for anything visitors can see or have already seen. */
 export function projectBasicsSchema({ complete }: { complete: boolean }) {
@@ -106,7 +93,7 @@ export const ProjectPhaseSchema = z
     status: z.enum(PHASE_STATUSES, { error: "Odaberite status faze." }),
     endsOn: optionalDay,
   })
-  .refine(({ status, endsOn }) => status !== "completed" || !endsOn || !isFuture(endsOn), {
+  .refine(({ status, endsOn }) => status !== "completed" || !endsOn || !isFutureDay(endsOn), {
     path: ["endsOn"],
     error: "Završena faza ne može imati datum u budućnosti.",
   });
@@ -156,7 +143,7 @@ export function fundingSchema(currentRaised: number | null) {
         });
       }
 
-      if (raised !== null && asOf && isFuture(asOf)) {
+      if (raised !== null && asOf && isFutureDay(asOf)) {
         context.addIssue({
           code: "custom",
           path: ["asOf"],

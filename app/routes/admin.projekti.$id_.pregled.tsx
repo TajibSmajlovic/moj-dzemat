@@ -2,6 +2,7 @@ import { href, Link } from "react-router";
 
 import { ExternalLink, Pencil } from "lucide-react";
 
+import { VisibilityNote } from "#app/components/admin/visibility-note";
 import { ProjectPage } from "#app/components/layout/project-page";
 import { SegmentErrorBoundary } from "#app/components/layout/segment-error-boundary";
 import { BackLink } from "#app/components/ui/back-link";
@@ -10,7 +11,6 @@ import { adminUserContext } from "#app/features/auth/auth-context";
 import { publicBankAccount } from "#app/features/contact/contact";
 import { getCommunityInfo } from "#app/features/contact/contact.server";
 import { getProjectPosts } from "#app/features/posts/public-posts.server";
-import { ProjectVisibilityNote } from "#app/features/projects/admin/components/project-visibility-note";
 import { VisibilityButton } from "#app/features/projects/admin/components/visibility-button";
 import { getAdminProjectHeader } from "#app/features/projects/admin/project-admin.server";
 import { adminProjectHref, projectHref } from "#app/features/projects/project-routes";
@@ -51,7 +51,7 @@ export default function AdminProjectPreview({ loaderData }: Route.ComponentProps
 
       <div className="border-border bg-card mb-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 shadow-sm">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <ProjectVisibilityNote visibility={visibility} />
+          <VisibilityNote visibility={visibility} />
           <span className="text-muted-foreground text-xs">Pregled sačuvane verzije</span>
         </div>
         <div className="flex flex-wrap gap-2">

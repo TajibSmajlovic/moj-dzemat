@@ -2,12 +2,12 @@ import { href, Link, NavLink, Outlet } from "react-router";
 
 import { ExternalLink, QrCode, ScanEye } from "lucide-react";
 
+import { VisibilityNote } from "#app/components/admin/visibility-note";
 import { SegmentErrorBoundary } from "#app/components/layout/segment-error-boundary";
 import { BackLink } from "#app/components/ui/back-link";
 import { Button } from "#app/components/ui/button";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import { DraftChecklist } from "#app/features/projects/admin/components/draft-checklist";
-import { ProjectVisibilityNote } from "#app/features/projects/admin/components/project-visibility-note";
 import { VisibilityButton } from "#app/features/projects/admin/components/visibility-button";
 import { WorkStatus } from "#app/features/projects/admin/components/work-status";
 import { getAdminProjectHeader } from "#app/features/projects/admin/project-admin.server";
@@ -68,7 +68,7 @@ export default function AdminProject({ loaderData }: Route.ComponentProps) {
             </h1>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <WorkStatus id={project.id} status={project.status} />
-              <ProjectVisibilityNote visibility={project.visibility} />
+              <VisibilityNote visibility={project.visibility} />
             </div>
           </div>
           <div className="flex flex-wrap gap-2">

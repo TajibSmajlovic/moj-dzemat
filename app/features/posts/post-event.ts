@@ -1,6 +1,6 @@
 import type { EventPrayer, PostEvent as PostEventRow } from "#generated/prisma/client";
 
-import { dateToYmd, formatYmdWithWeekday, pad2 } from "#app/lib/date";
+import { clockLabel, dateToYmd, formatYmdWithWeekday } from "#app/lib/date";
 
 /**
    Times an event announced by a post takes place. A post can have several,
@@ -72,11 +72,6 @@ export function toStoredEventTime(time: EventTime): StoredEventTime {
 
 export function prayerLabel(prayer: EventPrayer): string {
   return PRAYERS[prayer].label;
-}
-
-/** 545 -> "09:05". */
-export function clockLabel(minute: number): string {
-  return `${pad2(Math.floor(minute / 60))}:${pad2(minute % 60)}`;
 }
 
 /** "09:00–13:00", "u 09:00", "poslije jacije", or `null` when no time is stated. */

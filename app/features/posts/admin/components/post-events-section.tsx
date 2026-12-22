@@ -8,13 +8,12 @@ import { Button } from "#app/components/ui/button";
 import {
   EVENT_PRAYERS,
   MAX_EVENTS_PER_POST,
-  clockLabel,
   prayerLabel,
   type PostEvent,
 } from "#app/features/posts/post-event";
 import { MAX_EVENT_LOCATION_LENGTH } from "#app/features/posts/post-event-schema";
 import type { PostFormInput } from "#app/features/posts/post-schema";
-import { addDaysToYmd } from "#app/lib/date";
+import { addDaysToYmd, clockLabel } from "#app/lib/date";
 import { DZEMAT_LOCATION } from "#app/lib/maps";
 
 /** One row as the browser's form fields hold it, before the schema reads it. */

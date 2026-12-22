@@ -14,7 +14,7 @@ import { Eye, ScanText, Trash2 } from "lucide-react";
 import { EditorForm } from "#app/components/forms/editor-form";
 import { FieldFrame } from "#app/components/forms/field-frame";
 import { FormActions } from "#app/components/forms/form-actions";
-import { RichTextField } from "#app/components/forms/rich-text-field";
+import { focusRichTextError, RichTextField } from "#app/components/forms/rich-text-field";
 import { SelectField } from "#app/components/forms/select-field";
 import { useEarlyEdit } from "#app/components/forms/use-early-edit";
 import { Alert, AlertDescription } from "#app/components/ui/alert";
@@ -340,10 +340,7 @@ function usePostForm(post: SavedPost | undefined, lastResult: PostFormProps["las
     onValidate({ form, formData }) {
       const submission = parseWithZod(formData, { schema: PostFormSchema });
 
-      // Conform can focus native inputs, but the HTML field is hidden behind Tiptap.
-      if (submission.status === "error" && Object.keys(submission.error ?? {})[0] === "body") {
-        form.querySelector<HTMLElement>('[contenteditable="true"]')?.focus();
-      }
+      focusRichTextError(form, "body", submission);
 
       return submission;
     },

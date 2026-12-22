@@ -102,6 +102,11 @@ export function pad2(n: number): string {
   return String(n).padStart(2, "0");
 }
 
+/** Minutes after midnight as a clock time: 545 -> "09:05". */
+export function clockLabel(minute: number): string {
+  return `${pad2(Math.floor(minute / 60))}:${pad2(minute % 60)}`;
+}
+
 export function formatDateLong(value: Date | string | number): string {
   const ymd = getSiteCalendarYmd(value);
 
@@ -277,6 +282,11 @@ export function dateToYmd(value: Date | string | number): string {
   if (Number.isNaN(dt.getTime())) return "";
 
   return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
+}
+
+// Whether a stored calendar day is after today in the site timezone.
+export function isFutureDay(day: Date): boolean {
+  return dateToYmd(day) > getTodayYmd();
 }
 
 // Calendar arithmetic on "YYYY-MM-DD". UTC days have no clock changes.

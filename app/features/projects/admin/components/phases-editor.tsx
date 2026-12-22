@@ -1,4 +1,4 @@
-import { startTransition, useActionState, useOptimistic, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useFetcher, useSubmit } from "react-router";
 
 import {
@@ -10,20 +10,11 @@ import {
   type SubmissionResult,
 } from "@conform-to/react";
 import { parseWithZod } from "@conform-to/zod/v4";
-import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  Check,
-  ListChecks,
-  Pencil,
-  Play,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { Check, ListChecks, Pencil, Play, Plus, Trash2 } from "lucide-react";
 
 import { AdminPanel } from "#app/components/admin/admin-panel";
 import { IconActionButton } from "#app/components/admin/icon-action-button";
+import { MoveButtons, ReorderToggle, useSavedOrder } from "#app/components/admin/reorder";
 import { EmptyState } from "#app/components/empty-state";
 import { EditorForm } from "#app/components/forms/editor-form";
 import { Field } from "#app/components/forms/field";
@@ -54,8 +45,7 @@ type PhasesEditorProps = {
 
 export function PhasesEditor({ phases, newHref, editHref }: PhasesEditorProps) {
   const [reordering, setReordering] = useState(false);
-  const { ids, exchange } = usePhaseOrder(phases.map(({ id }) => id));
-  const shown = ids.flatMap((id) => phases.find((phase) => phase.id === id) ?? []);
+  const { ordered, exchange } = useSavedOrder(phases, PhaseIntents.Reorder);
 
   return (
     <div className="space-y-5">
@@ -65,20 +55,7 @@ export function PhasesEditor({ phases, newHref, editHref }: PhasesEditorProps) {
         </p>
         <div className="flex flex-wrap gap-2">
           {phases.length > 1 ? (
-            <Button
-              type="button"
-              variant="ghost"
-              className="min-h-11"
-              aria-pressed={reordering}
-              onClick={() => setReordering(!reordering)}
-            >
-              {reordering ? (
-                <Check className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <ArrowUpDown className="h-4 w-4" aria-hidden="true" />
-              )}
-              {reordering ? "Gotovo" : "Promijeni redoslijed"}
-            </Button>
+            <ReorderToggle reordering={reordering} onToggle={() => setReordering(!reordering)} />
           ) : null}
           <Button asChild className="min-h-11">
             <Link to={newHref} preventScrollReset>
@@ -98,21 +75,15 @@ export function PhasesEditor({ phases, newHref, editHref }: PhasesEditorProps) {
       ) : (
         <AdminPanel>
           <ol className="divide-border divide-y" aria-label="Faze projekta">
-            {shown.map((phase, index) => (
+            {ordered.map((phase, index) => (
               <PhaseRow key={phase.id} phase={phase} position={index + 1}>
                 {reordering ? (
-                  <>
-                    <MoveButton
-                      name={phase.name}
-                      direction="up"
-                      onMove={index > 0 ? () => exchange(index - 1) : null}
-                    />
-                    <MoveButton
-                      name={phase.name}
-                      direction="down"
-                      onMove={index < shown.length - 1 ? () => exchange(index) : null}
-                    />
-                  </>
+                  <MoveButtons
+                    name={phase.name}
+                    index={index}
+                    count={ordered.length}
+                    exchange={exchange}
+                  />
                 ) : (
                   <>
                     <NextStepButton phase={phase} />
@@ -135,38 +106,6 @@ export function PhasesEditor({ phases, newHref, editHref }: PhasesEditorProps) {
       )}
     </div>
   );
-}
-
-/**
-   A move shows at once, and the next one starts from it. Saves wait for each
-   other, because one that arrived late would bring an older order back.
- */
-function usePhaseOrder(savedIds: string[]) {
-  const { submit } = useFetcher();
-  const [ids, show] = useOptimistic(savedIds);
-  const [, save] = useActionState(async (_: null, order: string[]) => {
-    await submit({ intent: PhaseIntents.Reorder, order: order.join(",") }, { method: "post" });
-
-    return null;
-  }, null);
-
-  return {
-    ids,
-    exchange: (index: number) =>
-      startTransition(() => {
-        const order = swapped(ids, index);
-
-        show(order);
-        save(order);
-      }),
-  };
-}
-
-/** The ids with the ones at `index` and `index + 1` exchanged. */
-function swapped(ids: string[], index: number): string[] {
-  const [first, second] = ids.slice(index, index + 2);
-
-  return first && second ? [...ids.slice(0, index), second, first, ...ids.slice(index + 2)] : ids;
 }
 
 function PhaseRow({
@@ -242,31 +181,6 @@ function NextStepButton({ phase }: { phase: ProjectPhaseRow }) {
         Završi
       </Button>
     </ConfirmAction>
-  );
-}
-
-/** Stays focusable at either end, or the keyboard would lose its place on the page. */
-function MoveButton({
-  name,
-  direction,
-  onMove,
-}: {
-  name: string;
-  direction: "up" | "down";
-  /** Missing when there is nowhere to go. */
-  onMove: VoidFunction | null;
-}) {
-  const Icon = direction === "up" ? ArrowUp : ArrowDown;
-
-  return (
-    <IconActionButton
-      label={direction === "up" ? `Pomjeri "${name}" gore` : `Pomjeri "${name}" dole`}
-      aria-disabled={onMove === null}
-      className="size-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-      onClick={() => onMove?.()}
-    >
-      <Icon className="h-4 w-4" aria-hidden="true" />
-    </IconActionButton>
   );
 }
 
