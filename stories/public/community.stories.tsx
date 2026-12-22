@@ -92,8 +92,8 @@ export const ManyUpcoming: StoryObj = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    await expect(canvas.getByText("Važan datum 7")).not.toBeVisible();
-    await userEvent.click(canvas.getByText("Prikaži još (2)"));
+    await expect(canvas.getByText("Važan datum 4")).not.toBeVisible();
+    await userEvent.click(canvas.getByText("Prikaži još (5)"));
     await expect(canvas.getByText("Važan datum 8")).toBeVisible();
   },
 };

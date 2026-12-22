@@ -5,7 +5,7 @@ import type { UpcomingEntry } from "#app/features/important-dates/upcoming";
 import { formatYmdDayMonth, formatYmdLong, getYmdBadgeParts } from "#app/lib/date";
 import { PublicTransitionLink } from "#app/platform/view-transitions/public-transition-link";
 
-const VISIBLE_ENTRIES = 6;
+const VISIBLE_ENTRIES = 3;
 
 type Props = {
   entries: UpcomingEntry[];

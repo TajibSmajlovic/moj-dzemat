@@ -89,7 +89,7 @@ the date once and never repeats it under important dates.
 - The homepage list "Događaji i važni datumi" merges event times with
   [important dates](administration.md#important-dates) for the 12 months starting
   today. A post appears once, at its next event time, and names its later days.
-  Six rows are visible and "Prikaži još" opens the rest.
+  Three rows are visible and "Prikaži još" opens the rest.
 - An event time leaves the list the day after it takes place. The post page keeps
   it, marked "Završeno".
 - "Dodaj u kalendar" offers a Google Calendar link and an `.ics` file, because
@@ -178,7 +178,7 @@ a saved copy. The full privacy and eviction rules live in
   production policy and checks that public pages never load the reader.
 - `tests/e2e/post-events.spec.ts` owns entering event times and finding, opening
   and saving an event without JavaScript.
-- `tests/e2e/public.spec.ts` owns the homepage preview and mobile content order.
+- `tests/e2e/responsive.spec.ts` owns the homepage preview and mobile content order.
 - `tests/e2e/public-objave.spec.ts` owns public pagination and filtering.
 - `tests/e2e/post-media.spec.ts` owns image lightbox focus and keyboard
   navigation.
