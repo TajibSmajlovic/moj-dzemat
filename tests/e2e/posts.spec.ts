@@ -12,6 +12,7 @@ import { ADMIN_POSTS_PAGE_SIZE } from "../../app/lib/pagination";
 import { prisma } from "../../app/server/db.server";
 import { POSTS_TITLES, SEEDED_POSTS, ensurePosts } from "./fixtures/seed-posts";
 import { loginAsAdmin } from "./utils/admin";
+import { openBeforeScripts } from "./utils/early-edit";
 import { fillPostForm, uploadTinyPng } from "./utils/post-form";
 import {
   ADMIN_POST_EDIT_URL,
@@ -175,23 +176,15 @@ test.describe("posts", () => {
         pinnedUntil: new Date("2030-09-13T00:00:00Z"),
       },
     });
-    let releaseScripts!: () => void;
-    const scriptsReady = new Promise<void>((resolve) => {
-      releaseScripts = resolve;
-    });
 
     await loginAsAdmin(page);
-    await page.route("**/*.js", async (route) => {
-      await scriptsReady;
-      await route.continue();
-    });
-    await page.goto(adminPostHref(id), { waitUntil: "commit" });
+    const loadScripts = await openBeforeScripts(page, adminPostHref(id));
+
     await page.locator("#post-featured-until").fill("2031-01-31");
     await page.getByLabel("Koliko dugo je na vrhu").selectOption("Bez vremenskog ograničenja");
-    releaseScripts();
+    await loadScripts();
 
     // Any later edit makes React write its own values back into the fields.
-    await expect(page.getByRole("textbox", { name: "Tekst", exact: true })).toBeVisible();
     await page.getByRole("checkbox", { name: "Objavi odmah" }).uncheck();
     await page.getByRole("checkbox", { name: "Objavi odmah" }).check();
     await expect(page.getByText("petak, 31. januar 2031.")).toBeVisible();
@@ -204,6 +197,54 @@ test.describe("posts", () => {
       pinned: true,
       pinnedUntil: null,
     });
+  });
+
+  test("post fields changed before the page has loaded are saved", async ({ page }) => {
+    const { id } = await prisma.post.create({
+      data: {
+        title: "Stari naslov",
+        slug: "stari-naslov",
+        body: "<p>Tekst objave.</p>",
+        type: "obavijest",
+        status: "published",
+        publishedAt: new Date("2000-01-01T00:00:00Z"),
+      },
+    });
+
+    await loginAsAdmin(page);
+    const loadScripts = await openBeforeScripts(page, adminPostHref(id));
+
+    await page.getByRole("textbox", { name: "Naslov" }).fill("Novi naslov");
+    await page.getByLabel("Dio URL-a").fill("nova-adresa");
+    await page.getByLabel("Vrsta").selectOption("hutba");
+    await page.getByLabel("YouTube link 1").fill("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+    await loadScripts();
+
+    // Any later edit makes React write its own values back into the fields.
+    await page.getByRole("button", { name: "Dodaj video" }).click();
+    await page.getByRole("button", { name: "Spremi izmjene" }).click();
+    await expect(page).toHaveURL(postHref("nova-adresa"));
+
+    expect(
+      await prisma.post.findUniqueOrThrow({ where: { id }, include: { videos: true } }),
+    ).toMatchObject({
+      title: "Novi naslov",
+      slug: "nova-adresa",
+      type: "hutba",
+      videos: [{ providerId: "dQw4w9WgXcQ" }],
+    });
+  });
+
+  test("a title typed before the page has loaded still sets the address", async ({ page }) => {
+    await loginAsAdmin(page);
+    const loadScripts = await openBeforeScripts(page, adminNewPostHref("obavijest"));
+
+    await page.getByRole("textbox", { name: "Naslov" }).fill("Radovi na džamiji");
+    await loadScripts();
+    await expect(page.getByLabel("Dio URL-a")).toHaveValue("radovi-na-dzamiji");
+
+    await page.getByRole("button", { name: "Dodaj video" }).click();
+    await expect(page.getByRole("textbox", { name: "Naslov" })).toHaveValue("Radovi na džamiji");
   });
 
   test("a post that moves to another page still confirms the change", async ({ page }) => {

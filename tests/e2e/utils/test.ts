@@ -41,7 +41,7 @@ export const test = base.extend({
 });
 
 /** Pages outside the app, such as the offline page and Storybook, never carry the attribute. */
-async function expectInteractive(page: Page) {
+export async function expectInteractive(page: Page) {
   await expect(
     page.locator('html[data-hydrated="false"]'),
     "The page loaded but never became interactive",

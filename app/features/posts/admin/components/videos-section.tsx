@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { Play, Plus, Trash2 } from "lucide-react";
 
+import { useEarlyEdit } from "#app/components/forms/use-early-edit";
 import { Button } from "#app/components/ui/button";
 import { Input } from "#app/components/ui/input";
 import {
@@ -87,6 +88,7 @@ function VideoRow({
   onChange: (value: string) => void;
   onRemove: () => void;
 }) {
+  const inputRef = useEarlyEdit<HTMLInputElement>(url, onChange);
   const trimmed = url.trim();
   const parsed = trimmed ? parseYouTubeUrl(trimmed) : null;
   const invalid = Boolean(trimmed) && !parsed;
@@ -96,6 +98,7 @@ function VideoRow({
     <li className="space-y-2">
       <div className="flex items-start gap-2">
         <Input
+          ref={inputRef}
           name="videoUrl"
           type="url"
           inputMode="url"
