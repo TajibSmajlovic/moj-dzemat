@@ -13,11 +13,11 @@ import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "../../tests/e2e/fixtures/admin-credentials";
-import { exitOnUnsupportedNode } from "../checks/node-version";
+import { prepareCheckout } from "../checks/environment";
 import { copyWorkspace } from "../checks/workspace";
 import { loadOwnedManifest } from "./runtime";
 
-exitOnUnsupportedNode();
+prepareCheckout();
 
 const root = path.resolve(import.meta.dirname, "../..");
 const artifacts = process.env.CI

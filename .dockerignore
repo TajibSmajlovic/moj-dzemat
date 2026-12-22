@@ -17,5 +17,12 @@ test-results/
 .env
 .env.*
 
+# Local databases and their backups hold real accounts and posts.
+prisma/*.db*
+backups/
+
+# Worktrees nested in the main checkout.
+.claude/
+
 *.md
 README*

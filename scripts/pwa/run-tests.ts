@@ -1,12 +1,12 @@
 import fs from "node:fs";
-import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 
-import { exitOnUnsupportedNode } from "../checks/node-version";
+import { prepareCheckout } from "../checks/environment";
 import { runTasks } from "../checks/runner";
+import { reserveLoopbackPort } from "../loopback-port";
 
-exitOnUnsupportedNode();
+prepareCheckout();
 
 const projectRoot = path.resolve(import.meta.dirname, "../..");
 const temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "moj-dzemat-pwa-tests-"));
@@ -86,27 +86,4 @@ async function run(
   await runTasks([
     { name: stepName, command, args: [...args], cwd: projectRoot, env: environment, graceful },
   ]);
-}
-
-function reserveLoopbackPort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const server = net.createServer();
-
-    server.addListener("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-
-      if (!address || typeof address === "string") {
-        server.close();
-        reject(new Error("Could not reserve a loopback port for the PWA test server."));
-
-        return;
-      }
-
-      server.close((error) => {
-        if (error) reject(error);
-        else resolve(address.port);
-      });
-    });
-  });
 }

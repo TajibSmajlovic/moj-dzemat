@@ -34,6 +34,11 @@ refuse another version, and the verification, agent runtime, and browser test
 scripts stop before doing any work. Run `nvm use` in each new shell, including
 agent shells that do not load `.nvmrc` automatically.
 
+Switching branches can leave a checkout with another branch's dependencies or
+Prisma client. The same scripts stop with a request to run `npm ci` when installed
+packages differ from `package-lock.json`, and generate the Prisma client again
+when `prisma/schema.prisma` has changed.
+
 If you use `nvm`:
 
 ```bash

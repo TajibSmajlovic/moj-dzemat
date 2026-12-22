@@ -23,7 +23,8 @@ export default async function globalSetup() {
   }
 
   execSync("npx prisma migrate deploy", {
-    stdio: "ignore",
+    // Captured output becomes part of the thrown error, so a broken migration explains itself.
+    stdio: "pipe",
     cwd: projectRoot,
     env: { ...process.env, DATABASE_URL: databaseUrl },
   });

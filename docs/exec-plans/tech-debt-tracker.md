@@ -95,25 +95,31 @@ deprecation in TD-003 remains a separate warning.
 overrides, verified by a clean `npm ci`, both audit commands, and
 `npm run agent:verify`.
 
-## TD-009: Prisma CLI pulls a vulnerable effect release
+## TD-009: Prisma CLI pulls vulnerable effect and mysql2 releases
 
-**Status:** Accepted pending a stable Prisma fix, reviewed on 2026-12-18.
+**Status:** Accepted pending a stable Prisma fix, reviewed on 2026-12-22.
 
-**Evidence and impact:** `npm audit --omit=dev --json` reports three high
-entries, `effect`, `@prisma/config`, and `prisma`, from one advisory:
-[ReDoS in Schema.TemplateLiteral](https://github.com/advisories/GHSA-7589-6fvf-x4pw),
-which affects `effect` 3.22.0 and older. Prisma 7.10.1, the newest stable
-release, pins `effect` 3.20.0 through `@prisma/config`. Prisma 8 is still a
-release candidate, and npm's only automatic fix downgrades to Prisma 6.12.0.
+**Evidence and impact:** `npm audit --omit=dev --json` reports four high
+entries, `effect`, `mysql2`, `@prisma/config`, and `prisma`, from two advisories:
+
+- [ReDoS in Schema.TemplateLiteral](https://github.com/advisories/GHSA-7589-6fvf-x4pw)
+  affects `effect` 3.22.0 and older.
+- [SQL injection under NO_BACKSLASH_ESCAPES](https://github.com/advisories/GHSA-f763-mv98-7rv9)
+  affects `mysql2` 3.24.6 and older.
+
+Prisma 7.10.1, the newest stable release, pins `effect` 3.20.0 through
+`@prisma/config` and `mysql2` 3.24.4 directly. Prisma 8 is still a release
+candidate, and npm's only automatic fix downgrades to Prisma 6.19.3.
 
 Exposure is low. `@prisma/config` reads only the repository's
 `prisma.config.ts`, and its bundle does not reference `Schema.TemplateLiteral`.
 In production, the Prisma CLI runs only during the image build and for
-`prisma migrate deploy` at boot; application code does not import `effect`. The owner accepts the finding
-without an override or downgrade.
+`prisma migrate deploy` at boot; application code does not import `effect`. The owner accepts that finding
+without an override or downgrade. `mysql2` connects only to MySQL, and this
+application uses SQLite.
 
 **Exit condition:** A stable Prisma release depends on `effect` newer than
-3.22.0, verified by a clean `npm ci`, both audit commands, and
+3.22.0 and `mysql2` newer than 3.24.6, verified by a clean `npm ci`, both audit commands, and
 `npm run agent:verify`.
 
 ## Resolved items
