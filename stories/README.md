@@ -75,8 +75,8 @@ npm run review:storybook -- ../moj-dzemat-base/build/storybook build/storybook
 Set `STORYBOOK_BROWSER_CHANNEL=chrome` to run the comparison in Google Chrome.
 Open `test-results/visual-review.html`. The report uses the existing catalogue's
 fictional data and needs no app server or credentials. Run
-`npm run test:e2e -- visual-review.spec.ts` to check the comparison and reporting
-behavior against small fixture catalogues.
+`npm run test:visual-review` to check the comparison and reporting behavior
+against small fixture catalogues. The workflow runs it before each comparison.
 
 ## Add a story
 

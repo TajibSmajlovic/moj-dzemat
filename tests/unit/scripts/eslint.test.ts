@@ -50,6 +50,10 @@ const spaced = [
   "",
 ].join("\n");
 
+const unpreparedTest =
+  'import { test } from "@playwright/test";\n\ntest("opens", () => undefined);\n';
+const preparedTest = 'import { test } from "./utils/test";\n\ntest("opens", () => undefined);\n';
+
 const lintResultsSchema = z.array(
   z.object({
     fatalErrorCount: z.number(),
@@ -72,6 +76,11 @@ beforeAll(() => {
       source,
       text: source,
       filePath: "app/lib/time.ts",
+    })),
+    ...[unpreparedTest, preparedTest].map((source) => ({
+      source,
+      text: source,
+      filePath: "tests/e2e/theme.spec.ts",
     })),
   ];
   // Use the CLI's native ESM loader; tsx's CommonJS hook conflicts with Unicorn.
@@ -111,4 +120,11 @@ it("separates declarations, returns and multi-line blocks with blank lines", () 
     "@stylistic/padding-line-between-statements",
   ]);
   expect(results.get(spaced)).toEqual({ fatalErrorCount: 0, messages: [] });
+});
+
+it("makes browser tests use the test that waits for a responsive page", () => {
+  expect(results.get(unpreparedTest)?.messages.map((message) => message.ruleId)).toEqual([
+    "no-restricted-imports",
+  ]);
+  expect(results.get(preparedTest)).toEqual({ fatalErrorCount: 0, messages: [] });
 });

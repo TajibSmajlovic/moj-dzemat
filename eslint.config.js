@@ -294,6 +294,22 @@ export default defineConfig(
       "unicorn/isolated-functions": ["error", { overrideGlobals: globals.browser }],
     },
   },
+  {
+    files: ["tests/e2e/**/*.spec.ts"],
+    // These open no page of the app.
+    ignores: ["tests/e2e/request-limits.spec.ts", "tests/e2e/visual-review/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          name: "@playwright/test",
+          importNames: ["test"],
+          message:
+            "Import `test` from tests/e2e/utils/test. It waits until an opened page responds to clicks.",
+        },
+      ],
+    },
+  },
 
   // CLI + long-running entry scripts (seed, Express server, maintenance
   // helpers) legitimately log status and exit the process on boot failure.

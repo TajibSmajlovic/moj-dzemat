@@ -66,8 +66,8 @@ Inspected `master` at `4ec7673` and the live site on 2026-12-22.
 
 1. **Several event times per post.** One time cannot hold the registration notice
    that motivated the issue.
-2. **The list moves above "Najnovije objave".** It shows six rows and a native
-   "Prikaži još" disclosure. This changes the order set in
+2. **The list moves above "Najnovije objave".** It shows three rows and a native
+   "Prikaži još" disclosure. Tajib reduced it from six after trying the page. This changes the order set in
    [PR #218](https://github.com/TajibSmajlovic/moj-dzemat/pull/218).
 3. **A rolling 12 months replaces the calendar-year limit** for important dates
    as well. One rule for the whole list avoids a special case for events.
@@ -218,7 +218,7 @@ in one pull request, because the form without the list would mislead editors.
   after an edit, moving an event from December to January, a row id from another
   post, a past row, delete cascade, and 31 December to 1 January.
 - **E2E:** two-day registration, an event after jacija, a standalone annual date,
-  and the list and menu without JavaScript. Replace the test that hides next year's dates.
+  and the list and menu without JavaScript.
 - **Visual:** form, list and post page at 390, 820 and 1440 px in both themes.
 - **Phones, after deployment:** iPhone Safari, the installed iPhone app, Android
   Chrome and the installed Android app.
@@ -226,8 +226,14 @@ in one pull request, because the form without the list would mislead editors.
 Evidence from 2026-12-22:
 
 - `npm run agent:verify`, after updating the branch to `master` at `16d02d9`:
-  passed. 697 unit and integration tests, 232 Storybook tests, 95 browser tests
-  and 12 production PWA tests, with lint, types, knip and the architecture check.
+  passed. 698 unit and integration tests, 232 Storybook tests, 70 browser tests,
+  12 production PWA tests and 10 screenshot tool tests, with lint, types, knip and
+  the architecture check.
+- The same pull request then fixed the browser tests that had blocked a deployment.
+  Two causes made them fail now and then: a test used a page before React listened
+  to it, and one measured the previous page. With React held back for 600 ms, 34 of
+  85 old tests failed and none of the 70 that remain. Those 70 also passed three
+  times each on a processor slowed down six times.
 - The first full run failed on a story that expected a single Google link, on the
   formatting of this file, and once on the existing test that deletes a photo.
   The first two are fixed. The photo test then passed eight times in a row.
@@ -247,8 +253,6 @@ Evidence from 2026-12-22:
 - A visitor who saved an event is not told when it moves. The entry links back to
   the post for that reason.
 - A poster can still show an old time. The form can only remind the editor.
-- Six rows take about 1,050 px on a phone. With a full list, the feed starts
-  roughly one screen lower than before. `VISIBLE_ENTRIES` sets the number.
 - The missing "Slika obrisana." message was found here and has since been fixed on
   `master` in [PR #219](https://github.com/TajibSmajlovic/moj-dzemat/pull/219).
 - This migration has an earlier date than `add_highlight_end_dates`, which reached

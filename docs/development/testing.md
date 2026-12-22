@@ -61,9 +61,9 @@ Useful focused checks:
 npm run agent:verify
 ```
 
-After preparing temporary source copies, this starts five groups together:
-`check:push`, Storybook interaction/accessibility tests, runtime smoke, E2E, and
-production PWA tests. E2E and PWA each build their own application while the other
+After preparing temporary source copies, this starts six groups together:
+`check:push`, Storybook interaction/accessibility tests, visual review tool
+tests, runtime smoke, E2E, and production PWA tests. E2E and PWA each build their own application while the other
 groups run. No group waits for static checks to pass before starting.
 
 Static/unit/integration checks, E2E, and PWA run in separate temporary copies of
@@ -72,11 +72,11 @@ changes. Generated Prisma code and local `.env` files are copied too; local
 databases and previous build output are excluded. Installed dependencies are
 linked, while build output, route types, caches, and test databases remain separate.
 Storybook tests stay in the checkout. Runtime smoke starts one server there and
-one in a temporary sibling checkout so React Router type generation cannot race
-between them; both servers still start and run concurrently. The copy stays outside
-ignored report directories and includes local copies of the `@react-router` packages
-so Vite can serve their client entry with its default filesystem rules. Other
-dependencies remain linked. CI logs stay in `test-results/agent`.
+one in a temporary copy next to the main checkout, so React Router type generation
+cannot race between them; both servers still start and run concurrently. The copy
+stays outside ignored directories and includes local copies of the `@react-router`
+packages so Vite can serve their client entry with its default filesystem rules.
+Other dependencies remain linked. CI logs stay in `test-results/agent`.
 
 The command waits for every started group and fails if any group fails. On
 cancellation, browser tools and runtime smoke finish shutting down their owned
@@ -104,6 +104,7 @@ only its own branch.
 | `npm run test:e2e:ui`                     | Runs Playwright in headed mode.                                     |
 | `npm run test:pwa`                        | Runs the isolated production PWA browser suite.                     |
 | `npm run test:storybook`                  | Runs Storybook interaction and accessibility checks in both themes. |
+| `npm run test:visual-review`              | Checks the pull request screenshot comparison tool.                 |
 
 ## Test layout and fixtures
 
@@ -162,15 +163,29 @@ focused Chromium suite in `tests/e2e/pwa` against `npm start`. It uses
 production-safe runtime flags. Successful runs remove temporary state; failed
 local runs retain it and print its path for diagnosis, just like the main E2E runner.
 
+### Write a test that passes every time
+
+A failed browser test on `master` blocks the deployment, so every E2E test must
+earn its place.
+
+- Test here only what needs a browser: a complete user journey, focus, gestures,
+  animation, or behavior without JavaScript. Test validation, permissions,
+  filters, and pagination through the loader or action in `tests/integration`,
+  and a component's states in Storybook.
+- Import `test` from `tests/e2e/utils/test`. Its `goto` and `reload` finish once
+  the page responds to clicks. ESLint rejects Playwright's own `test` in specs.
+- After a click that opens another page, wait for something that only the new page
+  shows, such as its heading. Text that both pages share can match the old page.
+
 Playwright fails the E2E and PWA suites if a test passes only on retry, both
 locally and in CI. Local runs default to zero retries. CI retries each failed
 test once to record a trace.
 
-To check a fix for an intermittent E2E failure, repeat the affected test in
-isolation with retries disabled. For example, to exercise the post editor, run
+A test that fails only sometimes usually acts before the page is ready. Slow the
+browser down to make it fail every time, then fix the cause:
 
 ```bash
-npm run test:e2e -- tests/e2e/editor-navigation.spec.ts -g "an empty video row" --repeat-each=20 --retries=0
+E2E_CPU_SLOWDOWN=6 npm run test:e2e -- tests/e2e/editor-navigation.spec.ts -g "an empty video row"
 ```
 
 Running the command again uses a new temporary directory and does not clean a previous

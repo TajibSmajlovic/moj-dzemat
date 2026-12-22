@@ -1,6 +1,6 @@
 import { href } from "react-router";
 
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, type Locator } from "@playwright/test";
 
 import { postHref } from "../../app/features/posts/post-routes";
 import { SITE_NAME } from "../../app/lib/branding";
@@ -8,6 +8,7 @@ import { DZEMAT_LOCATION } from "../../app/lib/maps";
 import { prisma } from "../../app/server/db.server";
 import { SEEDED_POSTS } from "./fixtures/seed-posts";
 import { SEEDED_QA_VISIBLE } from "./fixtures/seed-qa";
+import { test } from "./utils/test";
 
 const FEATURED_SLUG = "e2e-server-rendered-featured";
 const FEATURED_TITLE = "Istaknuta objava prije JavaScripta";
@@ -70,6 +71,7 @@ for (const viewport of [
         const hutba = SEEDED_POSTS.find((post) => post.type === "hutba")!;
 
         await expectReadable(page.getByRole("heading", { name: hutba.title }));
+        await expect(page.getByRole("heading", { name: SEEDED_POSTS[0].title })).toHaveCount(0);
         await page.getByRole("link", { name: "Pogledaj sve objave" }).click();
         await expectReadable(page.getByRole("heading", { name: "Sve objave" }));
         await page.getByRole("link", { name: "Hutbe", exact: true }).click();
@@ -166,7 +168,7 @@ for (const viewport of [
         });
 
         releaseScripts();
-        await page.waitForLoadState("load");
+        await expect(page.locator("html")).toHaveAttribute("data-hydrated", "true");
         await page.getByRole("button", { name: "Uključi tamnu temu" }).click();
         await expect(page.locator("html")).toHaveClass(/dark/);
         await expectReadable(title);

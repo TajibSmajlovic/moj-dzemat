@@ -1,9 +1,10 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import sharp from "sharp";
 
 import { postImageHref } from "../../app/features/posts/post-routes";
 import { prisma } from "../../app/server/db.server";
 import { createPost } from "../factories";
+import { test } from "./utils/test";
 
 test.afterAll(async () => {
   await prisma.$disconnect();

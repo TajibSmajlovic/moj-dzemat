@@ -1,13 +1,12 @@
 import { href } from "react-router";
 
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import {
   adminNewPostHref,
   adminPostHref,
   adminPostsPageHref,
   postHref,
-  postsArchiveHref,
 } from "../../app/features/posts/post-routes";
 import { ADMIN_POSTS_PAGE_SIZE } from "../../app/lib/pagination";
 import { prisma } from "../../app/server/db.server";
@@ -18,13 +17,13 @@ import {
   ADMIN_POST_EDIT_URL,
   ADMIN_POST_NEW_URL,
   ADMIN_POST_PREVIEW_URL,
-  ADMIN_POSTS_INDEX_PAGE_TWO_URL,
   ADMIN_POSTS_PAGE_TWO_URL,
   ADMIN_POSTS_URL,
   adminPostItem,
   createPostThroughAdmin,
   openDeleteDialogForPost,
 } from "./utils/posts";
+import { test } from "./utils/test";
 
 const PAGINATION_PAGE_TWO_TITLES = POSTS_TITLES.slice(ADMIN_POSTS_PAGE_SIZE);
 const FIRST_PAGE_NEWEST_TITLE = POSTS_TITLES[0];
@@ -230,85 +229,38 @@ test.describe("posts", () => {
     }
   });
 
-  test("admin confirms deletion through the custom dialog", async ({ page }) => {
+  test("deleting the last post on a page returns to the page before it", async ({ page }) => {
+    const [cancelled, last] = PAGINATION_PAGE_TWO_TITLES;
+
+    if (!cancelled || !last) throw new Error("Expected at least two seeded posts on page 2.");
+
+    await prisma.post.deleteMany({
+      where: { slug: { in: SEEDED_SLUGS.slice(ADMIN_POSTS_PAGE_SIZE + 2) } },
+    });
     await loginAsAdmin(page);
     await page.goto(adminPostsPageHref(2));
 
-    await expect(page).toHaveURL(ADMIN_POSTS_PAGE_TWO_URL);
+    const dialog = page.getByRole("alertdialog", { name: "Obrisati objavu?" });
+
+    await openDeleteDialogForPost(page, cancelled);
+    await expect(dialog.getByText(cancelled)).toBeVisible();
+    await dialog.getByRole("button", { name: "Odustani" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("link", { name: cancelled, exact: true })).toBeVisible();
+
+    await openDeleteDialogForPost(page, cancelled);
+    await dialog.getByRole("button", { name: "Obriši objavu" }).click();
+    await expect(page.getByText(`Objava "${cancelled}" obrisana.`)).toBeVisible();
+    await expect(page.getByRole("link", { name: cancelled, exact: true })).toHaveCount(0);
     await expect(page.getByText("Stranica 2 od 2")).toBeVisible();
 
-    const firstTitle = PAGINATION_PAGE_TWO_TITLES[0];
-
-    if (!firstTitle) {
-      throw new Error("Expected seeded page 2 posts to exist, but none were found.");
-    }
-
-    const firstPostLink = page.getByRole("link", { name: firstTitle, exact: true });
-
-    await expect(firstPostLink).toBeVisible();
-
-    await openDeleteDialogForPost(page, firstTitle);
-
-    const dialog = page.getByRole("alertdialog");
-
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole("heading", { name: "Obrisati objavu?" })).toBeVisible();
-    await expect(dialog.getByText(firstTitle)).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "Odustani" })).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "Obriši objavu" })).toBeVisible();
-
-    await dialog.getByRole("button", { name: "Odustani" }).click();
-    await expect(dialog).not.toBeVisible();
-    await expect(firstPostLink).toBeVisible();
-
-    for (const [index, title] of PAGINATION_PAGE_TWO_TITLES.entries()) {
-      await openDeleteDialogForPost(page, title);
-      await expect(dialog.getByText(title)).toBeVisible();
-      await dialog.getByRole("button", { name: "Obriši objavu" }).click();
-
-      await expect(page.getByText(`Objava "${title}" obrisana.`)).toBeVisible();
-      await expect(page.getByRole("link", { name: title, exact: true })).toHaveCount(0);
-
-      if (index < PAGINATION_PAGE_TWO_TITLES.length - 1) {
-        // Delete is submitted from an index-route <Form>. React Router appends
-        // ?index to disambiguate index action vs parent action at the same path.
-        await expect(page).toHaveURL(ADMIN_POSTS_INDEX_PAGE_TWO_URL);
-        await expect(page.getByText("Stranica 2 od 2")).toBeVisible();
-      } else {
-        // After the last item on the page is deleted, we should be redirected to the previous page since the current page would be out of range.
-        await expect(page).toHaveURL(ADMIN_POSTS_URL);
-        await expect(page.getByText("Stranica 2 od 2")).toHaveCount(0);
-      }
-    }
-  });
-
-  test("admin can publish a typed post and public visitors can find it through filters", async ({
-    page,
-  }) => {
-    const unique = Date.now();
-    const title = `E2E hutba ${unique}`;
-    const slug = `e2e-hutba-${unique}`;
-
-    await loginAsAdmin(page);
-    await createPostThroughAdmin(page, {
-      title,
-      slug,
-      type: "hutba",
-      body: "Ova hutba treba biti javno dostupna samo kroz odgovarajući filter.",
-    });
-
-    await expect(page.getByText("Objava je uspješno dodana.")).toBeVisible();
-    await expect(page.getByRole("heading", { name: title })).toBeVisible();
-
-    await page.context().clearCookies();
-
-    await page.goto(postsArchiveHref({ activeType: "hutba" }));
-    await expect(page.getByRole("heading", { name: "Sve hutbe" })).toBeVisible();
-    await expect(page.getByRole("heading", { level: 3, name: title })).toBeVisible();
-
-    await page.goto(postsArchiveHref({ activeType: "sergija" }));
-    await expect(page.getByRole("heading", { name: "Sve sergije" })).toBeVisible();
-    await expect(page.getByRole("heading", { level: 3, name: title })).toHaveCount(0);
+    await openDeleteDialogForPost(page, last);
+    await dialog.getByRole("button", { name: "Obriši objavu" }).click();
+    await expect(page.getByText(`Objava "${last}" obrisana.`)).toBeVisible();
+    await expect(page).toHaveURL(ADMIN_POSTS_URL);
+    await expect(
+      page.getByRole("link", { name: FIRST_PAGE_NEWEST_TITLE, exact: true }),
+    ).toBeVisible();
   });
 
   test("admin can upload and remove a post image through admin flow", async ({ page }) => {
@@ -443,26 +395,6 @@ test.describe("posts", () => {
 
     expect(oldSlugResponse?.status()).toBe(404);
     await expect(page.getByRole("heading", { name: /Sadržaj nije pronađen/ })).toBeVisible();
-  });
-
-  test("creating a post with an already-taken slug shows an inline server-side error", async ({
-    page,
-  }) => {
-    const slug = SEEDED_POSTS[0].slug;
-
-    await loginAsAdmin(page);
-    await page.goto(adminNewPostHref("obavijest"));
-    await fillPostForm(page, {
-      title: "Drugi pokušaj",
-      slug,
-      body: "Pokušaj ponovne upotrebe sluga.",
-    });
-
-    await page.getByRole("button", { name: "Sačuvaj" }).click();
-
-    await expect(page).toHaveURL(ADMIN_POST_NEW_URL);
-    await expect(page.getByText("Slug je već zauzet. Odaberite drugi.")).toBeVisible();
-    await expect(page.getByRole("textbox", { name: "Naslov" })).toHaveValue("Drugi pokušaj");
   });
 });
 

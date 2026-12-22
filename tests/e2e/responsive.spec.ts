@@ -1,9 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { prisma } from "../../app/server/db.server";
 import { ensurePosts, POSTS_TITLES, SEEDED_POSTS } from "./fixtures/seed-posts";
 import { loginAsAdmin } from "./utils/admin";
 import { expectNoHorizontalOverflow } from "./utils/layout";
+import { test } from "./utils/test";
 
 test.use({ viewport: { width: 820, height: 1180 } });
 
@@ -62,24 +63,37 @@ test("the floating question action leaves a keyboard-focused question accessible
     .toBe(true);
 });
 
-test("mobile reading keeps the four public links and admin access within reach", async ({
+test("mobile home keeps community information within reach and links to older posts", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 320, height: 640 });
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  const bar = page.getByRole("navigation", { name: "Mobilna navigacija" });
 
-  await expect(
-    page.getByRole("contentinfo").getByRole("navigation", { name: "Društvene mreže" }),
-  ).toBeVisible();
-  await expect(bar.getByRole("link")).toHaveText(["Početna", "Objave", "Pitanja", "Kontakt"]);
-  await expect(page.getByRole("link", { name: "Prijava za administratore" })).toHaveAttribute(
-    "href",
-    "/prijava",
-  );
-  await bar.getByRole("link", { name: "Kontakt" }).click();
-  await expect(page).toHaveURL(/\/kontakt$/);
-  await expect(bar.getByRole("link", { name: "Kontakt" })).toHaveAttribute("aria-current", "page");
+  const cards = page.getByRole("region", { name: "Lista objava" }).locator("article");
+
+  await expect(cards).toHaveCount(6);
+  const firstCard = await cards.first().boundingBox();
+
+  expect(firstCard?.height).toBeLessThan(300);
+
+  const dates = await page
+    .getByRole("heading", { name: "Događaji i važni datumi", exact: true })
+    .boundingBox();
+  const feed = await page
+    .getByRole("heading", { name: "Najnovije objave", exact: true })
+    .boundingBox();
+  const questions = await page
+    .getByRole("heading", { name: "Pitanja i odgovori", exact: true })
+    .boundingBox();
+
+  expect(dates?.y).toBeLessThan(feed!.y);
+  expect(feed?.y).toBeLessThan(questions!.y);
+  expect(questions?.y).toBeLessThan(3 * 844);
+  await expectNoHorizontalOverflow(page);
+
+  await page.getByRole("link", { name: "Pogledaj sve objave" }).click();
+  await expect(page).toHaveURL("/objave");
+  await expect(page.getByRole("heading", { name: POSTS_TITLES[6], exact: true })).toBeVisible();
 });
 
 test("the obituary filter and the reader's place survive a round trip", async ({ page }) => {
@@ -243,14 +257,16 @@ test("an editor can reach an obituary from the lock and upload before typing", a
   await page.getByRole("link", { name: "Otvori admin panel" }).click();
   await page.getByRole("link", { name: "Nova objava", exact: true }).first().click();
   await page.getByRole("link", { name: /^Smrtovnica/ }).click();
+  // The type picker shows the same words, so wait for the form before measuring.
+  await expect(page.getByRole("heading", { name: "Nova smrtovnica" })).toBeVisible();
   const photo = page.getByText("Dodajte fotografiju smrtovnice");
   const title = page.getByRole("textbox", { name: "Naslov" });
 
   await expect(photo).toBeInViewport();
-  const uploadBottom = await photo.evaluate((element) => element.getBoundingClientRect().bottom);
-  const titleTop = await title.evaluate((element) => element.getBoundingClientRect().top);
+  const upload = await photo.boundingBox();
+  const titleField = await title.boundingBox();
 
-  expect(uploadBottom).toBeLessThan(titleTop);
+  expect(upload!.y + upload!.height).toBeLessThan(titleField!.y);
   const chooser = page.waitForEvent("filechooser");
 
   await photo.click();

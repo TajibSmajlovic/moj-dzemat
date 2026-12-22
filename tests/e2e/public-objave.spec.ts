@@ -1,8 +1,9 @@
 import { href } from "react-router";
 
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { PUBLIC_POSTS_PAGE_SIZE } from "../../app/lib/pagination";
+import { test } from "./utils/test";
 
 test.describe("Public objave", () => {
   test("loads initial batch, appends on load more, preserves on refresh", async ({ page }) => {

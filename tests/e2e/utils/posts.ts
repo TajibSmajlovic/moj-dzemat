@@ -8,9 +8,6 @@ import { fillPostForm } from "./post-form";
 
 export const ADMIN_POSTS_URL = new RegExp(`${href("/admin/objave")}$`);
 export const ADMIN_POSTS_PAGE_TWO_URL = new RegExp(String.raw`${href("/admin/objave")}\?page=2$`);
-export const ADMIN_POSTS_INDEX_PAGE_TWO_URL = new RegExp(
-  String.raw`${href("/admin/objave")}\?index&page=2$`,
-);
 export const ADMIN_POST_NEW_URL = new RegExp(
   String.raw`${href("/admin/objave/nova")}(\?vrsta=[a-z]+)?$`,
 );

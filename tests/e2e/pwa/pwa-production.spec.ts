@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import {
   PWA_CACHE_PREFIX,
@@ -11,6 +11,7 @@ import {
   PWA_SERVICE_WORKER_PATH,
 } from "#app/features/pwa/pwa-config";
 
+import { test } from "../utils/test";
 import { PWA_TEST_EVENT, PWA_TEST_POSTS, type PwaTestPost } from "./fixtures";
 
 test.beforeEach(async ({ context }, testInfo) => {

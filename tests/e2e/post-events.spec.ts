@@ -1,6 +1,6 @@
 import { href } from "react-router";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import { adminNewPostHref, adminPostHref, postHref } from "../../app/features/posts/post-routes";
 import { dateToYmd, getTodayYmd, ymdToUtcDate } from "../../app/lib/date";
@@ -10,6 +10,7 @@ import { createPost, createPostEvent } from "../factories";
 import { loginAsAdmin } from "./utils/admin";
 import { expectNoHorizontalOverflow } from "./utils/layout";
 import { fillPostForm } from "./utils/post-form";
+import { test } from "./utils/test";
 
 const SLUG = "e2e-termini";
 

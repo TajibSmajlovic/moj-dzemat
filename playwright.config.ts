@@ -14,7 +14,7 @@ const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: "./tests/e2e",
-  testIgnore: "**/pwa/**",
+  testIgnore: ["**/pwa/**", "**/visual-review/**"],
   fullyParallel: false,
   workers: 1,
   // A committed `test.only` would otherwise skip every other test in CI.

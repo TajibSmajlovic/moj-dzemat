@@ -1,7 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { ensurePosts, POSTS_TITLES } from "./fixtures/seed-posts";
 import { loginAsAdmin } from "./utils/admin";
+import { test } from "./utils/test";
 
 test.use({ viewport: { width: 1440, height: 900 } });
 

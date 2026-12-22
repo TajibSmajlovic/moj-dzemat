@@ -50,6 +50,10 @@ jobs:
           npm run build:storybook
           npx playwright install --with-deps chromium
 
+      - name: Check the comparison tool
+        working-directory: candidate
+        run: npm run test:visual-review
+
       - name: Compare the catalogues
         id: review
         working-directory: candidate
