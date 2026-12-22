@@ -7,7 +7,6 @@ import {
   getSelectProps,
   useForm,
   type SubmissionResult,
-  type FieldMetadata,
 } from "@conform-to/react";
 import { parseWithZod } from "@conform-to/zod/v4";
 import { Eye, ScanText, Trash2 } from "lucide-react";
@@ -15,6 +14,7 @@ import { Eye, ScanText, Trash2 } from "lucide-react";
 import { EditorForm } from "#app/components/forms/editor-form";
 import { FieldFrame } from "#app/components/forms/field-frame";
 import { FormActions } from "#app/components/forms/form-actions";
+import { RichTextField } from "#app/components/forms/rich-text-field";
 import { SelectField } from "#app/components/forms/select-field";
 import { Alert, AlertDescription } from "#app/components/ui/alert";
 import { Button } from "#app/components/ui/button";
@@ -26,9 +26,7 @@ import { Textarea } from "#app/components/ui/textarea";
 import { FromImageNote } from "#app/features/posts/admin/components/from-image-note";
 import { NewImagesSection } from "#app/features/posts/admin/components/new-images-section";
 import { PostFlags } from "#app/features/posts/admin/components/post-flags";
-import { RichEditor } from "#app/features/posts/admin/components/rich-editor";
 import { VideosSection } from "#app/features/posts/admin/components/videos-section";
-import { checkNewImages } from "#app/features/posts/admin/new-image-checks";
 import { readObituaryName } from "#app/features/posts/admin/obituary-name";
 import {
   draftSlug,
@@ -50,11 +48,9 @@ import {
 import { adminPostPreviewHref, postHref, postImageHref } from "#app/features/posts/post-routes";
 import {
   MAX_IMAGES_PER_POST,
-  MAX_IMAGE_ALT_TEXT_LENGTH,
   MAX_TITLE_LENGTH,
   PostFormSchema,
 } from "#app/features/posts/post-schema";
-import { MAX_SLUG_LENGTH } from "#app/features/posts/post-slug";
 import type { PostStatusValue } from "#app/features/posts/post-status";
 import {
   POST_TYPES,
@@ -63,7 +59,10 @@ import {
   type PostTypeValue,
 } from "#app/features/posts/post-type";
 import { cn } from "#app/lib/cn";
+import { checkNewImages } from "#app/lib/image-checks";
 import { IntentInput } from "#app/lib/intent";
+import { MAX_SLUG_LENGTH } from "#app/lib/slugify";
+import { MAX_IMAGE_ALT_TEXT_LENGTH } from "#app/lib/upload-limits";
 
 type PostFormImage = { id: string; altText: string | null };
 type PostFormVideo = { id: string; url: string; providerId: string };
@@ -79,6 +78,7 @@ type SavedPost = {
   featured: boolean;
   pinned: boolean;
   notifyOnPublish: boolean;
+  projectId: string | null;
   images: PostFormImage[];
   videos?: PostFormVideo[];
 };
@@ -90,6 +90,8 @@ type PostFormProps = {
   cancelTo?: string;
   webPushEnabled: boolean;
   notificationDecisionRecorded?: boolean;
+  /** Projects a post can belong to. */
+  projects: { id: string; name: string }[];
   /** Lets the page header follow the type select. */
   onTypeChange?: (type: PostTypeValue) => void;
 } & (
@@ -100,7 +102,11 @@ type PostFormProps = {
     }
   | {
       /** Create mode: the form starts from this type's template. */
-      newPost: { type: PostTypeValue; templateContext: TemplateContext };
+      newPost: {
+        type: PostTypeValue;
+        templateContext: TemplateContext;
+        projectId: string | null;
+      };
       post?: never;
     }
 );
@@ -121,13 +127,16 @@ export function PostForm({
   cancelTo,
   webPushEnabled,
   notificationDecisionRecorded = false,
+  projects,
   onTypeChange,
 }: PostFormProps) {
   const isEdit = post !== undefined;
   const savedImages = post?.images ?? [];
   const templateContext = newPost?.templateContext ?? { bankDetails: null, webPushEnabled };
   const [draft, dispatch] = useReducer(postDraftReducer, undefined, () =>
-    post ? savedPostDraftOf(post) : newPostDraft(newPost.type, newPost.templateContext),
+    post
+      ? savedPostDraftOf(post)
+      : newPostDraft(newPost.type, newPost.templateContext, newPost.projectId),
   );
   const [form, fields] = usePostForm(post, lastResult);
   const images = useNewImages({
@@ -177,20 +186,41 @@ export function PostForm({
           photos={images.section}
           videos={<VideosSection videos={post?.videos} />}
           settings={
-            <PostFlags
-              post={post}
-              draft={draft}
-              dispatch={dispatch}
-              webPushEnabled={webPushEnabled}
-              notificationDecisionRecorded={notificationDecisionRecorded}
-            />
+            <>
+              {projects.length > 0 ? (
+                <ProjectField
+                  field={fields.projectId}
+                  projects={projects}
+                  draft={draft}
+                  onChange={(projectId) =>
+                    dispatch({ kind: "project-changed", projectId, context: templateContext })
+                  }
+                />
+              ) : null}
+              <PostFlags
+                post={post}
+                draft={draft}
+                dispatch={dispatch}
+                webPushEnabled={webPushEnabled}
+                notificationDecisionRecorded={notificationDecisionRecorded}
+              />
+            </>
           }
         >
           <TitleField field={fields.title} draft={draft} dispatch={dispatch} />
           <SlugField field={fields.slug} draft={draft} dispatch={dispatch} isEdit={isEdit} />
           <TypeField field={fields.type} type={draft.type} onChange={changeType} />
 
-          <PostBodyField field={fields.body} draft={draft} dispatch={dispatch} />
+          <RichTextField
+            id={fields.body.id}
+            name={fields.body.name}
+            label="Tekst"
+            errorId={fields.body.errorId}
+            errors={fields.body.errors}
+            value={draft.body.value}
+            onEdit={(value) => dispatch({ kind: "body-edited", value })}
+            placeholder="Počnite pisati tekst objave…"
+          />
         </PostFormLayout>
       </div>
 
@@ -273,6 +303,7 @@ function savedPostDraftOf(post: SavedPost): PostDraft {
     body: post.body,
     published: post.status === "published",
     notifyOnPublish: post.notifyOnPublish,
+    projectId: post.projectId,
   });
 }
 
@@ -342,6 +373,7 @@ function useNewImages({
     const checked = checkNewImages(files, {
       kept: draft.newImages.map((image) => image.file),
       slots: MAX_IMAGES_PER_POST - savedCount,
+      fullMessage: `Objava može imati najviše ${MAX_IMAGES_PER_POST} slike.`,
     });
 
     setRefusals(checked.refusals);
@@ -624,58 +656,48 @@ function TypeField({
   );
 }
 
-function joinIds(...ids: (string | undefined)[]): string | undefined {
-  return ids.filter(Boolean).join(" ") || undefined;
-}
-
-/**
-   Tiptap reports an update when it loads, because it rewrites the HTML it
-   gets. Only updates after the person types, pastes, drops, or clicks in it
-   count as their edit; until then a template may still replace the body.
- */
-function PostBodyField({
+function ProjectField({
   field,
+  projects,
   draft,
-  dispatch,
+  onChange,
 }: {
-  field: FieldMetadata<string>;
+  field: PostFields["projectId"];
+  projects: PostFormProps["projects"];
   draft: PostDraft;
-  dispatch: DraftDispatch;
+  onChange: (projectId: string | null) => void;
 }) {
-  const touchedRef = useRef(false);
-
-  const markTouched = () => {
-    touchedRef.current = true;
-  };
+  const { defaultValue, ...selectProps } = getSelectProps(field);
 
   return (
-    <div className="space-y-1.5">
-      <Label htmlFor={field.id}>Tekst</Label>
-      <input type="hidden" name={field.name} value={draft.body.value} />
-      <div
-        onKeyDownCapture={markTouched}
-        onBeforeInputCapture={markTouched}
-        onCompositionStartCapture={markTouched}
-        onPasteCapture={markTouched}
-        onDropCapture={markTouched}
-        onPointerDownCapture={markTouched}
+    <div className="mb-4">
+      <SelectField
+        label="Projekat (nije obavezno)"
+        hint={
+          draft.projectId && draft.type === "sergija"
+            ? "Podaci za uplatu projekta prikazuju se uz sergiju sami dok je prikupljanje aktivno. Ne upisujte ih u tekst."
+            : "Objava se prikazuje i među novostima projekta."
+        }
+        errors={field.errors}
+        selectProps={{
+          ...selectProps,
+          value: draft.projectId ?? "",
+          onChange: (event) => onChange(event.currentTarget.value || null),
+        }}
       >
-        <RichEditor
-          id={field.id}
-          label="Tekst"
-          describedBy={field.errorId}
-          value={draft.body.value}
-          onChange={(value) => {
-            if (touchedRef.current) dispatch({ kind: "body-edited", value });
-          }}
-          placeholder="Počnite pisati tekst objave…"
-        />
-      </div>
-      <p id={field.errorId} aria-live="polite" className="text-destructive text-xs empty:hidden">
-        {field.errors?.[0]}
-      </p>
+        <option value="">Nije dio projekta</option>
+        {projects.map(({ id, name }) => (
+          <option key={id} value={id}>
+            {name}
+          </option>
+        ))}
+      </SelectField>
     </div>
   );
+}
+
+function joinIds(...ids: (string | undefined)[]): string | undefined {
+  return ids.filter(Boolean).join(" ") || undefined;
 }
 
 /**

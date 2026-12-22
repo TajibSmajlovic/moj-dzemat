@@ -51,7 +51,7 @@ test.describe("photo reading under the production policy", () => {
     await page.getByRole("button", { name: "Prijavi se" }).click();
     await expect(page).toHaveURL(/\/admin\/objave$/);
 
-    const form = await page.goto(adminNewPostHref("smrtovnica"));
+    const form = await page.goto(adminNewPostHref({ type: "smrtovnica" }));
 
     expect(form?.headers()["content-security-policy"]).toContain("'wasm-unsafe-eval'");
 

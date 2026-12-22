@@ -27,8 +27,8 @@ import {
   Undo2,
 } from "lucide-react";
 
-import { normalizeNonBreakingSpaces } from "#app/features/posts/post-excerpt";
 import { cn } from "#app/lib/cn";
+import { normalizeNonBreakingSpaces } from "#app/lib/plain-text-html";
 
 type RichEditorProps = {
   /** HTML value to initialise with (and kept in sync via onChange). */

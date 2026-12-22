@@ -29,6 +29,15 @@ function submittedValues(data: FormData, track: EditorFormProps["trackField"]) {
   return JSON.stringify(values);
 }
 
+// A form on an index route submits to `?index`, which is still the page being edited.
+function pageSearch(search: string): string {
+  const params = new URLSearchParams(search);
+
+  params.delete("index");
+
+  return params.toString();
+}
+
 export function EditorForm({ trackField, ...props }: EditorFormProps) {
   // Radix attaches its checkbox inputs once the controls know their parent form.
   // Capture the submitted fields in that render, after the form ref is attached.
@@ -53,7 +62,7 @@ export function EditorForm({ trackField, ...props }: EditorFormProps) {
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       (currentLocation.pathname !== nextLocation.pathname ||
-        currentLocation.search !== nextLocation.search) &&
+        pageSearch(currentLocation.search) !== pageSearch(nextLocation.search)) &&
       changed(),
   );
 

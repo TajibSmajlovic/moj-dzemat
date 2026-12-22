@@ -28,7 +28,9 @@ viewed record first.
 
 Snapshots never contain sessions, cookies, toasts, admin flags, author or media
 identifiers, announcements, important dates, contact information, or
-bank/donation details. Images and videos are not cached. Browser-managed
+bank/donation details that the app adds to a page. Projects are never stored, and a
+sergija shows its project's payment details beside the text, outside the snapshot.
+An account typed into the text of a post is part of that text and is stored with it. Images and videos are not cached. Browser-managed
 storage is best-effort and may be evicted. A snapshot already saved on a
 visitor's device may remain after its source post is unpublished; the offline
 UI therefore identifies it as a saved copy and shows when it was refreshed.

@@ -1,3 +1,4 @@
 import { fn } from "storybook/test";
 
-export const copyText = fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
+// The implementation goes into `fn`, because the runner resets later mock values.
+export const copyText = fn((_text: string): Promise<void> => Promise.resolve());

@@ -31,6 +31,13 @@ Editors create, preview, update, publish, unpublish, pin, feature, and delete
 posts. The complete editorial and first-publication contract lives in
 [the posts specification](posts.md#editorial-behavior).
 
+### Projects
+
+Editors create, publish, hide and update projects, confirm amounts, and manage
+phases, photos, ways to help and linked posts. A project with a confirmed amount
+cannot be deleted. The contract lives in
+[the project specification](projects.md).
+
 ### Questions
 
 Editors work through unanswered and answered queues, save or edit answers, hide
@@ -51,7 +58,7 @@ year, ordered nearest first.
 One singleton record owns about, imam, board, contact, bank, office-hour, and
 visibility fields. Editors can independently show or hide each public section.
 Bank supporting details require an account, and an account requires a
-beneficiary. Public loaders receive only fields for enabled sections.
+beneficiary. Domestic accounts must have correct control digits. Public loaders receive only fields for enabled sections.
 Enabled contact and payment information remains readable before JavaScript loads.
 
 ### Announcement bar

@@ -1,3 +1,4 @@
+import type { Prisma } from "#generated/prisma/client";
 import bcrypt from "bcryptjs";
 
 import { COMMUNITY_INFO_ID } from "#app/features/contact/contact.server";
@@ -53,6 +54,7 @@ type CreatePostOptions = {
   pinned?: boolean;
   publishedAt?: Date;
   createdAt?: Date;
+  projectId?: string;
 };
 
 export async function createPost(options: CreatePostOptions = {}) {
@@ -71,6 +73,7 @@ export async function createPost(options: CreatePostOptions = {}) {
       pinned: options.pinned,
       publishedAt: options.publishedAt,
       createdAt: options.createdAt,
+      projectId: options.projectId,
     },
   });
 }
@@ -186,5 +189,33 @@ export async function createCommunityInfo(options: CreateCommunityInfoOptions = 
     where: { id: COMMUNITY_INFO_ID },
     create: { id: COMMUNITY_INFO_ID, ...data },
     update: data,
+  });
+}
+
+/** Fictional details; the numbers only satisfy the control digits. */
+export const FICTIONAL_ACCOUNT = "1290079401028494";
+export const OTHER_FICTIONAL_ACCOUNT = "1011320053423595";
+
+/** A complete published project that collects money, unless options say otherwise. */
+export async function createProject(options: Partial<Prisma.ProjectUncheckedCreateInput> = {}) {
+  return prisma.project.create({
+    data: {
+      name: "Izgradnja divanhane",
+      slug: unique("projekat").toLowerCase(),
+      summary: "Gradimo prostor za druženje džematlija.",
+      body: "<p>Divanhana će biti uz džamiju.</p>",
+      visibility: "published",
+      status: "active",
+      fundraising: "active",
+      contributions: {
+        create: {
+          domesticEnabled: true,
+          domesticRecipient: "Džemat Primjer",
+          domesticAccount: FICTIONAL_ACCOUNT,
+          domesticPurpose: "Donacija za divanhanu",
+        },
+      },
+      ...options,
+    },
   });
 }

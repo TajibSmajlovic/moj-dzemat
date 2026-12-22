@@ -21,6 +21,8 @@ import {
   getPublicPostCards,
   HOME_POST_LIMIT,
 } from "#app/features/posts/public-posts.server";
+import { ProjectsHomeSection } from "#app/features/projects/components/projects-home-section";
+import { getHomeProjectCards } from "#app/features/projects/public-projects.server";
 import { QaHomePreview } from "#app/features/qa/components/qa-home-preview";
 import { getPublicAnsweredQuestions, QA_HOME_PREVIEW_LIMIT } from "#app/features/qa/qa.server";
 import { SITE_DESCRIPTION, SITE_NAME } from "#app/lib/branding";
@@ -67,13 +69,15 @@ export async function loader({ url }: Route.LoaderArgs) {
   const todayYmd = getTodayYmd();
   const importantDatesPromise = getUpcomingImportantDates({ todayYmd });
   const communityInfoPromise = getPublicCommunityInfo();
+  const projectsPromise = getHomeProjectCards();
 
-  const [featured, posts, qaPreview, importantDates, communityInfo] = await Promise.all([
+  const [featured, posts, qaPreview, importantDates, communityInfo, projects] = await Promise.all([
     featuredPromise,
     postsPromise,
     qaPreviewPromise,
     importantDatesPromise,
     communityInfoPromise,
+    projectsPromise,
   ]);
 
   return {
@@ -83,12 +87,14 @@ export async function loader({ url }: Route.LoaderArgs) {
     qaPreview,
     importantDates,
     communityInfo,
+    projects,
     activeType,
   };
 }
 
 export default function HomePage({ loaderData }: Route.ComponentProps) {
-  const { posts, featured, qaPreview, importantDates, communityInfo, activeType } = loaderData;
+  const { posts, featured, projects, qaPreview, importantDates, communityInfo, activeType } =
+    loaderData;
   const siteUrl = useRootSiteUrl();
   const suppressRouteMotion = useSuppressPublicRouteMotion();
   const softFadeMotion = useEntranceMotion(softFade, suppressRouteMotion);
@@ -137,6 +143,8 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
             </PublicTransitionLink>
           </Button>
         </div>
+
+        <ProjectsHomeSection projects={projects} />
 
         <ImportantDatesHomeSection todayYmd={loaderData.todayYmd} dates={importantDates} />
 

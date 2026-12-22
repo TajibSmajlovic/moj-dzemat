@@ -11,11 +11,21 @@ export function adminPostsPageHref(page: number): string {
   return page <= 1 ? pathname : `${pathname}?page=${page}`;
 }
 
+/** Query parameter that preselects a project on the new-post page. */
+export const POST_PROJECT_PARAM = "projekat";
+
 /** Without a type the page asks what is being published. */
-export function adminNewPostHref(type?: PostTypeValue): string {
+export function adminNewPostHref({
+  type,
+  projectId,
+}: { type?: PostTypeValue; projectId?: string | null } = {}): string {
+  const params = new URLSearchParams({
+    ...(type && { [POST_TYPE_PARAM]: type }),
+    ...(projectId && { [POST_PROJECT_PARAM]: projectId }),
+  });
   const pathname = href("/admin/objave/nova");
 
-  return type ? `${pathname}?${POST_TYPE_PARAM}=${type}` : pathname;
+  return params.size > 0 ? `${pathname}?${params.toString()}` : pathname;
 }
 
 export function adminPostHref(id: string): string {

@@ -60,7 +60,7 @@ export const Empty: StoryObj = {
 const templateContext: TemplateContext = { bankDetails: null, webPushEnabled: true };
 
 export const TypePicker: StoryObj = {
-  render: () => <PostTypePicker typeHref={adminNewPostHref} />,
+  render: () => <PostTypePicker typeHref={(type) => adminNewPostHref({ type })} />,
 };
 
 function CreateDemo({
@@ -74,7 +74,8 @@ function CreateDemo({
 
   return (
     <PostForm
-      newPost={{ type, templateContext: context }}
+      newPost={{ type, templateContext: context, projectId: null }}
+      projects={[]}
       webPushEnabled={context.webPushEnabled}
       submitting={navigation.state !== "idle"}
       cancelTo="/admin/objave"
@@ -123,8 +124,8 @@ export const CreateSergija: StoryObj = {
         ...templateContext,
         bankDetails: {
           account: "1234567890123456",
-          beneficiary: "Medžlis Islamske zajednice",
-          bankName: "Primjer banka d.d.",
+          recipient: "Medžlis Islamske zajednice",
+          bank: "Primjer banka d.d.",
         },
       }}
     />
@@ -164,7 +165,7 @@ export const VideoRows: StoryObj = {
   },
 };
 export const Edit: StoryObj = {
-  render: () => <PostForm post={post} webPushEnabled cancelTo="/admin/objave" />,
+  render: () => <PostForm post={post} projects={[]} webPushEnabled cancelTo="/admin/objave" />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
@@ -173,7 +174,9 @@ export const Edit: StoryObj = {
   },
 };
 export const Saving: StoryObj = {
-  render: () => <PostForm post={post} webPushEnabled submitting cancelTo="/admin/objave" />,
+  render: () => (
+    <PostForm post={post} projects={[]} webPushEnabled submitting cancelTo="/admin/objave" />
+  ),
 };
 
 export const Validation: StoryObj = {

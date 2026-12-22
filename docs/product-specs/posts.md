@@ -54,6 +54,13 @@ them; everyone can read published posts without an account.
 - Slug uniqueness and post, image, alt-text, and video changes are one database
   transaction. A conflict or media failure cannot leave a partial update.
 
+## Projects
+
+- A post can belong to one project, chosen in the post settings or on the project
+  page. Its public page then links to the project while the project is published.
+- A sergija in a project shows the project's current ways to help under its text.
+  The rules live in [the project specification](projects.md#ways-to-help).
+
 ## New post templates
 
 - A new post starts with its type: `/admin/objave/nova` asks what is being
@@ -65,7 +72,8 @@ them; everyone can read published posts without an account.
     Push is enabled.
   - Hutba: the title `Hutba - `.
   - Sergija: an "Uplate" block with the bank details from the contact
-    settings, only when an account is set and shown publicly.
+    settings, only when an account is set and shown publicly. A sergija for a
+    project starts without it.
   - Obavijest and priča: an empty form.
 - Every template value is a suggestion. A template or a photo reading fills a
   field only while the editor has not changed it or it is blank. Switching the

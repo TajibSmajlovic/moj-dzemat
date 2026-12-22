@@ -1,7 +1,8 @@
-import { ViewTransition, useRef, useState } from "react";
+import { ViewTransition } from "react";
 
 import { Maximize2, Pin } from "lucide-react";
 
+import { useLightbox } from "#app/components/media/media-lightbox";
 import {
   Carousel,
   CarouselContent,
@@ -9,13 +10,13 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "#app/components/ui/carousel";
-import { MediaLightbox } from "#app/features/posts/components/media-lightbox";
 import { PostArticleJsonLd } from "#app/features/posts/components/post-article-json-ld";
 import { PostTypeBadge } from "#app/features/posts/components/post-type-badge";
 import { YouTubeFacade } from "#app/features/posts/components/youtube-facade";
 import {
   buildMedia,
   formatImageAlt,
+  toLightboxItem,
   type MediaItem,
   type PostImage,
   type PostVideo,
@@ -49,7 +50,7 @@ export function PostDetailArticle({
   showPinnedBadge = false,
   showStructuredData = false,
 }: PostDetailArticleProps) {
-  // `body` is stored already sanitised by `sanitizePostBody` at write
+  // `body` is stored already sanitised by `sanitizeRichText` at write
   // time, so the renderer trusts the value as-is.
   const bodyHtml = post.body;
   const media = buildMedia(post);
@@ -109,29 +110,9 @@ const PostMediaCarousel = ({
   media: MediaItem[];
   fallbackAlt: string;
 }) => {
-  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  const openerRef = useRef<HTMLButtonElement | null>(null);
-
-  const openLightbox = (index: number, opener: HTMLButtonElement) => {
-    openerRef.current = opener;
-    setLightboxIndex(index);
-  };
-
-  const showPrevious = () => {
-    setLightboxIndex((current) => {
-      if (current === null) return current;
-
-      return (current === 0 ? media.length : current) - 1;
-    });
-  };
-
-  const showNext = () => {
-    setLightboxIndex((current) => {
-      if (current === null) return current;
-
-      return current === media.length - 1 ? 0 : current + 1;
-    });
-  };
+  const { open, lightbox } = useLightbox(
+    media.map((item, index) => toLightboxItem(item, index, fallbackAlt)),
+  );
 
   const renderItem = (item: MediaItem, index: number) =>
     item.kind === "image" ? (
@@ -140,14 +121,14 @@ const PostMediaCarousel = ({
         poster={poster}
         index={index}
         fallbackAlt={fallbackAlt}
-        onOpen={openLightbox}
+        onOpen={open}
         priority={index === 0}
       />
     ) : (
       <YouTubeFacade
         videoId={item.videoId}
         title={fallbackAlt}
-        onExpand={(event) => openLightbox(index, event.currentTarget)}
+        onExpand={(event) => open(index, event.currentTarget)}
       />
     );
 
@@ -169,17 +150,7 @@ const PostMediaCarousel = ({
         </Carousel>
       )}
 
-      {lightboxIndex === null ? null : (
-        <MediaLightbox
-          media={media}
-          activeIndex={lightboxIndex}
-          fallbackAlt={fallbackAlt}
-          openerRef={openerRef}
-          onClose={() => setLightboxIndex(null)}
-          onPrevious={showPrevious}
-          onNext={showNext}
-        />
-      )}
+      {lightbox}
     </div>
   );
 };

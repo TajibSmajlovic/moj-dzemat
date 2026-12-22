@@ -18,6 +18,7 @@ describe("PostFormSchema", () => {
       notifyOnPublish: false,
       featured: false,
       pinned: false,
+      projectId: null,
     });
   });
 

@@ -18,19 +18,17 @@ import { ContactIntents } from "#app/features/contact/admin/contact-intents";
 import type { CommunityInfoRecord } from "#app/features/contact/contact";
 import {
   ABOUT_TEXT_MAX,
-  BANK_ACCOUNT_MAX,
   BANK_BENEFICIARY_MAX,
   BANK_NAME_MAX,
   BANK_NOTE_MAX,
-  BANK_SWIFT_MAX,
   BOARD_NOTE_MAX,
   CommunityInfoFormSchema,
   EMAIL_MAX,
   NAME_MAX,
   OFFICE_HOURS_MAX,
-  PHONE_MAX,
 } from "#app/features/contact/contact-schema";
 import { dzemat } from "#app/lib/branding";
+import { BANK_ACCOUNT_MAX, BANK_SWIFT_MAX, PHONE_MAX } from "#app/lib/form-schema";
 import { IntentInput } from "#app/lib/intent";
 
 type Props = {

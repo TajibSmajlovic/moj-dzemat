@@ -82,6 +82,9 @@ test-only flags. Environment validation rejects them when enabled in production.
   text-alignment styles. Links may be relative or use `http`, `https`, or
   `mailto`; protocol-relative URLs and other explicit schemes are rejected.
 - Public queries select only published posts and answered, non-hidden questions.
+- Payment details of a project live in their own table and leave the server only
+  through `project-contributions.ts`, while the project is published and collecting.
+  The history of amounts and its editors are never part of a public loader.
 - Resource loaders must enforce the same publication and authorization rules as
   the page that references the resource.
 

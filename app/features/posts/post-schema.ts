@@ -1,25 +1,16 @@
 import { z } from "zod";
 
 import { isBareTitleStart } from "#app/features/posts/admin/post-templates";
-import { MAX_SLUG_LENGTH, SLUG_SOURCES } from "#app/features/posts/post-slug";
+import { SLUG_SOURCES } from "#app/features/posts/post-slug";
 import { POST_TYPES } from "#app/features/posts/post-type";
-import { requiredString } from "#app/lib/form-schema";
+import { checkbox, optionalText, requiredString } from "#app/lib/form-schema";
+import { MAX_SLUG_LENGTH } from "#app/lib/slugify";
 
 export const MAX_IMAGES_PER_POST = 3;
 export const MAX_TITLE_LENGTH = 200;
-export const MAX_IMAGE_ALT_TEXT_LENGTH = 160;
+const PROJECT_ID_MAX = 128;
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
-/**
-   Browsers post HTML checkboxes as `"on"` when checked and omit the
-   field when unchecked, so we build a tiny shim that accepts either
-   shape and falls through to `false` otherwise.
- */
-const checkbox = z
-  .literal("on")
-  .optional()
-  .transform((value) => value === "on");
 
 /**
    Post write schema. Used in both the create and update actions (server
@@ -50,6 +41,8 @@ export const PostFormSchema = z
     notifyOnPublish: checkbox,
     featured: checkbox,
     pinned: checkbox,
+    /** Empty when the post does not belong to a project. */
+    projectId: optionalText(PROJECT_ID_MAX, "Odabrani projekat nije ispravan."),
   })
   .superRefine(({ type, title }, context) => {
     if (isBareTitleStart(type, title)) {

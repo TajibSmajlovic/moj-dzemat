@@ -5,8 +5,6 @@ export const SLUG_SOURCES = ["title", "manual"] as const;
 /** `title`: the slug follows the title until the editor types their own (`manual`). */
 export type SlugSource = (typeof SLUG_SOURCES)[number];
 
-export const MAX_SLUG_LENGTH = 80;
-
 const PARENTHESIZED_RE = /\([^()]*\)/gu;
 const MAIDEN_NAME_ABBREVIATION_RE = /\brođ\./giu;
 
@@ -20,12 +18,5 @@ export function slugFromTitle(title: string): string {
     .replaceAll(PARENTHESIZED_RE, " ")
     .replaceAll(MAIDEN_NAME_ABBREVIATION_RE, "rod");
 
-  return slugify(text, { maxLength: MAX_SLUG_LENGTH });
-}
-
-/** The next slug to try when `base` is taken: `base-2`, `base-3`, … within the length limit. */
-export function suffixedSlug(base: string, attempt: number): string {
-  const suffix = `-${attempt}`;
-
-  return `${slugify(base, { maxLength: MAX_SLUG_LENGTH - suffix.length })}${suffix}`;
+  return slugify(text);
 }

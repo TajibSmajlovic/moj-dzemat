@@ -1,4 +1,10 @@
 const PARAGRAPH_SPLIT_RE = /\n{2,}/;
+const RE_NBSP_ENTITY = /&(?:nbsp|#160|#x0*a0);/gi;
+const NBSP = String.fromCodePoint(160);
+
+export function normalizeNonBreakingSpaces(value: string): string {
+  return value.replaceAll(RE_NBSP_ENTITY, " ").replaceAll(NBSP, " ");
+}
 
 export function escapeHtml(value: string): string {
   return value

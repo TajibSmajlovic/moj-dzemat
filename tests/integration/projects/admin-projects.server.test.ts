@@ -1,0 +1,371 @@
+import { href } from "react-router";
+
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { action as listAction, loader as listLoader } from "#app/routes/admin.projekti._index";
+import { action as basicsAction } from "#app/routes/admin.projekti.$id._index";
+import {
+  action as phasesAction,
+  loader as phasesLoader,
+} from "#app/routes/admin.projekti.$id.faze";
+import {
+  action as photosAction,
+  loader as photosLoader,
+} from "#app/routes/admin.projekti.$id.fotografije";
+import {
+  action as fundingAction,
+  loader as fundingLoader,
+} from "#app/routes/admin.projekti.$id.prikupljanje";
+import { action as createAction } from "#app/routes/admin.projekti.novi";
+import { prisma } from "#app/server/db.server";
+
+import {
+  createPost,
+  createProject,
+  FICTIONAL_ACCOUNT,
+  OTHER_FICTIONAL_ACCOUNT,
+} from "../../factories";
+import { expectData, statusOf } from "../../helpers/action-result";
+import { createAdminSession, type AdminRouteContext } from "../../helpers/auth";
+import { tinyPngFile } from "../../helpers/png";
+import { callAction, callLoader, testUrl } from "../../helpers/route";
+
+let context: AdminRouteContext;
+
+beforeEach(async () => {
+  ({ context } = await createAdminSession({ name: "Urednik Primjer" }));
+});
+
+function form(values: Record<string, string>) {
+  const formData = new FormData();
+
+  for (const [name, value] of Object.entries(values)) formData.set(name, value);
+
+  return formData;
+}
+
+const onList = (values: Record<string, string>) =>
+  callAction(listAction, {
+    url: testUrl("/admin/projekti?index"),
+    formData: form(values),
+    context,
+  });
+
+const onProject = <F extends Parameters<typeof callAction>[0]>(
+  action: F,
+  id: string,
+  values: Record<string, string> | FormData,
+) =>
+  callAction(action, {
+    url: testUrl(href("/admin/projekti/:id", { id })),
+    params: { id },
+    formData: values instanceof FormData ? values : form(values),
+    context,
+  });
+
+const savedProject = (id: string) => prisma.project.findUniqueOrThrow({ where: { id } });
+
+const amountsOf = (projectId: string) =>
+  prisma.projectFundingEntry.findMany({
+    where: { projectId },
+    orderBy: { id: "asc" },
+    select: { raised: true, goal: true },
+  });
+
+describe("project basics", () => {
+  const texts = {
+    summary: "Kratko o projektu.",
+    body: "<p>Opis.</p><script>alert(1)</script>",
+    status: "preparing",
+  };
+
+  it("saves a draft with only a name and numbers a taken address", async () => {
+    await createProject({ slug: "izgradnja-divanhane" });
+    await callAction(createAction, {
+      url: testUrl("/admin/projekti/novi"),
+      formData: form({ name: "Izgradnja divanhane", status: "preparing" }),
+      context,
+    });
+
+    expect(await prisma.project.findFirst({ where: { visibility: "draft" } })).toMatchObject({
+      slug: "izgradnja-divanhane-2",
+      summary: "",
+      body: "",
+    });
+  });
+
+  it("follows the name with the address until first publication, then keeps it", async () => {
+    const { id } = await createProject({ slug: "staro", visibility: "draft" });
+    const save = (name: string, extra = {}) =>
+      onProject(basicsAction, id, { ...texts, name, ...extra });
+
+    await save("Novi parking");
+    expect(await savedProject(id)).toMatchObject({ slug: "novi-parking", visibility: "draft" });
+
+    await save("Parking kod džamije", { publish: "on" });
+    expect(await savedProject(id)).toMatchObject({
+      slug: "parking-kod-dzamije",
+      visibility: "published",
+      body: "<p>Opis.</p>",
+    });
+
+    await save("Parking i prilaz");
+    expect(await savedProject(id)).toMatchObject({
+      name: "Parking i prilaz",
+      slug: "parking-kod-dzamije",
+    });
+  });
+
+  it("keeps the texts of a project visitors have seen", async () => {
+    const { id } = await createProject({ visibility: "hidden" });
+    const result = await onProject(basicsAction, id, { ...texts, name: "Divanhana", summary: "" });
+
+    expect(statusOf(result)).toBe(400);
+    expect(await savedProject(id)).toMatchObject({
+      summary: "Gradimo prostor za druženje džematlija.",
+    });
+  });
+});
+
+describe("project list", () => {
+  it("publishes only a project with its texts", async () => {
+    const empty = await createProject({ visibility: "draft", summary: "", body: "" });
+    const ready = await createProject({ visibility: "draft" });
+
+    expect(statusOf(await onList({ intent: "publish", id: empty.id }))).toBe(302);
+    expect(await onList({ intent: "publish", id: ready.id })).toMatchObject({ ok: true });
+
+    expect(await savedProject(empty.id)).toMatchObject({ visibility: "draft" });
+    expect(await savedProject(ready.id)).toMatchObject({ visibility: "published" });
+  });
+
+  it("hides a project and leaves its posts published", async () => {
+    const project = await createProject();
+    const post = await createPost({ projectId: project.id, status: "published" });
+
+    await onList({ intent: "hide", id: project.id });
+
+    expect(await savedProject(project.id)).toMatchObject({ visibility: "hidden" });
+    expect(await prisma.post.findUniqueOrThrow({ where: { id: post.id } })).toMatchObject({
+      status: "published",
+      projectId: project.id,
+    });
+  });
+
+  it("deletes a project with only a goal, but never one with a confirmed amount", async () => {
+    const withGoal = await createProject({ fundingEntries: { create: { goal: 5_000_000 } } });
+    const withAmount = await createProject({
+      fundingEntries: {
+        create: [
+          { raised: 100_000, asOf: new Date("2027-01-01") },
+          // Removing the total later does not remove the history.
+          { raised: null, asOf: null },
+        ],
+      },
+    });
+    const post = await createPost({ projectId: withGoal.id });
+
+    await onList({ intent: "delete", id: withGoal.id });
+    await onList({ intent: "delete", id: withAmount.id });
+
+    expect(await prisma.project.findMany({ select: { id: true } })).toEqual([
+      { id: withAmount.id },
+    ]);
+    expect(await amountsOf(withAmount.id)).toHaveLength(2);
+    expect(await prisma.post.findUniqueOrThrow({ where: { id: post.id } })).toMatchObject({
+      projectId: null,
+    });
+  });
+});
+
+const saveAmount = (id: string, values: Record<string, string>) =>
+  onList({ intent: "save-amount", id, asOf: "2026-01-15", ...values });
+
+async function latestEntryId(projectId: string) {
+  const { id } = await prisma.projectFundingEntry.findFirstOrThrow({
+    where: { projectId },
+    orderBy: { id: "desc" },
+  });
+
+  return String(id);
+}
+
+async function phasesOf(id: string) {
+  const { phases } = expectData(
+    await callLoader(phasesLoader, { url: testUrl("/"), params: { id }, context }),
+  );
+
+  return phases;
+}
+
+async function phaseNames(id: string) {
+  const phases = await phasesOf(id);
+
+  return phases.map(({ name }) => name);
+}
+
+async function photosOf(id: string) {
+  const { photos } = expectData(
+    await callLoader(photosLoader, { url: testUrl("/"), params: { id }, context }),
+  );
+
+  return photos;
+}
+
+describe("confirmed amounts", () => {
+  it("adds to the history with the editor and carries the goal forward", async () => {
+    const { id } = await createProject();
+
+    await saveAmount(id, { raised: "10.000", goal: "50.000", basedOn: "" });
+    await saveAmount(id, { raised: "12.500", goal: "50.000", basedOn: await latestEntryId(id) });
+
+    expect(await amountsOf(id)).toEqual([
+      { raised: 1_000_000, goal: 5_000_000 },
+      { raised: 1_250_000, goal: 5_000_000 },
+    ]);
+
+    const { history } = expectData(
+      await callLoader(fundingLoader, { url: testUrl("/"), params: { id }, context }),
+    );
+
+    expect(history[0]?.editor?.name).toBe("Urednik Primjer");
+  });
+
+  it("changes nothing when the same form is sent twice", async () => {
+    const { id } = await createProject();
+    const values = { raised: "10.000", basedOn: "" };
+
+    expect(statusOf(await saveAmount(id, values))).toBe(302);
+    expect(statusOf(await saveAmount(id, values))).toBe(302);
+    expect(await amountsOf(id)).toHaveLength(1);
+  });
+
+  it("refuses a form opened before another editor saved", async () => {
+    const { id } = await createProject();
+
+    await saveAmount(id, { raised: "10.000", basedOn: "" });
+
+    expect(await saveAmount(id, { raised: "11.000", basedOn: "" })).toEqual({ kind: "stale" });
+    expect(await amountsOf(id)).toEqual([{ raised: 1_000_000, goal: null }]);
+  });
+
+  it("lowers the total only with a confirmation", async () => {
+    const { id } = await createProject();
+
+    await saveAmount(id, { raised: "10.000", basedOn: "" });
+    const lower = { raised: "9.500", basedOn: await latestEntryId(id) };
+
+    expect(await saveAmount(id, lower)).toMatchObject({
+      kind: "invalid",
+      result: { error: { confirmDecrease: [expect.stringContaining("10.000 KM")] } },
+    });
+    await saveAmount(id, { ...lower, confirmDecrease: "on" });
+    expect(await amountsOf(id)).toHaveLength(2);
+  });
+});
+
+describe("contribution methods", () => {
+  it("changes a saved account only with a confirmation", async () => {
+    const { id } = await createProject();
+    const values = {
+      intent: "save-contributions",
+      fundraising: "active",
+      accountSource: "dedicated",
+      domesticEnabled: "on",
+      domesticRecipient: "Džemat Primjer",
+      domesticAccount: OTHER_FICTIONAL_ACCOUNT,
+    };
+    const savedAccount = () =>
+      prisma.projectContributions.findUniqueOrThrow({
+        where: { projectId: id },
+        select: { domesticAccount: true },
+      });
+
+    expect(await onProject(fundingAction, id, values)).toMatchObject({ kind: "invalid" });
+    expect(await savedAccount()).toEqual({ domesticAccount: FICTIONAL_ACCOUNT });
+
+    await onProject(fundingAction, id, { ...values, confirmAccountChange: "on" });
+    expect(await savedAccount()).toEqual({ domesticAccount: OTHER_FICTIONAL_ACCOUNT });
+  });
+});
+
+describe("phases", () => {
+  it("adds phases at the end and stores the order the editor chose", async () => {
+    const { id } = await createProject();
+
+    for (const name of ["Temelji", "Zidovi", "Krov"]) {
+      await onProject(phasesAction, id, { intent: "save", name, status: "active" });
+    }
+
+    const [first, second, third] = await phasesOf(id);
+    const order = [second?.id, first?.id, third?.id].join(",");
+
+    await onProject(phasesAction, id, { intent: "reorder", order });
+    await onProject(phasesAction, id, { intent: "reorder", order });
+    expect(await phaseNames(id)).toEqual(["Zidovi", "Temelji", "Krov"]);
+  });
+
+  it("refuses an order that no longer matches the phases", async () => {
+    const { id } = await createProject({
+      phases: {
+        create: [
+          { name: "Temelji", position: 0 },
+          { name: "Krov", position: 1 },
+        ],
+      },
+    });
+    const [first] = await phasesOf(id);
+    const result = await onProject(phasesAction, id, { intent: "reorder", order: first?.id ?? "" });
+
+    expect(statusOf(result)).toBe(302);
+    expect(await phaseNames(id)).toEqual(["Temelji", "Krov"]);
+  });
+});
+
+describe("photos", () => {
+  it("stores photos, moves the cover, and stops at the limit", async () => {
+    const { id } = await createProject();
+
+    const upload = (count: number) => {
+      const formData = form({ intent: "add" });
+
+      for (let index = 0; index < count; index += 1) {
+        formData.append("images", tinyPngFile(`${index}.png`));
+      }
+
+      return onProject(photosAction, id, formData);
+    };
+
+    await upload(3);
+    const uploaded = await photosOf(id);
+    const last = uploaded.at(-1);
+
+    await onProject(photosAction, id, { intent: "make-cover", id: last?.id ?? "" });
+    const [cover] = await photosOf(id);
+
+    expect(cover?.id).toBe(last?.id);
+
+    expect(await upload(8)).toEqual({ error: "Projekat može imati najviše 10 fotografija." });
+    expect(await photosOf(id)).toHaveLength(3);
+  });
+});
+
+describe("list loader", () => {
+  it("offers deletion only without a confirmed amount", async () => {
+    await createProject({ name: "Bez iznosa" });
+    await createProject({
+      name: "S iznosom",
+      fundingEntries: { create: { raised: 100_000, asOf: new Date("2027-01-01") } },
+    });
+
+    const { projects } = expectData(
+      await callLoader(listLoader, { url: testUrl("/admin/projekti"), context }),
+    );
+
+    expect(
+      Object.fromEntries(
+        projects.map(({ name, hasConfirmedAmount }) => [name, hasConfirmedAmount]),
+      ),
+    ).toEqual({ "Bez iznosa": false, "S iznosom": true });
+  });
+});

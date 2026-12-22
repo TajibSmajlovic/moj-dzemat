@@ -1,43 +1,22 @@
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import type { ComponentType } from "react";
 
-import {
-  Building2,
-  Check,
-  Clock3,
-  Copy,
-  Landmark,
-  Mail,
-  Navigation,
-  Phone,
-  UserRound,
-} from "lucide-react";
+import { Building2, Clock3, Landmark, Mail, Navigation, Phone, UserRound } from "lucide-react";
 import { motion } from "motion/react";
 
+import { CopyButton } from "#app/components/copy-button";
 import { Button } from "#app/components/ui/button";
 import type { CommunityInfoRecord } from "#app/features/contact/contact";
+import { bankAccountLabel, formatBankAccount } from "#app/lib/bank-account";
 import { DZEMAT_LOCATION } from "#app/lib/maps";
 import { sectionReveal, softFade, useEntranceMotion } from "#app/lib/motion";
-import { copyText } from "#app/platform/clipboard";
 import { useSuppressPublicRouteMotion } from "#app/platform/view-transitions/public-view-transition-provider";
 
 type ContactPageContentProps = {
   info: CommunityInfoRecord;
 };
 
-type CopyState = "idle" | "copied" | "failed";
-
 function telHref(phone: string): string {
   return `tel:${phone.replaceAll(/[^\d+]/g, "")}`;
-}
-
-function formatBankAccount(account: string): string {
-  if (!/^[A-Z0-9]+$/.test(account)) return account;
-
-  return account.replaceAll(/(.{4})/g, "$1 ").trim();
-}
-
-function bankAccountLabel(account: string): string {
-  return /^[A-Z]{2}\d{2}/.test(account) ? "IBAN" : "Broj računa";
 }
 
 export function ContactPageContent({ info }: ContactPageContentProps) {
@@ -421,33 +400,7 @@ function BankDetail({
 }
 
 function BankAccountCopy({ account }: { account: string }) {
-  const [copyState, setCopyState] = useState<CopyState>("idle");
-  const resetTimerRef = useRef<ReturnType<typeof globalThis.setTimeout> | null>(null);
   const label = bankAccountLabel(account);
-
-  useEffect(
-    () => () => {
-      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
-    },
-    [],
-  );
-
-  function copyAccount() {
-    void copyText(account)
-      .then(() => {
-        setCopyState("copied");
-        if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
-        resetTimerRef.current = setTimeout(() => setCopyState("idle"), 2000);
-      })
-      .catch(() => setCopyState("failed"));
-  }
-
-  const buttonLabel =
-    copyState === "copied"
-      ? "Kopirano"
-      : copyState === "failed"
-        ? "Pokušaj ponovo"
-        : `Kopiraj ${label.toLowerCase()}`;
 
   return (
     <div className="grid min-w-0 gap-2 py-3 first:pt-0 last:pb-0 sm:grid-cols-[8rem_1fr] sm:gap-4">
@@ -456,29 +409,7 @@ function BankAccountCopy({ account }: { account: string }) {
         <span className="text-foreground min-w-0 overflow-x-auto font-mono text-sm font-medium tracking-wide whitespace-nowrap tabular-nums sm:text-base">
           {formatBankAccount(account)}
         </span>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="min-h-11 min-w-11 shrink-0 gap-2 self-start"
-          aria-label={buttonLabel}
-          title={buttonLabel}
-          onClick={copyAccount}
-        >
-          {copyState === "copied" ? (
-            <Check className="h-4 w-4" aria-hidden="true" />
-          ) : (
-            <Copy className="h-4 w-4" aria-hidden="true" />
-          )}
-          <span className="hidden xl:inline">{buttonLabel}</span>
-        </Button>
-        <span className="sr-only" aria-live="polite">
-          {copyState === "copied"
-            ? `${label} je kopiran.`
-            : copyState === "failed"
-              ? `Kopiranje nije uspjelo.`
-              : ""}
-        </span>
+        <CopyButton value={account} what={label === "IBAN" ? label : "broj računa"} />
       </dd>
     </div>
   );

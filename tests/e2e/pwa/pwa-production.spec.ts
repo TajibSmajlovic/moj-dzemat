@@ -11,7 +11,13 @@ import {
   PWA_SERVICE_WORKER_PATH,
 } from "#app/features/pwa/pwa-config";
 
-import { PWA_TEST_POSTS, type PwaTestPost } from "./fixtures";
+import {
+  PWA_TEST_ACCOUNT,
+  PWA_TEST_APPEAL,
+  PWA_TEST_POSTS,
+  PWA_TEST_PROJECT,
+  type PwaTestPost,
+} from "./fixtures";
 
 test.beforeEach(async ({ context }, testInfo) => {
   // Every Playwright test represents an isolated browser, but the production
@@ -143,6 +149,27 @@ test.describe("production PWA", () => {
     }
   });
 
+  test("keeps payment details of a project out of browser storage", async ({ page }) => {
+    await page.goto(`/projekti/${PWA_TEST_PROJECT.slug}`);
+    await expect(page.getByText("1290 0794 0102 8494")).toBeVisible();
+    await waitForAppPwaControl(page);
+    await page.reload();
+    await expect(page.getByText("1290 0794 0102 8494")).toBeVisible();
+
+    await page.goto(`/objave/${PWA_TEST_APPEAL.slug}`);
+    await expect(page.getByText("1290 0794 0102 8494")).toBeVisible();
+    await expectSnapshotIds(page, [PWA_TEST_APPEAL.id]);
+
+    const stored = await readStoredText(page);
+
+    expect(stored).toContain("Pomozimo projekat.");
+    expect(stored).not.toContain(PWA_TEST_ACCOUNT);
+    expect(stored).not.toContain("1290 0794 0102 8494");
+    expect(await readPwaCacheUrls(page)).toEqual([
+      new URL(PWA_OFFLINE_SHELL_PATH, page.url()).href,
+    ]);
+  });
+
   test("stores no route, data, resource, admin, auth, form, Q&A, or announcement responses", async ({
     page,
   }) => {
@@ -262,6 +289,50 @@ async function readSnapshots(page: Page): Promise<SnapshotSummary[]> {
       databaseName: PWA_DATABASE_NAME,
       storeName: PWA_POST_SNAPSHOT_STORE,
     },
+  );
+}
+
+/** Every saved record and cached response as text. */
+async function readStoredText(page: Page): Promise<string> {
+  return page.evaluate(
+    async ({ databaseName, storeName }) => {
+      const records = await new Promise<unknown>((resolve, reject) => {
+        const openRequest = indexedDB.open(databaseName);
+
+        openRequest.addEventListener("error", () => {
+          reject(openRequest.error ?? new Error("Could not open the PWA test database."));
+        });
+        openRequest.addEventListener("success", () => {
+          const database = openRequest.result;
+          const request = database.transaction(storeName).objectStore(storeName).getAll();
+
+          request.addEventListener("error", () => {
+            database.close();
+            reject(request.error ?? new Error("Could not read PWA test snapshots."));
+          });
+          request.addEventListener("success", () => {
+            database.close();
+            resolve(request.result);
+          });
+        });
+      });
+      const responses: string[] = [];
+
+      for (const name of await caches.keys()) {
+        const cache = await caches.open(name);
+
+        for (const request of await cache.keys()) {
+          const response = await cache.match(request);
+
+          if (response) responses.push(await response.text());
+        }
+      }
+
+      return [JSON.stringify(records), JSON.stringify({ ...localStorage }), ...responses].join(
+        "\n",
+      );
+    },
+    { databaseName: PWA_DATABASE_NAME, storeName: PWA_POST_SNAPSHOT_STORE },
   );
 }
 

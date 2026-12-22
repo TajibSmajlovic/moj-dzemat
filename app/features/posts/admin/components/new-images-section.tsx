@@ -6,10 +6,11 @@ import { Button } from "#app/components/ui/button";
 import { Label } from "#app/components/ui/label";
 import { Textarea } from "#app/components/ui/textarea";
 import { FromImageNote } from "#app/features/posts/admin/components/from-image-note";
-import { ACCEPTED_IMAGE_TYPES } from "#app/features/posts/admin/new-image-checks";
 import type { NewImage } from "#app/features/posts/admin/post-draft";
-import { MAX_IMAGES_PER_POST, MAX_IMAGE_ALT_TEXT_LENGTH } from "#app/features/posts/post-schema";
+import { MAX_IMAGES_PER_POST } from "#app/features/posts/post-schema";
 import { cn } from "#app/lib/cn";
+import { ACCEPTED_IMAGE_TYPES } from "#app/lib/image-checks";
+import { MAX_IMAGE_ALT_TEXT_LENGTH } from "#app/lib/upload-limits";
 
 const INPUT_ID = "post-new-images";
 

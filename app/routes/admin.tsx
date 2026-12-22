@@ -6,6 +6,7 @@ import {
   BellRing,
   CalendarDays,
   ContactRound,
+  HardHat,
   HelpCircle,
   LogOut,
   Newspaper,
@@ -62,7 +63,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="admin-shell bg-background min-h-dvh min-[72rem]:grid min-[72rem]:grid-cols-[15rem_minmax(0,1fr)]">
-      <aside className="bg-card border-border sticky top-0 hidden h-dvh overflow-y-auto border-r px-3 py-6 min-[72rem]:block">
+      <aside className="bg-card border-border sticky top-0 hidden h-dvh overflow-y-auto border-r px-3 py-6 min-[72rem]:block print:!hidden">
         <div className="mb-8 flex items-center gap-2 px-2">
           <SiteLogo />
           <span className="font-display text-lg font-bold">Admin panel</span>
@@ -70,7 +71,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
         <AdminNavigation {...navigation} />
       </aside>
       <div className="min-w-0">
-        <header className="border-border/60 bg-background/95 sticky top-0 z-30 border-b backdrop-blur-lg">
+        <header className="border-border/60 bg-background/95 sticky top-0 z-30 border-b backdrop-blur-lg print:hidden">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-1 px-2 py-2 sm:gap-3 sm:px-4 sm:py-3">
             <div className="flex min-w-0 items-center gap-1 sm:gap-3">
               <MobileAdminMenu key={pathname} {...navigation} />
@@ -176,6 +177,12 @@ function AdminNavigation({
         to={href("/admin/objave")}
         label="Objave"
         icon={Newspaper}
+      />
+      <AdminTab
+        onNavigate={onNavigate}
+        to={href("/admin/projekti")}
+        label="Projekti"
+        icon={HardHat}
       />
       <AdminTab
         onNavigate={onNavigate}

@@ -6,11 +6,15 @@ import { motion } from "motion/react";
 import { BackLink } from "#app/components/ui/back-link";
 import { Button } from "#app/components/ui/button";
 import { adminUserContext } from "#app/features/auth/auth-context";
+import { publicBankAccount } from "#app/features/contact/contact";
+import { getCommunityInfo } from "#app/features/contact/contact.server";
 import { PostStatusBadge } from "#app/features/posts/admin/components/post-status-badge";
 import { togglePostStatus } from "#app/features/posts/admin/post-admin.server";
 import { PostAdminIntents } from "#app/features/posts/admin/post-intents";
 import { PostDetailArticle } from "#app/features/posts/components/post-detail-article";
 import { adminPostHref, adminPostPreviewHref, postHref } from "#app/features/posts/post-routes";
+import { PostProjectPanel } from "#app/features/projects/components/post-project-panel";
+import { getPostProject } from "#app/features/projects/public-projects.server";
 import { requireId } from "#app/lib/id";
 import { IntentInput, isSubmittingIntent } from "#app/lib/intent";
 import { invariantResponse } from "#app/lib/invariant";
@@ -46,6 +50,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
       publishedAt: true,
       updatedAt: true,
       pinned: true,
+      projectId: true,
       images: {
         orderBy: { position: "asc" },
         select: { id: true, altText: true, width: true, height: true },
@@ -59,7 +64,9 @@ export async function loader({ context, params }: Route.LoaderArgs) {
 
   invariantResponse(post, "Objava nije pronađena.", { status: 404 });
 
-  return { post, siteUrl: env().APP_URL };
+  const project = await getPostProject(post, publicBankAccount(await getCommunityInfo()));
+
+  return { post, project, siteUrl: env().APP_URL };
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
@@ -88,7 +95,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 
 export default function AdminPostPreview({ loaderData }: Route.ComponentProps) {
   const entrance = useEntranceMotion(sectionReveal);
-  const { post, siteUrl } = loaderData;
+  const { post, project, siteUrl } = loaderData;
   const navigation = useNavigation();
   const toggling = isSubmittingIntent(navigation, PostAdminIntents.ToggleStatus);
   const isPublished = post.status === "published";
@@ -147,6 +154,7 @@ export default function AdminPostPreview({ loaderData }: Route.ComponentProps) {
       </motion.div>
 
       <PostDetailArticle post={post} siteUrl={siteUrl} showPinnedBadge />
+      {project ? <PostProjectPanel project={project} /> : null}
     </main>
   );
 }

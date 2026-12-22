@@ -185,7 +185,7 @@ test.describe("posts", () => {
     const slug = `e2e-objava-slika-${unique}`;
 
     await loginAsAdmin(page);
-    await page.goto(adminNewPostHref("obavijest"));
+    await page.goto(adminNewPostHref({ type: "obavijest" }));
     await expect(page).toHaveURL(ADMIN_POST_NEW_URL);
 
     await fillPostForm(page, {
@@ -231,7 +231,7 @@ test.describe("posts", () => {
     const slug = `e2e-nacrt-${unique}`;
 
     await loginAsAdmin(page);
-    await page.goto(adminNewPostHref("obavijest"));
+    await page.goto(adminNewPostHref({ type: "obavijest" }));
     await expect(page).toHaveURL(ADMIN_POST_NEW_URL);
 
     await fillPostForm(page, {
@@ -319,7 +319,7 @@ test.describe("posts", () => {
     const slug = SEEDED_POSTS[0].slug;
 
     await loginAsAdmin(page);
-    await page.goto(adminNewPostHref("obavijest"));
+    await page.goto(adminNewPostHref({ type: "obavijest" }));
     await fillPostForm(page, {
       title: "Drugi pokušaj",
       slug,

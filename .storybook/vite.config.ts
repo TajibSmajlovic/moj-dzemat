@@ -14,6 +14,10 @@ export default defineConfig({
         find: "#app/features/posts/post-routes",
         replacement: path.resolve("stories/mocks/post-routes.ts"),
       },
+      {
+        find: "#app/features/projects/project-routes",
+        replacement: path.resolve("stories/mocks/project-routes.ts"),
+      },
       { find: "#app/lib/share", replacement: path.resolve("stories/mocks/share.ts") },
       { find: "#app/features/theme/theme", replacement: path.resolve("stories/mocks/theme.ts") },
       {

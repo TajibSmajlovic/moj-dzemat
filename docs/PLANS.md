@@ -88,6 +88,8 @@ Do not mark a plan complete because time or context ran out.
 
 ## Active plans
 
+- [Džemat projects with news, progress and ways to help](exec-plans/active/2026-12-22-projects.md)
+
 ## Completed plans
 
 Completed plans are dated historical records. Their starting state, test counts,

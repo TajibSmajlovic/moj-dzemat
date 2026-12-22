@@ -64,7 +64,7 @@ test.describe("new post templates", () => {
   });
 
   test("the address follows the title until the editor types one", async ({ page }) => {
-    await page.goto(adminNewPostHref("obavijest"));
+    await page.goto(adminNewPostHref({ type: "obavijest" }));
 
     const slug = page.getByLabel("Dio URL-a");
 
@@ -88,7 +88,7 @@ test.describe("new post templates", () => {
       .toBuffer();
     const images = page.locator('input[type="file"][name="images"]');
 
-    await page.goto(adminNewPostHref("obavijest"));
+    await page.goto(adminNewPostHref({ type: "obavijest" }));
     await fillPostForm(page, {
       title: "Slike za pregled",
       slug: draftSlug,
@@ -135,7 +135,7 @@ test.describe("new post templates", () => {
   test("an obituary photo fills the name, address, and photo description", async ({ page }) => {
     test.setTimeout(READING_TIMEOUT + 30_000);
 
-    await page.goto(adminNewPostHref("smrtovnica"));
+    await page.goto(adminNewPostHref({ type: "smrtovnica" }));
     await page.locator('input[type="file"][name="images"]').setInputFiles({
       name: "smrtovnica.jpg",
       mimeType: "image/jpeg",
@@ -169,7 +169,7 @@ test.describe("new post templates", () => {
   test("text from a poster is added to the end of the body", async ({ page }) => {
     test.setTimeout(READING_TIMEOUT + 30_000);
 
-    await page.goto(adminNewPostHref("obavijest"));
+    await page.goto(adminNewPostHref({ type: "obavijest" }));
     await fillPostForm(page, { body: "Uvod." });
     await page.locator('input[type="file"][name="images"]').setInputFiles({
       name: "mevlud.png",

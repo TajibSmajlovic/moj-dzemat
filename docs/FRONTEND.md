@@ -66,7 +66,7 @@ media lightbox, can still define their own initial state.
 - Essential pages and metadata render on the server.
 - Public reading content and authentication forms remain visible before
   JavaScript runs. Q&A disclosures and ordinary content links work in server HTML.
-  The four links in the bottom bar work before hydration. The admin menu,
+  The links in the bottom bar work before hydration. The admin menu,
   question-submission sheet, sharing, theme toggle, media
   lightbox, and featured carousel controls require JavaScript.
 - Public index and detail routes own canonical URLs, social metadata, and
@@ -79,8 +79,8 @@ media lightbox, can still define their own initial state.
 ## Responsive and accessibility rules
 
 - Keep the active announcement above the public header while scrolling. On
-  narrow screens keep four links in the bottom bar and the admin link beside
-  the theme control. Hide the bar when a dialog is open.
+  narrow screens keep four links in the bottom bar, five while a project is
+  published, and the admin link beside the theme control. Hide the bar when a dialog is open.
 - Capture editor defaults after Radix form controls attach. Check both client
   navigation and direct entry when testing unsaved changes.
 - Start with the narrow viewport, then add `sm` and `lg` adaptations when the

@@ -4,12 +4,6 @@ import { parseWithZod } from "@conform-to/zod/v4";
 import { parseFormData } from "@mjackson/form-data-parser";
 
 import {
-  existingImageAltTextUpdates,
-  processUploadedImages,
-  type ImageAltTextUpdate,
-  type ProcessedPostImage,
-} from "#app/features/posts/admin/post-images.server";
-import {
   isSlugConflict,
   persistPostAndImages,
   type PersistedPost,
@@ -20,7 +14,6 @@ import {
   postHref,
   postNotificationResolverHref,
 } from "#app/features/posts/post-routes";
-import { sanitizePostBody } from "#app/features/posts/post-sanitize.server";
 import { PostFormSchema } from "#app/features/posts/post-schema";
 import { slugFromTitle } from "#app/features/posts/post-slug";
 import type { PostStatusValue } from "#app/features/posts/post-status";
@@ -36,7 +29,14 @@ import { createActionToast } from "#app/lib/toast";
 import { MAX_UPLOAD_BYTES } from "#app/lib/upload-limits";
 import { prisma } from "#app/server/db.server";
 import { FormError } from "#app/server/form-error.server";
+import {
+  existingImageAltTextUpdates,
+  processUploadedImages,
+  type ImageAltTextUpdate,
+  type ProcessedUpload,
+} from "#app/server/image-upload.server";
 import { logger } from "#app/server/logger.server";
+import { sanitizeRichText } from "#app/server/rich-text.server";
 import { redirectWithToast } from "#app/server/toast.server";
 
 export async function togglePostStatus(postId: string, userId: string) {
@@ -140,8 +140,9 @@ export async function createOrUpdatePostFromForm({
     notifyOnPublish,
     featured,
     pinned,
+    projectId,
   } = submission.value;
-  const body = sanitizePostBody(rawBody);
+  const body = sanitizeRichText(rawBody);
 
   if (!body) {
     return data(
@@ -157,7 +158,7 @@ export async function createOrUpdatePostFromForm({
   const status: PostStatusValue = publish ? "published" : "draft";
   const existingId = intent === "update" ? requireId(parsedFormData.get("id")) : null;
 
-  let processedImages: ProcessedPostImage[];
+  let processedImages: ProcessedUpload[];
   let imageAltTextUpdates: ImageAltTextUpdate[];
   let videoInputs: ParsedVideo[];
 
@@ -190,6 +191,7 @@ export async function createOrUpdatePostFromForm({
       notifyOnPublish,
       pinned,
       processedImages,
+      projectId,
       imageAltTextUpdates,
       slug,
       slugOnConflict: slugFollowsTitle ? "suffix" : "reject",
@@ -229,7 +231,10 @@ export async function createOrUpdatePostFromForm({
 
       return data(
         {
-          result: submission.reply({ formErrors: [error.message] }),
+          result: submission.reply({
+            formErrors: [error.message],
+            fieldErrors: error.fieldErrors,
+          }),
         },
         { status: 400 },
       );

@@ -10,6 +10,7 @@ import {
   parsePostFormData,
 } from "#app/features/posts/admin/post-admin.server";
 import { PostAdminIntents } from "#app/features/posts/admin/post-intents";
+import { getProjectOptions } from "#app/features/projects/admin/project-posts.server";
 import { requireId } from "#app/lib/id";
 import { assertUnreachable, parseIntent, isSubmittingIntent } from "#app/lib/intent";
 import { invariantResponse } from "#app/lib/invariant";
@@ -32,6 +33,7 @@ const POST_FORM_SELECT = {
   featured: true,
   pinned: true,
   notifyOnPublish: true,
+  projectId: true,
   images: {
     orderBy: { position: "asc" as const },
     select: { id: true, altText: true },
@@ -59,9 +61,10 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   context.get(adminUserContext);
 
   const id = requireId(params.id);
-  const [post, notification] = await Promise.all([
+  const [post, notification, projects] = await Promise.all([
     prisma.post.findUnique({ where: { id }, select: POST_FORM_SELECT }),
     prisma.postNotification.findUnique({ where: { postId: id }, select: { id: true } }),
+    getProjectOptions(),
   ]);
 
   invariantResponse(post, "Objava nije pronađena.", { status: 404 });
@@ -70,6 +73,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
 
   return {
     post,
+    projects,
     webPushEnabled: environment.WEB_PUSH_ENABLED,
     notificationDecisionRecorded: notification !== null,
   };
@@ -137,6 +141,7 @@ export default function AdminEditPost({ actionData, loaderData }: Route.Componen
       <AdminPanel>
         <PostForm
           post={post}
+          projects={loaderData.projects}
           lastResult={actionData && "result" in actionData ? actionData.result : null}
           submitting={submitting}
           cancelTo={href("/admin/objave")}

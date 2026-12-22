@@ -39,6 +39,7 @@ export const Auth: StoryObj = {
   render: () => (
     <PublicAuthShell
       announcement={null}
+      showProjects={false}
       eyebrow="Administracija"
       title="Dobro došli nazad"
       description="Pristup upravljanju sadržajem."
@@ -105,6 +106,10 @@ export const ThemeControl: StoryObj = {
       expect(button).toHaveAttribute("aria-pressed", pressed === "true" ? "false" : "true"),
     );
   },
+};
+export const HeaderWithProjects: StoryObj = {
+  parameters: { demo: { path: "/projekti" } },
+  render: () => <SiteHeader showProjects />,
 };
 export const MobileHeader: StoryObj = {
   globals: { viewport: { value: "mobile", isRotated: false } },

@@ -1,7 +1,12 @@
 import { prisma } from "#app/server/db.server";
 
 import { ensureAdmin } from "../../tests/e2e/fixtures/seed-admin";
-import { PWA_TEST_POSTS } from "../../tests/e2e/pwa/fixtures";
+import {
+  PWA_TEST_ACCOUNT,
+  PWA_TEST_APPEAL,
+  PWA_TEST_POSTS,
+  PWA_TEST_PROJECT,
+} from "../../tests/e2e/pwa/fixtures";
 
 if (process.env.PWA_TEST_RUN !== "true") {
   throw new Error("Refusing to seed outside the isolated PWA test runner.");
@@ -21,6 +26,32 @@ try {
       ...post,
       status: "published",
     })),
+  });
+  await prisma.project.create({
+    data: {
+      ...PWA_TEST_PROJECT,
+      name: "PWA test projekat",
+      summary: "Projekat za provjeru offline pohrane.",
+      body: "<p>Opis projekta.</p>",
+      visibility: "published",
+      fundraising: "active",
+      contributions: {
+        create: {
+          domesticEnabled: true,
+          domesticRecipient: "Džemat Primjer",
+          domesticAccount: PWA_TEST_ACCOUNT,
+        },
+      },
+      posts: {
+        create: {
+          ...PWA_TEST_APPEAL,
+          body: "<p>Pomozimo projekat.</p>",
+          type: "sergija",
+          status: "published",
+          publishedAt: new Date("2026-07-01T12:00:00.000Z"),
+        },
+      },
+    },
   });
   await prisma.siteAnnouncement.create({
     data: {

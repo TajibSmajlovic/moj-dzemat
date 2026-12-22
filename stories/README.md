@@ -120,7 +120,7 @@ replace only browser effect contracts:
 | Contract                    | Catalogue behavior                                                      |
 | --------------------------- | ----------------------------------------------------------------------- |
 | Brand logo                  | App logo from the catalogue’s copied public assets                      |
-| Post image URLs             | Bundled fictional SVG                                                   |
+| Post and project image URLs | Bundled fictional SVG                                                   |
 | Video thumbnails and embeds | Bundled SVG and inert local HTML                                        |
 | Current date                | Fixed example date; other date helpers stay real                        |
 | Theme preference            | Preview DOM only; no app cookie/storage writes                          |

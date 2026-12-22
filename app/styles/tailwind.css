@@ -333,6 +333,14 @@
   body:has([role="dialog"][data-state="open"]) .public-mobile-nav {
     display: none;
   }
+  @media print {
+    /* Paper is white in the dark theme too. */
+    .admin-shell,
+    html:has(.admin-shell),
+    html:has(.admin-shell) body {
+      background: white;
+    }
+  }
   html:has(.admin-shell) {
     scroll-padding-block: 5rem calc(8rem + env(safe-area-inset-bottom));
   }
