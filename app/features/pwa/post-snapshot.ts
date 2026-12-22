@@ -6,6 +6,7 @@ import {
   literal,
   maxLength,
   minLength,
+  optional,
   regex,
   strictObject,
   string,
@@ -22,6 +23,8 @@ const POST_TITLE_MAX_LENGTH = 200;
 // Sanitizing a valid 50,000-character post can expand HTML entities, so
 // the stored HTML ceiling accounts for the write contract's worst case.
 const POST_BODY_HTML_MAX_LENGTH = 300_000;
+const POST_EVENT_LINES_MAX = 10;
+const POST_EVENT_LINE_MAX_LENGTH = 300;
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const isoTimestamp = iso.datetime();
@@ -39,6 +42,13 @@ export const PostSnapshotSchema = strictObject({
   lastViewedAt: isoTimestamp,
   hasImageMedia: boolean(),
   hasVideoMedia: boolean(),
+  // Absent for a post without events, so copies saved before events existed stay valid.
+  eventLines: optional(
+    array(string().check(minLength(1), maxLength(POST_EVENT_LINE_MAX_LENGTH))).check(
+      minLength(1),
+      maxLength(POST_EVENT_LINES_MAX),
+    ),
+  ),
 });
 
 export type PostSnapshot = Infer<typeof PostSnapshotSchema>;
@@ -54,6 +64,8 @@ export type PublicPostSnapshotSource = {
   updatedAt: Date | string;
   images: readonly unknown[];
   videos: readonly unknown[];
+  /** Each event's day, time and place as one line of text. */
+  eventLines: readonly string[];
 };
 
 export function normalizePublicPostSnapshot(
@@ -75,6 +87,7 @@ export function normalizePublicPostSnapshot(
     lastViewedAt: viewedAtIso,
     hasImageMedia: post.images.length > 0,
     hasVideoMedia: post.videos.length > 0,
+    ...(post.eventLines.length > 0 && { eventLines: post.eventLines }),
   });
 }
 

@@ -10,6 +10,7 @@ import { PostStatusBadge } from "#app/features/posts/admin/components/post-statu
 import { togglePostStatus } from "#app/features/posts/admin/post-admin.server";
 import { PostAdminIntents } from "#app/features/posts/admin/post-intents";
 import { PostDetailArticle } from "#app/features/posts/components/post-detail-article";
+import { postEventSelect, toPostEventViews } from "#app/features/posts/post-events.server";
 import { runningHighlight } from "#app/features/posts/post-highlight";
 import { adminPostHref, adminPostPreviewHref, postHref } from "#app/features/posts/post-routes";
 import { requireId } from "#app/lib/id";
@@ -56,16 +57,19 @@ export async function loader({ context, params }: Route.LoaderArgs) {
         orderBy: { position: "asc" },
         select: { id: true, providerId: true },
       },
+      events: { select: postEventSelect },
     },
   });
 
   invariantResponse(record, "Objava nije pronađena.", { status: 404 });
 
   const { pinned, pinnedUntil, ...post } = record;
+  const siteUrl = env().APP_URL;
+  const events = toPostEventViews({ post, isPublic: post.status === "published", siteUrl });
 
   return {
-    post: { ...post, pinned: runningHighlight(pinned, pinnedUntil) !== null },
-    siteUrl: env().APP_URL,
+    post: { ...post, pinned: runningHighlight(pinned, pinnedUntil) !== null, events },
+    siteUrl,
   };
 }
 

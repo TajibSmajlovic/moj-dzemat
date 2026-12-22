@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 import { isBareTitleStart } from "#app/features/posts/admin/post-templates";
+import { MAX_EVENTS_PER_POST } from "#app/features/posts/post-event";
+import { PostEventSchema } from "#app/features/posts/post-event-schema";
 import { HIGHLIGHT_KINDS } from "#app/features/posts/post-highlight";
 import { MAX_SLUG_LENGTH, SLUG_SOURCES } from "#app/features/posts/post-slug";
 import { POST_TYPES } from "#app/features/posts/post-type";
@@ -51,6 +53,10 @@ export const PostFormSchema = z
     body: requiredString("Tekst je obavezan.")
       .min(1, "Tekst je obavezan.")
       .max(50_000, "Tekst može imati najviše 50.000 znakova."),
+    events: z
+      .array(PostEventSchema)
+      .max(MAX_EVENTS_PER_POST, `Možete dodati najviše ${MAX_EVENTS_PER_POST} termina.`)
+      .default([]),
     publish: checkbox,
     notifyOnPublish: checkbox,
     featured: checkbox,
@@ -79,6 +85,9 @@ export const PostFormSchema = z
     featuredUntil: post.featured ? featuredUntil : null,
     pinnedUntil: post.pinned ? pinnedUntil : null,
   }));
+
+export type PostFormInput = z.input<typeof PostFormSchema>;
+export type PostFormOutput = z.output<typeof PostFormSchema>;
 
 /** Turns on one highlight from the post list. */
 export const HighlightFormSchema = z.object({ lastDay: EndDateSchema });

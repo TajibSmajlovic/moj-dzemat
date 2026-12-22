@@ -134,6 +134,7 @@ model Post {
 
   images PostImage[]
   videos PostVideo[]
+  events PostEvent[]
 
   @@index([status, publishedAt])
   @@index([status, type, publishedAt])
@@ -242,6 +243,42 @@ model PostVideo {
   postId String
 
   @@index([postId, position])
+}
+
+// Prayers an event can follow. The clock time of a prayer moves with the
+// season, so an event stores the prayer and never a guessed time.
+enum EventPrayer {
+  sabah
+  podne
+  dzuma
+  ikindija
+  aksam
+  jacija
+  teravija
+}
+
+// One time an event announced by a post takes place. A post can have several,
+// for example a registration open on two days. The id is the calendar entry's
+// identity on visitors' phones, so edits must update the row, not replace it.
+//
+// `startMinute` and `endMinute` are Sarajevo wall-clock minutes after midnight.
+// At most one of `startMinute` and `afterPrayer` is set; with neither, the time
+// is not stated. `app/features/posts/post-event.ts` owns that rule.
+model PostEvent {
+  id          String       @id @default(cuid())
+  day         DateTime // UTC midnight of the calendar day, like ImportantDate.date
+  startMinute Int?
+  endMinute   Int?
+  afterPrayer EventPrayer?
+  location    String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  postId String
+
+  @@index([day])
+  @@index([postId, day])
 }
 
 // Top-of-page announcement strip the admin can toggle active. We support

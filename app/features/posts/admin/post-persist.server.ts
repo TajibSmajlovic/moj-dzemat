@@ -1,9 +1,11 @@
+import { savePostEvents } from "#app/features/posts/admin/post-event-persist.server";
 import {
   createImageRows,
   type ImageAltTextUpdate,
   type ProcessedPostImage,
 } from "#app/features/posts/admin/post-images.server";
 import { reconcilePostVideos } from "#app/features/posts/admin/post-videos.server";
+import type { SubmittedPostEvent } from "#app/features/posts/post-event-schema";
 import { postNotificationResolverHref } from "#app/features/posts/post-routes";
 import { suffixedSlug } from "#app/features/posts/post-slug";
 import type { PostStatusValue } from "#app/features/posts/post-status";
@@ -21,13 +23,14 @@ import { FormError } from "#app/server/form-error.server";
 /**
    Single source of truth for "write a post to the DB". Wraps the slug
    uniqueness check, Post create/update, image inserts and alt-text updates,
-   and video reconciliation in one `prisma.$transaction` so a failure anywhere
-   never leaves partially updated media behind.
+   videos, and event times in one `prisma.$transaction` so a failure anywhere
+   never leaves a partly updated post behind.
  */
 
 export type PersistPostArgs = {
   authorId: string;
   body: string;
+  events: SubmittedPostEvent[];
   existingId: string | null;
   featured: boolean;
   featuredUntil: Date | null;
@@ -159,6 +162,7 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
 
     await createImageRows(tx, post.id, processedImages);
     await reconcilePostVideos(tx, post.id, videoInputs);
+    await savePostEvents(tx, post.id, args.events);
 
     if (intent === "update" && existingId && imageAltTextUpdates.length > 0) {
       await Promise.all(

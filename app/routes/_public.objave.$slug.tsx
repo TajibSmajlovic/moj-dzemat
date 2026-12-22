@@ -9,6 +9,8 @@ import { ShareButton } from "#app/components/share-button";
 import { BackButton } from "#app/components/ui/back-link";
 import { Button } from "#app/components/ui/button";
 import { PostDetailArticle } from "#app/features/posts/components/post-detail-article";
+import { eventLine } from "#app/features/posts/post-event";
+import { postEventSelect, toPostEventViews } from "#app/features/posts/post-events.server";
 import { runningHighlight } from "#app/features/posts/post-highlight";
 import { adminPostHref, postHref } from "#app/features/posts/post-routes";
 import { buildPostPageMeta } from "#app/features/posts/post-seo";
@@ -42,16 +44,24 @@ export async function loader({ params }: Route.LoaderArgs) {
         orderBy: { position: "asc" },
         select: { id: true, providerId: true },
       },
+      events: { select: postEventSelect },
     },
   });
 
   invariantResponse(record, "Objava nije pronađena.", { status: 404 });
 
   const { pinned, pinnedUntil, ...post } = record;
+  const siteUrl = env().APP_URL;
+  const events = toPostEventViews({ post, isPublic: true, siteUrl });
 
   return {
-    post: { ...post, pinned: runningHighlight(pinned, pinnedUntil) !== null },
-    siteUrl: env().APP_URL,
+    post: {
+      ...post,
+      pinned: runningHighlight(pinned, pinnedUntil) !== null,
+      events,
+      eventLines: events.map((event) => eventLine(event)),
+    },
+    siteUrl,
   };
 }
 

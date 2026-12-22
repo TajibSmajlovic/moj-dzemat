@@ -103,6 +103,46 @@ export const ArticleWithoutMedia: StoryObj = {
     </div>
   ),
 };
+export const ArticleWithEvents: StoryObj = {
+  render: () => (
+    <div className="mx-auto max-w-3xl">
+      <PostDetailArticle
+        post={{
+          ...post,
+          images: [],
+          events: [
+            {
+              id: "past",
+              day: "2026-09-05",
+              time: { kind: "clock", start: 540, end: 780 },
+              location: "Mekteb, prizemlje",
+              past: true,
+              calendar: null,
+            },
+            {
+              id: "upcoming",
+              day: "2026-09-12",
+              time: { kind: "prayer", prayer: "jacija" },
+              location: "Džamija",
+              past: false,
+              calendar: {
+                google: "https://calendar.google.com/",
+                file: "/resources/dogadjaji/upcoming/termin.ics",
+              },
+            },
+          ],
+        }}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await expect(canvas.getByText("Završeno")).toBeVisible();
+    await userEvent.click(canvas.getByText("Dodaj u kalendar"));
+    await expect(canvas.getByRole("link", { name: "iPhone i drugi kalendari" })).toBeVisible();
+  },
+};
 export const Video: StoryObj = {
   render: () => (
     <div className="max-w-2xl">

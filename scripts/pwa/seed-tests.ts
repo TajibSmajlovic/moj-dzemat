@@ -1,7 +1,7 @@
 import { prisma } from "#app/server/db.server";
 
 import { ensureAdmin } from "../../tests/e2e/fixtures/seed-admin";
-import { PWA_TEST_POSTS } from "../../tests/e2e/pwa/fixtures";
+import { PWA_TEST_EVENT, PWA_TEST_POSTS } from "../../tests/e2e/pwa/fixtures";
 
 if (process.env.PWA_TEST_RUN !== "true") {
   throw new Error("Refusing to seed outside the isolated PWA test runner.");
@@ -21,6 +21,14 @@ try {
       ...post,
       status: "published",
     })),
+  });
+  await prisma.postEvent.create({
+    data: {
+      postId: PWA_TEST_POSTS[PWA_TEST_EVENT.postIndex]!.id,
+      day: PWA_TEST_EVENT.day,
+      afterPrayer: "jacija",
+      location: PWA_TEST_EVENT.location,
+    },
   });
   await prisma.siteAnnouncement.create({
     data: {
