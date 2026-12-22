@@ -1,11 +1,12 @@
 import { Link } from "react-router";
 
-import { CalendarDays, CalendarOff, Pencil, RefreshCw } from "lucide-react";
+import { CalendarClock, CalendarDays, CalendarOff, Pencil, RefreshCw } from "lucide-react";
 
 import { AdminPanel } from "#app/components/admin/admin-panel";
 import { DeleteRecordButton } from "#app/components/admin/delete-record-button";
 import { IconActionButton } from "#app/components/admin/icon-action-button";
 import { EmptyState } from "#app/components/empty-state";
+import { Badge } from "#app/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -55,8 +56,8 @@ export function ImportantDateList({ importantDates, deletingId, getEditHref }: P
   const todayYmd = getTodayYmd();
 
   return (
-    <AdminPanel className="md:bg-card overflow-visible rounded-none border-0 bg-transparent shadow-none md:overflow-hidden md:rounded-2xl md:border md:shadow-sm">
-      <div className="grid gap-3 md:hidden">
+    <AdminPanel className="@container overflow-visible rounded-none border-0 bg-transparent shadow-none">
+      <div className="grid gap-3 @2xl:grid-cols-2 @min-[62rem]:hidden">
         {importantDates.map((importantDate) => (
           <ImportantDateMobileCard
             key={importantDate.id}
@@ -69,14 +70,16 @@ export function ImportantDateList({ importantDates, deletingId, getEditHref }: P
         ))}
       </div>
 
-      <div className="hidden overflow-x-auto md:block">
-        <Table>
+      <div className="bg-card hidden overflow-hidden rounded-2xl border shadow-sm @min-[62rem]:block">
+        <Table className="table-fixed">
           <TableHeader>
             <TableRow className="bg-muted/50">
-              <TableHead className="w-100">Datum</TableHead>
+              <TableHead className="w-42">Datum</TableHead>
               <TableHead>Naslov</TableHead>
               <TableHead>Opis</TableHead>
-              <TableHead className="w-32 text-right">Akcije</TableHead>
+              <TableHead className="w-34">Ponavljanje</TableHead>
+              <TableHead className="w-42">Status</TableHead>
+              <TableHead className="w-24 text-right">Akcije</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -85,21 +88,17 @@ export function ImportantDateList({ importantDates, deletingId, getEditHref }: P
               const status = getImportantDateStatus(importantDate, todayYmd);
 
               return (
+                // Room for two lines in every row, so a longer text keeps the rows even.
                 <TableRow
                   key={importantDate.id}
-                  className={deletingId === importantDate.id ? "opacity-50" : undefined}
+                  className={cn("h-15", deletingId === importantDate.id && "opacity-50")}
                 >
                   <TableCell>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <time dateTime={ymd} className="text-foreground text-sm font-medium">
-                        {formatImportantDate(importantDate, todayYmd)}
-                      </time>
-                      {importantDate.recursYearly ? <YearlyBadge /> : null}
-                      {status === "past" ? <PastBadge label="Prošlo" /> : null}
-                      {status === "past-this-year" ? <PastBadge label="Prošlo ove godine" /> : null}
-                    </div>
+                    <time dateTime={ymd} className="text-foreground text-sm font-medium">
+                      {formatImportantDate(importantDate, todayYmd)}
+                    </time>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="whitespace-normal">
                     <Link
                       to={getEditHref(importantDate.id)}
                       className="hover:text-primary line-clamp-2 text-left font-medium transition-colors"
@@ -107,12 +106,18 @@ export function ImportantDateList({ importantDates, deletingId, getEditHref }: P
                       {importantDate.title}
                     </Link>
                   </TableCell>
-                  <TableCell className="text-muted-foreground max-w-xs text-sm">
+                  <TableCell className="text-muted-foreground text-sm whitespace-normal">
                     {importantDate.description ? (
                       <span className="line-clamp-2">{importantDate.description}</span>
                     ) : (
                       "—"
                     )}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground text-sm">
+                    {importantDate.recursYearly ? <YearlyBadge /> : "Jednom"}
+                  </TableCell>
+                  <TableCell>
+                    <ImportantDateStatusBadge status={status} />
                   </TableCell>
                   <TableCell>
                     <ImportantDateActions importantDate={importantDate} getEditHref={getEditHref} />
@@ -145,7 +150,7 @@ function ImportantDateMobileCard({
   return (
     <article
       className={cn(
-        "border-border/70 bg-card min-w-0 rounded-xl border p-4 shadow-sm",
+        "border-border/70 bg-card flex min-w-0 flex-col rounded-xl border p-4 shadow-sm",
         deleting && "opacity-50",
       )}
     >
@@ -154,8 +159,7 @@ function ImportantDateMobileCard({
           <time dateTime={ymd}>{formatImportantDate(importantDate, todayYmd)}</time>
         </span>
         {importantDate.recursYearly ? <YearlyBadge /> : null}
-        {status === "past" ? <PastBadge label="Prošlo" /> : null}
-        {status === "past-this-year" ? <PastBadge label="Prošlo ove godine" /> : null}
+        {status === "upcoming" ? null : <ImportantDateStatusBadge status={status} />}
       </div>
 
       <Link
@@ -171,8 +175,10 @@ function ImportantDateMobileCard({
         </p>
       ) : null}
 
-      <div className="border-border/60 mt-4 border-t pt-3">
-        <ImportantDateActions importantDate={importantDate} getEditHref={getEditHref} mobile />
+      <div className="mt-auto pt-4">
+        <div className="border-border/60 border-t pt-3">
+          <ImportantDateActions importantDate={importantDate} getEditHref={getEditHref} mobile />
+        </div>
       </div>
     </article>
   );
@@ -180,23 +186,35 @@ function ImportantDateMobileCard({
 
 function YearlyBadge() {
   return (
-    <span className="bg-secondary/10 text-gold-foreground inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap">
+    <Badge className="bg-secondary/10 text-gold-foreground">
       <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
       Svake godine
-    </span>
-  );
-}
-
-function PastBadge({ label }: { label: string }) {
-  return (
-    <span className="bg-muted text-muted-foreground inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap">
-      <CalendarOff className="h-3.5 w-3.5" aria-hidden="true" />
-      {label}
-    </span>
+    </Badge>
   );
 }
 
 type ImportantDateStatus = "upcoming" | "past" | "past-this-year";
+
+const STATUS_LABEL: Record<ImportantDateStatus, string> = {
+  upcoming: "Slijedi",
+  past: "Prošlo",
+  "past-this-year": "Prošlo ove godine",
+};
+
+function ImportantDateStatusBadge({ status }: { status: ImportantDateStatus }) {
+  const Icon = status === "upcoming" ? CalendarClock : CalendarOff;
+
+  return (
+    <Badge
+      className={
+        status === "upcoming" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
+      }
+    >
+      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+      {STATUS_LABEL[status]}
+    </Badge>
+  );
+}
 
 function getImportantDateStatus(
   importantDate: ImportantDateRow,
