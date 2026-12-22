@@ -27,8 +27,6 @@ export function upcomingEntries(
   dates: PublicImportantDate[],
   announced: UpcomingEntry[],
 ): UpcomingEntry[] {
-  // The project targets ES2022, where Array#toSorted is not available.
-  // eslint-disable-next-line unicorn/no-array-sort
   return [...dates.map((date) => importantDateEntry(date)), ...announced].sort(
     (left, right) =>
       left.day.localeCompare(right.day) ||

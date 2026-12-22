@@ -66,8 +66,6 @@ export async function getAdminImportantDates(): Promise<AdminImportantDateRow[]>
   const todayYmd = getTodayYmd();
   const dates = await prisma.importantDate.findMany({ select: adminSelect });
 
-  // The project targets ES2022, where Array#toSorted is not available.
-  // eslint-disable-next-line unicorn/no-array-sort
   return [...dates].sort((left, right) => compareAdminDates(left, right, todayYmd));
 }
 

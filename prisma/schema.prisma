@@ -308,8 +308,8 @@ model Question {
   @@index([answeredAt])
 }
 
-// Upcoming community calendar dates (date-only). Admin manages all rows;
-// the public home page shows only the next few upcoming entries. `date`
+// Community calendar dates (date-only). Admin manages all rows; the public
+// home page lists the upcoming ones together with announced events. `date`
 // is a DateTime pinned to UTC midnight of the calendar day and always read
 // back via UTC extraction, so the displayed day never shifts with the
 // server/browser timezone.
