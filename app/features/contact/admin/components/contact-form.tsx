@@ -8,6 +8,7 @@ import {
 } from "@conform-to/react";
 import { parseWithZod } from "@conform-to/zod/v4";
 
+import { ConfirmCheckbox } from "#app/components/forms/confirm-checkbox";
 import { EditorForm } from "#app/components/forms/editor-form";
 import { Field } from "#app/components/forms/field";
 import { FormActions } from "#app/components/forms/form-actions";
@@ -22,11 +23,13 @@ import {
   BANK_NAME_MAX,
   BANK_NOTE_MAX,
   BOARD_NOTE_MAX,
-  CommunityInfoFormSchema,
+  changesBankAccount,
+  communityInfoSchema,
   EMAIL_MAX,
   NAME_MAX,
   OFFICE_HOURS_MAX,
 } from "#app/features/contact/contact-schema";
+import { normalizeBankAccount } from "#app/lib/bank-account";
 import { dzemat } from "#app/lib/branding";
 import { BANK_ACCOUNT_MAX, BANK_SWIFT_MAX, PHONE_MAX } from "#app/lib/form-schema";
 import { IntentInput } from "#app/lib/intent";
@@ -96,7 +99,7 @@ export function ContactForm({ info, lastResult, submitting }: Props) {
 
       <BoardFields fields={fields} />
 
-      <BankFields fields={fields} />
+      <BankFields fields={fields} savedAccount={info.bankAccount} />
 
       <LocationFields fields={fields} />
 
@@ -144,7 +147,7 @@ function useContactForm(info: Props["info"], lastResult: Props["lastResult"]) {
     },
     shouldValidate: "onBlur",
     onValidate({ formData }) {
-      return parseWithZod(formData, { schema: CommunityInfoFormSchema });
+      return parseWithZod(formData, { schema: communityInfoSchema(info.bankAccount) });
     },
   });
 }
@@ -290,12 +293,23 @@ function BoardFields({ fields }: { fields: ContactFormFields }) {
   );
 }
 
-function BankFields({ fields }: { fields: ContactFormFields }) {
+function BankFields({
+  fields,
+  savedAccount,
+}: {
+  fields: ContactFormFields;
+  savedAccount: string | null;
+}) {
+  const typedAccount = fields.bankAccount.value;
+  const accountChanged =
+    typeof typedAccount === "string" &&
+    changesBankAccount(savedAccount, normalizeBankAccount(typedAccount) || null);
+
   return (
     <section className="border-border bg-card space-y-5 rounded-2xl border p-5 shadow-xs sm:p-6">
       <SectionHeader
         title="Žiro račun"
-        description="Podaci za članarinu, sadaku i druge uplate džematu."
+        description="Podaci za članarinu, sadaku i druge uplate džematu. Isti račun koriste projekti koji nemaju svoj."
         visibilityField={fields.showBank}
       />
 
@@ -311,6 +325,13 @@ function BankFields({ fields }: { fields: ContactFormFields }) {
           spellCheck: false,
         }}
       />
+
+      {accountChanged || fields.confirmAccountChange.errors ? (
+        <ConfirmCheckbox
+          field={fields.confirmAccountChange}
+          label="Novi račun je provjeren i potvrđujem izmjenu"
+        />
+      ) : null}
 
       <Field
         label="Primalac"

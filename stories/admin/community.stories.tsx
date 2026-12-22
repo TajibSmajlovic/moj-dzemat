@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import { AnnouncementForm } from "#app/features/announcements/admin/components/announcement-form";
 import { AnnouncementList } from "#app/features/announcements/admin/components/announcement-list";
@@ -82,6 +82,19 @@ export const EditDate: StoryObj = {
 };
 export const Contact: StoryObj = {
   render: () => <ContactForm info={contact} lastResult={null} submitting={false} />,
+};
+export const DifferentAccount: StoryObj = {
+  render: () => <ContactForm info={contact} lastResult={null} submitting={false} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const account = canvas.getByLabelText("IBAN / broj računa");
+    const question = "Novi račun je provjeren i potvrđujem izmjenu";
+
+    await expect(canvas.queryByLabelText(question)).not.toBeInTheDocument();
+    await userEvent.clear(account);
+    await userEvent.type(account, "1290079401028591");
+    await expect(canvas.getByLabelText(question)).toBeVisible();
+  },
 };
 export const SavingContact: StoryObj = {
   render: () => <ContactForm info={contact} lastResult={null} submitting />,

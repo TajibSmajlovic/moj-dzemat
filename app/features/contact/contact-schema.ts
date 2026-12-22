@@ -1,6 +1,8 @@
 import { z } from "zod";
 
+import { toIban } from "#app/lib/bank-account";
 import {
+  checkbox,
   optionalBankAccount,
   optionalPhone,
   optionalSwift,
@@ -105,5 +107,25 @@ export const CommunityInfoFormSchema = z
       });
     }
   });
+
+/** Whether people would now pay a different account. The same one may be typed as an IBAN. */
+export function changesBankAccount(saved: string | null, next: string | null): boolean {
+  return saved !== null && next !== null && toIban(saved) !== toIban(next);
+}
+
+/** The form as submitted, where a different account needs an explicit confirmation. */
+export function communityInfoSchema(savedAccount: string | null) {
+  return CommunityInfoFormSchema.safeExtend({
+    confirmAccountChange: checkbox,
+  }).superRefine((values, context) => {
+    if (changesBankAccount(savedAccount, values.bankAccount) && !values.confirmAccountChange) {
+      context.addIssue({
+        code: "custom",
+        path: ["confirmAccountChange"],
+        message: "Mijenjate račun za uplate. Provjerite broj i potvrdite izmjenu.",
+      });
+    }
+  });
+}
 
 export type CommunityInfoFormValues = z.infer<typeof CommunityInfoFormSchema>;

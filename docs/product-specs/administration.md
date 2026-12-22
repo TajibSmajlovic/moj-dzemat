@@ -59,7 +59,9 @@ post belongs in that post, not here.
 One singleton record owns about, imam, board, contact, bank, office-hour, and
 visibility fields. Editors can independently show or hide each public section.
 Bank supporting details require an account, and an account requires a
-beneficiary. Domestic accounts must have correct control digits. Public loaders receive only fields for enabled sections.
+beneficiary. Domestic accounts must have correct control digits. Replacing a
+saved account needs an explicit confirmation, because projects without their own
+account use it too. Public loaders receive only fields for enabled sections.
 Enabled contact and payment information remains readable before JavaScript loads.
 
 ### Announcement bar
