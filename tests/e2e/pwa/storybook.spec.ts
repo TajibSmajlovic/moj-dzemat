@@ -1,6 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
+
+import { test } from "../utils/test";
 
 test("serves the catalogue and preserves main-site framing protection", async ({
   page,

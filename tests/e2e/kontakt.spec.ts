@@ -1,9 +1,10 @@
 import { href } from "react-router";
 
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, type BrowserContext, type Page } from "@playwright/test";
 
 import { DZEMAT_LOCATION } from "../../app/lib/maps";
 import { loginAsAdmin } from "./utils/admin";
+import { test } from "./utils/test";
 
 async function omitExternalMap(context: BrowserContext) {
   // The saved contact data must not depend on Google Maps finishing a network request.

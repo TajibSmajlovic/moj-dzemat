@@ -54,6 +54,17 @@ try {
         graceful: true,
       },
       {
+        name: "test:visual-review",
+        command: process.execPath,
+        args: [
+          "node_modules/@playwright/test/cli.js",
+          "test",
+          "--config=playwright.visual-review.config.ts",
+        ],
+        cwd: root,
+        graceful: true,
+      },
+      {
         name: "agent:smoke",
         command: process.execPath,
         args: ["--import", "tsx", "scripts/agent/smoke.ts"],
@@ -61,7 +72,7 @@ try {
         graceful: true,
       },
     ],
-    tasks.length + 2,
+    tasks.length + 3,
   );
   console.log(
     `[verify] All checks passed in ${((performance.now() - started) / 1000).toFixed(1)}s`,

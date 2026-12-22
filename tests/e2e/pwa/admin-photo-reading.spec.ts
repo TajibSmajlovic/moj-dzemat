@@ -1,9 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { adminNewPostHref, postHref } from "#app/features/posts/post-routes";
 
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "../fixtures/admin-credentials";
 import { FICTIONAL_OBITUARY_LINES, renderPoster } from "../utils/poster";
+import { test } from "../utils/test";
 import { PWA_TEST_POSTS } from "./fixtures";
 
 const OCR_PATH = "/admin/ocr/";

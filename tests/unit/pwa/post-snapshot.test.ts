@@ -30,6 +30,7 @@ function postSource(overrides: Partial<PublicPostSnapshotSource> = {}): PublicPo
     updatedAt: "2026-07-21T11:00:00.000Z",
     images: [],
     videos: [],
+    eventLines: [],
     ...overrides,
   };
 }
@@ -73,6 +74,20 @@ describe("public post snapshots", () => {
     expect(JSON.stringify(result)).not.toMatch(
       /private-|siteUrl|authorId|announcement|images|videos|pinned/,
     );
+  });
+
+  it("keeps the event times and still reads copies saved without them", () => {
+    const withEvents = normalizePublicPostSnapshot(
+      postSource({ eventLines: ["subota, 2. januar 2027. · 09:00–13:00 · Mekteb"] }),
+      FIRST_VIEW,
+    );
+    const { eventLines, ...savedWithoutEvents } = withEvents;
+
+    expect(eventLines).toEqual(["subota, 2. januar 2027. · 09:00–13:00 · Mekteb"]);
+    expect(filterValidPostSnapshots([withEvents, savedWithoutEvents])).toEqual([
+      withEvents,
+      savedWithoutEvents,
+    ]);
   });
 
   it("rejects malformed, unsupported, and expanded snapshot records", () => {

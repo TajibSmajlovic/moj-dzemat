@@ -133,6 +133,16 @@ function renderSavedPost(
   metadata.append(typeBadge, publishedDate);
   article.append(title, metadata);
 
+  if (snapshot.eventLines) {
+    const events = createElement(document, "ul", "offline-events");
+
+    events.setAttribute("aria-label", "Termini");
+    events.append(
+      ...snapshot.eventLines.map((line) => createElement(document, "li", "offline-event", line)),
+    );
+    article.append(events);
+  }
+
   const mediaGuidance = getMediaGuidance(snapshot);
 
   if (mediaGuidance) {

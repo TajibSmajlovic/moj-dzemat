@@ -1,7 +1,7 @@
 import { useNavigation } from "react-router";
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { expect, fireEvent, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { PostForm } from "#app/features/posts/admin/components/post-form";
 import { PostTypePicker } from "#app/features/posts/admin/components/post-type-picker";
@@ -195,6 +195,26 @@ export const VideoRows: StoryObj = {
     await userEvent.click(canvas.getByRole("button", { name: "Dodaj video" }));
     await expect(canvas.getByRole("textbox", { name: "YouTube link 3" })).toHaveValue("");
     await expect(remaining).toHaveValue("https://youtu.be/third-video");
+  },
+};
+export const EventRows: StoryObj = {
+  ...Create,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await userEvent.click(canvas.getByRole("button", { name: "Dodaj termin" }));
+    const first = within(await canvas.findByRole("group", { name: "Termin 1" }));
+
+    await fireEvent.change(first.getByLabelText("Datum"), { target: { value: "2026-12-31" } });
+    await fireEvent.change(first.getByLabelText("Od"), { target: { value: "09:00" } });
+    await userEvent.click(canvas.getByRole("button", { name: "Dodaj još jedan termin" }));
+    const second = within(await canvas.findByRole("group", { name: "Termin 2" }));
+
+    await expect(second.getByLabelText("Datum")).toHaveValue("2027-01-01");
+    await expect(second.getByLabelText("Od")).toHaveValue("09:00");
+    await userEvent.selectOptions(second.getByLabelText("Vrijeme"), "Poslije jacije");
+    await waitFor(() => expect(second.queryByLabelText("Od")).not.toBeInTheDocument());
+    await expect(first.getByLabelText("Od")).toHaveValue("09:00");
   },
 };
 export const Edit: StoryObj = {

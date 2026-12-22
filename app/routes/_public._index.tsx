@@ -9,11 +9,16 @@ import { HomeStructuredData } from "#app/components/seo/home-structured-data";
 import { Button } from "#app/components/ui/button";
 import { ContactHomeTeaser } from "#app/features/contact/components/contact-home-teaser";
 import { getPublicCommunityInfo } from "#app/features/contact/contact.server";
-import { ImportantDatesHomeSection } from "#app/features/important-dates/components/important-dates-home-section";
+import { UpcomingHomeSection } from "#app/features/important-dates/components/upcoming-home-section";
 import { getUpcomingImportantDates } from "#app/features/important-dates/important-dates.server";
+import { upcomingEntries, type UpcomingEntry } from "#app/features/important-dates/upcoming";
 import { FeaturedPosts } from "#app/features/posts/components/featured-posts";
 import { PostCard } from "#app/features/posts/components/post-card";
 import { PostFilter } from "#app/features/posts/components/post-filter";
+import { eventDayPosition, eventTimeLabel } from "#app/features/posts/post-event";
+import { eventCalendarLinks } from "#app/features/posts/post-event-calendar";
+import { getUpcomingPosts, type UpcomingPost } from "#app/features/posts/post-events.server";
+import { postHref } from "#app/features/posts/post-routes";
 import { formatLatestPostsTitle } from "#app/features/posts/post-type";
 import {
   getActivePostType,
@@ -24,7 +29,7 @@ import {
 import { QaHomePreview } from "#app/features/qa/components/qa-home-preview";
 import { getPublicAnsweredQuestions, QA_HOME_PREVIEW_LIMIT } from "#app/features/qa/qa.server";
 import { SITE_DESCRIPTION, SITE_NAME } from "#app/lib/branding";
-import { getTodayYmd } from "#app/lib/date";
+import { getTodayYmd, upcomingWindow } from "#app/lib/date";
 import { DZEMAT_LOCATION } from "#app/lib/maps";
 import { softFade, useEntranceMotion } from "#app/lib/motion";
 import { getRootSiteUrl, useRootSiteUrl } from "#app/lib/root-loader-data";
@@ -38,6 +43,7 @@ import {
 import { absoluteUrl } from "#app/lib/url";
 import { PublicTransitionLink } from "#app/platform/view-transitions/public-transition-link";
 import { useSuppressPublicRouteMotion } from "#app/platform/view-transitions/public-view-transition-provider";
+import { env } from "#app/server/env.server";
 
 import type { Route } from "./+types/_public._index";
 
@@ -65,30 +71,55 @@ export async function loader({ url }: Route.LoaderArgs) {
   const postsPromise = getPublicPostCards({ activeType, take: HOME_POST_LIMIT });
   const qaPreviewPromise = getPublicAnsweredQuestions({ take: QA_HOME_PREVIEW_LIMIT });
   const todayYmd = getTodayYmd();
-  const importantDatesPromise = getUpcomingImportantDates({ todayYmd });
+  const nextYear = upcomingWindow(todayYmd);
+  const importantDatesPromise = getUpcomingImportantDates(nextYear);
+  const upcomingPostsPromise = getUpcomingPosts(nextYear);
   const communityInfoPromise = getPublicCommunityInfo();
 
-  const [featured, posts, qaPreview, importantDates, communityInfo] = await Promise.all([
-    featuredPromise,
-    postsPromise,
-    qaPreviewPromise,
-    importantDatesPromise,
-    communityInfoPromise,
-  ]);
+  const [featured, posts, qaPreview, importantDates, upcomingPosts, communityInfo] =
+    await Promise.all([
+      featuredPromise,
+      postsPromise,
+      qaPreviewPromise,
+      importantDatesPromise,
+      upcomingPostsPromise,
+      communityInfoPromise,
+    ]);
+  const siteUrl = env().APP_URL;
 
   return {
     todayYmd,
     featured,
     posts,
     qaPreview,
-    importantDates,
+    upcoming: upcomingEntries(
+      importantDates,
+      upcomingPosts.map((post) => toUpcomingEntry(post, siteUrl)),
+    ),
     communityInfo,
     activeType,
   };
 }
 
+function toUpcomingEntry({ next, later, ...post }: UpcomingPost, siteUrl: string): UpcomingEntry {
+  return {
+    key: post.id,
+    day: next.day,
+    dayPosition: eventDayPosition(next.time),
+    title: post.title,
+    description: null,
+    timeLabel: eventTimeLabel(next.time),
+    location: next.location,
+    laterDays: later.map(({ day }) => day),
+    announcement: {
+      href: postHref(post.slug),
+      calendar: eventCalendarLinks({ event: next, post, siteUrl }),
+    },
+  };
+}
+
 export default function HomePage({ loaderData }: Route.ComponentProps) {
-  const { posts, featured, qaPreview, importantDates, communityInfo, activeType } = loaderData;
+  const { posts, featured, qaPreview, upcoming, todayYmd, communityInfo, activeType } = loaderData;
   const siteUrl = useRootSiteUrl();
   const suppressRouteMotion = useSuppressPublicRouteMotion();
   const softFadeMotion = useEntranceMotion(softFade, suppressRouteMotion);
@@ -138,7 +169,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
           </Button>
         </div>
 
-        <ImportantDatesHomeSection todayYmd={loaderData.todayYmd} dates={importantDates} />
+        <UpcomingHomeSection entries={upcoming} todayYmd={todayYmd} />
 
         <QaHomePreview questions={qaPreview} />
 

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, data, useLoaderData } from "react-router";
 
 import interLatinWghtNormal from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
@@ -77,9 +78,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const loaderData = useLoaderData<typeof loader>();
   const themePreference = loaderData?.themePreference ?? DEFAULT_THEME_PREFERENCE;
 
+  // Browser tests wait for this before they use a page.
+  useEffect(() => {
+    document.documentElement.dataset.hydrated = "true";
+  }, []);
+
   return (
     <html
       lang="bs-BA"
+      data-hydrated="false"
       className={themePreference === "dark" ? "dark" : undefined}
       suppressHydrationWarning
     >

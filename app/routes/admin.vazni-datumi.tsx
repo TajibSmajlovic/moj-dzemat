@@ -196,7 +196,7 @@ export default function AdminImportantDates({ actionData, loaderData }: Route.Co
             <SheetDescription>
               {editingImportantDate
                 ? "Izmjene se odmah primjenjuju na početnu stranicu."
-                : "Datum koji se prikazuje u sekciji 'Važni datumi' na početnoj stranici."}
+                : "Prikazuje se na početnoj. Ako događaj ima objavu, dodajte termin u toj objavi, a ne ovdje."}
             </SheetDescription>
           </SheetHeader>
           <ImportantDateForm
