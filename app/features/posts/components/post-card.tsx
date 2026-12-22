@@ -4,14 +4,12 @@ import { NavigationType, useNavigationType } from "react-router";
 import { Pin } from "lucide-react";
 import { motion } from "motion/react";
 
-import { FacebookIcon } from "#app/components/icons/facebook-icon";
 import { PostTypeBadge } from "#app/features/posts/components/post-type-badge";
 import type { PostCardData } from "#app/features/posts/post-card-data";
 import { postHref, postImageHref } from "#app/features/posts/post-routes";
 import { cn } from "#app/lib/cn";
 import { formatDateLong, toIsoDate } from "#app/lib/date";
 import { cardReveal, useEntranceMotion } from "#app/lib/motion";
-import { shareOnFacebook } from "#app/lib/share";
 import { PublicTransitionLink } from "#app/platform/view-transitions/public-transition-link";
 import { useSuppressPublicRouteMotion } from "#app/platform/view-transitions/public-view-transition-provider";
 
@@ -76,22 +74,12 @@ export function PostCard({ post, priority }: PostCardProps) {
           >
             {formatDateLong(post.publishedAt)}
           </time>
-          <div className="ml-auto flex items-center">
-            <button
-              type="button"
-              onClick={() => shareOnFacebook(href)}
-              aria-label="Podijeli na Facebooku"
-              className="text-muted-foreground hover:text-primary relative z-20 flex h-11 w-11 items-center justify-center transition-colors"
-            >
-              <FacebookIcon className="h-4 w-4" />
-            </button>
-            <span className="text-primary group-hover:text-primary/80 text-xs font-medium transition-colors sm:hidden">
-              Više →
-            </span>
-            <span className="text-primary group-hover:text-primary/80 hidden text-sm font-medium transition-colors sm:inline">
-              Pročitaj više →
-            </span>
-          </div>
+          <span className="text-primary group-hover:text-primary/80 ml-auto text-xs font-medium transition-colors sm:hidden">
+            Više →
+          </span>
+          <span className="text-primary group-hover:text-primary/80 ml-auto hidden text-sm font-medium transition-colors sm:inline">
+            Pročitaj više →
+          </span>
         </div>
       </div>
     </motion.article>
