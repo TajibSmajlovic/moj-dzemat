@@ -23,7 +23,7 @@ const currentFunding = {
   select: { raised: true, asOf: true, goal: true },
 } satisfies Prisma.Project$fundingEntriesArgs;
 
-const contributionSettings = { omit: { projectId: true, updatedAt: true } } as const;
+const contributionSettings = { omit: { projectId: true } } as const;
 
 export async function hasPublicProjects(): Promise<boolean> {
   return (await prisma.project.findFirst({ where: published, select: { id: true } })) !== null;

@@ -31,7 +31,7 @@ export async function getContributionSettings(
 ): Promise<ContributionSettings | null> {
   return prisma.projectContributions.findUnique({
     where: { projectId },
-    omit: { projectId: true, updatedAt: true },
+    omit: { projectId: true },
   });
 }
 

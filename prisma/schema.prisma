@@ -431,7 +431,7 @@ model Project {
   phases         ProjectPhase[]
   posts          Post[]
 
-  @@index([visibility, status])
+  @@index([visibility])
 }
 
 model ProjectPhase {
@@ -471,8 +471,8 @@ model ProjectFundingEntry {
   @@index([editorId])
 }
 
-// How people can contribute. Read it only through
-// `project-contributions.ts`, which decides when visitors may see it.
+// How people can contribute. Visitors get it only through
+// `project-contributions.ts`, which decides what they may see.
 model ProjectContributions {
   accountSource ProjectAccountSource @default(dedicated)
 
@@ -496,13 +496,11 @@ model ProjectContributions {
   personalPhone        String?
   personalInstructions String?
 
-  updatedAt DateTime @updatedAt
-
   project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   projectId String  @id
 }
 
-// Photos added to the project itself. Position 0 is the cover.
+// Photos added to the project itself. The lowest position is the cover.
 model ProjectImage {
   id          String   @id @default(cuid())
   contentType String

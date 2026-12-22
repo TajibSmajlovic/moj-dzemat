@@ -1,5 +1,3 @@
--- Prisma generates a rebuild of "Post" for the new column. Adding the column
--- directly gives the same schema without copying and dropping every post.
 -- CreateTable
 CREATE TABLE "Project" (
     "id" TEXT NOT NULL PRIMARY KEY,
@@ -62,7 +60,6 @@ CREATE TABLE "ProjectContributions" (
     "personalContact" TEXT,
     "personalPhone" TEXT,
     "personalInstructions" TEXT,
-    "updatedAt" DATETIME NOT NULL,
     "projectId" TEXT NOT NULL PRIMARY KEY,
     CONSTRAINT "ProjectContributions_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "Project" ("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
@@ -82,15 +79,16 @@ CREATE TABLE "ProjectImage" (
     CONSTRAINT "ProjectImage_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "Project" ("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 
+-- Prisma generates a rebuild of "Post" for the new column. Adding the column
+-- directly gives the same schema without copying and dropping every post.
 ALTER TABLE "Post" ADD COLUMN "projectId" TEXT REFERENCES "Project" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
 CREATE INDEX "Post_projectId_status_publishedAt_idx" ON "Post"("projectId", "status", "publishedAt");
-
 
 -- CreateIndex
 CREATE UNIQUE INDEX "Project_slug_key" ON "Project"("slug");
 
 -- CreateIndex
-CREATE INDEX "Project_visibility_status_idx" ON "Project"("visibility", "status");
+CREATE INDEX "Project_visibility_idx" ON "Project"("visibility");
 
 -- CreateIndex
 CREATE INDEX "ProjectPhase_projectId_position_idx" ON "ProjectPhase"("projectId", "position");
