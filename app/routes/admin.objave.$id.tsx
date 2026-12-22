@@ -3,6 +3,7 @@ import { href, useNavigation } from "react-router";
 import { AdminPageHeader } from "#app/components/admin/admin-page-header";
 import { AdminPanel } from "#app/components/admin/admin-panel";
 import { SegmentErrorBoundary } from "#app/components/layout/segment-error-boundary";
+import { withActionToast } from "#app/components/ui/sonner";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import { PostForm } from "#app/features/posts/admin/components/post-form";
 import {
@@ -120,6 +121,10 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       assertUnreachable(intent);
     }
   }
+}
+
+export async function clientAction({ serverAction }: Route.ClientActionArgs) {
+  return withActionToast(serverAction());
 }
 
 export default function AdminEditPost({ actionData, loaderData }: Route.ComponentProps) {

@@ -21,7 +21,6 @@ import { Button } from "#app/components/ui/button";
 import { ConfirmAction } from "#app/components/ui/confirm-action";
 import { Input } from "#app/components/ui/input";
 import { Label } from "#app/components/ui/label";
-import { useFetcherToast } from "#app/components/ui/sonner";
 import { Textarea } from "#app/components/ui/textarea";
 import { FromImageNote } from "#app/features/posts/admin/components/from-image-note";
 import { NewImagesSection } from "#app/features/posts/admin/components/new-images-section";
@@ -136,7 +135,8 @@ export function PostForm({
     dispatch,
     isEdit,
     savedCount: savedImages.length,
-    savedImages: post ? <SavedImages postId={post.id} images={savedImages} /> : null,
+    savedImages:
+      post && savedImages.length > 0 ? <SavedImages postId={post.id} images={savedImages} /> : null,
   });
 
   const changeType = (type: PostTypeValue) => {
@@ -740,39 +740,11 @@ function saveLabel(post: SavedPost | undefined, draft: PostDraft): string {
   return draft.publish.value ? "Objavi" : "Sačuvaj";
 }
 
-/**
-   Owns the deletion and stays mounted without photos. A deleted photo can
-   leave the list before it renders its own result, which loses the toast.
- */
 function SavedImages({ postId, images }: { postId: string; images: PostFormImage[] }) {
-  const deletion = useFetcher();
-
-  useFetcherToast(deletion);
-
-  if (images.length === 0) return null;
-
-  const requestDelete = (imageId: string) => {
-    const body = new FormData();
-
-    body.append("intent", PostAdminIntents.DeleteImage);
-    body.append("id", postId);
-    body.append("imageId", imageId);
-    void deletion.submit(body, { method: "post" });
-  };
-
   return (
     <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13.5rem),1fr))] gap-3">
       {images.map((image) => (
-        <ExistingImage
-          key={image.id}
-          image={image}
-          deleting={deletion.formData?.get("imageId") === image.id}
-          // A second deletion would cancel the one in progress.
-          deleteDisabled={deletion.state !== "idle"}
-          onDelete={() => {
-            requestDelete(image.id);
-          }}
-        />
+        <ExistingImage key={image.id} postId={postId} image={image} />
       ))}
     </ul>
   );
@@ -801,15 +773,24 @@ function ImageAltTextarea({
 }
 
 type ExistingImageProps = {
+  postId: string;
   image: PostFormImage;
-  deleting: boolean;
-  deleteDisabled: boolean;
-  onDelete: () => void;
 };
 
-function ExistingImage({ image, deleting, deleteDisabled, onDelete }: ExistingImageProps) {
+function ExistingImage({ postId, image }: ExistingImageProps) {
+  const fetcher = useFetcher();
+  const pending = fetcher.state !== "idle";
   const imageId = image.id;
   const altInputId = `image-alt-${imageId}`;
+
+  const requestDelete = () => {
+    const body = new FormData();
+
+    body.append("intent", PostAdminIntents.DeleteImage);
+    body.append("id", postId);
+    body.append("imageId", imageId);
+    void fetcher.submit(body, { method: "post" });
+  };
 
   return (
     <li className="border-border bg-background overflow-hidden rounded-md border">
@@ -834,7 +815,7 @@ function ExistingImage({ image, deleting, deleteDisabled, onDelete }: ExistingIm
 
         <div className="text-right">
           <ConfirmAction
-            onConfirm={onDelete}
+            onConfirm={requestDelete}
             title="Obrisati sliku?"
             description="Slika će biti trajno uklonjena iz ove objave. Ako se predomislite, morat ćete je ponovo dodati."
             confirmLabel="Obriši sliku"
@@ -843,11 +824,11 @@ function ExistingImage({ image, deleting, deleteDisabled, onDelete }: ExistingIm
               type="button"
               variant="ghost"
               size="sm"
-              disabled={deleteDisabled}
+              disabled={pending}
               className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
-              {deleting ? "Brisanje…" : "Obriši"}
+              {pending ? "Brisanje…" : "Obriši"}
             </Button>
           </ConfirmAction>
         </div>

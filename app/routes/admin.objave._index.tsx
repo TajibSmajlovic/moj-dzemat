@@ -5,7 +5,7 @@ import { Plus } from "lucide-react";
 
 import { AdminPageHeader } from "#app/components/admin/admin-page-header";
 import { Button } from "#app/components/ui/button";
-import { useActionToast } from "#app/components/ui/sonner";
+import { useActionToast, withActionToast } from "#app/components/ui/sonner";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import { getAdminPostListPage } from "#app/features/posts/admin/admin-post-list.server";
 import { PostsAdminTable } from "#app/features/posts/admin/components/posts-admin-table";
@@ -157,6 +157,10 @@ async function handleToggleStatus(formData: FormData, userId: string) {
             : "Objava je sakrivena.",
     }),
   };
+}
+
+export async function clientAction({ serverAction }: Route.ClientActionArgs) {
+  return withActionToast(serverAction());
 }
 
 export default function AdminPostsList({ actionData, loaderData }: Route.ComponentProps) {

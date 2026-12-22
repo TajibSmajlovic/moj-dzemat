@@ -35,13 +35,10 @@ test.describe("posts", () => {
   // files assert against the full seed. Restoring here keeps the fixture
   // whole no matter which test ran, or which one failed part way through.
   test.afterEach(async () => {
-    if (test.info().status !== "passed") {
-      await prisma.post.updateMany({
-        where: { slug: SEEDED_POSTS[0].slug },
-        data: { featured: false, featuredUntil: null, pinned: false, pinnedUntil: null },
-      });
-    }
-
+    await prisma.post.updateMany({
+      where: { slug: SEEDED_POSTS[0].slug },
+      data: { featured: false, featuredUntil: null, pinned: false, pinnedUntil: null },
+    });
     await deleteUnseededPosts();
     await ensurePosts();
   });
@@ -166,6 +163,29 @@ test.describe("posts", () => {
     await featured.uncheck();
     await save();
     expect(await stored()).toEqual(off);
+  });
+
+  test("a post that moves to another page still confirms the change", async ({ page }) => {
+    const older = SEEDED_POSTS.slice(ADMIN_POSTS_PAGE_SIZE, ADMIN_POSTS_PAGE_SIZE + 4);
+    const where = { slug: { in: older.map(({ slug }) => slug) } };
+
+    await prisma.post.updateMany({ where, data: { pinned: true } });
+
+    try {
+      await loginAsAdmin(page);
+
+      // The message was lost only some of the time, so one move would not prove much.
+      for (const { title } of older) {
+        await page.goto(adminPostsPageHref(1));
+        const post = adminPostItem(page, title);
+
+        await post.getByRole("button", { name: "Ukloni sa vrha" }).click();
+        await expect(post).toHaveCount(0);
+        await expect(page.getByText("Objava više nije na vrhu.")).toBeVisible();
+      }
+    } finally {
+      await prisma.post.updateMany({ where, data: { pinned: false } });
+    }
   });
 
   test("admin confirms deletion through the custom dialog", async ({ page }) => {

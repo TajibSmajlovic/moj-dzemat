@@ -1,4 +1,4 @@
-import { useLoaderData, useNavigation } from "react-router";
+import { useNavigation } from "react-router";
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
@@ -223,45 +223,6 @@ export const EditHighlighted: StoryObj = {
 
     await expect(canvas.getByText("petak, 13. septembar 2030.")).toBeVisible();
     await expect(canvas.getByText("Ostaje dok je sami ne uklonite.")).toBeVisible();
-  },
-};
-
-function EditDemo() {
-  // The demo loader returns the last action result, so the photo goes away with its deletion.
-  const deleted = useLoaderData() !== null;
-
-  return (
-    <PostForm
-      post={{ ...post, images: deleted ? [] : post.images }}
-      webPushEnabled
-      cancelTo="/admin/objave"
-    />
-  );
-}
-
-export const DeletePhoto: StoryObj = {
-  parameters: {
-    demo: {
-      path: "/admin/objave/primjer",
-      action: () => ({
-        ok: true,
-        toast: { id: "photo-deleted", type: "success", description: "Slika obrisana." },
-      }),
-    },
-  },
-  render: () => <EditDemo />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-
-    await userEvent.click(canvas.getByRole("button", { name: "Obriši" }));
-    const dialog = await screen.findByRole("alertdialog", { name: "Obrisati sliku?" });
-
-    await waitFor(() => expect(dialog).toBeVisible());
-    await userEvent.click(within(dialog).getByRole("button", { name: "Obriši sliku" }));
-    await waitFor(() =>
-      expect(canvas.queryByRole("textbox", { name: "Opis slike" })).not.toBeInTheDocument(),
-    );
-    await waitFor(() => expect(screen.getByText("Slika obrisana.")).toBeVisible());
   },
 };
 export const Saving: StoryObj = {

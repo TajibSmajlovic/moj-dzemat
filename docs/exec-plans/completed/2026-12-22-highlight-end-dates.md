@@ -96,6 +96,11 @@ day no longer wraps alone. The report captures sticky bars and panels at their p
 page: the running app always had the action bar at the bottom of the screen and the settings
 level with the title. The local report against `master` fell from nine changed stories to two.
 
+Confirmation messages were sometimes lost when the refreshed page dropped the row or photo
+that sent the request. Removing an old post from the top lost 5 of 16 messages on `master` and
+9 of 16 on this branch. The admin routes now show the message in `clientAction`, as soon as the
+result arrives, and the same measurement lost none of 44.
+
 ## Known limits
 
 - After a suspended Machine resumes, its clock
@@ -103,9 +108,6 @@ level with the title. The local report against `master` fell from nine changed s
   visitor of the morning may see a highlight that ended at midnight once more. This
   has not been measured in production.
 - A draft's last day counts from the save, not from its later publication.
-- When an action in the post list moves a post to another page, its confirmation message is
-  sometimes lost. `master` has the same problem: removing an old post from the top lost 5 of
-  16 messages there and 9 of 16 on this branch. The change itself is always saved.
 
 ## Recovery
 

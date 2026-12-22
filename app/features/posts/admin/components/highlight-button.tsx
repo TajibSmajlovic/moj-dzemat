@@ -17,7 +17,6 @@ import {
   AlertDialogTitle,
 } from "#app/components/ui/alert-dialog";
 import { Button } from "#app/components/ui/button";
-import { useFetcherToast } from "#app/components/ui/sonner";
 import { PostAdminIntents } from "#app/features/posts/admin/post-intents";
 import type { HighlightKind } from "#app/features/posts/post-highlight";
 import { HighlightFormSchema } from "#app/features/posts/post-schema";
@@ -56,9 +55,6 @@ export function HighlightButton({ kind, post, active, className }: HighlightButt
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [choosing, setChoosing] = useState(false);
   const removal = useFetcher();
-
-  useFetcherToast(removal);
-
   const shown = active && removal.state === "idle";
 
   return (
@@ -122,8 +118,6 @@ function HighlightForm({
     },
   });
   const saved = fetcher.state === "idle" && hasSuccessToast(fetcher.data);
-
-  useFetcherToast(fetcher);
 
   useEffect(() => {
     if (saved) onSaved();
