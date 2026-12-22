@@ -27,6 +27,9 @@ import {
   getPublicPostCards,
   HOME_POST_LIMIT,
 } from "#app/features/posts/public-posts.server";
+import { PrayerTimesStrip } from "#app/features/prayer-times/components/prayer-times-strip";
+import { shownPrayers } from "#app/features/prayer-times/prayer-times";
+import { getPrayerTimes } from "#app/features/prayer-times/prayer-times.server";
 import { ProjectsHomeSection } from "#app/features/projects/components/projects-home-section";
 import { getHomeProjectCards } from "#app/features/projects/public-projects.server";
 import { QaHomePreview } from "#app/features/qa/components/qa-home-preview";
@@ -79,17 +82,27 @@ export async function loader({ url }: Route.LoaderArgs) {
   const upcomingPostsPromise = getUpcomingPosts(nextYear);
   const communityInfoPromise = getPublicCommunityInfo();
   const projectsPromise = getHomeProjectCards();
+  const prayerTimesPromise = getPrayerTimes();
 
-  const [featured, posts, qaPreview, importantDates, upcomingPosts, communityInfo, projects] =
-    await Promise.all([
-      featuredPromise,
-      postsPromise,
-      qaPreviewPromise,
-      importantDatesPromise,
-      upcomingPostsPromise,
-      communityInfoPromise,
-      projectsPromise,
-    ]);
+  const [
+    featured,
+    posts,
+    qaPreview,
+    importantDates,
+    upcomingPosts,
+    communityInfo,
+    projects,
+    prayerTimes,
+  ] = await Promise.all([
+    featuredPromise,
+    postsPromise,
+    qaPreviewPromise,
+    importantDatesPromise,
+    upcomingPostsPromise,
+    communityInfoPromise,
+    projectsPromise,
+    prayerTimesPromise,
+  ]);
   const siteUrl = env().APP_URL;
 
   return {
@@ -103,6 +116,7 @@ export async function loader({ url }: Route.LoaderArgs) {
     ),
     communityInfo,
     projects,
+    prayers: shownPrayers(prayerTimes, todayYmd),
     activeType,
   };
 }
@@ -125,8 +139,17 @@ function toUpcomingEntry({ next, later, ...post }: UpcomingPost, siteUrl: string
 }
 
 export default function HomePage({ loaderData }: Route.ComponentProps) {
-  const { posts, featured, projects, qaPreview, upcoming, todayYmd, communityInfo, activeType } =
-    loaderData;
+  const {
+    posts,
+    featured,
+    projects,
+    prayers,
+    qaPreview,
+    upcoming,
+    todayYmd,
+    communityInfo,
+    activeType,
+  } = loaderData;
   const siteUrl = useRootSiteUrl();
   const suppressRouteMotion = useSuppressPublicRouteMotion();
   const softFadeMotion = useEntranceMotion(softFade, suppressRouteMotion);
@@ -135,6 +158,8 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
   return (
     <>
       {siteUrl ? <HomeStructuredData siteUrl={siteUrl} /> : null}
+
+      <PrayerTimesStrip prayers={prayers} />
 
       <PageMain className="pb-0 sm:pb-0">
         {featured.length > 0 ? <FeaturedPosts posts={featured} /> : null}

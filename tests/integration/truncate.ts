@@ -24,4 +24,6 @@ export async function truncateAllTables() {
   await prisma.question.deleteMany();
   await prisma.importantDate.deleteMany();
   await prisma.communityInfo.deleteMany();
+  await prisma.prayerTimes.deleteMany();
+  await prisma.guide.deleteMany();
 }

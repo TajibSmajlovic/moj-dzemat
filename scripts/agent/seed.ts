@@ -4,6 +4,7 @@ import {
   ensureImportantDates,
   ensurePosts,
   ensureQA,
+  resetPrayerTimes,
   resetProjects,
   seedAnnouncements,
 } from "../../tests/e2e/fixtures";
@@ -13,6 +14,7 @@ async function seedAgentRuntime(): Promise<void> {
     await ensureAdmin();
     await ensurePosts();
     await resetProjects();
+    await resetPrayerTimes();
     await ensureQA();
     await ensureImportantDates();
     await seedAnnouncements();

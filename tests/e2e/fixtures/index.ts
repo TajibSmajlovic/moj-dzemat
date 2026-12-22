@@ -30,5 +30,6 @@ export { ADMIN_EMAIL, ADMIN_PASSWORD, ensureAdmin } from "./seed-admin";
 export { seedAnnouncements } from "./seed-announcements";
 export { ensureImportantDates } from "./seed-important-dates";
 export { ensurePosts } from "./seed-posts";
+export { resetPrayerTimes } from "./seed-prayer-times";
 export { resetProjects } from "./seed-projects";
 export { ensureQA } from "./seed-qa";

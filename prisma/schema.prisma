@@ -517,3 +517,60 @@ model ProjectImage {
 
   @@index([projectId, position])
 }
+
+// ---- Prayer times and guides --------------------------------------------
+
+// Times of congregational prayers in this mosque, typed by editors. Always at
+// most one row (`id = "default"`). A prayer without a time is not shown.
+//
+// Minutes are Sarajevo wall-clock minutes after midnight, like
+// PostEvent.startMinute. Days are pinned to UTC midnight, like
+// ImportantDate.date.
+model PrayerTimes {
+  id String @id @default("default")
+
+  sabahMinute Int?
+
+  // Džuma follows the clock: one time while winter time is in force, the
+  // other during summer time.
+  dzumaWinterMinute Int?
+  dzumaSummerMinute Int?
+
+  // Shown only from the first to the last day.
+  teravijaMinute Int?
+  teravijaFrom   DateTime?
+  teravijaUntil  DateTime?
+
+  bajramMinute Int?
+  bajramOn     DateTime?
+
+  updatedAt DateTime @updatedAt
+}
+
+// As with projects, any other value than `draft` means the address is public.
+enum GuideVisibility {
+  draft
+  published
+  hidden
+}
+
+// A short page that answers "how do I…", e.g. what to do after a death.
+model Guide {
+  id         String          @id @default(cuid())
+  // Follows the title while the guide is a draft, then never changes.
+  slug       String          @unique
+  title      String
+  summary    String          @default("")
+  body       String          @default("")
+  visibility GuideVisibility @default(draft)
+  // The day someone responsible last confirmed that everything is correct.
+  reviewedOn DateTime?
+  position   Int
+  // The prepared text it started from, if any.
+  topic      String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([visibility, position])
+}
