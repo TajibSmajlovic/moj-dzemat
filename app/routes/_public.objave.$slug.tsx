@@ -9,6 +9,7 @@ import { ShareButton } from "#app/components/share-button";
 import { BackButton } from "#app/components/ui/back-link";
 import { Button } from "#app/components/ui/button";
 import { PostDetailArticle } from "#app/features/posts/components/post-detail-article";
+import { runningHighlight } from "#app/features/posts/post-highlight";
 import { adminPostHref, postHref } from "#app/features/posts/post-routes";
 import { buildPostPageMeta } from "#app/features/posts/post-seo";
 import { PostSnapshotCapture } from "#app/features/pwa/post-snapshot-capture";
@@ -21,7 +22,7 @@ import { env } from "#app/server/env.server";
 import type { Route } from "./+types/_public.objave.$slug";
 
 export async function loader({ params }: Route.LoaderArgs) {
-  const post = await prisma.post.findFirst({
+  const record = await prisma.post.findFirst({
     where: { slug: params.slug, status: "published" },
     select: {
       id: true,
@@ -32,6 +33,7 @@ export async function loader({ params }: Route.LoaderArgs) {
       publishedAt: true,
       updatedAt: true,
       pinned: true,
+      pinnedUntil: true,
       images: {
         orderBy: { position: "asc" },
         select: { id: true, altText: true, width: true, height: true },
@@ -43,9 +45,14 @@ export async function loader({ params }: Route.LoaderArgs) {
     },
   });
 
-  invariantResponse(post, "Objava nije pronađena.", { status: 404 });
+  invariantResponse(record, "Objava nije pronađena.", { status: 404 });
 
-  return { post, siteUrl: env().APP_URL };
+  const { pinned, pinnedUntil, ...post } = record;
+
+  return {
+    post: { ...post, pinned: runningHighlight(pinned, pinnedUntil) !== null },
+    siteUrl: env().APP_URL,
+  };
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {

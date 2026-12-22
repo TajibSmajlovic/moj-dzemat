@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 
 import {
   adminNewPostHref,
+  adminPostHref,
   adminPostsPageHref,
   postHref,
   postsArchiveHref,
@@ -37,7 +38,7 @@ test.describe("posts", () => {
     if (test.info().status !== "passed") {
       await prisma.post.updateMany({
         where: { slug: SEEDED_POSTS[0].slug },
-        data: { featured: false },
+        data: { featured: false, featuredUntil: null, pinned: false, pinnedUntil: null },
       });
     }
 
@@ -86,16 +87,85 @@ test.describe("posts", () => {
     const unfeature = post.getByRole("button", { name: "Ukloni istaknuto" });
 
     await feature.click();
-    await expect(page.getByText("Objava istaknuta.")).toBeVisible();
+    const dialog = page.getByRole("alertdialog", { name: "Istakni objavu" });
+
+    await expect(dialog.getByLabel("Koliko dugo")).toBeFocused();
+    await dialog.getByLabel("Koliko dugo").selectOption("Do određenog datuma");
+    await dialog.getByLabel("Posljednji dan").fill("");
+    await dialog.getByRole("button", { name: "Istakni" }).click();
+    await expect(dialog.getByText("Odaberite posljednji dan.")).toBeVisible();
+    await dialog.getByLabel("Posljednji dan").fill("2030-09-13");
+    await expect(dialog.getByText("petak, 13. septembar 2030.")).toBeVisible();
+    await dialog.getByRole("button", { name: "Istakni" }).click();
+
+    await expect(page.getByText("Objava je istaknuta do 13.09.2030.")).toBeVisible();
+    await expect(dialog).toBeHidden();
     await expect(unfeature).toHaveAttribute("aria-pressed", "true");
+    await expect(unfeature).toBeFocused();
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload();
-    await expect(post.getByText("Istaknuto", { exact: true })).toBeVisible();
+    await expect(post.getByText("Istaknuto do 13.09.2030")).toBeVisible();
     await unfeature.click();
     await expect(page.getByText("Uklonjeno iz istaknutih.")).toBeVisible();
     await page.reload();
     await expect(feature).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("the post form shows, keeps, extends and removes a last day", async ({ page }) => {
+    const slug = SEEDED_POSTS[0].slug;
+    const { id } = await prisma.post.findUniqueOrThrow({ where: { slug }, select: { id: true } });
+    const stored = () =>
+      prisma.post.findUniqueOrThrow({
+        where: { slug },
+        select: { featured: true, featuredUntil: true, pinned: true, pinnedUntil: true },
+      });
+    const off = { featured: false, featuredUntil: null, pinned: false, pinnedUntil: null };
+    const lastDay = new Date("2030-09-13T00:00:00Z");
+    const featured = page.getByRole("checkbox", { name: "Istaknuto" });
+    const pinned = page.getByRole("checkbox", { name: "Na vrhu" });
+    const featuredFor = page.getByLabel("Koliko dugo je istaknuto");
+    const pinnedFor = page.getByLabel("Koliko dugo je na vrhu");
+
+    const save = async () => {
+      await page.getByRole("button", { name: "Spremi izmjene" }).click();
+      await expect(page).toHaveURL(postHref(slug));
+    };
+
+    await loginAsAdmin(page);
+    await page.goto(adminPostHref(id));
+    await featured.check();
+    await expect(featuredFor).toHaveValue("30");
+    await expect(page.getByText(/^Posljednji dan: .+ 20\d\d\.$/)).toBeVisible();
+    await featuredFor.selectOption("Do određenog datuma");
+    await page.getByLabel("Posljednji dan").fill("2030-09-13");
+    await pinned.check();
+    await expect(page.getByText("petak, 13. septembar 2030.")).toHaveCount(2);
+    await pinnedFor.selectOption("Bez vremenskog ograničenja");
+    await save();
+    expect(await stored()).toEqual({
+      featured: true,
+      featuredUntil: lastDay,
+      pinned: true,
+      pinnedUntil: null,
+    });
+
+    await page.goto(adminPostHref(id));
+    await expect(featuredFor).toHaveValue("date");
+    await expect(pinnedFor).toHaveValue("none");
+    await page.getByLabel("Posljednji dan").fill("2031-01-31");
+    await pinned.uncheck();
+    await save();
+    expect(await stored()).toEqual({
+      ...off,
+      featured: true,
+      featuredUntil: new Date("2031-01-31T00:00:00Z"),
+    });
+
+    await page.goto(adminPostHref(id));
+    await featured.uncheck();
+    await save();
+    expect(await stored()).toEqual(off);
   });
 
   test("admin confirms deletion through the custom dialog", async ({ page }) => {

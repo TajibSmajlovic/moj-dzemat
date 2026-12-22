@@ -16,9 +16,16 @@ import {
   TableHeader,
   TableRow,
 } from "#app/components/ui/table";
+import { HighlightButton } from "#app/features/posts/admin/components/highlight-button";
 import { PostStatusBadge } from "#app/features/posts/admin/components/post-status-badge";
 import { PostAdminIntents } from "#app/features/posts/admin/post-intents";
 import { PostTypeBadge } from "#app/features/posts/components/post-type-badge";
+import {
+  HIGHLIGHT_KINDS,
+  HIGHLIGHT_LABEL,
+  highlightPeriod,
+  type Highlight,
+} from "#app/features/posts/post-highlight";
 import { adminPostHref } from "#app/features/posts/post-routes";
 import type { PostStatusValue } from "#app/features/posts/post-status";
 import type { PostTypeValue } from "#app/features/posts/post-type";
@@ -33,8 +40,8 @@ type PostRow = {
   type: PostTypeValue;
   status: PostStatusValue;
   publishedAt: Date;
-  featured: boolean;
-  pinned: boolean;
+  featured: Highlight | null;
+  pinned: Highlight | null;
   images: { id: string }[];
 };
 
@@ -88,28 +95,20 @@ export function PostsAdminTable({ posts, pagination, deletingId, getPageHref }: 
             {posts.map((post) => (
               <TableRow key={post.id} className={deletingId === post.id ? "opacity-50" : undefined}>
                 <TableCell className="whitespace-normal">
-                  <div className="flex min-w-0 items-center gap-2">
-                    {post.featured ? (
-                      <Star
-                        className="fill-secondary text-secondary h-4 w-4 shrink-0"
-                        aria-label="Istaknuto"
-                      />
-                    ) : null}
-                    {post.pinned ? (
-                      <Pin
-                        className="fill-primary text-primary h-4 w-4 shrink-0"
-                        aria-label="Na vrhu"
-                      />
-                    ) : null}
-                    <Link
-                      to={adminPostHref(post.id)}
-                      className="hover:text-primary min-w-0 font-medium text-pretty wrap-anywhere transition-colors"
-                    >
-                      {post.title}
-                    </Link>
-                  </div>
+                  <Link
+                    to={adminPostHref(post.id)}
+                    className="hover:text-primary font-medium text-pretty wrap-anywhere transition-colors"
+                  >
+                    {post.title}
+                  </Link>
 
                   <div className="text-muted-foreground mt-0.5 truncate text-xs">/{post.slug}</div>
+
+                  {post.featured || post.pinned ? (
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      <HighlightBadges post={post} />
+                    </div>
+                  ) : null}
                 </TableCell>
 
                 <TableCell>
@@ -157,7 +156,7 @@ function PostMobileCard({ post, deleting }: { post: PostRow; deleting: boolean }
       )}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <PostFlags featured={post.featured} pinned={post.pinned} />
+        <HighlightBadges post={post} />
         <PostStatusBadge status={post.status} />
       </div>
 
@@ -187,21 +186,19 @@ function PostMobileCard({ post, deleting }: { post: PostRow; deleting: boolean }
   );
 }
 
-function PostFlags({ featured, pinned }: { featured: boolean; pinned: boolean }) {
-  if (!featured && !pinned) return null;
-
+function HighlightBadges({ post: { featured, pinned } }: { post: PostRow }) {
   return (
     <>
       {featured ? (
-        <span className="bg-secondary/10 text-gold-foreground inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase">
-          <Star className="h-3 w-3 fill-current" aria-hidden="true" />
-          Istaknuto
+        <span className="bg-secondary/10 text-gold-foreground inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold">
+          <Star className="h-3 w-3 shrink-0 fill-current" aria-hidden="true" />
+          {HIGHLIGHT_LABEL.featured} {highlightPeriod(featured)}
         </span>
       ) : null}
       {pinned ? (
-        <span className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase">
-          <Pin className="h-3 w-3 fill-current" aria-hidden="true" />
-          Na vrhu
+        <span className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold">
+          <Pin className="h-3 w-3 shrink-0 fill-current" aria-hidden="true" />
+          {HIGHLIGHT_LABEL.pinned} {highlightPeriod(pinned)}
         </span>
       ) : null}
     </>
@@ -219,27 +216,15 @@ function PostRowActions({ post, mobile = false }: { post: PostRow; mobile?: bool
           : "flex items-center justify-end gap-1"
       }
     >
-      <OptimisticToggleIconButton
-        intent={PostAdminIntents.ToggleFeatured}
-        id={post.id}
-        active={post.featured}
-        tone="secondary"
-        activeLabel="Ukloni istaknuto"
-        inactiveLabel="Istakni"
-        activeIcon={<Star className="h-4 w-4" aria-hidden="true" />}
-        className={actionClassName}
-      />
-
-      <OptimisticToggleIconButton
-        intent={PostAdminIntents.TogglePinned}
-        id={post.id}
-        active={post.pinned}
-        tone="primary"
-        activeLabel="Ukloni sa vrha"
-        inactiveLabel="Stavi na vrh"
-        activeIcon={<Pin className="h-4 w-4" aria-hidden="true" />}
-        className={actionClassName}
-      />
+      {HIGHLIGHT_KINDS.map((kind) => (
+        <HighlightButton
+          key={kind}
+          kind={kind}
+          post={post}
+          active={post[kind] !== null}
+          className={actionClassName}
+        />
+      ))}
 
       <OptimisticToggleIconButton
         intent={PostAdminIntents.ToggleStatus}

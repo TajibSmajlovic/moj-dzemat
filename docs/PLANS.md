@@ -88,6 +88,7 @@ Do not mark a plan complete because time or context ran out.
 
 ## Active plans
 
+- [Last day for highlighted posts and the announcement bar](exec-plans/active/2026-12-22-highlight-end-dates.md)
 - [Responsive public and editorial workflows](exec-plans/active/2026-12-20-responsive-workflows.md)
 
 ## Completed plans

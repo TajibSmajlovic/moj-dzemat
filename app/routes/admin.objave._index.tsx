@@ -1,5 +1,6 @@
-import { href, Link, redirect, useNavigation } from "react-router";
+import { data, href, Link, redirect, useNavigation } from "react-router";
 
+import { parseWithZod } from "@conform-to/zod/v4";
 import { Plus } from "lucide-react";
 
 import { AdminPageHeader } from "#app/components/admin/admin-page-header";
@@ -10,7 +11,14 @@ import { getAdminPostListPage } from "#app/features/posts/admin/admin-post-list.
 import { PostsAdminTable } from "#app/features/posts/admin/components/posts-admin-table";
 import { togglePostStatus } from "#app/features/posts/admin/post-admin.server";
 import { PostAdminIntents, type PostAdminIntent } from "#app/features/posts/admin/post-intents";
+import {
+  highlightPeriod,
+  type Highlight,
+  type HighlightKind,
+} from "#app/features/posts/post-highlight";
+import { highlightColumns } from "#app/features/posts/post-highlight.server";
 import { adminPostsPageHref } from "#app/features/posts/post-routes";
+import { HighlightFormSchema } from "#app/features/posts/post-schema";
 import { cancelPostNotificationWork } from "#app/features/web-push/post-publication.server";
 import { requireId } from "#app/lib/id";
 import { assertUnreachable, parseIntent, useSubmittingRowId } from "#app/lib/intent";
@@ -43,11 +51,17 @@ export async function action({ request, context }: Route.ActionArgs) {
     case PostAdminIntents.Delete: {
       return handleDelete(formData, user.id);
     }
-    case PostAdminIntents.ToggleFeatured: {
-      return handleToggleFeatured(formData, user.id);
+    case PostAdminIntents.Feature: {
+      return handleHighlight(formData, user.id, "featured");
     }
-    case PostAdminIntents.TogglePinned: {
-      return handleTogglePinned(formData, user.id);
+    case PostAdminIntents.Pin: {
+      return handleHighlight(formData, user.id, "pinned");
+    }
+    case PostAdminIntents.Unfeature: {
+      return handleRemoveHighlight(formData, user.id, "featured");
+    }
+    case PostAdminIntents.Unpin: {
+      return handleRemoveHighlight(formData, user.id, "pinned");
     }
     case PostAdminIntents.ToggleStatus: {
       return handleToggleStatus(formData, user.id);
@@ -88,48 +102,43 @@ async function handleDelete(formData: FormData, userId: string) {
   };
 }
 
-async function handleToggleFeatured(formData: FormData, userId: string) {
+const HIGHLIGHT_TOAST = {
+  featured: { action: "feature", on: "Objava je istaknuta", off: "Uklonjeno iz istaknutih." },
+  pinned: { action: "pin", on: "Objava je na vrhu", off: "Objava više nije na vrhu." },
+} as const;
+
+async function handleHighlight(formData: FormData, userId: string, kind: HighlightKind) {
   const id = requireId(formData.get("id"));
+  const submission = parseWithZod(formData, { schema: HighlightFormSchema });
 
-  const post = await prisma.post.findUniqueOrThrow({
-    where: { id },
-    select: { featured: true },
-  });
-  const next = !post.featured;
+  if (submission.status !== "success") {
+    return data({ result: submission.reply() }, { status: 400 });
+  }
 
-  await prisma.post.update({ where: { id }, data: { featured: next } });
+  const highlight: Highlight = submission.value;
 
-  logger.info({ postId: id, userId, featured: next }, "post featured toggled");
+  await prisma.post.update({ where: { id }, data: highlightColumns(kind, highlight) });
+
+  logger.info({ postId: id, userId, kind, lastDay: highlight.lastDay }, "post highlighted");
+
+  const { action, on } = HIGHLIGHT_TOAST[kind];
 
   return {
     ok: true,
-    toast: createActionToast({
-      action: "feature",
-      description: next ? "Objava istaknuta." : "Uklonjeno iz istaknutih.",
-    }),
+    toast: createActionToast({ action, description: `${on} ${highlightPeriod(highlight)}.` }),
   };
 }
 
-async function handleTogglePinned(formData: FormData, userId: string) {
+async function handleRemoveHighlight(formData: FormData, userId: string, kind: HighlightKind) {
   const id = requireId(formData.get("id"));
 
-  const post = await prisma.post.findUniqueOrThrow({
-    where: { id },
-    select: { pinned: true },
-  });
-  const next = !post.pinned;
+  await prisma.post.update({ where: { id }, data: highlightColumns(kind, null) });
 
-  await prisma.post.update({ where: { id }, data: { pinned: next } });
+  logger.info({ postId: id, userId, kind }, "post highlight removed");
 
-  logger.info({ postId: id, userId, pinned: next }, "post pinned toggled");
+  const { action, off } = HIGHLIGHT_TOAST[kind];
 
-  return {
-    ok: true,
-    toast: createActionToast({
-      action: "pin",
-      description: next ? "Objava je stavljena na vrh." : "Objava više nije na vrhu.",
-    }),
-  };
+  return { ok: true, toast: createActionToast({ action, description: off }) };
 }
 
 async function handleToggleStatus(formData: FormData, userId: string) {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PostFormSchema } from "#app/features/posts/post-schema";
 
@@ -17,7 +17,9 @@ describe("PostFormSchema", () => {
       publish: false,
       notifyOnPublish: false,
       featured: false,
+      featuredUntil: null,
       pinned: false,
+      pinnedUntil: null,
     });
   });
 
@@ -65,7 +67,9 @@ describe("PostFormSchema", () => {
         ...valid,
         publish: "on",
         pinned: "on",
+        pinnedUntil: "none",
         featured: "on",
+        featuredUntil: "none",
         notifyOnPublish: "on",
       });
 
@@ -81,7 +85,7 @@ describe("PostFormSchema", () => {
       const unchecked = { publish: false, pinned: false, featured: false, notifyOnPublish: false };
 
       for (const name of Object.keys(unchecked)) {
-        const result = PostFormSchema.parse({ ...valid, [name]: "on" });
+        const result = PostFormSchema.parse({ ...valid, [name]: "on", [`${name}Until`]: "none" });
 
         expect(result).toMatchObject({ ...unchecked, [name]: true });
       }
@@ -95,6 +99,42 @@ describe("PostFormSchema", () => {
           expect(result.error?.issues[0]?.path).toEqual([field]);
         }
       }
+    });
+  });
+
+  describe("highlight last days", () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-09-10T10:00:00Z") });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("keeps a separate last day for each highlight", () => {
+      const result = PostFormSchema.parse({
+        ...valid,
+        featured: "on",
+        featuredUntil: "2026-09-13",
+        pinned: "on",
+        pinnedUntil: "none",
+      });
+
+      expect(result.featuredUntil).toEqual(new Date("2026-09-13T00:00:00Z"));
+      expect(result.pinnedUntil).toBeNull();
+    });
+
+    it("asks for a last day when a highlight is on without one", () => {
+      const result = PostFormSchema.safeParse({ ...valid, featured: "on" });
+
+      expect(result.error?.issues).toMatchObject([
+        { path: ["featuredUntil"], message: "Odaberite posljednji dan." },
+      ]);
+    });
+
+    it("drops the last day of a highlight that is off", () => {
+      const result = PostFormSchema.parse({ ...valid, featuredUntil: "2026-09-13" });
+
+      expect(result).toMatchObject({ featured: false, featuredUntil: null });
     });
   });
 });

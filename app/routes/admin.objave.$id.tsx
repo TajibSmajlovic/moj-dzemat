@@ -10,6 +10,7 @@ import {
   parsePostFormData,
 } from "#app/features/posts/admin/post-admin.server";
 import { PostAdminIntents } from "#app/features/posts/admin/post-intents";
+import { withRunningHighlights } from "#app/features/posts/post-highlight";
 import { requireId } from "#app/lib/id";
 import { assertUnreachable, parseIntent, isSubmittingIntent } from "#app/lib/intent";
 import { invariantResponse } from "#app/lib/invariant";
@@ -30,7 +31,9 @@ const POST_FORM_SELECT = {
   status: true,
   createdAt: true,
   featured: true,
+  featuredUntil: true,
   pinned: true,
+  pinnedUntil: true,
   notifyOnPublish: true,
   images: {
     orderBy: { position: "asc" as const },
@@ -69,7 +72,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   const environment = env();
 
   return {
-    post,
+    post: withRunningHighlights(post),
     webPushEnabled: environment.WEB_PUSH_ENABLED,
     notificationDecisionRecorded: notification !== null,
   };

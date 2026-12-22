@@ -10,7 +10,7 @@ import {
   type FieldMetadata,
 } from "@conform-to/react";
 import { parseWithZod } from "@conform-to/zod/v4";
-import { Bell, Eye, Pin, Play, Plus, ScanText, Star, Trash2 } from "lucide-react";
+import { Bell, Eye, Play, Plus, ScanText, Trash2 } from "lucide-react";
 
 import { EditorForm } from "#app/components/forms/editor-form";
 import { FieldFrame } from "#app/components/forms/field-frame";
@@ -18,13 +18,14 @@ import { FormActions } from "#app/components/forms/form-actions";
 import { SelectField } from "#app/components/forms/select-field";
 import { Alert, AlertDescription } from "#app/components/ui/alert";
 import { Button } from "#app/components/ui/button";
-import { Checkbox } from "#app/components/ui/checkbox";
 import { ConfirmAction } from "#app/components/ui/confirm-action";
 import { Input } from "#app/components/ui/input";
 import { Label } from "#app/components/ui/label";
 import { useFetcherToast } from "#app/components/ui/sonner";
 import { Textarea } from "#app/components/ui/textarea";
+import { FlagGrid, FlagToggle } from "#app/features/posts/admin/components/flag-toggle";
 import { FromImageNote } from "#app/features/posts/admin/components/from-image-note";
+import { HighlightFields } from "#app/features/posts/admin/components/highlight-fields";
 import { NewImagesSection } from "#app/features/posts/admin/components/new-images-section";
 import { RichEditor } from "#app/features/posts/admin/components/rich-editor";
 import { checkNewImages } from "#app/features/posts/admin/new-image-checks";
@@ -46,6 +47,7 @@ import {
   useImageReading,
   type ReadingState,
 } from "#app/features/posts/admin/use-image-reading";
+import type { Highlight } from "#app/features/posts/post-highlight";
 import { adminPostPreviewHref, postHref, postImageHref } from "#app/features/posts/post-routes";
 import {
   MAX_IMAGES_PER_POST,
@@ -80,8 +82,8 @@ type SavedPost = {
   body: string;
   status: PostStatusValue;
   createdAt: Date;
-  featured: boolean;
-  pinned: boolean;
+  featured: Highlight | null;
+  pinned: Highlight | null;
   notifyOnPublish: boolean;
   images: PostFormImage[];
   videos?: PostFormVideo[];
@@ -213,6 +215,7 @@ export function PostForm({
           >
             <h2 className="font-display mb-3 text-lg font-semibold">Postavke objave</h2>
             <PostFlags
+              fields={fields}
               post={post}
               draft={draft}
               dispatch={dispatch}
@@ -599,19 +602,8 @@ function joinIds(...ids: (string | undefined)[]): string | undefined {
   return ids.filter(Boolean).join(" ") || undefined;
 }
 
-type FlagToggleProps = {
-  id: string;
-  name?: string;
-  icon: ReactNode;
-  label: string;
-  disabled?: boolean;
-  describedBy?: string;
-} & (
-  | { defaultChecked: boolean; checked?: never; onCheckedChange?: never }
-  | { checked: boolean; onCheckedChange: (checked: boolean) => void; defaultChecked?: never }
-);
-
 type PostFlagsProps = {
+  fields: PostFields;
   post: SavedPost | undefined;
   draft: PostDraft;
   dispatch: DraftDispatch;
@@ -620,18 +612,16 @@ type PostFlagsProps = {
 };
 
 function PostFlags({
+  fields,
   post,
   draft,
   dispatch,
   webPushEnabled,
   notificationDecisionRecorded,
 }: PostFlagsProps) {
-  const [featured, setFeatured] = useState(post?.featured ?? false);
-  const [pinned, setPinned] = useState(post?.pinned ?? false);
-
   return (
     <div className="space-y-3 pt-1">
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-x-4 gap-y-1">
+      <FlagGrid>
         <FlagToggle
           id="post-publish"
           name="publish"
@@ -647,34 +637,18 @@ function PostFlags({
           webPushEnabled={webPushEnabled}
           notificationDecisionRecorded={notificationDecisionRecorded}
         />
-        <FlagToggle
-          id="post-featured"
-          name="featured"
-          checked={featured}
-          onCheckedChange={setFeatured}
-          icon={<Star className="text-secondary h-4 w-4" aria-hidden="true" />}
-          label="Istaknuto"
-        />
-        <FlagToggle
-          id="post-pinned"
-          name="pinned"
-          checked={pinned}
-          onCheckedChange={setPinned}
-          icon={<Pin className="text-primary h-4 w-4" aria-hidden="true" />}
-          label="Na vrhu"
-        />
-      </div>
+      </FlagGrid>
 
-      {featured && pinned && (
-        <p role="status" className="text-primary text-sm font-medium">
-          Objava će imati obje oznake. Među objavama na vrhu novije se prikazuju prve.
-        </p>
-      )}
       <p id={NOTIFY_HELP_ID} className="text-muted-foreground text-xs">
         {webPushEnabled
           ? "Obavijest se šalje samo pri prvoj objavi."
           : "Slanje obavijesti nije uključeno."}
       </p>
+
+      <HighlightFields
+        saved={{ featured: post?.featured ?? null, pinned: post?.pinned ?? null }}
+        errors={{ featured: fields.featuredUntil.errors, pinned: fields.pinnedUntil.errors }}
+      />
     </div>
   );
 }
@@ -687,7 +661,7 @@ function PostNotificationFlag({
   dispatch,
   webPushEnabled,
   notificationDecisionRecorded,
-}: PostFlagsProps) {
+}: Omit<PostFlagsProps, "fields">) {
   const notificationDisabled =
     !webPushEnabled || post?.status === "published" || notificationDecisionRecorded;
 
@@ -814,38 +788,6 @@ function PostFormActions({
         {submitting ? "Spremanje…" : saveLabel}
       </Button>
     </FormActions>
-  );
-}
-
-function FlagToggle({
-  id,
-  name,
-  icon,
-  label,
-  disabled,
-  describedBy,
-  ...checkedState
-}: FlagToggleProps) {
-  return (
-    <label
-      htmlFor={id}
-      className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium has-disabled:cursor-not-allowed has-disabled:opacity-70"
-    >
-      <Checkbox
-        id={id}
-        name={name}
-        {...("checked" in checkedState && checkedState.onCheckedChange
-          ? {
-              checked: checkedState.checked,
-              onCheckedChange: (value) => checkedState.onCheckedChange(value === true),
-            }
-          : { defaultChecked: checkedState.defaultChecked })}
-        disabled={disabled}
-        aria-describedby={describedBy}
-      />
-      {icon}
-      <span className="text-nowrap">{label}</span>
-    </label>
   );
 }
 
