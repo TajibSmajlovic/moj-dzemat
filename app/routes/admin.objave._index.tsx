@@ -9,7 +9,7 @@ import { useActionToast, withActionToast } from "#app/components/ui/sonner";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import { getAdminPostListPage } from "#app/features/posts/admin/admin-post-list.server";
 import { PostsAdminTable } from "#app/features/posts/admin/components/posts-admin-table";
-import { togglePostStatus } from "#app/features/posts/admin/post-admin.server";
+import { setPostStatus } from "#app/features/posts/admin/post-admin.server";
 import { PostAdminIntents, type PostAdminIntent } from "#app/features/posts/admin/post-intents";
 import {
   highlightPeriod,
@@ -23,7 +23,7 @@ import { cancelPostNotificationWork } from "#app/features/web-push/post-publicat
 import { requireId } from "#app/lib/id";
 import { assertUnreachable, parseIntent, useSubmittingRowId } from "#app/lib/intent";
 import { parsePageParam } from "#app/lib/pagination";
-import { createActionToast } from "#app/lib/toast";
+import { toastResult } from "#app/lib/toast";
 import { prisma } from "#app/server/db.server";
 import { logger } from "#app/server/logger.server";
 
@@ -63,8 +63,15 @@ export async function action({ request, context }: Route.ActionArgs) {
     case PostAdminIntents.Unpin: {
       return handleRemoveHighlight(formData, user.id, "pinned");
     }
-    case PostAdminIntents.ToggleStatus: {
-      return handleToggleStatus(formData, user.id);
+    case PostAdminIntents.Publish: {
+      const id = requireId(formData.get("id"));
+
+      return { ok: true, toast: await setPostStatus(id, "published", user.id) };
+    }
+    case PostAdminIntents.Hide: {
+      const id = requireId(formData.get("id"));
+
+      return { ok: true, toast: await setPostStatus(id, "draft", user.id) };
     }
     case PostAdminIntents.Create:
     case PostAdminIntents.Update:
@@ -93,13 +100,7 @@ async function handleDelete(formData: FormData, userId: string) {
 
   logger.info({ postId: id, userId, slug: post?.slug, type: post?.type }, "post deleted");
 
-  return {
-    ok: true,
-    toast: createActionToast({
-      action: "delete",
-      description: `Objava "${post?.title}" obrisana.`,
-    }),
-  };
+  return toastResult({ action: "delete", description: `Objava "${post?.title}" obrisana.` });
 }
 
 const HIGHLIGHT_TOAST = {
@@ -123,10 +124,7 @@ async function handleHighlight(formData: FormData, userId: string, kind: Highlig
 
   const { action, on } = HIGHLIGHT_TOAST[kind];
 
-  return {
-    ok: true,
-    toast: createActionToast({ action, description: `${on} ${highlightPeriod(highlight)}.` }),
-  };
+  return toastResult({ action, description: `${on} ${highlightPeriod(highlight)}.` });
 }
 
 async function handleRemoveHighlight(formData: FormData, userId: string, kind: HighlightKind) {
@@ -138,25 +136,7 @@ async function handleRemoveHighlight(formData: FormData, userId: string, kind: H
 
   const { action, off } = HIGHLIGHT_TOAST[kind];
 
-  return { ok: true, toast: createActionToast({ action, description: off }) };
-}
-
-async function handleToggleStatus(formData: FormData, userId: string) {
-  const id = requireId(formData.get("id"));
-  const result = await togglePostStatus(id, userId);
-
-  return {
-    ok: true,
-    toast: createActionToast({
-      action: "update",
-      description:
-        result.notificationDecision === "queued"
-          ? "Objava je objavljena. Obavijest je zakazana za slanje."
-          : result.status === "published"
-            ? "Objava je objavljena."
-            : "Objava je sakrivena.",
-    }),
-  };
+  return toastResult({ action, description: off });
 }
 
 export async function clientAction({ serverAction }: Route.ClientActionArgs) {

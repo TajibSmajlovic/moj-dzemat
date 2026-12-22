@@ -5,7 +5,6 @@ import { Eye, EyeOff, ImageIcon, Newspaper, Pencil, Pin, Plus, Star } from "luci
 import { AdminPanel } from "#app/components/admin/admin-panel";
 import { DeleteRecordButton } from "#app/components/admin/delete-record-button";
 import { IconActionButton } from "#app/components/admin/icon-action-button";
-import { OptimisticToggleIconButton } from "#app/components/admin/optimistic-toggle-button";
 import { PaginationControls } from "#app/components/admin/pagination-controls";
 import { EmptyState } from "#app/components/empty-state";
 import { Button } from "#app/components/ui/button";
@@ -19,6 +18,7 @@ import {
 } from "#app/components/ui/table";
 import { HighlightButton } from "#app/features/posts/admin/components/highlight-button";
 import { PostStatusBadge } from "#app/features/posts/admin/components/post-status-badge";
+import { PostVisibility } from "#app/features/posts/admin/components/post-visibility";
 import { PostAdminIntents } from "#app/features/posts/admin/post-intents";
 import { PostTypeBadge } from "#app/features/posts/components/post-type-badge";
 import {
@@ -40,6 +40,8 @@ type PostRow = {
   title: string;
   type: PostTypeValue;
   status: PostStatusValue;
+  /** Publishing it now would notify subscribers. */
+  notifiesOnPublish: boolean;
   publishedAt: Date;
   featured: Highlight | null;
   pinned: Highlight | null;
@@ -209,6 +211,8 @@ function HighlightBadges({ post: { featured, pinned } }: { post: PostRow }) {
 
 function PostRowActions({ post, mobile = false }: { post: PostRow; mobile?: boolean }) {
   const actionClassName = mobile ? "size-10 rounded-full" : undefined;
+  const published = post.status === "published";
+  const VisibilityIcon = published ? Eye : EyeOff;
 
   return (
     <div
@@ -228,17 +232,16 @@ function PostRowActions({ post, mobile = false }: { post: PostRow; mobile?: bool
         />
       ))}
 
-      <OptimisticToggleIconButton
-        intent={PostAdminIntents.ToggleStatus}
-        id={post.id}
-        active={post.status === "published"}
-        tone="primary"
-        activeLabel="Sakrij objavu"
-        inactiveLabel="Objavi"
-        activeIcon={<Eye className="h-4 w-4" aria-hidden="true" />}
-        inactiveIcon={<EyeOff className="h-4 w-4" aria-hidden="true" />}
-        className={actionClassName}
-      />
+      <PostVisibility post={post}>
+        <IconActionButton
+          label={published ? "Sakrij objavu" : "Objavi"}
+          tone="primary"
+          active={published}
+          className={actionClassName}
+        >
+          <VisibilityIcon className="h-4 w-4" aria-hidden="true" />
+        </IconActionButton>
+      </PostVisibility>
 
       <IconActionButton label="Uredi" tone="primary" className={actionClassName} asChild>
         <Link to={adminPostHref(post.id)}>

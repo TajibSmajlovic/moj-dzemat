@@ -390,6 +390,12 @@ test.describe("posts", () => {
     await expect(page).toHaveURL(ADMIN_POST_PREVIEW_URL);
 
     await page.getByRole("button", { name: "Objavi", exact: true }).click();
+    const question = page.getByRole("alertdialog", { name: "Objaviti objavu?" });
+
+    await question.getByRole("button", { name: "Odustani" }).click();
+    await expect(page.getByRole("main").getByText("Neobjavljeno")).toBeVisible();
+    await page.getByRole("button", { name: "Objavi", exact: true }).click();
+    await question.getByRole("button", { name: "Objavi" }).click();
     await expect(page.getByText("Objava je objavljena.")).toBeVisible();
     await expect(page.getByRole("main").getByText("Objavljeno")).toBeVisible();
 

@@ -2,6 +2,7 @@ import type { Prisma } from "#generated/prisma/client";
 import { randomUUID } from "node:crypto";
 
 import { DAY_MS } from "#app/lib/time";
+import { prisma } from "#app/server/db.server";
 import { env } from "#app/server/env.server";
 
 export type PublicationDecision =
@@ -76,6 +77,22 @@ export async function recordFirstPublicationDecision(
   }
 
   return "queued";
+}
+
+/** Which of these posts would notify subscribers if published now. Only a first publication does. */
+export async function postsThatWouldNotify(
+  posts: { id: string; notifyOnPublish: boolean }[],
+): Promise<Set<string>> {
+  if (!env().WEB_PUSH_ENABLED) return new Set();
+
+  const ids = posts.filter((post) => post.notifyOnPublish).map((post) => post.id);
+  const decided = await prisma.postNotification.findMany({
+    where: { postId: { in: ids } },
+    select: { postId: true },
+  });
+  const decidedIds = new Set(decided.map(({ postId }) => postId));
+
+  return new Set(ids.filter((id) => !decidedIds.has(id)));
 }
 
 export async function cancelPostNotificationWork(

@@ -57,6 +57,10 @@ them; everyone can read published posts without an account.
   the second one turned on starts from the first one's choice.
 - The post list asks the same question before it turns a highlight on, turns it
   off with one click, and shows the last day beside each running highlight.
+- Publishing from the list or the preview asks first and says when subscribers
+  will be notified, because a sent notification cannot be taken back.
+  Hiding asks too, because publishing again gives a new date. When two editors
+  make the same choice, the second one changes nothing.
 - The date the editor saw is what is saved, so later edits do not extend it. An
   expired highlight reads as off in the list and the form. A draft's last day
   counts from the save, not from its later publication.

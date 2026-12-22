@@ -5,7 +5,10 @@ vi.mock("#app/server/env.server", () => ({
 }));
 
 import { postNotificationResolverHref } from "#app/features/posts/post-routes";
-import { recordFirstPublicationDecision } from "#app/features/web-push/post-publication.server";
+import {
+  postsThatWouldNotify,
+  recordFirstPublicationDecision,
+} from "#app/features/web-push/post-publication.server";
 import { prisma } from "#app/server/db.server";
 
 describe("first-publication Web Push decision", () => {
@@ -71,5 +74,36 @@ describe("first-publication Web Push decision", () => {
       status: "pending",
       attemptCount: 0,
     });
+  });
+});
+
+describe("postsThatWouldNotify", () => {
+  it("leaves out posts without a requested notification and posts published before", async () => {
+    const create = (slug: string, notifyOnPublish: boolean) =>
+      prisma.post.create({
+        data: {
+          title: slug,
+          slug,
+          type: "obavijest",
+          body: "Tekst objave.",
+          status: "draft",
+          notifyOnPublish,
+        },
+      });
+    const draft = await create("novi-nacrt", true);
+    const quietDraft = await create("nacrt-bez-obavijesti", false);
+    const hiddenAgain = await create("ranije-objavljena", true);
+
+    await prisma.$transaction((tx) =>
+      recordFirstPublicationDecision(
+        tx,
+        { ...hiddenAgain, resolverPath: postNotificationResolverHref(hiddenAgain.id) },
+        new Date("2026-08-09T12:00:00.000Z"),
+      ),
+    );
+
+    await expect(postsThatWouldNotify([draft, quietDraft, hiddenAgain])).resolves.toEqual(
+      new Set([draft.id]),
+    );
   });
 });

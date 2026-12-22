@@ -39,50 +39,53 @@ import { logger } from "#app/server/logger.server";
 import { sanitizeRichText } from "#app/server/rich-text.server";
 import { redirectWithToast } from "#app/server/toast.server";
 
-export async function togglePostStatus(postId: string, userId: string) {
+/**
+   Repeating either change does nothing. Two editors can answer the same
+   question, and the second must not undo the first or give a new date.
+ */
+export async function setPostStatus(postId: string, status: PostStatusValue, userId: string) {
   const now = new Date();
-  const result = await prisma.$transaction(async (tx) => {
+  const notificationDecision = await prisma.$transaction(async (tx) => {
     const post = await tx.post.findUniqueOrThrow({
       where: { id: postId },
-      select: { status: true },
+      select: { id: true, title: true, status: true, notifyOnPublish: true },
     });
-    const status: PostStatusValue = post.status === "published" ? "draft" : "published";
-    const updated = await tx.post.update({
+
+    if (post.status === status) return "not-applicable";
+
+    await tx.post.update({
       where: { id: postId },
-      data: {
-        status,
-        ...(status === "published" && { publishedAt: now }),
-      },
-      select: {
-        id: true,
-        title: true,
-        notifyOnPublish: true,
-      },
+      data: { status, ...(status === "published" && { publishedAt: now }) },
     });
 
     if (status === "draft") {
       await cancelPostNotificationWork(tx, postId, now);
 
-      return { status, notificationDecision: "not-applicable" as const };
+      return "not-applicable";
     }
 
-    return {
-      status,
-      notificationDecision: await recordFirstPublicationDecision(
-        tx,
-        { ...updated, resolverPath: postNotificationResolverHref(updated.id) },
-        now,
-      ),
-    };
+    return recordFirstPublicationDecision(
+      tx,
+      { ...post, resolverPath: postNotificationResolverHref(post.id) },
+      now,
+    );
   });
 
-  if (result.notificationDecision === "queued") {
+  if (notificationDecision === "queued") {
     kickWebPushDispatcher({ bypassCooldown: true });
   }
 
-  logger.info({ postId, userId, status: result.status }, "post status toggled");
+  logger.info({ postId, userId, status }, "post status set");
 
-  return result;
+  return createActionToast({
+    action: "update",
+    description:
+      notificationDecision === "queued"
+        ? "Objava je objavljena. Obavijest je zakazana za slanje."
+        : status === "published"
+          ? "Objava je objavljena."
+          : "Objava je sakrivena.",
+  });
 }
 
 type CreateOrUpdateArgs = {

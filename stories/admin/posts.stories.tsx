@@ -27,13 +27,26 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
+/** The list draws every post as a row and as a card, and shows one of them. */
+function visibleButton(canvasElement: HTMLElement, name: string) {
+  const button = within(canvasElement)
+    .getAllByRole("button", { name })
+    .find((candidate) => candidate.checkVisibility());
+
+  if (!button) throw new Error(`The list must show the button "${name}".`);
+
+  return button;
+}
+
 export const List: StoryObj = {
   render: () => (
     <PostsAdminTable
       posts={[
-        post,
+        { ...post, notifiesOnPublish: false },
         {
           ...post,
+          notifiesOnPublish: true,
           id: "second",
           title: "Radionica za djecu",
           status: "draft",
@@ -47,17 +60,28 @@ export const List: StoryObj = {
       getPageHref={(page) => "/admin/objave?page=" + page}
     />
   ),
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+
+    await userEvent.click(visibleButton(canvasElement, "Sakrij objavu"));
+    await expect(page.getByRole("alertdialog")).toHaveTextContent("dobit će novi datum objave");
+    await userEvent.click(page.getByRole("button", { name: "Odustani" }));
+  },
+};
+export const PublishFromList: StoryObj = {
+  ...List,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(visibleButton(canvasElement, "Objavi"));
+    await expect(
+      await screen.findByRole("alertdialog", { name: "Objaviti i poslati obavijest?" }),
+    ).toHaveTextContent("poslana obavijest se ne može povući");
+    await userEvent.click(screen.getByRole("button", { name: "Odustani" }));
+  },
 };
 export const HighlightFromList: StoryObj = {
   ...List,
   play: async ({ canvasElement }) => {
-    const button = within(canvasElement)
-      .getAllByRole("button", { name: "Istakni" })
-      .find((candidate) => candidate.checkVisibility());
-
-    if (!button) throw new Error("The list must show an Istakni button.");
-
-    await userEvent.click(button);
+    await userEvent.click(visibleButton(canvasElement, "Istakni"));
 
     const alertDialog = await screen.findByRole("alertdialog", { name: "Istakni objavu" });
 
