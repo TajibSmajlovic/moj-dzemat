@@ -15,6 +15,7 @@ import { PASSWORD_RESET_TOKEN_TTL_LABEL } from "#app/features/auth/auth-policy";
 import { passwordResetHref } from "#app/features/auth/auth-routes";
 import { buildPasswordResetEmail } from "#app/features/auth/password-reset-email.server";
 import { signResetToken } from "#app/features/auth/reset-token.server";
+import { hasPublicProjects } from "#app/features/projects/public-projects.server";
 import { formatPageTitle, SITE_NAME } from "#app/lib/branding";
 import { emailField } from "#app/lib/form-schema";
 import { buildNoindexMeta } from "#app/lib/seo";
@@ -40,6 +41,7 @@ export async function loader() {
   return {
     honeypot: honeypotToken(),
     announcement: await getActiveAnnouncement(),
+    showProjects: await hasPublicProjects(),
   };
 }
 
@@ -112,6 +114,7 @@ export default function ForgotPasswordPage({ actionData, loaderData }: Route.Com
     return (
       <PublicAuthShell
         announcement={loaderData.announcement}
+        showProjects={loaderData.showProjects}
         eyebrow="Siguran pristup"
         title="Provjerite e-mail"
         description="Ako navedena e-mail adresa postoji u sistemu, poslali smo link za postavljanje nove lozinke."
@@ -152,6 +155,7 @@ export default function ForgotPasswordPage({ actionData, loaderData }: Route.Com
   return (
     <PublicAuthShell
       announcement={loaderData.announcement}
+      showProjects={loaderData.showProjects}
       eyebrow="Admin pristup"
       title="Zaboravljena lozinka"
       description="Upišite e-mail adresu povezanu s admin nalogom. Poslat ćemo sigurni link za postavljanje nove lozinke."

@@ -69,7 +69,7 @@ describe("admin post preview route", () => {
     expectResponse(thrown, 404);
   });
 
-  it("action toggles a draft to published and redirects back to preview with a toast", async () => {
+  it("action publishes a draft and redirects back to preview with a toast", async () => {
     const { user, context } = await createAdminSession();
     const draft = await createPost({
       authorId: user.id,
@@ -78,7 +78,7 @@ describe("admin post preview route", () => {
     });
     const formData = new FormData();
 
-    formData.set("intent", PostAdminIntents.ToggleStatus);
+    formData.set("intent", PostAdminIntents.Publish);
 
     const result = await callAction(draft.id, formData, context);
 
@@ -116,7 +116,7 @@ describe("admin post preview route", () => {
     const post = await createPost({ authorId: user.id });
     const formData = new FormData();
 
-    formData.set("intent", PostAdminIntents.ToggleStatus);
+    formData.set("intent", PostAdminIntents.Publish);
 
     await expect(
       runAction(previewAction, {

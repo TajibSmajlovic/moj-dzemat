@@ -5,6 +5,7 @@ import { SiteHeader } from "#app/components/layout/site-header";
 import { AnnouncementBar } from "#app/features/announcements/components/announcement-bar";
 import { getActiveAnnouncement } from "#app/features/announcements/site-announcement.server";
 import { getCurrentUser } from "#app/features/auth/auth.server";
+import { hasPublicProjects } from "#app/features/projects/public-projects.server";
 import { WebPushPrompt } from "#app/features/web-push/components/web-push-prompt";
 import { WebPushProvider } from "#app/features/web-push/web-push";
 import { useRootLoaderData } from "#app/lib/root-loader-data";
@@ -19,14 +20,16 @@ import type { Route } from "./+types/_public";
 export async function loader({ request }: Route.LoaderArgs) {
   const environment = env();
 
-  const [announcement, currentUser] = await Promise.all([
+  const [announcement, currentUser, showProjects] = await Promise.all([
     getActiveAnnouncement(),
     getCurrentUser(request),
+    hasPublicProjects(),
   ]);
 
   return {
     announcement,
     expandBanner: announcement?.id === new URL(request.url).searchParams.get("obavijest"),
+    showProjects,
     cloudflareWebAnalyticsToken: environment.CLOUDFLARE_WEB_ANALYTICS_TOKEN,
     isAdminLoggedIn: currentUser !== null,
   };
@@ -50,6 +53,7 @@ export default function PublicLayout({ loaderData }: Route.ComponentProps) {
           {loaderData.expandBanner ? announcement : null}
           <SiteHeader
             announcement={loaderData.expandBanner ? null : announcement}
+            showProjects={loaderData.showProjects}
             adminHref={loaderData.isAdminLoggedIn ? href("/admin") : href("/prijava")}
           />
 

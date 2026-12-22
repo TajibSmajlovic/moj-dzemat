@@ -9,6 +9,7 @@ import { sectionReveal, softFade, useEntranceMotion } from "#app/lib/motion";
 
 type PublicAuthShellProps = {
   announcement: { message: string } | null;
+  showProjects: boolean;
   eyebrow: string;
   title: string;
   description: ReactNode;
@@ -24,6 +25,7 @@ type PublicAuthShellProps = {
 
 export function PublicAuthShell({
   announcement,
+  showProjects,
   eyebrow,
   title,
   description,
@@ -38,6 +40,7 @@ export function PublicAuthShell({
   return (
     <div className="public-shell bg-background text-foreground relative flex min-h-screen flex-col">
       <SiteHeader
+        showProjects={showProjects}
         announcement={
           <AnnouncementBar
             className="public-announcement-shell relative"

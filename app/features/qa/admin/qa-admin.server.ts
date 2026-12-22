@@ -7,7 +7,7 @@ import {
 } from "#app/features/qa/qa.server";
 import { invariantResponse } from "#app/lib/invariant";
 import { getPaginationState, ADMIN_QUESTIONS_PAGE_SIZE } from "#app/lib/pagination";
-import { createActionToast } from "#app/lib/toast";
+import { createActionToast, toastResult } from "#app/lib/toast";
 import { isPrismaNotFoundError, prisma } from "#app/server/db.server";
 import { logger } from "#app/server/logger.server";
 
@@ -75,13 +75,10 @@ export async function toggleAdminQuestionHidden(questionId: string, userId: stri
 
   logger.info({ questionId, userId, isHidden: nextHidden }, "qa question visibility toggled");
 
-  return {
-    ok: true,
-    toast: createActionToast({
-      action: "update",
-      description: nextHidden ? "Pitanje je sakriveno." : "Pitanje je vraćeno na javnu listu.",
-    }),
-  };
+  return toastResult({
+    action: "update",
+    description: nextHidden ? "Pitanje je sakriveno." : "Pitanje je vraćeno na javnu listu.",
+  });
 }
 
 export async function deleteAdminQuestion(questionId: string, userId: string) {
@@ -102,13 +99,10 @@ export async function deleteAdminQuestion(questionId: string, userId: string) {
 
   logger.info({ questionId, userId }, "qa question deleted");
 
-  return {
-    ok: true,
-    toast: createActionToast({
-      action: "delete",
-      description: `Pitanje "${deleted.question}" je obrisano.`,
-    }),
-  };
+  return toastResult({
+    action: "delete",
+    description: `Pitanje "${deleted.question}" je obrisano.`,
+  });
 }
 
 export async function saveAdminQuestionAnswer({

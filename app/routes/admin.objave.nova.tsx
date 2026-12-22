@@ -5,6 +5,7 @@ import { AdminPageHeader } from "#app/components/admin/admin-page-header";
 import { AdminPanel } from "#app/components/admin/admin-panel";
 import { Button } from "#app/components/ui/button";
 import { adminUserContext } from "#app/features/auth/auth-context";
+import { publicBankAccount } from "#app/features/contact/contact";
 import { getCommunityInfo } from "#app/features/contact/contact.server";
 import { PostForm } from "#app/features/posts/admin/components/post-form";
 import { PostTypePicker } from "#app/features/posts/admin/components/post-type-picker";
@@ -13,9 +14,14 @@ import {
   parsePostFormData,
 } from "#app/features/posts/admin/post-admin.server";
 import { PostAdminIntents } from "#app/features/posts/admin/post-intents";
-import { POST_TEMPLATES, type BankDetails } from "#app/features/posts/admin/post-templates";
-import { POST_TYPE_PARAM, adminNewPostHref } from "#app/features/posts/post-routes";
+import { POST_TEMPLATES } from "#app/features/posts/admin/post-templates";
+import {
+  adminNewPostHref,
+  POST_PROJECT_PARAM,
+  POST_TYPE_PARAM,
+} from "#app/features/posts/post-routes";
 import { isPostType, type PostTypeValue } from "#app/features/posts/post-type";
+import { getProjectOptions } from "#app/features/projects/admin/project-posts.server";
 import { isSubmittingIntent } from "#app/lib/intent";
 import { invariantResponse } from "#app/lib/invariant";
 import { ROBOTS_NOINDEX_NOFOLLOW, buildNoindexMeta } from "#app/lib/seo";
@@ -32,31 +38,21 @@ export function meta({ loaderData }: Route.MetaArgs) {
 export async function loader({ context, request }: Route.LoaderArgs) {
   context.get(adminUserContext);
 
-  const requestedType = new URL(request.url).searchParams.get(POST_TYPE_PARAM);
-  const type = isPostType(requestedType) ? requestedType : null;
-  const webPushEnabled = env().WEB_PUSH_ENABLED;
+  const { searchParams } = new URL(request.url);
+  const requestedType = searchParams.get(POST_TYPE_PARAM);
+  const [info, projects] = await Promise.all([getCommunityInfo(), getProjectOptions()]);
+  const project = projects.find(({ id }) => id === searchParams.get(POST_PROJECT_PARAM));
 
   return {
-    type,
     createId: crypto.randomUUID(),
+    type: isPostType(requestedType) ? requestedType : null,
+    projectId: project?.id ?? null,
+    projects,
     templateContext: {
       // Loaded for every type: the editor may switch to `sergija` inside the form.
-      bankDetails: type ? await publicBankDetails() : null,
-      webPushEnabled,
+      bankDetails: publicBankAccount(info),
+      webPushEnabled: env().WEB_PUSH_ENABLED,
     },
-  };
-}
-
-/** The `sergija` template shows the account only where the contact page shows it. */
-async function publicBankDetails(): Promise<BankDetails | null> {
-  const info = await getCommunityInfo();
-
-  if (!info.showBank || !info.bankAccount) return null;
-
-  return {
-    account: info.bankAccount,
-    beneficiary: info.bankBeneficiary,
-    bankName: info.bankName,
   };
 }
 
@@ -86,7 +82,9 @@ export default function AdminNewPost({ actionData, loaderData }: Route.Component
           title="Nova objava"
           description="Odaberite vrstu. Forma počinje od njenog šablona, a sve možete promijeniti prije spremanja."
         />
-        <PostTypePicker typeHref={adminNewPostHref} />
+        <PostTypePicker
+          typeHref={(type) => adminNewPostHref({ type, projectId: loaderData.projectId })}
+        />
       </main>
     );
   }
@@ -96,8 +94,7 @@ export default function AdminNewPost({ actionData, loaderData }: Route.Component
       // A different type from the picker starts a fresh form.
       key={loaderData.type}
       type={loaderData.type}
-      createId={loaderData.createId}
-      templateContext={loaderData.templateContext}
+      loaderData={loaderData}
       lastResult={actionData && "result" in actionData ? actionData.result : null}
     />
   );
@@ -105,13 +102,11 @@ export default function AdminNewPost({ actionData, loaderData }: Route.Component
 
 function NewPostForm({
   type,
-  createId,
-  templateContext,
+  loaderData: { createId, projectId, projects, templateContext },
   lastResult,
 }: {
   type: PostTypeValue;
-  createId: string;
-  templateContext: Route.ComponentProps["loaderData"]["templateContext"];
+  loaderData: Route.ComponentProps["loaderData"];
   lastResult: Parameters<typeof PostForm>[0]["lastResult"];
 }) {
   const navigation = useNavigation();
@@ -128,7 +123,7 @@ function NewPostForm({
         title={template.heading}
         backAction={
           <Button variant="outline" size="sm" asChild>
-            <Link to={adminNewPostHref()}>Promijeni vrstu</Link>
+            <Link to={adminNewPostHref({ projectId })}>Promijeni vrstu</Link>
           </Button>
         }
         description="Polja su popunjena po šablonu ove vrste. Sve možete promijeniti prije spremanja."
@@ -136,7 +131,8 @@ function NewPostForm({
 
       <AdminPanel>
         <PostForm
-          newPost={{ type, templateContext, createId }}
+          newPost={{ createId, type, templateContext, projectId }}
+          projects={projects}
           onTypeChange={setCurrentType}
           lastResult={lastResult}
           submitting={submitting}

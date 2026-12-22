@@ -29,6 +29,14 @@ export const PWA_TEST_POSTS = Array.from({ length: PWA_TEST_POST_COUNT }, (_, in
   };
 }) as [PwaTestPost, ...PwaTestPost[]];
 
+/** A fictional account; the number only satisfies the control digits. */
+export const PWA_TEST_ACCOUNT = "1290079401028494";
+export const PWA_TEST_PROJECT = { id: "pwa-test-project", slug: "pwa-test-projekat" };
+export const PWA_TEST_APPEAL = {
+  id: "pwa-test-appeal",
+  slug: "pwa-test-sergija-projekta",
+  title: "PWA test sergija projekta",
+};
 /** Belongs to the post that the offline reading test saves. */
 export const PWA_TEST_EVENT = {
   postIndex: 2,

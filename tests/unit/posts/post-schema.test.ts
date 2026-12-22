@@ -21,6 +21,7 @@ describe("PostFormSchema", () => {
       featuredUntil: null,
       pinned: false,
       pinnedUntil: null,
+      projectId: null,
     });
   });
 

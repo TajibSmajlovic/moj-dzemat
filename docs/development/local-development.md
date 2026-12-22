@@ -67,6 +67,10 @@ approval. Multiple versions of `fsevents` and `better-sqlite3` are intentional
 while their dependency parents require different releases; keep an approval for
 each installed version that needs its script.
 
+`qr` draws the QR code on a project's poster. It has no dependencies or install
+scripts. Unlike `uqr`, it also reads codes, so an integration test scans the
+generated one and compares the address.
+
 Upstream dependency warnings are tracked in
 [TD-003](../exec-plans/tech-debt-tracker.md#td-003-upstream-prisma-dependency-warnings)
 and [TD-007](../exec-plans/tech-debt-tracker.md#td-007-upstream-tooling-security-findings).

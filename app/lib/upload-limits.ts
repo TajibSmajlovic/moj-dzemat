@@ -11,3 +11,5 @@ export const MAX_REQUEST_BYTES = 20 * MB;
 
 // Largest individual file we'll accept from the multipart parser.
 export const MAX_UPLOAD_BYTES = 15 * MB;
+
+export const MAX_IMAGE_ALT_TEXT_LENGTH = 160;

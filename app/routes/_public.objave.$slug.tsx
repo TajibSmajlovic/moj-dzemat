@@ -8,12 +8,16 @@ import { BreadcrumbListJsonLd } from "#app/components/seo/breadcrumb-list-json-l
 import { ShareButton } from "#app/components/share-button";
 import { BackButton } from "#app/components/ui/back-link";
 import { Button } from "#app/components/ui/button";
+import { publicBankAccount } from "#app/features/contact/contact";
+import { getCommunityInfo } from "#app/features/contact/contact.server";
 import { PostDetailArticle } from "#app/features/posts/components/post-detail-article";
 import { eventLine } from "#app/features/posts/post-event";
 import { postEventSelect, toPostEventViews } from "#app/features/posts/post-events.server";
 import { runningHighlight } from "#app/features/posts/post-highlight";
 import { adminPostHref, postHref } from "#app/features/posts/post-routes";
 import { buildPostPageMeta } from "#app/features/posts/post-seo";
+import { PostProjectPanel } from "#app/features/projects/components/post-project-panel";
+import { getPostProject } from "#app/features/projects/public-projects.server";
 import { PostSnapshotCapture } from "#app/features/pwa/post-snapshot-capture";
 import { formatPageTitle } from "#app/lib/branding";
 import { invariantResponse } from "#app/lib/invariant";
@@ -36,6 +40,7 @@ export async function loader({ params }: Route.LoaderArgs) {
       updatedAt: true,
       pinned: true,
       pinnedUntil: true,
+      projectId: true,
       images: {
         orderBy: { position: "asc" },
         select: { id: true, altText: true, width: true, height: true },
@@ -50,7 +55,7 @@ export async function loader({ params }: Route.LoaderArgs) {
 
   invariantResponse(record, "Objava nije pronađena.", { status: 404 });
 
-  const { pinned, pinnedUntil, ...post } = record;
+  const { pinned, pinnedUntil, projectId, ...post } = record;
   const siteUrl = env().APP_URL;
   const events = toPostEventViews({ post, isPublic: true, siteUrl });
 
@@ -61,6 +66,10 @@ export async function loader({ params }: Route.LoaderArgs) {
       events,
       eventLines: events.map((event) => eventLine(event)),
     },
+    project: await getPostProject(
+      { projectId, type: post.type },
+      publicBankAccount(await getCommunityInfo()),
+    ),
     siteUrl,
   };
 }
@@ -76,7 +85,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export default function PostDetailPage({ loaderData, matches }: Route.ComponentProps) {
-  const { post, siteUrl } = loaderData;
+  const { post, project, siteUrl } = loaderData;
   const { isAdminLoggedIn } = matches[1].loaderData;
 
   return (
@@ -106,6 +115,8 @@ export default function PostDetailPage({ loaderData, matches }: Route.ComponentP
         showPinnedBadge={isAdminLoggedIn}
         showStructuredData
       />
+
+      {project ? <PostProjectPanel project={project} /> : null}
 
       <BreadcrumbListJsonLd
         items={[

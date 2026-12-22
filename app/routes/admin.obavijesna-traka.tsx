@@ -5,14 +5,8 @@ import type { Prisma, SiteAnnouncement } from "#generated/prisma/client";
 import { Plus } from "lucide-react";
 
 import { AdminPageHeader } from "#app/components/admin/admin-page-header";
+import { EditorSheet } from "#app/components/admin/editor-sheet";
 import { Button } from "#app/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "#app/components/ui/sheet";
 import { useActionToast, withActionToast } from "#app/components/ui/sonner";
 import {
   AnnouncementIntents,
@@ -37,7 +31,7 @@ import {
 } from "#app/features/web-push/notification.server";
 import { createIdFrom, requireId } from "#app/lib/id";
 import { assertUnreachable, parseIntent, useSubmittingRowId } from "#app/lib/intent";
-import { createActionToast } from "#app/lib/toast";
+import { createActionToast, toastResult } from "#app/lib/toast";
 import { prisma } from "#app/server/db.server";
 import { env } from "#app/server/env.server";
 import { logger } from "#app/server/logger.server";
@@ -112,13 +106,7 @@ async function handleDelete(formData: FormData, userId: string) {
 
   logger.info({ announcementId: id, userId }, "site announcement deleted");
 
-  return {
-    ok: true,
-    toast: createActionToast({
-      action: "delete",
-      description: "Poruka na traci je obrisana.",
-    }),
-  };
+  return toastResult({ action: "delete", description: "Poruka na traci je obrisana." });
 }
 
 async function replaceBanner(tx: Prisma.TransactionClient, now: Date, id?: string) {
@@ -171,13 +159,10 @@ async function setActive(formData: FormData, userId: string, nextActive: boolean
     "site announcement visibility toggled",
   );
 
-  return {
-    ok: true,
-    toast: createActionToast({
-      action: "activate",
-      description: nextActive ? "Poruka na traci je prikazana." : "Poruka na traci je skrivena.",
-    }),
-  };
+  return toastResult({
+    action: "activate",
+    description: nextActive ? "Poruka na traci je prikazana." : "Poruka na traci je skrivena.",
+  });
 }
 
 const STALE_EDIT = "Poruka je u međuvremenu izmijenjena. Osvježite stranicu i pokušajte ponovo.";
@@ -402,34 +387,26 @@ export default function AdminAnnouncementBar({ actionData, loaderData }: Route.C
 
       <AnnouncementList announcements={announcements} deletingId={deletingId} onEdit={openEdit} />
 
-      <Sheet
+      <EditorSheet
         open={sheetOpen}
-        onOpenChange={(open) => {
-          if (!open) closeSheet();
-        }}
+        onClose={closeSheet}
+        title={editingAnnouncement ? "Uredi poruku" : "Nova poruka"}
+        description={
+          editingAnnouncement
+            ? "Izmjene se trenutno primjenjuju na traku."
+            : "Kratka poruka koja se prikazuje na vrhu javne stranice."
+        }
       >
-        <SheetContent side="right" className="w-full p-0 sm:max-w-lg">
-          <SheetHeader className="border-border border-b">
-            <SheetTitle className="font-display text-lg">
-              {editingAnnouncement ? "Uredi poruku" : "Nova poruka"}
-            </SheetTitle>
-            <SheetDescription>
-              {editingAnnouncement
-                ? "Izmjene se trenutno primjenjuju na traku."
-                : "Kratka poruka koja se prikazuje na vrhu javne stranice."}
-            </SheetDescription>
-          </SheetHeader>
-          <AnnouncementForm
-            activate={searchParams.get("activate") === "1"}
-            createId={loaderData.createId}
-            pushEnabled={loaderData.pushEnabled}
-            announcement={editingAnnouncement}
-            lastResult={actionData && "result" in actionData ? actionData.result : null}
-            submitting={submittingForm}
-            onCancel={closeSheet}
-          />
-        </SheetContent>
-      </Sheet>
+        <AnnouncementForm
+          activate={searchParams.get("activate") === "1"}
+          createId={loaderData.createId}
+          pushEnabled={loaderData.pushEnabled}
+          announcement={editingAnnouncement}
+          lastResult={actionData && "result" in actionData ? actionData.result : null}
+          submitting={submittingForm}
+          onCancel={closeSheet}
+        />
+      </EditorSheet>
     </main>
   );
 }

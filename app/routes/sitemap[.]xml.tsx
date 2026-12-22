@@ -2,6 +2,8 @@ import { href } from "react-router";
 
 import { COMMUNITY_INFO_ID } from "#app/features/contact/contact.server";
 import { postHref, postImageHref } from "#app/features/posts/post-routes";
+import { projectHref, projectImageHref, projectsHref } from "#app/features/projects/project-routes";
+import { getPublicProjectSitemap } from "#app/features/projects/public-projects.server";
 import { qaQuestionHref } from "#app/features/qa/qa-routes";
 import { getPublicAnsweredQuestionSitemap } from "#app/features/qa/qa.server";
 import { MINUTE_SECONDS } from "#app/lib/time";
@@ -11,14 +13,14 @@ import { env } from "#app/server/env.server";
 
 const MAX_ENTRIES = 10_000;
 const SITEMAP_CACHE_SECONDS = 10 * MINUTE_SECONDS;
-const STATIC_ENTRY_COUNT = 4;
+const STATIC_ENTRY_COUNT = 5;
 // Keep answered Q&A pages from being crowded out by a large post archive.
 const RESERVED_QA_DYNAMIC_ENTRIES = 1000;
 
 /**
    Dynamic sitemap. Small enough to fit in a single file so we don't
-   bother with a sitemap index. Home, post archive, Q&A list, and contact
-   come first, then posts by `updatedAt` and visible answered questions by
+   bother with a sitemap index. Home, post archive, Q&A list, contact, and
+   projects come first, then posts by `updatedAt` and visible answered questions by
    `answeredAt`. Public post images are attached with the Google image
    sitemap extension.
  */
@@ -27,7 +29,11 @@ export async function loader() {
   const dynamicEntryLimit = Math.max(MAX_ENTRIES - STATIC_ENTRY_COUNT, 0);
   const questionEntryLimit = Math.min(RESERVED_QA_DYNAMIC_ENTRIES, dynamicEntryLimit);
   const qaSitemap = await getPublicAnsweredQuestionSitemap({ take: questionEntryLimit });
-  const postEntryLimit = Math.max(dynamicEntryLimit - qaSitemap.questions.length, 0);
+  const projects = await getPublicProjectSitemap();
+  const postEntryLimit = Math.max(
+    dynamicEntryLimit - qaSitemap.questions.length - projects.length,
+    0,
+  );
 
   const [posts, communityInfo] = await Promise.all([
     prisma.post.findMany({
@@ -61,6 +67,22 @@ export async function loader() {
     { loc: absoluteUrl(siteUrl, href("/objave")), lastmod: postsLastmod },
     { loc: absoluteUrl(siteUrl, href("/pitanja-i-odgovori")), lastmod: qaLastmod },
     { loc: absoluteUrl(siteUrl, href("/kontakt")), lastmod: kontaktLastmod },
+    // The list has nothing to index before the first project.
+    ...(projects[0]
+      ? [
+          {
+            loc: absoluteUrl(siteUrl, projectsHref()),
+            lastmod: projects[0].updatedAt.toISOString(),
+          },
+        ]
+      : []),
+    ...projects.map((project) => ({
+      loc: absoluteUrl(siteUrl, projectHref(project.slug)),
+      lastmod: project.updatedAt.toISOString(),
+      images: project.images.map((image) => ({
+        loc: absoluteUrl(siteUrl, projectImageHref(image.id)),
+      })),
+    })),
     ...posts.map((post) => ({
       loc: absoluteUrl(siteUrl, postHref(post.slug)),
       lastmod: post.updatedAt.toISOString(),

@@ -24,7 +24,6 @@ export const Default: Story = {
     await expect(input).toHaveAccessibleDescription("Napišite kratak i jasan naslov.");
   },
 };
-export const ValidationError: Story = { args: { errors: ["Naslov je obavezan."] } };
 export const RepeatedName: Story = {
   render: () => (
     <div className="space-y-4">

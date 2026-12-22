@@ -65,3 +65,22 @@ export function communityInfoHasContent(info: CommunityInfoRecord): boolean {
     (info.showBoard && hasText(info.boardNote))
   );
 }
+
+export type PublicBankAccount = {
+  account: string;
+  recipient: string;
+  bank: string | null;
+  swift: string | null;
+};
+
+/** The džemat's account, only when the contact page shows it. */
+export function publicBankAccount(info: CommunityInfoRecord): PublicBankAccount | null {
+  if (!info.showBank || !info.bankAccount || !info.bankBeneficiary) return null;
+
+  return {
+    account: info.bankAccount,
+    recipient: info.bankBeneficiary,
+    bank: info.bankName,
+    swift: info.bankSwift,
+  };
+}

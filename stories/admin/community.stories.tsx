@@ -204,6 +204,16 @@ export const ReminderSlotPassed: StoryObj = {
 export const Contact: StoryObj = {
   render: () => <ContactForm info={contact} lastResult={null} submitting={false} />,
 };
-export const SavingContact: StoryObj = {
-  render: () => <ContactForm info={contact} lastResult={null} submitting />,
+export const DifferentAccount: StoryObj = {
+  render: () => <ContactForm info={contact} lastResult={null} submitting={false} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const account = canvas.getByLabelText("IBAN / broj računa");
+    const question = "Novi račun je provjeren i potvrđujem izmjenu";
+
+    await expect(canvas.queryByLabelText(question)).not.toBeInTheDocument();
+    await userEvent.clear(account);
+    await userEvent.type(account, "1290079401028591");
+    await expect(canvas.getByLabelText(question)).toBeVisible();
+  },
 };

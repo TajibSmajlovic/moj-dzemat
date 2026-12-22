@@ -7,7 +7,7 @@ import { adminPostPreviewHref, postHref } from "#app/features/posts/post-routes"
 import { MAX_VIDEOS_PER_POST, youtubeWatchUrl } from "#app/features/posts/post-video";
 import { prisma } from "#app/server/db.server";
 
-import { createPost, createUser } from "../../factories";
+import { createPost, createProject, createUser } from "../../factories";
 import { tinyPngFile } from "../../helpers/png";
 import { testUrl } from "../../helpers/route";
 
@@ -55,6 +55,9 @@ function validPostFormData({ slug = `video-post-${Date.now()}` }: { slug?: strin
 
   return formData;
 }
+
+const save = (formData: FormData, authorId: string, intent: "create" | "update") =>
+  createOrUpdatePostFromForm({ request: multipartRequest(formData), authorId, intent });
 
 describe("createOrUpdatePostFromForm", () => {
   describe("create", () => {
@@ -527,6 +530,40 @@ describe("createOrUpdatePostFromForm", () => {
       const stored = await prisma.post.findUnique({ where: { slug: "sa-puno-slika" } });
 
       expect(stored).toBeNull();
+    });
+  });
+
+  describe("project", () => {
+    it("moves a post into a project and out again", async () => {
+      const { user } = await createUser();
+      const project = await createProject();
+      const post = await createPost({ slug: "novost", status: "published" });
+      const linkedProject = () =>
+        prisma.post.findUniqueOrThrow({ where: { id: post.id }, select: { projectId: true } });
+      const formData = validPostFormData({ slug: "novost" });
+
+      formData.set("id", post.id);
+      formData.set("projectId", project.id);
+      await save(formData, user.id, "update");
+      expect(await linkedProject()).toEqual({ projectId: project.id });
+
+      formData.set("projectId", "");
+      await save(formData, user.id, "update");
+      expect(await linkedProject()).toEqual({ projectId: null });
+    });
+
+    it("explains that the chosen project is gone", async () => {
+      const { user } = await createUser();
+      const formData = validPostFormData();
+
+      formData.set("projectId", "obrisan-projekat");
+      const result = await save(formData, user.id, "create");
+
+      expect(statusOf(result)).toBe(400);
+      expect(payloadOf(result)).toMatchObject({
+        result: { error: { projectId: ["Projekat više ne postoji. Odaberite drugi."] } },
+      });
+      expect(await prisma.post.count()).toBe(0);
     });
   });
 

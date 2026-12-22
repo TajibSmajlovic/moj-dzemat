@@ -1,14 +1,15 @@
-import type { KeyboardEvent, RefObject } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { motion } from "motion/react";
 import { Dialog } from "radix-ui";
 
-import { GalleryPhoto } from "#app/features/posts/components/gallery-photo";
-import { formatImageAlt, type MediaItem } from "#app/features/posts/post-media";
-import { postImageHref } from "#app/features/posts/post-routes";
-import { youtubeEmbedUrl } from "#app/features/posts/post-video";
+import { GalleryPhoto } from "#app/components/media/gallery-photo";
 import { motionTransitions } from "#app/lib/motion";
+
+export type LightboxItem =
+  | { kind: "image"; key: string; src: string; alt: string; caption: string | null }
+  | { kind: "video"; key: string; embedUrl: string; title: string };
 
 const KIND_LABELS = {
   image: {
@@ -23,31 +24,64 @@ const KIND_LABELS = {
   },
 };
 
+type Lightbox = {
+  open: (index: number, opener: HTMLButtonElement) => void;
+  /** Render once beside the thumbnails. */
+  lightbox: ReactNode;
+};
+
+/** Full-screen viewing for a set of photos and videos. Closing returns focus to the opener. */
+export function useLightbox(items: LightboxItem[]): Lightbox {
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const openerRef = useRef<HTMLButtonElement | null>(null);
+
+  const move = (step: -1 | 1) =>
+    setActiveIndex((current) =>
+      current === null ? current : (current + step + items.length) % items.length,
+    );
+
+  return {
+    open: (index, opener) => {
+      openerRef.current = opener;
+      setActiveIndex(index);
+    },
+    lightbox:
+      activeIndex === null ? null : (
+        <MediaLightbox
+          items={items}
+          activeIndex={activeIndex}
+          openerRef={openerRef}
+          onClose={() => setActiveIndex(null)}
+          onPrevious={() => move(-1)}
+          onNext={() => move(1)}
+        />
+      ),
+  };
+}
+
 type MediaLightboxProps = {
-  media: MediaItem[];
+  items: LightboxItem[];
   activeIndex: number;
-  fallbackAlt: string;
   openerRef: RefObject<HTMLButtonElement | null>;
   onClose: VoidFunction;
   onPrevious: VoidFunction;
   onNext: VoidFunction;
 };
 
-export function MediaLightbox({
-  media,
+function MediaLightbox({
+  items,
   activeIndex,
-  fallbackAlt,
   openerRef,
   onClose,
   onPrevious,
   onNext,
 }: MediaLightboxProps) {
-  const item = media[activeIndex];
+  const item = items[activeIndex];
 
   if (!item) return null;
 
-  const canNavigate = media.length > 1;
-  const caption = item.kind === "image" ? item.image.altText : null;
+  const canNavigate = items.length > 1;
+  const caption = item.kind === "image" ? item.caption : null;
 
   const navigateWithArrows = (event: KeyboardEvent) => {
     const navigate = { ArrowLeft: onPrevious, ArrowRight: onNext }[event.key];
@@ -85,25 +119,25 @@ export function MediaLightbox({
             }}
           >
             <Dialog.Title className="sr-only">{KIND_LABELS[item.kind].title}</Dialog.Title>
-            <LightboxHeader kind={item.kind} position={activeIndex + 1} total={media.length} />
+            <LightboxHeader kind={item.kind} position={activeIndex + 1} total={items.length} />
 
             <div className="flex h-full items-center justify-center px-0 pt-14 pb-10 sm:px-12">
               {item.kind === "image" ? (
                 <GalleryPhoto
-                  key={item.image.id}
-                  src={postImageHref(item.image.id)}
-                  alt={formatImageAlt(item.image, activeIndex, fallbackAlt)}
+                  key={item.key}
+                  src={item.src}
+                  alt={item.alt}
                   onPrevious={onPrevious}
                   onNext={onNext}
                   onClose={onClose}
                 />
               ) : (
-                <VideoPlayer key={item.videoId} videoId={item.videoId} title={fallbackAlt} />
+                <VideoPlayer key={item.key} embedUrl={item.embedUrl} title={item.title} />
               )}
             </div>
 
             {canNavigate ? (
-              <LightboxNavigation media={media} onPrevious={onPrevious} onNext={onNext} />
+              <LightboxNavigation items={items} onPrevious={onPrevious} onNext={onNext} />
             ) : null}
 
             {caption ? (
@@ -123,7 +157,7 @@ function LightboxHeader({
   position,
   total,
 }: {
-  kind: MediaItem["kind"];
+  kind: LightboxItem["kind"];
   position: number;
   total: number;
 }) {
@@ -147,10 +181,10 @@ function LightboxHeader({
   );
 }
 
-function VideoPlayer({ videoId, title }: { videoId: string; title: string }) {
+function VideoPlayer({ embedUrl, title }: { embedUrl: string; title: string }) {
   return (
     <iframe
-      src={youtubeEmbedUrl(videoId, { autoplay: true })}
+      src={embedUrl}
       title={title}
       className="ring-lightbox-foreground/10 aspect-video max-h-full w-full max-w-4xl rounded-lg shadow-[0_24px_80px_rgba(0,0,0,0.45)] ring-1"
       allow="autoplay; encrypted-media; picture-in-picture; web-share"
@@ -164,11 +198,11 @@ function VideoPlayer({ videoId, title }: { videoId: string; title: string }) {
 }
 
 function LightboxNavigation({
-  media,
+  items,
   onPrevious,
   onNext,
-}: Pick<MediaLightboxProps, "media" | "onPrevious" | "onNext">) {
-  const allImages = media.every((item) => item.kind === "image");
+}: Pick<MediaLightboxProps, "items" | "onPrevious" | "onNext">) {
+  const allImages = items.every((item) => item.kind === "image");
 
   return (
     <>

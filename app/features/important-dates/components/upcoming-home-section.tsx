@@ -1,6 +1,7 @@
-import { ChevronDown, Clock, MapPin } from "lucide-react";
+import { Clock, MapPin } from "lucide-react";
 
 import { CalendarMenu } from "#app/components/calendar-menu";
+import { ShowMore } from "#app/components/ui/show-more";
 import type { UpcomingEntry } from "#app/features/important-dates/upcoming";
 import { cn } from "#app/lib/cn";
 import { formatYmdDayMonth, formatYmdLong, getYmdBadgeParts } from "#app/lib/date";
@@ -55,21 +56,14 @@ export function UpcomingHomeSection({
         <EntryList selected={selected} entries={visible} todayYmd={todayYmd} />
 
         {rest.length > 0 ? (
-          <details
-            open={selected && rest.includes(selected)}
-            className="group/more border-border/60 border-t"
+          <ShowMore
+            label={`Prikaži još (${rest.length})`}
+            open={selected !== undefined && rest.includes(selected)}
           >
-            <summary className="text-primary focus-visible:ring-ring flex min-h-11 cursor-pointer list-none items-center justify-center gap-2 rounded-b-xl px-4 text-sm font-medium focus:outline-none focus-visible:ring-2 [&::-webkit-details-marker]:hidden">
-              Prikaži još ({rest.length})
-              <ChevronDown
-                className="h-4 w-4 transition-transform group-open/more:rotate-180 motion-reduce:transition-none"
-                aria-hidden="true"
-              />
-            </summary>
             <div className="border-border/60 border-t">
               <EntryList selected={selected} entries={rest} todayYmd={todayYmd} />
             </div>
-          </details>
+          </ShowMore>
         ) : null}
       </div>
     </section>

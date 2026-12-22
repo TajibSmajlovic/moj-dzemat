@@ -5,6 +5,8 @@ reconstructed from routes and tests for every change.
 
 - [Posts](posts.md) - public browsing, editorial state, media, and first
   publication.
+- [Projects](projects.md) - permanent project pages, confirmed amounts, ways to help,
+  phases, and linked posts.
 - [Questions and answers](questions-and-answers.md) - anonymous submission,
   moderation, visibility, and public reading.
 - [Administration](administration.md) - admin access and management of posts,

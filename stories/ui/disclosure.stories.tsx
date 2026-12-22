@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Dialog } from "radix-ui";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
-import { Accordion } from "#app/components/ui/accordion";
 import { Button } from "#app/components/ui/button";
 import { ConfirmAction } from "#app/components/ui/confirm-action";
 import {
@@ -15,29 +14,6 @@ import {
 const meta = { title: "UI/Disclosure" } satisfies Meta;
 
 export default meta;
-export const NativeAccordion: StoryObj = {
-  render: () => (
-    <Accordion
-      items={[
-        { id: "one", title: "Kada se održava druženje?", text: "U subotu nakon podne-namaza." },
-        {
-          id: "two",
-          title: "Da li je potrebna prijava?",
-          text: "Prijava nije potrebna. Dobrodošli ste.",
-        },
-      ]}
-      getItemId={(item) => item.id}
-      renderTrigger={(item) => item.title}
-      renderContent={(item) => <p>{item.text}</p>}
-    />
-  ),
-  play: async ({ canvasElement }) => {
-    const summary = within(canvasElement).getByText("Kada se održava druženje?");
-
-    await userEvent.click(summary);
-    await expect(canvasElement.querySelector("details")).toHaveAttribute("open");
-  },
-};
 export const Confirmation: StoryObj<{ onConfirm: () => void }> = {
   args: { onConfirm: fn() },
   render: (args) => (

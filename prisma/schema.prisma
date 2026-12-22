@@ -32,6 +32,8 @@ model User {
   password Password?
   sessions Session[]
   posts    Post[]
+
+  projectFundingEntries ProjectFundingEntry[]
 }
 
 model Password {
@@ -136,6 +138,11 @@ model Post {
   videos PostVideo[]
   events PostEvent[]
 
+  // The project this post reports on or collects for. A post outlives its
+  // project.
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  projectId String?
+
   @@index([status, publishedAt])
   @@index([status, type, publishedAt])
   @@index([status, featured, publishedAt])
@@ -144,6 +151,7 @@ model Post {
   @@index([featured, publishedAt])
   @@index([pinned, publishedAt])
   @@index([authorId])
+  @@index([projectId, status, publishedAt])
 }
 
 // Anonymous browser subscriptions. Secrets are kept together in one
@@ -388,4 +396,154 @@ model CommunityInfo {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// ---- Projects -----------------------------------------------------------
+
+// A draft is published once and then only moves between published and
+// hidden, so any other value than `draft` means the address is public.
+enum ProjectVisibility {
+  draft
+  published
+  hidden
+}
+
+enum ProjectStatus {
+  preparing
+  active
+  paused
+  completed
+}
+
+enum ProjectFundraising {
+  none
+  active
+  paused
+  ended
+}
+
+enum ProjectPhaseStatus {
+  planned
+  active
+  completed
+}
+
+enum ProjectAccountSource {
+  community
+  dedicated
+}
+
+// A long-running community project. Payment details live in
+// ProjectContributions so that ordinary project queries never load them.
+model Project {
+  id          String             @id @default(cuid())
+  // Follows the name while the project is a draft, then never changes:
+  // printed QR codes and shared links point to it.
+  slug        String             @unique
+  name        String
+  summary     String             @default("")
+  body        String             @default("")
+  visibility  ProjectVisibility  @default(draft)
+  status      ProjectStatus      @default(preparing)
+  fundraising ProjectFundraising @default(none)
+  showOnHome  Boolean            @default(false)
+
+  // Calendar days pinned to UTC midnight, like ImportantDate.date.
+  startsOn     DateTime?
+  plannedEndOn DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  contributions  ProjectContributions?
+  fundingEntries ProjectFundingEntry[]
+  images         ProjectImage[]
+  phases         ProjectPhase[]
+  posts          Post[]
+
+  @@index([visibility])
+}
+
+model ProjectPhase {
+  id          String             @id @default(cuid())
+  name        String
+  description String?
+  status      ProjectPhaseStatus @default(planned)
+  // Planned until the phase is completed, then the day it ended.
+  endsOn      DateTime?
+  position    Int
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  projectId String
+
+  @@index([projectId, position])
+}
+
+// Append-only history of confirmed totals and goals. The newest id is the
+// current state, and the entry before it holds the previous values.
+// `raised` and `asOf` are set together. Amounts are in feninzi.
+//
+// The project relation is Restrict: a project with a confirmed amount can
+// be hidden but not deleted.
+model ProjectFundingEntry {
+  id        Int       @id @default(autoincrement())
+  raised    Int?
+  asOf      DateTime?
+  goal      Int?
+  createdAt DateTime  @default(now())
+
+  editor    User?   @relation(fields: [editorId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  editorId  String?
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  projectId String
+
+  @@index([projectId, id])
+  @@index([editorId])
+}
+
+// How people can contribute. Visitors get it only through
+// `project-contributions.ts`, which decides what they may see.
+model ProjectContributions {
+  accountSource ProjectAccountSource @default(dedicated)
+
+  domesticEnabled   Boolean @default(false)
+  domesticRecipient String?
+  domesticAccount   String?
+  domesticBank      String?
+  domesticPurpose   String?
+
+  foreignEnabled          Boolean @default(false)
+  foreignRecipient        String?
+  foreignRecipientAddress String?
+  foreignIban             String?
+  foreignSwift            String?
+  foreignBank             String?
+  foreignBankAddress      String?
+  foreignPurpose          String?
+
+  personalEnabled      Boolean @default(false)
+  personalContact      String?
+  personalPhone        String?
+  personalInstructions String?
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  projectId String  @id
+}
+
+// Photos added to the project itself. The lowest position is the cover.
+model ProjectImage {
+  id          String   @id @default(cuid())
+  contentType String
+  altText     String?
+  data        Bytes
+  width       Int
+  height      Int
+  byteSize    Int
+  createdAt   DateTime @default(now())
+  position    Int
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  projectId String
+
+  @@index([projectId, position])
 }

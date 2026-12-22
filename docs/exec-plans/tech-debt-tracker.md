@@ -14,6 +14,9 @@ repository defines no off-machine backup, retention policy, or restore rehearsal
 A volume failure or destructive mutation can cause unrecoverable content loss.
 Backup tooling, scripts, and tests were removed from this branch on 2026-09-27;
 implementation is deferred at the user's request.
+Since 2026-12-22 the database also holds the history of confirmed project amounts,
+which cannot be rebuilt from another source. The owner accepted that risk for the
+first release of projects.
 
 **Exit condition:** Document and automate a backup path, define retention,
 restore into an isolated database, and record a successful rehearsal.

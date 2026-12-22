@@ -6,6 +6,7 @@ import { motion } from "motion/react";
 import { PageMain } from "#app/components/layout/page-main";
 import { BreadcrumbListJsonLd } from "#app/components/seo/breadcrumb-list-json-ld";
 import { Button } from "#app/components/ui/button";
+import { NoPosts } from "#app/features/posts/components/no-posts";
 import { PostCard } from "#app/features/posts/components/post-card";
 import { PostFilter } from "#app/features/posts/components/post-filter";
 import { postsArchiveHref } from "#app/features/posts/post-routes";
@@ -140,10 +141,15 @@ export default function ObjavePage({ loaderData }: Route.ComponentProps) {
             ) : null}
           </>
         ) : (
-          <motion.div {...softFadeMotion} className="py-20 text-center">
-            <p className="text-muted-foreground text-lg text-pretty hyphens-auto">
-              Nema objava u ovoj kategoriji.
-            </p>
+          <motion.div {...softFadeMotion}>
+            <NoPosts
+              activeType={activeType}
+              action={
+                <Button asChild variant="outline" className="min-h-11">
+                  <Link to={href("/objave")}>Sve objave</Link>
+                </Button>
+              }
+            />
           </motion.div>
         )}
       </PageMain>

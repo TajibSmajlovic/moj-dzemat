@@ -71,6 +71,28 @@ async function findPublicPostCards(query: { where: Prisma.PostWhereInput; take: 
   return posts.map((post) => toPublicPostCard(post));
 }
 
+/** Published posts of a project, newest first, with every photo for its gallery. */
+export async function getProjectPosts(projectId: string) {
+  const posts = await prisma.post.findMany({
+    where: { projectId, status: "published" },
+    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+    select: {
+      slug: true,
+      title: true,
+      type: true,
+      publishedAt: true,
+      images: { orderBy: { position: "asc" }, select: { id: true, altText: true } },
+    },
+  });
+
+  return {
+    news: posts.map(({ images, ...post }) => ({ ...post, thumbnailId: images[0]?.id ?? null })),
+    photos: posts.flatMap(({ title, images }) =>
+      images.map((image) => ({ ...image, postTitle: title })),
+    ),
+  };
+}
+
 function toPublicPostCard(post: PublicPostCardRecord): PostCardData {
   const thumbnail = post.images[0];
 

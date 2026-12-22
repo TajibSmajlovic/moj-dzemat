@@ -28,8 +28,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const WithImage: Story = {};
-export const WithoutImage: Story = { args: { post: { ...meta.args.post, thumbnailId: null } } };
-export const Pinned: Story = { args: { post: { ...meta.args.post, pinned: true } } };
 export const PinnedWithoutImage: Story = {
   args: { post: { ...meta.args.post, pinned: true, thumbnailId: null } },
 };

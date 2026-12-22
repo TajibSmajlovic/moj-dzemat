@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 
 import type { DueReminder } from "#app/features/important-dates/reminder-contract.server";
 import { DAY_MS, HOUR_MS } from "#app/lib/time";
+import { prisma } from "#app/server/db.server";
 import { env } from "#app/server/env.server";
 
 export type PublicationDecision =
@@ -113,6 +114,22 @@ function postSkipReason(post: PublicationPost): string | null {
   }
 
   return post.notifyOnPublish ? null : "notification_not_requested";
+}
+
+/** Which of these posts would notify subscribers if published now. Only a first publication does. */
+export async function postsThatWouldNotify(
+  posts: { id: string; notifyOnPublish: boolean }[],
+): Promise<Set<string>> {
+  if (!env().WEB_PUSH_ENABLED) return new Set();
+
+  const ids = posts.filter((post) => post.notifyOnPublish).map((post) => post.id);
+  const decided = await prisma.pushNotification.findMany({
+    where: { category: "posts", sourceId: { in: ids } },
+    select: { sourceId: true },
+  });
+  const decidedIds = new Set(decided.map(({ sourceId }) => sourceId));
+
+  return new Set(ids.filter((id) => !decidedIds.has(id)));
 }
 
 /**

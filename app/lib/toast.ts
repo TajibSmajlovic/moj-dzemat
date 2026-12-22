@@ -72,6 +72,11 @@ export function createActionToast(args: {
 
 const ActionToastSchema = z.object({ ok: z.boolean(), toast: ToastSchema });
 
+/** The result of an action that stays on its page, which then shows the toast. */
+export function toastResult(args: Parameters<typeof createActionToast>[0]) {
+  return { ok: true as const, toast: createActionToast(args) };
+}
+
 export function parseActionToast(value: unknown) {
   return ActionToastSchema.safeParse(value).data;
 }

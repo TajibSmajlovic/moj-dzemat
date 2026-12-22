@@ -7,7 +7,7 @@ of truth for the part you are changing.
 ## Repository map
 
 - `app/routes/` owns request coordination, route metadata, and page composition.
-- `app/features/` contains vertical product slices such as posts, Q&A, auth,
+- `app/features/` contains vertical product slices such as posts, projects, Q&A, auth,
   announcements, contact, PWA, theme, and web push.
 - `app/platform/` contains browser capabilities shared across product features.
 - `app/components/` contains reusable UI; `app/components/layout/` is composition.

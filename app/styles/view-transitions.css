@@ -87,15 +87,26 @@ html:not([data-theme-transition]) .public-site-header {
   opacity: 1;
 }
 
-::view-transition-old(.public-section) {
+::view-transition-old(.public-section),
+::view-transition-old(photo-overlay-outgoing) {
   animation: view-transition-route-out 90ms cubic-bezier(0.4, 0, 1, 1) both;
   mix-blend-mode: normal;
 }
 
-::view-transition-new(.public-section) {
+::view-transition-new(.public-section),
+::view-transition-new(photo-overlay-incoming) {
   animation: view-transition-route-in 145ms cubic-bezier(0.22, 1, 0.36, 1) 75ms both;
-  background-color: hsl(var(--background));
   mix-blend-mode: normal;
+}
+
+::view-transition-new(.public-section) {
+  background-color: hsl(var(--background));
+}
+
+/* What lies on a photo fades with its page, but the moving photo would cover it there. */
+::view-transition-group(photo-overlay-outgoing),
+::view-transition-group(photo-overlay-incoming) {
+  z-index: 1;
 }
 
 [data-navigation-progress] {
@@ -166,30 +177,30 @@ html:not([data-theme-transition]) .public-site-header {
 
 @media (prefers-reduced-motion: no-preference) {
   /* Keep the shared photo above the incoming page's opaque snapshot and below navigation. */
-  ::view-transition-group(.post-photo) {
+  ::view-transition-group(.moving-photo) {
     z-index: 1;
     animation-duration: 240ms;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
   /*
-     A card can crop a photo that the article shows whole. Both keep the full
+     A card can crop a photo that its page shows whole. Both keep the full
      width around the same center, so they line up while they move. The old photo
      fades out over a solid new one: it is the sharper of the two at the start.
    */
-  ::view-transition-image-pair(.post-photo) {
+  ::view-transition-image-pair(.moving-photo) {
     overflow: clip;
   }
-  ::view-transition-old(.post-photo),
-  ::view-transition-new(.post-photo) {
+  ::view-transition-old(.moving-photo),
+  ::view-transition-new(.moving-photo) {
     top: 50%;
     translate: 0 -50%;
     mix-blend-mode: normal;
   }
-  ::view-transition-old(.post-photo) {
+  ::view-transition-old(.moving-photo) {
     z-index: 1;
     animation: view-transition-fade-out 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
-  ::view-transition-new(.post-photo) {
+  ::view-transition-new(.moving-photo) {
     animation: none;
   }
 }

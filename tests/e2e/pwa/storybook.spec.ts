@@ -136,10 +136,10 @@ test("loads stories under an existing app worker without changing app preference
     await expect(page.locator(".sb-errordisplay")).not.toBeVisible();
   }
 
-  await page.goto("/storybook/iframe.html?id=ui-disclosure--native-accordion&viewMode=story");
+  await page.goto("/storybook/iframe.html?id=public-questions--answers&viewMode=story");
   await expect(page.locator("html")).toHaveAttribute(
     "data-story-ready",
-    "ui-disclosure--native-accordion",
+    "public-questions--answers",
   );
   expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
   const summary = page.locator("summary").first();

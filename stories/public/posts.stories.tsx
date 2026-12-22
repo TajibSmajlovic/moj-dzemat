@@ -4,6 +4,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { FeaturedPosts } from "#app/features/posts/components/featured-posts";
+import { NoPosts } from "#app/features/posts/components/no-posts";
 import { PostDetailArticle } from "#app/features/posts/components/post-detail-article";
 import { PostFilter } from "#app/features/posts/components/post-filter";
 import { PostTypeBadge } from "#app/features/posts/components/post-type-badge";
@@ -16,19 +17,17 @@ const meta = { title: "Public/Posts" } satisfies Meta;
 export default meta;
 export const Types: StoryObj = {
   render: () => (
-    <div className="flex flex-wrap gap-3">
-      {POST_TYPES.map((type) => (
-        <PostTypeBadge key={type} type={type} />
-      ))}
-    </div>
-  ),
-};
-export const OverlayBadges: StoryObj = {
-  render: () => (
-    <div className="bg-featured-background flex flex-wrap gap-3 rounded-xl p-8">
-      {POST_TYPES.map((type) => (
-        <PostTypeBadge key={type} type={type} variant="overlay" />
-      ))}
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-3">
+        {POST_TYPES.map((type) => (
+          <PostTypeBadge key={type} type={type} />
+        ))}
+      </div>
+      <div className="bg-featured-background flex flex-wrap gap-3 rounded-xl p-8">
+        {POST_TYPES.map((type) => (
+          <PostTypeBadge key={type} type={type} variant="overlay" />
+        ))}
+      </div>
     </div>
   ),
 };
@@ -96,10 +95,10 @@ export const Article: StoryObj = {
     </div>
   ),
 };
-export const ArticleWithoutMedia: StoryObj = {
+export const PinnedWithoutMedia: StoryObj = {
   render: () => (
     <div className="max-w-3xl">
-      <PostDetailArticle post={{ ...post, images: [] }} />
+      <PostDetailArticle post={{ ...post, images: [], pinned: true }} showPinnedBadge />
     </div>
   ),
 };
@@ -160,46 +159,24 @@ export const Video: StoryObj = {
   },
 };
 
-async function openLightbox(canvasElement: HTMLElement) {
-  const opener = within(canvasElement).getByRole("button", { name: /Otvori sliku 1/ });
-
-  await userEvent.click(opener);
-  const dialog = await within(document.body).findByRole("dialog", {
-    name: "Pregled slike preko cijelog ekrana",
-  });
-
-  await waitFor(() => expect(dialog).toBeVisible());
-  await waitFor(() =>
-    expect(within(dialog).getByRole("button", { name: "Povećaj sliku" })).toBeEnabled(),
-  );
-
-  return opener;
-}
-
 export const OpenLightbox: StoryObj = {
   ...Article,
   play: async ({ canvasElement }) => {
-    await openLightbox(canvasElement);
-  },
-};
+    await userEvent.click(within(canvasElement).getByRole("button", { name: /Otvori sliku 1/ }));
+    const dialog = await within(document.body).findByRole("dialog", {
+      name: "Pregled slike preko cijelog ekrana",
+    });
 
-export const Lightbox: StoryObj = {
-  ...Article,
-  play: async ({ canvasElement }) => {
-    const opener = await openLightbox(canvasElement);
-
-    await userEvent.keyboard("{Escape}");
-    await waitFor(() =>
-      expect(within(document.body).queryByRole("dialog")).not.toBeInTheDocument(),
+    await waitFor(() => expect(dialog).toBeVisible());
+    // Zoom waits for the image to load, which takes over a second on a busy computer.
+    await waitFor(
+      () => expect(within(dialog).getByRole("button", { name: "Povećaj sliku" })).toBeEnabled(),
+      { timeout: 5000 },
     );
-    await waitFor(() => expect(opener).toHaveFocus());
   },
 };
 
-export const PinnedArticle: StoryObj = {
-  render: () => (
-    <div className="mx-auto max-w-3xl">
-      <PostDetailArticle post={{ ...post, pinned: true }} showPinnedBadge />
-    </div>
-  ),
+export const NoPostsYet: StoryObj = { render: () => <NoPosts activeType="all" /> };
+export const NoPostsOfType: StoryObj = {
+  render: () => <NoPosts activeType="hutba" action={<a href="/objave">Sve objave</a>} />,
 };

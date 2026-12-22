@@ -6,7 +6,7 @@ import { AdminPageHeader } from "#app/components/admin/admin-page-header";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import { ContactForm } from "#app/features/contact/admin/components/contact-form";
 import { ContactIntents } from "#app/features/contact/admin/contact-intents";
-import { CommunityInfoFormSchema } from "#app/features/contact/contact-schema";
+import { communityInfoSchema } from "#app/features/contact/contact-schema";
 import { getCommunityInfo, saveCommunityInfo } from "#app/features/contact/contact.server";
 import { assertUnreachable, parseIntent } from "#app/lib/intent";
 import { createActionToast } from "#app/lib/toast";
@@ -29,20 +29,23 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   switch (intent) {
     case ContactIntents.Save: {
-      const submission = parseWithZod(formData, { schema: CommunityInfoFormSchema });
+      const { bankAccount: savedAccount } = await getCommunityInfo();
+      const submission = parseWithZod(formData, { schema: communityInfoSchema(savedAccount) });
 
       if (submission.status !== "success") {
         return data({ result: submission.reply() }, { status: 400 });
       }
 
-      await saveCommunityInfo(submission.value);
+      const { confirmAccountChange: _confirmed, ...info } = submission.value;
+
+      await saveCommunityInfo(info);
 
       logger.info(
         {
           userId: user.id,
-          hasPhone: Boolean(submission.value.contactPhone),
-          hasEmail: Boolean(submission.value.contactEmail),
-          hasBankAccount: Boolean(submission.value.bankAccount),
+          hasPhone: Boolean(info.contactPhone),
+          hasEmail: Boolean(info.contactEmail),
+          hasBankAccount: Boolean(info.bankAccount),
         },
         "community contact info saved",
       );

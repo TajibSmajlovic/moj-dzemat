@@ -24,6 +24,10 @@ in [architecture boundaries](architecture/boundaries.md).
   [`app/styles/tailwind.css`](../app/styles/tailwind.css).
 - Reusable primitives live in `app/components/ui/`. Dialogs and sheets use Radix;
   the accordion uses native `details` and `summary` elements.
+- Use the shared part before writing another: `EmptyState`, `FilterLink`,
+  `EditorSheet` for the side panel of an admin form, `ImageDropzone` with
+  `useAddedImages` for photos, `Alert` for a notice inside a page, and `ShowMore`
+  for the rest of a long section.
 - Form field and action composition lives in `app/components/forms/`.
 - Public and admin shell composition lives in `app/components/layout/`.
 - `cn()` in `app/lib/cn.ts` is the standard class-composition helper.
@@ -57,6 +61,13 @@ API and do not reach into another feature to coordinate a transition. Section
 navigation animates through React's `<ViewTransition>`; React Router's
 deprecated `viewTransition` options and `useViewTransitionState()` are not used.
 
+`MovingPhoto` moves the photo of a post or a project between its card and the top
+of its page. Two lists that show the same photo change as whole pages. So does a
+card that shows only a narrow photo, as a portrait obituary or a low project row
+does, because it would visibly stretch. The moving photo is drawn above the page,
+so anything that lies on it, such as the badges on a card, needs its own snapshot
+named with `photoOverlayName()`.
+
 All animation must respect the OS reduced-motion preference. The global motion
 policy is configured in `app/root.tsx`, while CSS fallbacks and transition
 timings live in `app/styles/view-transitions.css`.
@@ -72,7 +83,7 @@ media lightbox, can still define their own initial state.
 - Essential pages and metadata render on the server.
 - Public reading content and authentication forms remain visible before
   JavaScript runs. Q&A disclosures and ordinary content links work in server HTML.
-  The four links in the bottom bar work before hydration. The admin menu,
+  The links in the bottom bar work before hydration. The admin menu,
   question-submission sheet, sharing, theme toggle, media
   lightbox, and featured carousel controls require JavaScript.
 - Public index and detail routes own canonical URLs, social metadata, and
@@ -85,8 +96,8 @@ media lightbox, can still define their own initial state.
 ## Responsive and accessibility rules
 
 - Keep the active announcement above the public header while scrolling. On
-  narrow screens keep four links in the bottom bar and the admin link beside
-  the theme control. Hide the bar when a dialog is open.
+  narrow screens keep four links in the bottom bar, five while a project is
+  published, and the admin link beside the theme control. Hide the bar when a dialog is open.
 - Capture editor defaults after Radix form controls attach. Check both client
   navigation and direct entry when testing unsaved changes.
 - Start with the narrow viewport, then add `sm` and `lg` adaptations when the

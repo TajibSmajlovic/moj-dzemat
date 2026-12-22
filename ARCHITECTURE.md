@@ -43,6 +43,8 @@ in [docs/architecture/boundaries.md](docs/architecture/boundaries.md). Run
 
 - `posts` owns post authoring, publication state, media, event times, URLs, and
   public display.
+- `projects` owns project pages, confirmed amounts and their history, payment
+  details, phases, and project photos. Its news are linked posts.
 - `qa` owns anonymous question submission, moderation, answers, and public display.
 - `auth` owns admin sessions, login, password reset, and authorization context.
 - `announcements`, `important-dates`, and `contact` own their public and admin data.

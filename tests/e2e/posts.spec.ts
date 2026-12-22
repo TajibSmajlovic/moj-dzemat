@@ -237,7 +237,7 @@ test.describe("posts", () => {
 
   test("a title typed before the page has loaded still sets the address", async ({ page }) => {
     await loginAsAdmin(page);
-    const loadScripts = await openBeforeScripts(page, adminNewPostHref("obavijest"));
+    const loadScripts = await openBeforeScripts(page, adminNewPostHref({ type: "obavijest" }));
 
     await page.getByRole("textbox", { name: "Naslov" }).fill("Radovi na džamiji");
     await loadScripts();
@@ -312,7 +312,7 @@ test.describe("posts", () => {
     const types = ["hutba", "smrtovnica", "sergija", "price", "obavijest"] as const;
 
     for (const type of types) {
-      await page.goto(adminNewPostHref(type));
+      await page.goto(adminNewPostHref({ type }));
       await expect(checkbox).toBeChecked();
     }
 
@@ -334,7 +334,7 @@ test.describe("posts", () => {
     const slug = `e2e-objava-slika-${unique}`;
 
     await loginAsAdmin(page);
-    await page.goto(adminNewPostHref("obavijest"));
+    await page.goto(adminNewPostHref({ type: "obavijest" }));
     await expect(page).toHaveURL(ADMIN_POST_NEW_URL);
 
     await fillPostForm(page, {
@@ -380,7 +380,7 @@ test.describe("posts", () => {
     const slug = `e2e-nacrt-${unique}`;
 
     await loginAsAdmin(page);
-    await page.goto(adminNewPostHref("obavijest"));
+    await page.goto(adminNewPostHref({ type: "obavijest" }));
     await expect(page).toHaveURL(ADMIN_POST_NEW_URL);
 
     await fillPostForm(page, {
@@ -414,6 +414,12 @@ test.describe("posts", () => {
     await expect(page).toHaveURL(ADMIN_POST_PREVIEW_URL);
 
     await page.getByRole("button", { name: "Objavi", exact: true }).click();
+    const question = page.getByRole("alertdialog", { name: "Objaviti i poslati obavijest?" });
+
+    await question.getByRole("button", { name: "Odustani" }).click();
+    await expect(page.getByRole("main").getByText("Neobjavljeno")).toBeVisible();
+    await page.getByRole("button", { name: "Objavi", exact: true }).click();
+    await question.getByRole("button", { name: "Objavi" }).click();
     await expect(page.getByText("Objava je objavljena.")).toBeVisible();
     await expect(page.getByRole("main").getByText("Objavljeno")).toBeVisible();
 
