@@ -1,12 +1,19 @@
 # Questions and Answers
 
 The Q&A feature lets a visitor submit one question without an account or contact
-details. An editor must answer and moderate it before it becomes public.
+details. An editor must answer and moderate it before it becomes public. The list
+and the form are on `/vodic`, below the [guides](guides.md).
 
 ## Submission
 
 - The public form accepts only question text. It does not request a name, email,
   account, or attachment.
+- One sentence beside the form says that no name or email is needed and that a
+  question becomes public only with its answer. The list of answers carries no
+  notes about sending.
+- On a phone the form opens over the whole screen, and the send button stays
+  above the on-screen keyboard. A wider screen without room for the form beside
+  the answers opens it as a panel at the bottom.
 - A question must contain 5 to 1,000 characters after normalization.
 - The server verifies the signed honeypot and the Q&A-specific per-IP rate
   limit before storing a valid question.

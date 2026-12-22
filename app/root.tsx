@@ -1,5 +1,14 @@
 import { useEffect } from "react";
-import { Links, Meta, Outlet, Scripts, ScrollRestoration, data, useLoaderData } from "react-router";
+import {
+  Links,
+  Meta,
+  Outlet,
+  Scripts,
+  ScrollRestoration,
+  data,
+  isRouteErrorResponse,
+  useLoaderData,
+} from "react-router";
 
 import interLatinWghtNormal from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import loraLatinWghtNormal from "@fontsource-variable/lora/files/lora-latin-wght-normal.woff2?url";
@@ -17,6 +26,7 @@ import {
 import { getThemePreference } from "#app/features/theme/theme.server";
 import { remindersEnabled } from "#app/features/web-push/reminder-clock.server";
 import { resumeNotifications } from "#app/features/web-push/reminders.server";
+import { formatPageTitle } from "#app/lib/branding";
 import { env } from "#app/server/env.server";
 import { getToast } from "#app/server/toast.server";
 
@@ -45,6 +55,17 @@ export const links: Route.LinksFunction = () => [
     crossOrigin: "anonymous",
   },
 ];
+
+/** Names the error page. Every other page names itself. */
+export function meta({ error }: Route.MetaArgs) {
+  if (!error) return [];
+
+  const isNotFound = isRouteErrorResponse(error) && error.status === 404;
+
+  return [
+    { title: formatPageTitle(isNotFound ? "Stranica nije pronađena" : "Došlo je do greške") },
+  ];
+}
 
 export async function loader({ request }: Route.LoaderArgs) {
   resumeNotifications();

@@ -1,15 +1,17 @@
 import type { FieldMetadata } from "@conform-to/react";
 
+import { useOwnField } from "#app/components/forms/use-own-field";
 import { Checkbox } from "#app/components/ui/checkbox";
 
 /** An extra confirmation the form asks for only when a change needs one. */
 export function ConfirmCheckbox({
-  field,
+  field: formField,
   label,
 }: {
-  field: Pick<FieldMetadata, "id" | "name" | "errors" | "errorId">;
+  field: FieldMetadata<unknown>;
   label: string;
 }) {
+  const field = useOwnField(formField);
   const hasError = Boolean(field.errors?.length);
 
   return (

@@ -14,17 +14,13 @@ const VISIBLE_ENTRIES = 4;
 type Props = {
   entries: UpcomingEntry[];
   todayYmd: string;
+  /** The important date a notification opened, and its day. */
+  selectedId?: string | null;
+  selectedDay?: string | null;
+  action?: ReactNode;
 };
 
-type Selection = { selectedId?: string | null; selectedDay?: string | null };
-
-export function UpcomingHomeSection({
-  entries,
-  todayYmd,
-  selectedId,
-  selectedDay,
-  action,
-}: Props & Selection & { action?: ReactNode }) {
+export function UpcomingHomeSection({ entries, todayYmd, selectedId, selectedDay, action }: Props) {
   if (entries.length === 0) {
     return null;
   }
@@ -57,7 +53,7 @@ export function UpcomingHomeSection({
       </div>
 
       <div className="border-border/60 bg-card @container self-start rounded-xl border shadow-xs">
-        <EntryList selected={selected} entries={visible} todayYmd={todayYmd} />
+        <EntryList entries={visible} todayYmd={todayYmd} selected={selected} />
 
         {rest.length > 0 ? (
           <ShowMore
@@ -65,7 +61,7 @@ export function UpcomingHomeSection({
             open={selected !== undefined && rest.includes(selected)}
           >
             <div className="border-border/60 border-t">
-              <EntryList selected={selected} entries={rest} todayYmd={todayYmd} />
+              <EntryList entries={rest} todayYmd={todayYmd} selected={selected} />
             </div>
           </ShowMore>
         ) : null}
@@ -78,11 +74,11 @@ function EntryList({
   entries,
   todayYmd,
   selected,
-}: Props & { selected: UpcomingEntry | undefined }) {
+}: Pick<Props, "entries" | "todayYmd"> & { selected: UpcomingEntry | undefined }) {
   return (
     <ul className="divide-border/60 divide-y">
       {entries.map((entry) => (
-        <EntryRow selected={selected === entry} key={entry.key} entry={entry} todayYmd={todayYmd} />
+        <EntryRow key={entry.key} entry={entry} todayYmd={todayYmd} selected={selected === entry} />
       ))}
     </ul>
   );
@@ -108,9 +104,9 @@ function EntryRow({
   todayYmd,
   selected,
 }: {
-  selected: boolean;
   entry: UpcomingEntry;
   todayYmd: string;
+  selected: boolean;
 }) {
   const { day, title, description, timeLabel, location, laterDays, announcement } = entry;
   const badge = getYmdBadgeParts(day);

@@ -2,13 +2,22 @@ import { href } from "react-router";
 
 import { describe, expect, it } from "vitest";
 
+import { guideHref } from "#app/features/guides/guide-routes";
 import { postHref, postImageHref } from "#app/features/posts/post-routes";
-import { qaQuestionHref } from "#app/features/qa/qa-routes";
+import { projectHref, projectsHref } from "#app/features/projects/project-routes";
+import { qaListHref, qaQuestionHref } from "#app/features/qa/qa-routes";
 import { buildSitemapXml, loader as sitemapLoader } from "#app/routes/sitemap[.]xml";
 import { prisma } from "#app/server/db.server";
 import { env } from "#app/server/env.server";
 
-import { createCommunityInfo, createPost, createQuestion, createUser } from "../factories";
+import {
+  createCommunityInfo,
+  createGuide,
+  createPost,
+  createProject,
+  createQuestion,
+  createUser,
+} from "../factories";
 
 describe("sitemap route", () => {
   it("returns valid XML with static public pages when there are no posts or questions", async () => {
@@ -21,7 +30,7 @@ describe("sitemap route", () => {
     expect(body).toContain('<?xml version="1.0" encoding="UTF-8"?>');
     expect(body).toContain(`<loc>${env().APP_URL}/</loc>`);
     expect(body).toContain(`<loc>${env().APP_URL}${href("/objave")}</loc>`);
-    expect(body).toContain(`<loc>${env().APP_URL}${href("/pitanja-i-odgovori")}</loc>`);
+    expect(body).toContain(`<loc>${env().APP_URL}${href("/vodic")}</loc>`);
     expect(body).toContain(`<loc>${env().APP_URL}${href("/kontakt")}</loc>`);
     expect(body.match(/<url>/g)).toHaveLength(4);
     expect(body).not.toContain("<lastmod>");
@@ -81,6 +90,38 @@ describe("sitemap route", () => {
     );
   });
 
+  it("uses project updates for the project pages and homepage lastmod", async () => {
+    const project = await createProject({ slug: "divanhana" });
+    const updatedAt = new Date("2026-05-05T10:00:00.000Z");
+
+    await prisma.project.update({ where: { id: project.id }, data: { updatedAt } });
+
+    const response = await sitemapLoader();
+    const body = await response.text();
+
+    for (const path of [href("/"), projectsHref(), projectHref("divanhana")]) {
+      expect(body).toContain(
+        `<loc>${env().APP_URL}${path}</loc><lastmod>${updatedAt.toISOString()}</lastmod>`,
+      );
+    }
+  });
+
+  it("uses guide updates for the guide pages and homepage lastmod", async () => {
+    const guide = await createGuide({ slug: "akika" });
+    const updatedAt = new Date("2026-05-06T10:00:00.000Z");
+
+    await prisma.guide.update({ where: { id: guide.id }, data: { updatedAt } });
+
+    const response = await sitemapLoader();
+    const body = await response.text();
+
+    for (const path of [href("/"), qaListHref(), guideHref("akika")]) {
+      expect(body).toContain(
+        `<loc>${env().APP_URL}${path}</loc><lastmod>${updatedAt.toISOString()}</lastmod>`,
+      );
+    }
+  });
+
   it("includes image sitemap entries for published post images", async () => {
     const { user } = await createUser();
     const post = await createPost({
@@ -133,7 +174,7 @@ describe("sitemap route", () => {
     const body = await response.text();
 
     expect(body).toContain(
-      `<loc>${env().APP_URL}${href("/pitanja-i-odgovori")}</loc><lastmod>${newestAnsweredAt.toISOString()}</lastmod>`,
+      `<loc>${env().APP_URL}${href("/vodic")}</loc><lastmod>${newestAnsweredAt.toISOString()}</lastmod>`,
     );
     expect(body).toContain(
       `<loc>${env().APP_URL}${qaQuestionHref(newest.id)}</loc><lastmod>${newestAnsweredAt.toISOString()}</lastmod>`,

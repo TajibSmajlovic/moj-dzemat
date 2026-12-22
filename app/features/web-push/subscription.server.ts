@@ -12,10 +12,9 @@ import {
   type StoredPushSubscription,
 } from "#app/features/web-push/crypto.server";
 import { cancelDeliveries } from "#app/features/web-push/notification.server";
+import { categories, type Preferences } from "#app/features/web-push/preferences";
+import { remindersEnabled } from "#app/features/web-push/reminder-clock.server";
 import { prisma } from "#app/server/db.server";
-import { env } from "#app/server/env.server";
-
-import { categories, type Preferences } from "./preferences";
 
 const WEB_PUSH_REQUEST_LIMIT = 16 * 1024;
 const DNS_TIMEOUT_MS = 5000;
@@ -270,7 +269,7 @@ export async function upsertPushSubscription(
     } else if (mode === "sync") throw new Response(null, { status: 404 });
     const preferences = typeof mode === "string" ? undefined : mode;
 
-    if (preferences?.reminders && !existing?.reminders && !env().REMINDER_WAKE_SECRET) {
+    if (preferences?.reminders && !existing?.reminders && !remindersEnabled()) {
       throw new Response(null, { status: 400 });
     }
 

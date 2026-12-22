@@ -22,7 +22,8 @@ them; everyone can read published posts without an account.
   has no playback controls.
 - The homepage previews six posts. Older posts remain available in the archive.
   Below them come the [projects](projects.md#public-pages) editors selected, the
-  [upcoming list](#event-times) and the Q&A preview.
+  [upcoming list](#event-times) and the [guides with the latest
+  answers](guides.md#public-pages).
 - A post card crops its photo to fill the full width. A portrait obituary poster
   stays whole, because cropping it could hide the name. The post page always
   shows the whole poster.

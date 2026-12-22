@@ -53,6 +53,7 @@ export async function claimDueReminders<T>(
       day,
       yearly: row.recursYearly,
       message: row.reminderMessage ?? formatYmdLong(day),
+      path: `/?datum=${row.id}&dan=${day}#vazan-datum`,
       due,
     };
 

@@ -45,9 +45,12 @@ in [docs/architecture/boundaries.md](docs/architecture/boundaries.md). Run
   public display.
 - `projects` owns project pages, confirmed amounts and their history, payment
   details, phases, and project photos. Its news are linked posts.
+- `guides` owns short instructions, the prepared texts, and which contacts each one shows.
+- `prayer-times` owns the times the mosque decides and when each one is shown.
 - `qa` owns anonymous question submission, moderation, answers, and public display.
 - `auth` owns admin sessions, login, password reset, and authorization context.
-- `announcements`, `important-dates`, and `contact` own their public and admin data.
+- `contact` owns the contact page and the contacts that guides choose from.
+- `announcements` and `important-dates` own their public and admin data.
 - `pwa` owns installation, service workers, offline post snapshots, and recovery.
 - `web-push` owns subscriptions, encrypted delivery state, retries, dispatch, and
   the reminder clock that claims due reminders of important dates and post

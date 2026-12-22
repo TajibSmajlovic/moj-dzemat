@@ -108,7 +108,7 @@ describe("project visibility", () => {
       const photo = await prisma.projectImage.findFirstOrThrow();
 
       expect(home.projects).toEqual([]);
-      expect(layout.showProjects).toBe(false);
+      expect(layout.navigation.showProjects).toBe(false);
       expect(addresses).not.toContain("/projekti");
       expect(addresses).toContain(`/objave/${linked.slug}`);
       await expect(
@@ -150,7 +150,7 @@ describe("project visibility", () => {
     const response = await callLoader(photoLoader, { url: testUrl("/"), params: { id: photo.id } });
 
     expect(home.projects.map(({ slug }) => slug)).toEqual([shown.slug]);
-    expect(layout.showProjects).toBe(true);
+    expect(layout.navigation.showProjects).toBe(true);
     expect(await sitemap()).toContain(`/projekti/${shown.slug}`);
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
   });

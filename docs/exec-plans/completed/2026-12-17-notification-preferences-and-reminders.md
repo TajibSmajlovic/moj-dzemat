@@ -159,8 +159,8 @@ unknown. Promise deduplication of queued work, never exactly-once screen display
   The updated worker must answer the old handshake too. Only expose new opt-ins
   after verifying the **active** worker supports the new payload. Verify both
   worker generations during rollout.
-- Use a strict payload variant per category. Derive the new target from validated
-  ids instead of accepting arbitrary links. Route date taps to the matching
+- Keep one payload format. The server sends the target path, and the worker opens
+  only a post or the exact homepage address of a banner or a date. Route date taps to the matching
   homepage row and announcement taps to the active banner. Provide a readable
   full message on arrival even when the usual layout truncates it. If the item
   has disappeared, return to the public homepage without showing stale text.

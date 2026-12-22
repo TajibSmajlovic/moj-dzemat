@@ -9,7 +9,7 @@ import {
   recordFirstPublicationDecision,
   type PublicationDecision,
 } from "#app/features/web-push/post-publication.server";
-import { getSiteYmd } from "#app/lib/date";
+import { siteDayOf } from "#app/lib/date";
 
 const NOTICE_EXCERPT_CHARS = 140;
 
@@ -30,7 +30,7 @@ export async function announcePublication(
       events: { select: postEventSelect },
     },
   });
-  const nextEvent = toPostEvents(post.events).find(({ day }) => day >= getSiteYmd(now));
+  const nextEvent = toPostEvents(post.events).find(({ day }) => day >= siteDayOf(now));
   const obituary = post.type === ("smrtovnica" satisfies PostTypeValue);
 
   return recordFirstPublicationDecision(

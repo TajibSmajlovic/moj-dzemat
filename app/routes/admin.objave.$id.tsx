@@ -70,8 +70,8 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   const id = requireId(params.id);
   const [post, notification, projects] = await Promise.all([
     prisma.post.findUnique({ where: { id }, select: POST_FORM_SELECT }),
-    prisma.pushNotification.findUnique({
-      where: { decisionKey: "posts:" + id },
+    prisma.pushNotification.findFirst({
+      where: { source: "post", sourceId: id },
       select: { id: true },
     }),
     getProjectOptions(),

@@ -1,10 +1,12 @@
+import type { Prisma } from "#generated/prisma/client";
+
 import { toPublicCommunityInfo, type CommunityInfoRecord } from "#app/features/contact/contact";
-import type { CommunityInfoFormValues } from "#app/features/contact/contact-schema";
+import type { ContactSectionValues } from "#app/features/contact/contact-schema";
 import { MINUTE_MS } from "#app/lib/time";
 import { prisma } from "#app/server/db.server";
 
 /**
-   Singleton community contact / about record.
+   Singleton community contact / about record, together with the contacts.
 
    Public pages read through a short in-process cache with explicit
    invalidation on admin save — same contract as the announcement strip.
@@ -13,18 +15,12 @@ import { prisma } from "#app/server/db.server";
 
 export const COMMUNITY_INFO_ID = "default";
 
-const EMPTY_COMMUNITY_INFO: CommunityInfoRecord = {
+const EMPTY_COMMUNITY_INFO: Omit<CommunityInfoRecord, "contacts"> = {
   showAbout: true,
   showContact: true,
-  showImam: true,
-  showBoard: true,
   showBank: true,
   showLocation: true,
   aboutText: null,
-  imamName: null,
-  imamPhone: null,
-  imamEmail: null,
-  contactPhone: null,
   contactEmail: null,
   officeHours: null,
   bankAccount: null,
@@ -32,22 +28,15 @@ const EMPTY_COMMUNITY_INFO: CommunityInfoRecord = {
   bankName: null,
   bankSwift: null,
   bankNote: null,
-  boardNote: null,
   updatedAt: new Date(0),
 };
 
 const communityInfoSelect = {
   showAbout: true,
   showContact: true,
-  showImam: true,
-  showBoard: true,
   showBank: true,
   showLocation: true,
   aboutText: true,
-  imamName: true,
-  imamPhone: true,
-  imamEmail: true,
-  contactPhone: true,
   contactEmail: true,
   officeHours: true,
   bankAccount: true,
@@ -55,9 +44,23 @@ const communityInfoSelect = {
   bankName: true,
   bankSwift: true,
   bankNote: true,
-  boardNote: true,
   updatedAt: true,
-} as const;
+} satisfies Prisma.CommunityInfoSelect;
+
+export const contactSelect = {
+  id: true,
+  role: true,
+  name: true,
+  phone: true,
+  email: true,
+  note: true,
+  onContactPage: true,
+} satisfies Prisma.ContactSelect;
+
+export const contactsInOrder = [
+  { position: "asc" },
+  { createdAt: "asc" },
+] satisfies Prisma.ContactOrderByWithRelationInput[];
 
 type CacheEntry = {
   value: CommunityInfoRecord;
@@ -68,12 +71,15 @@ const TTL_MS = 5 * MINUTE_MS;
 let cache: CacheEntry | null = null;
 
 async function fetchCommunityInfo(): Promise<CommunityInfoRecord> {
-  const row = await prisma.communityInfo.findUnique({
-    where: { id: COMMUNITY_INFO_ID },
-    select: communityInfoSelect,
-  });
+  const [row, contacts] = await Promise.all([
+    prisma.communityInfo.findUnique({
+      where: { id: COMMUNITY_INFO_ID },
+      select: communityInfoSelect,
+    }),
+    prisma.contact.findMany({ orderBy: contactsInOrder, select: contactSelect }),
+  ]);
 
-  return row ?? EMPTY_COMMUNITY_INFO;
+  return { ...(row ?? EMPTY_COMMUNITY_INFO), contacts };
 }
 
 export async function getCommunityInfo(): Promise<CommunityInfoRecord> {
@@ -98,22 +104,12 @@ export function invalidateCommunityInfo(): void {
   cache = null;
 }
 
-export async function saveCommunityInfo(
-  values: CommunityInfoFormValues,
-): Promise<CommunityInfoRecord> {
-  const row = await prisma.communityInfo.upsert({
+/** Saves one part of the contact page and leaves the others as they are. */
+export async function saveContactSection(values: ContactSectionValues): Promise<void> {
+  await prisma.communityInfo.upsert({
     where: { id: COMMUNITY_INFO_ID },
-    create: {
-      id: COMMUNITY_INFO_ID,
-      ...values,
-    },
+    create: { id: COMMUNITY_INFO_ID, ...values },
     update: values,
-    select: communityInfoSelect,
   });
-
   invalidateCommunityInfo();
-
-  return row;
 }
-
-export { type CommunityInfoRecord } from "#app/features/contact/contact";

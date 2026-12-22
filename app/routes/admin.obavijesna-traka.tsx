@@ -219,6 +219,7 @@ async function saveAnnouncement(
           source: "announcement",
           id: saved.id,
           message: announcementAlertText(saved.message),
+          path: `/?obavijest=${saved.id}`,
         },
         now,
       )
@@ -285,8 +286,7 @@ async function handleUpsert(
     return data({ result: submission.reply() }, { status: 400 });
   }
 
-  const { message, isActive } = submission.value;
-  const notify = submission.value.notify === "on";
+  const { message, isActive, notify } = submission.value;
   const updating = intent === AnnouncementIntents.Update;
   const id = updating ? requireId(formData.get("id")) : createIdFrom(formData);
   const problem = notify ? alertProblem(isActive, id) : null;

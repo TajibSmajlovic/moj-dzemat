@@ -9,7 +9,7 @@ import {
 } from "#app/features/contact/contact.server";
 import { prisma } from "#app/server/db.server";
 
-import { createCommunityInfo } from "../../factories";
+import { createCommunityInfo, createContact } from "../../factories";
 
 describe("contact.server", () => {
   beforeEach(() => {
@@ -20,7 +20,7 @@ describe("contact.server", () => {
     const info = await getCommunityInfo();
 
     expect(communityInfoHasContent(info)).toBe(false);
-    expect(info.contactPhone).toBeNull();
+    expect(info.contacts).toEqual([]);
     expect(info.bankAccount).toBeNull();
     expect(info.showLocation).toBe(true);
   });
@@ -53,18 +53,17 @@ describe("contact.server", () => {
     await createCommunityInfo({
       showAbout: false,
       showContact: false,
-      showImam: false,
-      showBoard: false,
       showBank: false,
     });
+    await createContact({ email: "imam@example.com", onContactPage: false });
 
     const storedInfo = await getCommunityInfo();
     const publicInfo = await getPublicCommunityInfo();
 
     expect(storedInfo.aboutText).toBe("Test džemat.");
-    expect(storedInfo.imamEmail).toBe("imam@example.com");
+    expect(storedInfo.contacts).toMatchObject([{ email: "imam@example.com" }]);
     expect(publicInfo.aboutText).toBeNull();
-    expect(publicInfo.imamEmail).toBeNull();
+    expect(publicInfo.contacts).toEqual([]);
     expect(publicInfo.contactEmail).toBeNull();
     expect(publicInfo.bankAccount).toBeNull();
     expect(communityInfoHasContent(publicInfo)).toBe(false);

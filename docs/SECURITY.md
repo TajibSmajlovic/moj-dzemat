@@ -78,11 +78,13 @@ test-only flags. Environment validation rejects them when enabled in production.
 - Each uploaded image is limited to 15 MiB, checked by content signature,
   decoded with Sharp, orientation-normalized, metadata-stripped, resized to a
   2000 pixel maximum edge, and re-encoded as WebP.
-- Post and project bodies are sanitized on write to the editor's supported tags and
+- Post, project, and guide bodies are sanitized on write to the editor's supported tags and
   text-alignment styles. Links may be relative or use `http`, `https`, or
   `mailto`; protocol-relative URLs and other explicit schemes are rejected.
-- Public queries select only published posts, published projects, and answered,
-  non-hidden questions.
+- Public queries select only published posts, published projects, published guides,
+  and answered, non-hidden questions.
+- Phone numbers in guides are entered by editors after the person agrees. They
+  never appear in code, prepared texts, or fixtures.
 - Payment details of a project live in their own table and reach visitors only
   through `app/features/projects/project-contributions.ts`, while the project is
   published and collecting.

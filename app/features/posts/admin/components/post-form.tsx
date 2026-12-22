@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef, useState, type Dispatch, type ReactNode 
 import { Link, useFetcher } from "react-router";
 
 import {
+  FormProvider,
   getFormProps,
   getInputProps,
   getSelectProps,
@@ -14,9 +15,10 @@ import { Eye, ScanText, Trash2 } from "lucide-react";
 import { EditorForm } from "#app/components/forms/editor-form";
 import { FieldFrame } from "#app/components/forms/field-frame";
 import { FormActions } from "#app/components/forms/form-actions";
-import { RichTextField } from "#app/components/forms/rich-text-field";
+import { focusRichTextError, RichTextField } from "#app/components/forms/rich-text-field";
 import { SelectField } from "#app/components/forms/select-field";
 import { useEarlyEdit } from "#app/components/forms/use-early-edit";
+import { useOwnField } from "#app/components/forms/use-own-field";
 import { Alert, AlertDescription } from "#app/components/ui/alert";
 import { Button } from "#app/components/ui/button";
 import { ConfirmAction } from "#app/components/ui/confirm-action";
@@ -194,58 +196,60 @@ export function PostForm({
           </Alert>
         ) : null}
 
-        <PostFormLayout
-          photosFirst={images.obituaryLayout}
-          photos={images.section}
-          videos={<VideosSection videos={post?.videos} />}
-          settings={
-            <>
-              {projects.length > 0 ? (
-                <ProjectField
-                  field={fields.projectId}
-                  projects={projects}
+        <FormProvider context={form.context}>
+          <PostFormLayout
+            photosFirst={images.obituaryLayout}
+            photos={images.section}
+            videos={<VideosSection videos={post?.videos} />}
+            settings={
+              <>
+                {projects.length > 0 ? (
+                  <ProjectField
+                    field={fields.projectId}
+                    projects={projects}
+                    draft={draft}
+                    onChange={(projectId) =>
+                      dispatch({ kind: "project-changed", projectId, context: templateContext })
+                    }
+                  />
+                ) : null}
+                <PostFlags
+                  post={post}
                   draft={draft}
-                  onChange={(projectId) =>
-                    dispatch({ kind: "project-changed", projectId, context: templateContext })
-                  }
+                  dispatch={dispatch}
+                  webPushEnabled={webPushEnabled}
+                  notificationDecisionRecorded={notificationDecisionRecorded}
+                  highlightErrors={{
+                    featured: fields.featuredUntil.errors,
+                    pinned: fields.pinnedUntil.errors,
+                  }}
                 />
-              ) : null}
-              <PostFlags
-                post={post}
-                draft={draft}
-                dispatch={dispatch}
-                webPushEnabled={webPushEnabled}
-                notificationDecisionRecorded={notificationDecisionRecorded}
-                highlightErrors={{
-                  featured: fields.featuredUntil.errors,
-                  pinned: fields.pinnedUntil.errors,
-                }}
-              />
-            </>
-          }
-        >
-          <TitleField field={fields.title} draft={draft} dispatch={dispatch} />
-          <SlugField field={fields.slug} draft={draft} dispatch={dispatch} isEdit={isEdit} />
-          <TypeField field={fields.type} type={draft.type} onChange={changeType} />
+              </>
+            }
+          >
+            <TitleField field={fields.title} draft={draft} dispatch={dispatch} />
+            <SlugField field={fields.slug} draft={draft} dispatch={dispatch} isEdit={isEdit} />
+            <TypeField field={fields.type} type={draft.type} onChange={changeType} />
 
-          <PostEventsSection
-            form={form}
-            field={fields.events}
-            canSchedule={canScheduleReminders}
-            published={draft.publish.value}
-          />
+            <PostEventsSection
+              form={form}
+              field={fields.events}
+              canSchedule={canScheduleReminders}
+              published={draft.publish.value}
+            />
 
-          <RichTextField
-            id={fields.body.id}
-            name={fields.body.name}
-            label="Tekst"
-            errorId={fields.body.errorId}
-            errors={fields.body.errors}
-            value={draft.body.value}
-            onEdit={(value) => dispatch({ kind: "body-edited", value })}
-            placeholder="Počnite pisati tekst objave…"
-          />
-        </PostFormLayout>
+            <RichTextField
+              id={fields.body.id}
+              name={fields.body.name}
+              label="Tekst"
+              errorId={fields.body.errorId}
+              errors={fields.body.errors}
+              value={draft.body.value}
+              onEdit={(value) => dispatch({ kind: "body-edited", value })}
+              placeholder="Počnite pisati tekst objave…"
+            />
+          </PostFormLayout>
+        </FormProvider>
       </div>
 
       <PostFormActions
@@ -349,10 +353,7 @@ function usePostForm(post: SavedPost | undefined, lastResult: PostFormProps["las
     onValidate({ form, formData }) {
       const submission = parseWithZod(formData, { schema: PostFormSchema });
 
-      // Conform can focus native inputs, but the HTML field is hidden behind Tiptap.
-      if (submission.status === "error" && Object.keys(submission.error ?? {})[0] === "body") {
-        form.querySelector<HTMLElement>('[contenteditable="true"]')?.focus();
-      }
+      focusRichTextError(form, "body", submission);
 
       return submission;
     },
@@ -546,7 +547,7 @@ function TranscribeControl({
 }
 
 function TitleField({
-  field,
+  field: formField,
   draft,
   dispatch,
 }: {
@@ -554,6 +555,7 @@ function TitleField({
   draft: PostDraft;
   dispatch: DraftDispatch;
 }) {
+  const field = useOwnField(formField);
   const { defaultValue, ...inputProps } = getInputProps(field, { type: "text" });
   const noteId = `${field.id}-from-image`;
   const fromImage = draft.title.origin === "image";
@@ -594,7 +596,7 @@ function TitleField({
    when the editor types a new one.
  */
 function SlugField({
-  field,
+  field: formField,
   draft,
   dispatch,
   isEdit,
@@ -604,6 +606,7 @@ function SlugField({
   dispatch: DraftDispatch;
   isEdit: boolean;
 }) {
+  const field = useOwnField(formField);
   const { defaultValue, ...inputProps } = getInputProps(field, { type: "text" });
   const slug = draftSlug(draft);
   const noteId = `${field.id}-from-image`;
@@ -655,7 +658,7 @@ function SlugField({
 }
 
 function TypeField({
-  field,
+  field: formField,
   type,
   onChange,
 }: {
@@ -663,6 +666,7 @@ function TypeField({
   type: PostTypeValue;
   onChange: (type: PostTypeValue) => void;
 }) {
+  const field = useOwnField(formField);
   const { defaultValue, ...selectProps } = getSelectProps(field);
 
   const changeType = (value: string) => {
@@ -692,7 +696,7 @@ function TypeField({
 }
 
 function ProjectField({
-  field,
+  field: formField,
   projects,
   draft,
   onChange,
@@ -702,6 +706,7 @@ function ProjectField({
   draft: PostDraft;
   onChange: (projectId: string | null) => void;
 }) {
+  const field = useOwnField(formField);
   const { defaultValue, ...selectProps } = getSelectProps(field);
   const value = draft.projectId ?? "";
   const changeProject = (id: string) => onChange(id || null);
@@ -765,7 +770,7 @@ function PostFormActions({
     draft.notify.value;
 
   return (
-    <FormActions sticky className="flex-wrap gap-1.5 px-2 py-2 sm:px-4 sm:py-3">
+    <FormActions className="gap-1.5 px-2 py-2 sm:px-4 sm:py-3">
       <p
         id="post-submit-note"
         role="status"
@@ -815,28 +820,6 @@ function SavedImages({ postId, images }: { postId: string; images: PostFormImage
   );
 }
 
-function ImageAltTextarea({
-  defaultValue,
-  id,
-  name,
-}: {
-  defaultValue?: string | null;
-  id: string;
-  name: string;
-}) {
-  return (
-    <Textarea
-      id={id}
-      name={name}
-      defaultValue={defaultValue ?? ""}
-      maxLength={MAX_IMAGE_ALT_TEXT_LENGTH}
-      rows={2}
-      placeholder="Kratak opis slike"
-      className="resize-none px-2 py-1.5 text-xs leading-relaxed"
-    />
-  );
-}
-
 type ExistingImageProps = {
   postId: string;
   image: PostFormImage;
@@ -871,10 +854,14 @@ function ExistingImage({ postId, image }: ExistingImageProps) {
           <Label htmlFor={altInputId} className="text-xs">
             Opis slike
           </Label>
-          <ImageAltTextarea
+          <Textarea
             id={altInputId}
             name={`imageAltText:${imageId}`}
             defaultValue={image.altText ?? ""}
+            maxLength={MAX_IMAGE_ALT_TEXT_LENGTH}
+            rows={2}
+            placeholder="Kratak opis slike"
+            className="resize-none px-2 py-1.5 text-xs leading-relaxed"
           />
         </div>
 

@@ -7,7 +7,7 @@ import { ContactPageContent } from "#app/features/contact/components/contact-pag
 import { UpcomingHomeSection } from "#app/features/important-dates/components/upcoming-home-section";
 import type { UpcomingEntry } from "#app/features/important-dates/upcoming";
 
-import { announcement, contact } from "../fixtures/content";
+import { announcement, communityInfo } from "../fixtures/content";
 const meta = { title: "Public/Community" } satisfies Meta;
 
 export default meta;
@@ -97,18 +97,16 @@ export const ManyUpcoming: StoryObj = {
     await expect(canvas.getByText("Važan datum 8")).toBeVisible();
   },
 };
-export const ContactPreview: StoryObj = { render: () => <ContactHomeTeaser info={contact} /> };
+export const ContactPreview: StoryObj = {
+  render: () => <ContactHomeTeaser info={communityInfo} />,
+};
 export const ContactDetails: StoryObj = {
-  render: () => (
-    <ContactPageContent
-      info={{ ...contact, showLocation: true, contactPhone: "+387 00 000 000" }}
-    />
-  ),
+  render: () => <ContactPageContent info={{ ...communityInfo, showLocation: true }} />,
 };
 export const MinimalContact: StoryObj = {
   render: () => (
     <ContactPageContent
-      info={{ ...contact, showAbout: false, showBank: false, showImam: false, showBoard: false }}
+      info={{ ...communityInfo, showAbout: false, showBank: false, contacts: [] }}
     />
   ),
 };

@@ -5,6 +5,7 @@ import { Sparkles, type LucideIcon } from "lucide-react";
 import { motion } from "motion/react";
 
 import { FilterLink } from "#app/components/filter-link";
+import { POST_TYPE_PARAM } from "#app/features/posts/post-routes";
 import {
   POST_TYPES,
   POST_TYPE_ICON,
@@ -90,7 +91,7 @@ export function PostFilter({ active, destination = "home" }: PostFilterProps) {
         <div className="flex w-max min-w-full gap-2">
           {tabs.map((tab) => {
             const targetHref =
-              tab.value === "all" ? basePath : `${basePath}?vrsta=${encodeURIComponent(tab.value)}`;
+              tab.value === "all" ? basePath : `${basePath}?${POST_TYPE_PARAM}=${tab.value}`;
             const isActive = active === tab.value;
             const { Icon } = tab;
 

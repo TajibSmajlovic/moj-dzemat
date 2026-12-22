@@ -23,6 +23,8 @@ export function isPublicPathname(pathname: string): boolean {
     pathname.startsWith("/projekti/") ||
     pathname === "/kontakt" ||
     pathname === "/obavijesti" ||
+    pathname === "/vodic" ||
+    pathname.startsWith("/vodic/") ||
     pathname === "/pitanja-i-odgovori" ||
     pathname.startsWith("/pitanja-i-odgovori/")
   );

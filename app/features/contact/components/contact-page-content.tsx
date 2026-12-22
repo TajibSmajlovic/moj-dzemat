@@ -1,32 +1,28 @@
 import type { ComponentType } from "react";
 
-import { Building2, Clock3, Landmark, Mail, Navigation, Phone, UserRound } from "lucide-react";
+import { Clock3, ContactRound, Landmark, Mail, Navigation, Phone } from "lucide-react";
 import { motion } from "motion/react";
 
 import { CopyButton } from "#app/components/copy-button";
 import { Button } from "#app/components/ui/button";
-import type { CommunityInfoRecord } from "#app/features/contact/contact";
+import type { CommunityInfoRecord, ContactRecord } from "#app/features/contact/contact";
 import { bankAccountLabel, formatBankAccount } from "#app/lib/bank-account";
 import { DZEMAT_LOCATION } from "#app/lib/maps";
 import { sectionReveal, softFade, useEntranceMotion } from "#app/lib/motion";
+import { telHref } from "#app/lib/phone";
 import { useSuppressPublicRouteMotion } from "#app/platform/view-transitions/public-view-transition-provider";
 
 type ContactPageContentProps = {
   info: CommunityInfoRecord;
 };
 
-function telHref(phone: string): string {
-  return `tel:${phone.replaceAll(/[^\d+]/g, "")}`;
-}
-
 export function ContactPageContent({ info }: ContactPageContentProps) {
   const suppressRouteMotion = useSuppressPublicRouteMotion();
   const softFadeMotion = useEntranceMotion(softFade, suppressRouteMotion);
   const sectionRevealMotion = useEntranceMotion(sectionReveal, suppressRouteMotion);
 
-  const hasContact =
-    info.showContact && hasValue(info.contactPhone, info.contactEmail, info.officeHours);
-  const hasLeadership = hasImam(info) || hasBoard(info);
+  const hasContact = info.showContact && hasValue(info.contactEmail, info.officeHours);
+  const hasPeople = info.contacts.length > 0;
   const hasBank =
     info.showBank &&
     hasValue(info.bankAccount, info.bankBeneficiary, info.bankName, info.bankSwift, info.bankNote);
@@ -66,13 +62,10 @@ export function ContactPageContent({ info }: ContactPageContentProps) {
         </div>
       </motion.header>
 
-      {hasContact || hasLeadership ? (
+      {hasContact || hasPeople ? (
         <div className="grid min-w-0 gap-6 lg:grid-cols-2">
           {hasContact ? <ContactDetails info={info} motionProps={sectionRevealMotion} /> : null}
-
-          {hasLeadership ? (
-            <LeadershipDetails info={info} motionProps={sectionRevealMotion} />
-          ) : null}
+          {hasPeople ? <People info={info} motionProps={sectionRevealMotion} /> : null}
         </div>
       ) : null}
 
@@ -85,25 +78,27 @@ const shortcutClass =
   "group/shortcut min-h-11 rounded-full max-sm:h-auto max-sm:whitespace-normal max-sm:wrap-anywhere max-sm:not-only:min-h-16 max-sm:not-only:flex-col max-sm:not-only:gap-1 max-sm:not-only:rounded-2xl max-sm:has-[>svg]:px-1";
 
 function ContactShortcuts({ info }: ContactPageContentProps) {
-  const phone = info.showContact ? info.contactPhone : null;
+  const firstWithPhone = info.contacts.find(({ phone }) => phone);
   const email = info.showContact ? info.contactEmail : null;
   const directions = info.showLocation ? DZEMAT_LOCATION?.directionsUrl : null;
 
-  if (!hasValue(phone, email, directions ?? null)) return null;
+  if (!firstWithPhone && !hasValue(email, directions ?? null)) return null;
 
   return (
     <div className="mt-4 grid auto-cols-fr grid-flow-col gap-2 sm:flex sm:flex-wrap">
-      {phone && <PhoneShortcut phone={phone} />}
+      {firstWithPhone?.phone && (
+        <PhoneShortcut role={firstWithPhone.role} phone={firstWithPhone.phone} />
+      )}
       {email && <EmailShortcut email={email} />}
       {directions && <DirectionsShortcut url={directions} />}
     </div>
   );
 }
 
-function PhoneShortcut({ phone }: { phone: string }) {
+function PhoneShortcut({ role, phone }: { role: string; phone: string }) {
   return (
     <Button asChild variant="outline" className={shortcutClass}>
-      <a href={telHref(phone)}>
+      <a href={telHref(phone)} aria-label={`Pozovi: ${role}`}>
         <Phone aria-hidden="true" className="size-5 sm:size-4" />
         Pozovi
       </a>
@@ -146,14 +141,6 @@ function hasValue(...values: (string | null)[]): boolean {
   return values.some(Boolean);
 }
 
-function hasImam(info: CommunityInfoRecord): boolean {
-  return info.showImam && hasValue(info.imamName, info.imamPhone, info.imamEmail);
-}
-
-function hasBoard(info: CommunityInfoRecord): boolean {
-  return info.showBoard && hasValue(info.boardNote);
-}
-
 function ContactDetails({ info, motionProps }: ContactSectionProps) {
   return (
     <motion.section
@@ -165,18 +152,10 @@ function ContactDetails({ info, motionProps }: ContactSectionProps) {
         id="contact-details-heading"
         eyebrow="Brzi kontakt"
         title="Kontaktirajte nas"
-        description="Pozovite nas, pošaljite e-mail ili provjerite prijemno vrijeme."
+        description="Pošaljite e-mail ili provjerite prijemno vrijeme."
       />
 
       <address className="border-border/60 mt-5 min-w-0 divide-y overflow-hidden rounded-xl border not-italic">
-        {info.contactPhone ? (
-          <ContactRow
-            icon={Phone}
-            label="Telefon"
-            value={info.contactPhone}
-            href={telHref(info.contactPhone)}
-          />
-        ) : null}
         {info.contactEmail ? (
           <ContactRow
             icon={Mail}
@@ -193,7 +172,7 @@ function ContactDetails({ info, motionProps }: ContactSectionProps) {
   );
 }
 
-function LeadershipDetails({ info, motionProps }: ContactSectionProps) {
+function People({ info, motionProps }: ContactSectionProps) {
   return (
     <motion.section
       aria-labelledby="contact-people-heading"
@@ -204,24 +183,14 @@ function LeadershipDetails({ info, motionProps }: ContactSectionProps) {
         id="contact-people-heading"
         eyebrow="Džematska zajednica"
         title="Kome se možete obratiti"
-        description="Javno dostupni podaci imama i džematskog odbora."
+        description="Javno dostupni kontakti našeg džemata."
       />
 
-      <div className="mt-5 space-y-4">
-        {hasImam(info) ? <ImamCard info={info} /> : null}
-
-        {hasBoard(info) ? (
-          <div className="bg-muted/35 border-border/60 rounded-xl border p-4">
-            <div className="text-foreground flex items-center gap-2 text-sm font-semibold">
-              <Building2 className="text-primary h-4 w-4" aria-hidden="true" />
-              Džematski odbor
-            </div>
-            <p className="text-muted-foreground mt-2 text-sm leading-6 text-pretty whitespace-pre-line">
-              {info.boardNote}
-            </p>
-          </div>
-        ) : null}
-      </div>
+      <ul className="mt-5 space-y-4">
+        {info.contacts.map((contact) => (
+          <PersonCard key={contact.id} contact={contact} />
+        ))}
+      </ul>
     </motion.section>
   );
 }
@@ -288,43 +257,43 @@ function ContactRow({
   );
 }
 
-function ImamCard({ info }: { info: CommunityInfoRecord }) {
+function PersonCard({ contact }: { contact: ContactRecord }) {
+  const { role, name, phone, email, note } = contact;
+
   return (
-    <div className="bg-primary/4 border-primary/15 min-w-0 rounded-xl border p-4">
-      <div className="flex items-start gap-3">
-        <div className="bg-primary/10 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-full">
-          <UserRound className="h-5 w-5" aria-hidden="true" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-muted-foreground text-xs font-medium">Imam džemata</p>
-          <p className="font-display text-foreground mt-0.5 text-lg font-semibold wrap-anywhere">
-            {info.imamName ?? "Imam"}
-          </p>
-          <div className="mt-1 flex min-w-0 flex-col">
-            {info.imamPhone ? (
-              <a
-                href={telHref(info.imamPhone)}
-                className="text-primary hover:text-primary/80 inline-flex min-h-7 max-w-full items-center gap-2 text-sm font-medium wrap-anywhere"
-              >
-                <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-                {info.imamPhone}
-              </a>
-            ) : null}
-            {info.imamEmail ? (
-              <a
-                href={`mailto:${info.imamEmail}`}
-                className="text-primary hover:text-primary/80 inline-flex min-h-7 max-w-full items-center gap-2 text-sm font-medium wrap-anywhere"
-              >
-                <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                {info.imamEmail}
-              </a>
-            ) : null}
-          </div>
-        </div>
+    <li className="bg-primary/4 border-primary/15 flex min-w-0 items-start gap-3 rounded-xl border p-4">
+      <div className="bg-primary/10 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-full">
+        <ContactRound className="h-5 w-5" aria-hidden="true" />
       </div>
-    </div>
+      <div className="min-w-0 flex-1 wrap-anywhere">
+        {name ? <p className="text-muted-foreground text-xs font-medium">{role}</p> : null}
+        <p className="font-display text-foreground mt-0.5 text-lg font-semibold">{name ?? role}</p>
+        <div className="mt-1 flex min-w-0 flex-col">
+          {phone ? (
+            <a href={telHref(phone)} className={personLinkClass}>
+              <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {phone}
+            </a>
+          ) : null}
+          {email ? (
+            <a href={`mailto:${email}`} className={personLinkClass}>
+              <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {email}
+            </a>
+          ) : null}
+        </div>
+        {note ? (
+          <p className="text-muted-foreground mt-1 text-sm leading-6 text-pretty whitespace-pre-line">
+            {note}
+          </p>
+        ) : null}
+      </div>
+    </li>
   );
 }
+
+const personLinkClass =
+  "text-primary hover:text-primary/80 inline-flex min-h-7 max-w-full items-center gap-2 text-sm font-medium";
 
 function BankDetails({
   info,

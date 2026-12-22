@@ -98,8 +98,13 @@ function longCalendarDate({
   return monthName ? `${day}. ${monthName} ${year}.` : "";
 }
 
-export function pad2(n: number): string {
+function pad2(n: number): string {
   return String(n).padStart(2, "0");
+}
+
+/** Minutes after midnight as a clock time: 545 -> "09:05". */
+export function clockLabel(minute: number): string {
+  return `${pad2(Math.floor(minute / 60))}:${pad2(minute % 60)}`;
 }
 
 export function formatDateLong(value: Date | string | number): string {
@@ -195,16 +200,14 @@ export function isValidYmd(value: unknown): value is string {
 
 // Today's calendar day in the site timezone, as "YYYY-MM-DD".
 export function getTodayYmd(): string {
-  return getSiteYmd(new Date());
+  return siteDayOf(new Date());
 }
 
-// The site-timezone calendar day of an instant, as "YYYY-MM-DD".
-export function getSiteYmd(value: Date): string {
-  const ymd = getSiteCalendarYmd(value);
+/** The calendar day of a moment in the site timezone, as "YYYY-MM-DD". */
+export function siteDayOf(moment: Date): string {
+  const ymd = getSiteCalendarYmd(moment);
 
-  if (!ymd) return ""; // unreachable for a valid Date
-
-  return `${ymd.year}-${pad2(ymd.month)}-${pad2(ymd.day)}`;
+  return ymd ? `${ymd.year}-${pad2(ymd.month)}-${pad2(ymd.day)}` : "";
 }
 
 // "2026-06-16" -> "16. jun 2026." (matches formatDateLong output style).
@@ -284,6 +287,11 @@ export function dateToYmd(value: Date | string | number): string {
   return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
 }
 
+// Whether a stored calendar day is after today in the site timezone.
+export function isFutureDay(day: Date): boolean {
+  return dateToYmd(day) > getTodayYmd();
+}
+
 // Calendar arithmetic on "YYYY-MM-DD". UTC days have no clock changes.
 export function addDaysToYmd(ymd: string, days: number): string {
   const date = ymdToUtcDate(ymd);
@@ -320,6 +328,22 @@ export function siteInstant(ymd: string, minute: number): Date {
   const guess = wallClock - siteOffsetMs(wallClock);
 
   return new Date(wallClock - siteOffsetMs(guess));
+}
+
+/** Whether clocks in the site timezone are moved forward at noon on `ymd`. */
+export function isSummerTime(ymd: string): boolean {
+  return noonOffsetMs(ymd) > noonOffsetMs(`${ymd.slice(0, 4)}-01-01`);
+}
+
+function noonOffsetMs(ymd: string): number {
+  return siteOffsetMs(Date.parse(`${ymd}T12:00:00.000Z`));
+}
+
+/** The first Friday on or after `ymd`. */
+export function fridayFrom(ymd: string): string {
+  const parts = parseYmd(ymd);
+
+  return parts ? addDaysToYmd(ymd, (5 - utcWeekday(parts) + 7) % 7) : "";
 }
 
 function siteOffsetMs(instant: number): number {

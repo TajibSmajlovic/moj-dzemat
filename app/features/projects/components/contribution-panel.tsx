@@ -11,6 +11,7 @@ import {
 } from "#app/features/projects/project-contributions";
 import { formatBankAccount } from "#app/lib/bank-account";
 import { cn } from "#app/lib/cn";
+import { telHref } from "#app/lib/phone";
 
 const METHOD_ICON: Record<ContributionKind, LucideIcon> = {
   domestic: Landmark,
@@ -70,7 +71,7 @@ function rowsFor(method: ContributionMethod): PanelRow[] {
           value: method.phone,
           display: (
             <a
-              href={`tel:${method.phone.replaceAll(/[^\d+]/g, "")}`}
+              href={telHref(method.phone)}
               className="text-primary -my-3 inline-flex min-h-11 items-center underline-offset-4 hover:underline"
             >
               {method.phone}
@@ -106,9 +107,8 @@ function hintFor(method: ContributionMethod): string {
 export function ContributionPanel({ methods }: { methods: ContributionMethod[] }) {
   return (
     <section
-      id="kako-mogu-pomoci"
       aria-labelledby="contributions-heading"
-      className="border-border bg-card scroll-mt-32 overflow-hidden rounded-2xl border shadow-sm"
+      className="border-border bg-card overflow-hidden rounded-2xl border shadow-sm"
     >
       <h2
         id="contributions-heading"

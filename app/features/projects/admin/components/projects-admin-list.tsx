@@ -12,6 +12,7 @@ import {
   ScanEye,
 } from "lucide-react";
 
+import { VisibilityNote } from "#app/components/admin/visibility-note";
 import { EmptyState } from "#app/components/empty-state";
 import { Button } from "#app/components/ui/button";
 import {
@@ -21,7 +22,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "#app/components/ui/dropdown-menu";
-import { ProjectVisibilityNote } from "#app/features/projects/admin/components/project-visibility-note";
 import { useVisibilityChange } from "#app/features/projects/admin/components/visibility-button";
 import type { AdminProjectRow } from "#app/features/projects/admin/project-admin.server";
 import { ProjectListIntents } from "#app/features/projects/admin/project-intents";
@@ -96,7 +96,7 @@ function ProjectRow({ project, newPostHref }: { project: AdminProjectRow; newPos
           </h2>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <ProjectStatusBadge status={project.status} />
-            <ProjectVisibilityNote visibility={visibility} />
+            <VisibilityNote visibility={visibility} />
             {project.showOnHome ? (
               <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs font-medium">
                 <House className="h-3.5 w-3.5" aria-hidden="true" />

@@ -9,8 +9,10 @@ import {
   formatYmdDayMonth,
   formatYmdLong,
   formatYmdWithWeekday,
+  fridayFrom,
   getTodayYmd,
   getYmdBadgeParts,
+  isSummerTime,
   isValidYmd,
   siteInstant,
   toIsoDate,
@@ -280,5 +282,22 @@ describe("addDaysToYmd", () => {
     expect(addDaysToYmd("2028-02-28", 1)).toBe("2028-02-29");
     expect(addDaysToYmd("2026-03-28", 2)).toBe("2026-03-30");
     expect(addDaysToYmd("2026-10-24", 2)).toBe("2026-10-26");
+  });
+});
+
+describe("isSummerTime", () => {
+  it("changes on the last Sundays of March and October", () => {
+    expect(isSummerTime("2027-03-27")).toBe(false);
+    expect(isSummerTime("2027-03-28")).toBe(true);
+    expect(isSummerTime("2027-10-30")).toBe(true);
+    expect(isSummerTime("2027-10-31")).toBe(false);
+  });
+});
+
+describe("fridayFrom", () => {
+  it("keeps a Friday and otherwise finds the next one", () => {
+    expect(fridayFrom("2026-12-25")).toBe("2026-12-25");
+    expect(fridayFrom("2026-12-26")).toBe("2027-01-01");
+    expect(fridayFrom("2026-12-22")).toBe("2026-12-25");
   });
 });

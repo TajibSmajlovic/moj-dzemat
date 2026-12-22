@@ -36,6 +36,17 @@ describe("splitOpening", () => {
     });
   });
 
+  it("never opens with a line the editor left blank", () => {
+    expect(splitOpening(`<p></p><p>Gradimo.</p><p><br /></p>${long}`)).toEqual({
+      opening: "<p>Gradimo.</p>",
+      rest: long,
+    });
+    expect(splitOpening(`<h2>Uvod</h2><p> </p><p>Gradimo.</p>${long}`)).toEqual({
+      opening: "<h2>Uvod</h2><p>Gradimo.</p>",
+      rest: long,
+    });
+  });
+
   it.each([
     ["short text", "<p>Gradimo.</p><p>Hvala svima.</p>"],
     ["one long paragraph", long],

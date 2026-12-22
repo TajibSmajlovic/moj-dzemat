@@ -62,28 +62,26 @@ export function PostDetailArticle({
 
   return (
     <>
-      <PostArticleJsonLd enabled={showStructuredData} post={post} siteUrl={siteUrl} />
+      {showStructuredData ? <PostArticleJsonLd post={post} siteUrl={siteUrl} /> : null}
 
       <article>
         <h1 className="font-display text-foreground mt-3 mb-3 text-2xl leading-[1.16] font-bold text-balance sm:mt-2 sm:mb-2 sm:text-4xl sm:leading-tight">
           {post.title}
         </h1>
 
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <PostTypeBadge type={post.type} />
+        <div className="mb-6 flex flex-wrap items-center gap-3">
+          <PostTypeBadge type={post.type} />
 
-            {showPinnedBadge && post.pinned ? (
-              <span className="text-gold-foreground inline-flex items-center gap-1">
-                <Pin className="fill-secondary h-4 w-4" aria-hidden="true" />
-                <span className="text-xs font-semibold tracking-wide uppercase">Na vrhu</span>
-              </span>
-            ) : null}
+          {showPinnedBadge && post.pinned ? (
+            <span className="text-gold-foreground inline-flex items-center gap-1">
+              <Pin className="fill-secondary h-4 w-4" aria-hidden="true" />
+              <span className="text-xs font-semibold tracking-wide uppercase">Na vrhu</span>
+            </span>
+          ) : null}
 
-            <time dateTime={toIsoDate(post.publishedAt)} className="text-muted-foreground text-sm">
-              {formatDateLong(post.publishedAt)}
-            </time>
-          </div>
+          <time dateTime={toIsoDate(post.publishedAt)} className="text-muted-foreground text-sm">
+            {formatDateLong(post.publishedAt)}
+          </time>
         </div>
 
         <PostEvents events={post.events} reminderOffer={reminderOffer} />

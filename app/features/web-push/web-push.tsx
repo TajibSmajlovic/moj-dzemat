@@ -9,7 +9,11 @@ import {
   type ReactNode,
 } from "react";
 
-import { defaultPreferences, preferenceSchema, type Preferences } from "./preferences";
+import {
+  defaultPreferences,
+  preferenceSchema,
+  type Preferences,
+} from "#app/features/web-push/preferences";
 
 const STORAGE_KEY = "mdz:web-push:v1";
 const SYNC_INTERVAL_MS = 24 * 60 * 60 * 1000;

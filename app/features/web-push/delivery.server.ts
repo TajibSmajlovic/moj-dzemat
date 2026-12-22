@@ -90,9 +90,7 @@ async function sendClaimedDelivery(
     include: { notification: true, subscription: true },
   });
 
-  if (!delivery) {
-    return "done";
-  }
+  if (!delivery) return "done";
 
   if (delivery.notification.deadlineAt <= now) {
     await failDelivery(delivery.id, owner, now, "expired", null);
@@ -102,9 +100,7 @@ async function sendClaimedDelivery(
 
   const prepared = await prepareSubscription(delivery, owner, now);
 
-  if (!prepared) {
-    return "done";
-  }
+  if (!prepared) return "done";
 
   const { id, category, source } = delivery.notification;
 
@@ -127,9 +123,7 @@ async function sendClaimedDelivery(
     select: { subscription: true },
   });
 
-  if (!current) {
-    return "done";
-  }
+  if (!current) return "done";
 
   if (!stillSubscribed(current.subscription, category, checkedAt)) {
     await failDelivery(delivery.id, owner, checkedAt, "expired", null);
@@ -452,7 +446,14 @@ async function sendWebPushRequest({
   notification: PushNotification;
 }): Promise<{ statusCode: number; retryAfter: string | null }> {
   const environment = env();
-  const { payload, topic } = pushMessage(notification);
+  const { id, titleSnapshot, body, resolverPathSnapshot } = notification;
+  const payload = JSON.stringify({
+    v: 1,
+    title: titleSnapshot.slice(0, 160),
+    body: (body ?? "").slice(0, 240),
+    url: resolverPathSnapshot,
+    tag: `md-${id}`,
+  });
   const details = generateRequestDetails(
     {
       endpoint: subscription.endpoint,
@@ -462,7 +463,7 @@ async function sendWebPushRequest({
     {
       TTL: Math.min(ttl, 24 * 60 * 60),
       urgency: URGENCY[notification.category],
-      topic,
+      topic: `md-${Buffer.from(id).toString("base64url").slice(0, 29)}`,
       vapidDetails: {
         subject: environment.APP_URL.replace(/^http:/, "https:"),
         publicKey: environment.WEB_PUSH_VAPID_PUBLIC_KEY!,
@@ -470,43 +471,6 @@ async function sendWebPushRequest({
       },
     },
   );
-
-  return postToPushService(details, address);
-}
-
-/**
- * The encrypted message body and replacement topic. Posts and their events use
- * the version 1 payload, which carries its own URL; important dates and
- * announcements use version 2, from which the service worker builds the URL.
- */
-function pushMessage(notification: PushNotification): { payload: string; topic: string } {
-  const { id, source } = notification;
-  const text = {
-    title: notification.titleSnapshot.slice(0, 160),
-    body: (notification.body ?? "").slice(0, 240),
-    tag: `md-${id}`,
-  };
-  const message =
-    source === "post" || source === "postEvent"
-      ? { v: 1, ...text, url: notification.resolverPathSnapshot }
-      : {
-          v: 2,
-          ...text,
-          kind: source === "announcement" ? "announcements" : "dates",
-          id: notification.sourceId,
-          day: notification.eventDay,
-        };
-
-  return {
-    payload: JSON.stringify(message),
-    topic: `md-${Buffer.from(id).toString("base64url").slice(0, 29)}`,
-  };
-}
-
-function postToPushService(
-  details: ReturnType<typeof generateRequestDetails>,
-  address: ResolvedPublicAddress,
-): Promise<{ statusCode: number; retryAfter: string | null }> {
   const endpointUrl = new URL(details.endpoint);
 
   return new Promise((resolve, reject) => {
@@ -519,11 +483,12 @@ function postToPushService(
         lookup: createPinnedAddressLookup(address),
       },
       (response) => {
-        const retryAfter = response.headers["retry-after"];
-
         resolve({
           statusCode: response.statusCode ?? 0,
-          retryAfter: typeof retryAfter === "string" ? retryAfter : null,
+          retryAfter:
+            typeof response.headers["retry-after"] === "string"
+              ? response.headers["retry-after"]
+              : null,
         });
         response.destroy();
       },
@@ -534,11 +499,7 @@ function postToPushService(
 
     request.on("close", () => clearTimeout(timer));
     request.on("error", reject);
-
-    if (details.body) {
-      request.write(details.body);
-    }
-
+    if (details.body) request.write(details.body);
     request.end();
   });
 }

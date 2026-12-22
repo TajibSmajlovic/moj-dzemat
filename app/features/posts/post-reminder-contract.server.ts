@@ -8,8 +8,6 @@ import { prisma } from "#app/server/db.server";
 
 const CLAIM_BATCH_SIZE = 100;
 
-export type DuePostReminder = DueReminder & { path: string };
-
 /**
  * Claims a batch of post-event reminders due at `now`, oldest first. Clearing
  * the schedule and running `handle` share a transaction, so a repeated or
@@ -17,7 +15,7 @@ export type DuePostReminder = DueReminder & { path: string };
  */
 export async function claimDuePostReminders<T>(
   now: Date,
-  handle: (tx: Prisma.TransactionClient, reminder: DuePostReminder) => Promise<T>,
+  handle: (tx: Prisma.TransactionClient, reminder: DueReminder) => Promise<T>,
 ): Promise<ClaimedReminders<T>> {
   const rows = await prisma.postEvent.findMany({
     where: { nextReminderAt: { lte: now } },

@@ -7,8 +7,8 @@ phone.
 
 ## People served
 
-- Community members read posts, projects, answered questions, important dates, and
-  contact information.
+- Community members read posts, projects, guides, answered questions, prayer times
+  in the mosque, important dates, and contact information.
 - Visitors can submit a question without providing a name or email address.
 - A small group of trusted editors maintains all public content through the
   authenticated admin area.

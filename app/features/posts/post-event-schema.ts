@@ -2,21 +2,13 @@ import { z } from "zod";
 
 import { EVENT_PRAYERS, type EventTime } from "#app/features/posts/post-event";
 import { isValidYmd } from "#app/lib/date";
-import { optionalText, requiredString } from "#app/lib/form-schema";
+import { clockMinute, optionalText, requiredString } from "#app/lib/form-schema";
 import { ReminderTimingSchema } from "#app/lib/reminder";
 
 export const MAX_EVENT_LOCATION_LENGTH = 160;
 
 /** The form's single "Vrijeme" choice: a clock time, a prayer, or neither. */
 const EVENT_TIME_CHOICES = ["clock", ...EVENT_PRAYERS, "unstated"] as const;
-
-const CLOCK_RE = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
-
-const clockMinute = z
-  .string()
-  .regex(CLOCK_RE, "Unesite ispravno vrijeme (format: SS:MM).")
-  .transform((value) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3)))
-  .optional();
 
 /**
    One event row of the post form. The clock fields count only while the
@@ -31,8 +23,8 @@ export const PostEventSchema = z
       "Unesite ispravan datum (format: GGGG-MM-DD).",
     ),
     time: z.enum(EVENT_TIME_CHOICES, { error: "Odaberite vrijeme." }),
-    start: clockMinute,
-    end: clockMinute,
+    start: clockMinute.optional(),
+    end: clockMinute.optional(),
     location: optionalText(
       MAX_EVENT_LOCATION_LENGTH,
       `Mjesto može imati najviše ${MAX_EVENT_LOCATION_LENGTH} znakova.`,

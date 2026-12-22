@@ -92,7 +92,12 @@ export const Busy: Story = { parameters: { demo: { pushState: "synchronizing" } 
 export const Prompt: Story = {
   parameters: { demo: { pushState: "ready" }, layout: "fullscreen" },
   args: { onDismiss: fn() },
-  render: ({ onDismiss = fn() }) => <WebPushPromptView onDismiss={onDismiss} />,
+  // The prompt is fixed to the screen, so it needs a page with a height behind it.
+  render: ({ onDismiss = fn() }) => (
+    <div className="min-h-dvh">
+      <WebPushPromptView onDismiss={onDismiss} />
+    </div>
+  ),
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
 

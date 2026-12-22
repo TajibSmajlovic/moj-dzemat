@@ -3,13 +3,13 @@ import type { ReactNode } from "react";
 import { motion } from "motion/react";
 
 import { SiteFooter } from "#app/components/layout/site-footer";
-import { SiteHeader } from "#app/components/layout/site-header";
+import { SiteHeader, type NavigationContent } from "#app/components/layout/site-header";
 import { AnnouncementBar } from "#app/features/announcements/components/announcement-bar";
 import { sectionReveal, softFade, useEntranceMotion } from "#app/lib/motion";
 
 type PublicAuthShellProps = {
   announcement: { message: string } | null;
-  showProjects: boolean;
+  navigation: NavigationContent;
   eyebrow: string;
   title: string;
   description: ReactNode;
@@ -25,7 +25,7 @@ type PublicAuthShellProps = {
 
 export function PublicAuthShell({
   announcement,
-  showProjects,
+  navigation,
   eyebrow,
   title,
   description,
@@ -40,7 +40,7 @@ export function PublicAuthShell({
   return (
     <div className="public-shell bg-background text-foreground relative flex min-h-screen flex-col">
       <SiteHeader
-        showProjects={showProjects}
+        navigation={navigation}
         announcement={
           <AnnouncementBar
             className="public-announcement-shell relative"

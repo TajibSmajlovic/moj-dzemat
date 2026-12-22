@@ -2,7 +2,7 @@ import type { Prisma, PushCategory } from "#generated/prisma/client";
 import { randomUUID } from "node:crypto";
 
 import type { DueDateReminder } from "#app/features/important-dates/reminder-contract.server";
-import type { DuePostReminder } from "#app/features/posts/post-reminder-contract.server";
+import type { DueReminder } from "#app/lib/reminder";
 import { DAY_MS, HOUR_MS } from "#app/lib/time";
 import { prisma } from "#app/server/db.server";
 import { env } from "#app/server/env.server";
@@ -20,9 +20,9 @@ export type PublicationNotice = {
 
 export type NotificationSource =
   | ({ source: "post"; id: string; skipReason: string | null } & PublicationNotice)
-  | { source: "announcement"; id: string; message: string }
+  | { source: "announcement"; id: string; message: string; path: string }
   | ({ source: "importantDate"; expired: boolean } & DueDateReminder)
-  | ({ source: "postEvent"; expired: boolean } & DuePostReminder);
+  | ({ source: "postEvent"; expired: boolean } & DueReminder);
 
 /** Everything one source contributes to its durable send decision. */
 type Decision = {
@@ -35,7 +35,6 @@ type Decision = {
   occurrence: string | null;
   title: string;
   body: string;
-  path: string;
 };
 
 const ANNOUNCEMENT_TITLE = "Hitna poruka";
@@ -52,7 +51,6 @@ function decide(source: NotificationSource, now: Date): Decision {
         occurrence: null,
         title: source.title,
         body: source.body,
-        path: source.path,
       };
     }
     case "announcement": {
@@ -65,7 +63,6 @@ function decide(source: NotificationSource, now: Date): Decision {
         occurrence: null,
         title: ANNOUNCEMENT_TITLE,
         body: source.message,
-        path: "/",
       };
     }
     case "importantDate": {
@@ -81,7 +78,6 @@ function decide(source: NotificationSource, now: Date): Decision {
         occurrence,
         title: source.title,
         body: source.message,
-        path: "/",
       };
     }
     case "postEvent": {
@@ -95,7 +91,6 @@ function decide(source: NotificationSource, now: Date): Decision {
         occurrence: null,
         title: source.title,
         body: source.message,
-        path: source.path,
       };
     }
   }
@@ -189,7 +184,7 @@ export async function queueNotification(
       skipReason: decision.skipReason,
       titleSnapshot: decision.title,
       body: queued ? decision.body : null,
-      resolverPathSnapshot: decision.path,
+      resolverPathSnapshot: source.path,
       deadlineAt: decision.deadlineAt,
     },
     select: { id: true },

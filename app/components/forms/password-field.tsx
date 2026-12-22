@@ -31,7 +31,7 @@ export function PasswordField({ label, hint, errors, inputProps }: PasswordField
             {...inputProps}
             {...description}
             type={shown ? "text" : "password"}
-            className={cn("pr-10", errors?.length && "border-destructive", inputProps.className)}
+            className={cn("pr-11", errors?.length && "border-destructive", inputProps.className)}
           />
           <button
             type="button"
@@ -39,7 +39,7 @@ export function PasswordField({ label, hint, errors, inputProps }: PasswordField
             onClick={() => setShown((value) => !value)}
             aria-label={shown ? "Sakrij lozinku" : "Prikaži lozinku"}
             aria-pressed={shown}
-            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute top-1/2 right-3 -translate-y-1/2 rounded-sm p-0.5 transition-colors focus:outline-none focus-visible:ring-2 disabled:opacity-50"
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-md transition-colors focus:outline-none focus-visible:ring-2 disabled:opacity-50"
           >
             {shown ? (
               <EyeOff className="h-4 w-4" aria-hidden="true" />

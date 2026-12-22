@@ -1,5 +1,3 @@
-import { href } from "react-router";
-
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createOrUpdatePostFromForm } from "#app/features/posts/admin/post-admin.server";
@@ -7,7 +5,6 @@ import { prisma } from "#app/server/db.server";
 import type * as EnvModule from "#app/server/env.server";
 
 import { createPost, createPostEvent, createUser } from "../../factories";
-import { testUrl } from "../../helpers/route";
 
 vi.mock("#app/server/env.server", async (importOriginal) => {
   const actual = await importOriginal<typeof EnvModule>();
@@ -47,7 +44,7 @@ function save({
   }
 
   return createOrUpdatePostFromForm({
-    request: new Request(testUrl(href("/admin/objave/nova")), { method: "POST", body: formData }),
+    formData,
     authorId,
     intent: postId ? "update" : "create",
   });

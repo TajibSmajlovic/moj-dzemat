@@ -90,6 +90,7 @@ export const reminderLimiter = createRateLimiter({
   windowMs: MINUTE_MS,
   max: 10,
 });
+
 export const webPushSubscriptionLimiter = createRateLimiter({
   name: "web-push-subscription",
   windowMs: MINUTE_MS,

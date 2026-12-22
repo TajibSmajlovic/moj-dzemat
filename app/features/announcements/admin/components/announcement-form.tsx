@@ -38,7 +38,6 @@ export function AnnouncementForm({
   onCancel,
 }: Props) {
   const [active, setActive] = useState(activate === true || announcement?.isActive === true);
-  const [message, setMessage] = useState(announcement?.message ?? "");
   const [form, fields] = useForm({
     id: announcement ? `announcement-${announcement.id}` : "announcement-new",
     lastResult,
@@ -74,7 +73,6 @@ export function AnnouncementForm({
           inputProps={{
             ...getInputProps(fields.message, { type: "text" }),
             maxLength: 500,
-            onChange: (event) => setMessage(event.currentTarget.value),
             placeholder: "Kratka poruka za posjetioce…",
           }}
         />
@@ -92,11 +90,11 @@ export function AnnouncementForm({
           announcement={announcement}
           pushEnabled={pushEnabled}
           activating={active && !announcement?.isActive}
-          message={message}
+          message={fields.message.value ?? ""}
           errors={fields.notify.errors}
         />
       </div>
-      <FormActions sticky>
+      <FormActions>
         <Button type="button" variant="ghost" onClick={onCancel}>
           Odustani
         </Button>

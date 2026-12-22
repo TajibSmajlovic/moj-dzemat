@@ -26,8 +26,9 @@ in [architecture boundaries](architecture/boundaries.md).
   the accordion uses native `details` and `summary` elements.
 - Use the shared part before writing another: `EmptyState`, `FilterLink`,
   `EditorSheet` for the side panel of an admin form, `ImageDropzone` with
-  `useAddedImages` for photos, `Alert` for a notice inside a page, and `ShowMore`
-  for the rest of a long section.
+  `useAddedImages` for photos, `RichText` for text from the editor, `useSavedOrder`
+  with `MoveButtons` for rows editors reorder, `Alert` for a notice inside a page,
+  and `ShowMore` for the rest of a long section.
 - Form field and action composition lives in `app/components/forms/`.
 - Public and admin shell composition lives in `app/components/layout/`.
 - `cn()` in `app/lib/cn.ts` is the standard class-composition helper.
@@ -48,6 +49,13 @@ domain-specific.
 - Use the shared `Checkbox` for every checkbox, and `CheckboxField` for an
   option that needs an explanation or its own errors. Native checkbox inputs
   do not follow the theme.
+- A component that gets a Conform field as a prop reads it with `useOwnField()` from
+  `app/components/forms/use-own-field.ts`, and its form has a `FormProvider`. Otherwise
+  its error may never show after someone types while the page is drawing.
+- Give a form with a separate publish button `usePublishAttempt()` from
+  `app/components/forms/use-publish-attempt.ts`, or the errors of a refused
+  publication disappear on the next keystroke. Put each publishing rule on its
+  own field, because Zod skips a rule for the whole form while a field is invalid.
 - Return field-level errors for correctable input and explicit route failures
   for missing or unauthorized resources.
 - Protect destructive and state-changing admin actions with the existing intent

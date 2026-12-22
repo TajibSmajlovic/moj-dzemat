@@ -332,7 +332,7 @@ async function inspectBrowser(run: Run, mobile: boolean): Promise<void> {
   try {
     await visit("/");
     assert.match(await page.title(), /Moj Džemat/);
-    await visit("/pitanja-i-odgovori");
+    await visit("/vodic");
     const disclosure = page.locator("details").first();
 
     await disclosure.locator("summary").click();

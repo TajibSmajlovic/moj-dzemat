@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 
-import { parsePushPayload, isSafePushPath } from "./push-payload";
+import { isSafePushPath, parsePushPayload } from "./push-payload";
 import { PWA_OFFLINE_SHELL_PATH } from "./pwa-config";
 import {
   getPwaShellCacheName,
@@ -102,9 +102,7 @@ async function handleNavigation(event: FetchEvent): Promise<Response> {
 async function showPushNotification(event: PushEvent): Promise<void> {
   if (!event.data) return;
 
-  const raw = event.data.text();
-
-  const payload = parsePushPayload(raw, serviceWorker.location.origin);
+  const payload = parsePushPayload(event.data.text(), serviceWorker.location.origin);
 
   if (!payload) return;
 
@@ -118,17 +116,11 @@ async function showPushNotification(event: PushEvent): Promise<void> {
 }
 
 async function openPushTarget(data: unknown): Promise<void> {
+  const { origin } = serviceWorker.location;
   const url =
-    data &&
-    typeof data === "object" &&
-    "url" in data &&
-    typeof data.url === "string" &&
-    isSafePushPath(data.url, serviceWorker.location.origin)
-      ? new URL(data.url, serviceWorker.location.origin).href
-      : new URL("/objave", serviceWorker.location.origin).href;
-  const targetUrl = url.startsWith(serviceWorker.location.origin + "/?datum=")
-    ? url + "#vazan-datum"
-    : url;
+    data && typeof data === "object" && isSafePushPath((data as { url?: string }).url ?? "", origin)
+      ? new URL((data as { url: string }).url, origin).href
+      : new URL("/objave", origin).href;
   const windowClients = await serviceWorker.clients.matchAll({
     type: "window",
     includeUncontrolled: true,
@@ -136,11 +128,11 @@ async function openPushTarget(data: unknown): Promise<void> {
   const target = windowClients.find((client): client is WindowClient => "focus" in client);
 
   if (target) {
-    await target.navigate(targetUrl);
+    await target.navigate(url);
     await target.focus();
 
     return;
   }
 
-  await serviceWorker.clients.openWindow(targetUrl);
+  await serviceWorker.clients.openWindow(url);
 }

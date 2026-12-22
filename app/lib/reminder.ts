@@ -1,13 +1,12 @@
 import { z } from "zod";
 
 import {
-  dateToYmd,
+  addDaysToYmd,
   formatDateTimeLong,
-  getSiteYmd,
-  ymdToUtcDate,
+  siteDayOf,
+  siteInstant,
   ymdWithYear,
 } from "#app/lib/date";
-import { DAY_MS, HOUR_MS } from "#app/lib/time";
 
 export const ReminderTimingSchema = z.enum(["none", "previous", "same"]);
 export type ReminderTiming = z.infer<typeof ReminderTimingSchema>;
@@ -20,6 +19,8 @@ export type DueReminder = {
   /** The event's calendar day (YYYY-MM-DD), not the day the reminder is sent. */
   day: string;
   message: string;
+  /** What the notification opens. */
+  path: string;
   due: Date;
 };
 
@@ -28,15 +29,12 @@ export type ClaimedReminders<T> = {
   hasMore: boolean;
 };
 
-const SEND_HOUR: Record<Exclude<ReminderTiming, "none">, number> = { previous: 18, same: 9 };
+const SEND_SLOT: Record<Exclude<ReminderTiming, "none">, { daysBefore: number; hour: number }> = {
+  previous: { daysBefore: 1, hour: 18 },
+  same: { daysBefore: 0, hour: 9 },
+};
 // Annual rows search this many years ahead, enough to reach the next 29 February.
 const YEARLY_SEARCH_YEARS = 8;
-
-const localHour = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit",
-  hourCycle: "h23",
-  timeZone: "Europe/Sarajevo",
-});
 
 /** The next Sarajevo send instant after `after`, or `null` when no occurrence is left. */
 export function nextReminder(
@@ -55,12 +53,14 @@ export function nextReminder(
   const last = Math.min(9999, start + (yearly ? YEARLY_SEARCH_YEARS : 0));
 
   for (let year = start; year <= last; year++) {
-    const event = ymdToUtcDate(ymdWithYear(date, year) ?? "");
-    const due = event && sendInstant(event, timing);
+    const day = ymdWithYear(date, year);
 
-    if (event && due && due > after && !alreadyDecided(dateToYmd(event), yearly, decidedDays)) {
-      return due;
-    }
+    if (!day || alreadyDecided(day, yearly, decidedDays)) continue;
+
+    const { daysBefore, hour } = SEND_SLOT[timing];
+    const due = siteInstant(addDaysToYmd(day, -daysBefore), hour * 60);
+
+    if (due > after) return due;
   }
 
   return null;
@@ -72,17 +72,9 @@ function alreadyDecided(date: string, yearly: boolean, decidedDays: readonly str
   return decidedDays.some((day) => day.startsWith(occurrence));
 }
 
-function sendInstant(event: Date, timing: Exclude<ReminderTiming, "none">): Date {
-  const hour = SEND_HOUR[timing];
-  // Both slots fall after the Sarajevo clock change, including on transition days.
-  const probe = event.getTime() - (timing === "previous" ? DAY_MS : 0) + hour * HOUR_MS;
-
-  return new Date(probe + (hour - Number(localHour.format(probe))) * HOUR_MS);
-}
-
 /** The event day a reminder sent at `due` announces. */
 export function reminderDay(due: Date, timing: ReminderTiming): string {
-  return dateToYmd(new Date(due.getTime() + (timing === "previous" ? DAY_MS : 0)));
+  return addDaysToYmd(siteDayOf(due), timing === "none" ? 0 : SEND_SLOT[timing].daysBefore);
 }
 
 /** Tells the editor when the chosen reminder will be sent, or why it will not be. */
@@ -91,12 +83,15 @@ export function reminderHint({
   yearly = false,
   timing,
   decidedDays = [],
+  condition,
   now,
 }: {
-  date: string;
+  date: string | undefined;
   yearly?: boolean;
   timing: ReminderTiming;
   decidedDays?: readonly string[];
+  /** What else has to happen before the reminder can be sent. */
+  condition?: string;
   now: Date;
 }): string | undefined {
   if (timing === "none") return undefined;
@@ -104,7 +99,11 @@ export function reminderHint({
 
   const next = nextReminder(date, yearly, timing, now, decidedDays);
 
-  if (next) return `Šalje se ${formatDateTimeLong(next)} po sarajevskom vremenu.`;
+  if (next) {
+    const sent = `Šalje se ${formatDateTimeLong(next)} po sarajevskom vremenu.`;
+
+    return condition ? `${sent} ${condition}` : sent;
+  }
 
   return alreadyDecided(date, false, decidedDays)
     ? "Podsjetnik za ovaj datum je već obrađen. Neće se slati ponovo."
@@ -174,7 +173,7 @@ export function planReminder({
     : stored.nextReminderAt;
   // Only an upcoming event needs a slot; a past event keeps its choice without one.
   const upcoming =
-    recursYearly || (date >= getSiteYmd(now) && !alreadyDecided(date, false, decidedDays));
+    recursYearly || (date >= siteDayOf(now) && !alreadyDecided(date, false, decidedDays));
 
   if (schedulingEnabled && reminder !== "none" && !nextReminderAt && rescheduled && upcoming) {
     return { kind: "slot-passed" };

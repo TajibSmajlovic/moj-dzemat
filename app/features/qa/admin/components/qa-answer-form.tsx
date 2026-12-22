@@ -100,7 +100,7 @@ export function QaAnswerForm({ question, lastResult, submitting, cancelTo }: QaA
         </div>
       </div>
 
-      <FormActions sticky>
+      <FormActions>
         <Button type="button" variant="ghost" asChild>
           <Link to={cancelTo}>Odustani</Link>
         </Button>

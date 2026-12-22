@@ -3,7 +3,7 @@ import { z } from "zod";
 import { checkbox, requiredString } from "#app/lib/form-schema";
 
 export const AnnouncementFormSchema = z.object({
-  notify: z.literal("on").optional(),
+  notify: checkbox,
   message: requiredString("Poruka je obavezna.")
     .min(3, "Poruka mora imati najmanje 3 znaka.")
     .max(500, "Poruka može imati najviše 500 znakova."),

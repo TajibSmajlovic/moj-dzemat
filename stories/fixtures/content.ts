@@ -1,3 +1,4 @@
+import type { AdminContact } from "#app/features/contact/admin/contact-admin.server";
 import type { CommunityInfoRecord } from "#app/features/contact/contact";
 import type { PostCardData } from "#app/features/posts/post-card-data";
 import { getPaginationState } from "#app/lib/pagination";
@@ -55,19 +56,46 @@ export const importantDate = {
   nextReminderAt: null,
   createdAt: date,
 };
-export const contact = {
+/** The numbers belong to no one. */
+export const contacts = [
+  {
+    id: "imam",
+    role: "Imam",
+    name: "Primjer Osoba",
+    phone: "+387 61 000 000",
+    email: "imam@example.invalid",
+    note: null,
+    onContactPage: true,
+    guides: [{ title: "Kad neko umre" }, { title: "Kako zakazati šerijatsko vjenčanje" }],
+  },
+  {
+    id: "odbor",
+    role: "Odbor džemata",
+    name: null,
+    phone: null,
+    email: null,
+    note: "- Primjer predsjednika\n- Primjer blagajnika",
+    onContactPage: true,
+    guides: [],
+  },
+  {
+    id: "gasalka",
+    role: "Gasalka",
+    name: null,
+    phone: "+387 61 000 002",
+    email: null,
+    note: null,
+    onContactPage: false,
+    guides: [{ title: "Kad neko umre" }],
+  },
+] satisfies AdminContact[];
+export const communityInfo = {
   showAbout: true,
   showContact: true,
-  showImam: true,
-  showBoard: true,
   showBank: true,
   showLocation: false,
   aboutText:
     "Ovo je izmišljeni džemat za prikaz komponenti. Zajedno učimo, pomažemo komšijama i brinemo o mjestu u kojem živimo.",
-  imamName: "Primjer imama",
-  imamPhone: null,
-  imamEmail: "imam@example.invalid",
-  contactPhone: null,
   contactEmail: "kontakt@example.invalid",
   officeHours: "Radnim danima od 9 do 14 sati",
   bankAccount: "0000000000000000",
@@ -75,8 +103,8 @@ export const contact = {
   bankName: "Izmišljena banka",
   bankSwift: null,
   bankNote: "Račun služi samo za prikaz. Nije namijenjen uplatama.",
-  boardNote: "Primjer predsjednika odbora",
   updatedAt: date,
+  contacts: contacts.filter(({ onContactPage }) => onContactPage),
 } satisfies CommunityInfoRecord;
 export const pagination = getPaginationState({ page: 1, pageSize: 10, totalItems: 24 });
 export const honeypot = { website__hp: "", website__hp_ts: "fictional-token" } as const;

@@ -238,7 +238,7 @@ export const FirstContributions: StoryObj = {
 
     await expect(canvas.getByRole("radio", { name: "Račun džemata" })).toBeChecked();
     await userEvent.click(canvas.getByRole("radio", { name: "Poseban račun za ovaj projekat" }));
-    await userEvent.click(canvas.getByRole("checkbox", { name: "Prikaži uplata iz bih" }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Prikaži: Uplata iz BiH" }));
     await expect(canvas.getByLabelText("Broj računa")).toBeVisible();
   },
 };

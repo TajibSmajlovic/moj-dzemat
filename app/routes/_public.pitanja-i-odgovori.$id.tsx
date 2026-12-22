@@ -5,7 +5,7 @@ import { SegmentErrorBoundary } from "#app/components/layout/segment-error-bound
 import { BreadcrumbListJsonLd } from "#app/components/seo/breadcrumb-list-json-ld";
 import { BackLink } from "#app/components/ui/back-link";
 import { QaDetailArticle } from "#app/features/qa/components/qa-detail-article";
-import { qaQuestionHref } from "#app/features/qa/qa-routes";
+import { qaListHref, qaQuestionHref, questionsHref } from "#app/features/qa/qa-routes";
 import { qaExcerpt } from "#app/features/qa/qa-seo";
 import { getPublicQuestionById, getRelatedPublicQuestions } from "#app/features/qa/qa.server";
 import { formatPageTitle } from "#app/lib/branding";
@@ -58,7 +58,7 @@ export default function QaDetailPage({ loaderData }: Route.ComponentProps) {
   return (
     <PageMain className="max-w-3xl py-4 sm:py-6">
       <div className="mb-4">
-        <BackLink to={href("/pitanja-i-odgovori")} label="Sva pitanja" />
+        <BackLink to={questionsHref()} label="Sva pitanja" />
       </div>
 
       <QaDetailArticle question={question} related={related} />
@@ -68,7 +68,7 @@ export default function QaDetailPage({ loaderData }: Route.ComponentProps) {
           { name: "Početna", url: absoluteUrl(siteUrl, href("/")) },
           {
             name: "Pitanja i odgovori",
-            url: absoluteUrl(siteUrl, href("/pitanja-i-odgovori")),
+            url: absoluteUrl(siteUrl, qaListHref()),
           },
           {
             name: qaExcerpt(question.question, 70),
@@ -85,7 +85,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
     <PageMain className="max-w-3xl py-4 sm:py-6">
       <SegmentErrorBoundary
         error={error}
-        backTo={href("/pitanja-i-odgovori")}
+        backTo={questionsHref()}
         backLabel="Pregled svih pitanja"
       />
     </PageMain>

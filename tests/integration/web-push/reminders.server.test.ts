@@ -174,7 +174,7 @@ describe("notification audience", () => {
       prisma.$transaction((tx) =>
         queueNotification(
           tx,
-          { source: "announcement", id: "test", message: "Džuma u 13 sati" },
+          { source: "announcement", id: "test", message: "Džuma u 13 sati", path: "/" },
           due,
         ),
       );
@@ -215,7 +215,11 @@ it("delivers each category to exactly the devices that chose it, in every combin
   await prisma.$transaction(async (tx) => {
     await queueNotification(tx, { source: "post", id: "1", category: "obituaries", ...post }, due);
     await queueNotification(tx, { source: "post", id: "2", category: "news", ...post }, due);
-    await queueNotification(tx, { source: "announcement", id: "1", message: "Promjena" }, due);
+    await queueNotification(
+      tx,
+      { source: "announcement", id: "1", message: "Promjena", path: "/" },
+      due,
+    );
   });
 
   for (const category of ["obituaries", "news", "reminders", "announcements"] as const) {

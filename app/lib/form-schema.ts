@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { isValidBankAccount, normalizeBankAccount } from "#app/lib/bank-account";
+import { isValidYmd, ymdToUtcDate } from "#app/lib/date";
 
 export const PHONE_MAX = 40;
 export const BANK_ACCOUNT_MAX = 64;
@@ -80,6 +81,20 @@ export function optionalText(max: number, tooLongMessage: string) {
     .optional()
     .transform((value) => (value && value.length > 0 ? value : null));
 }
+
+/** A clock time from a time input, as minutes after midnight. */
+export const clockMinute = z
+  .string()
+  .regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/, "Unesite ispravno vrijeme (format: SS:MM).")
+  .transform((value) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3)));
+
+/** A calendar day from a date input, stored as UTC midnight. */
+export const optionalDay = z
+  .string()
+  .trim()
+  .optional()
+  .refine((value) => !value || isValidYmd(value), "Unesite ispravan datum.")
+  .transform((value) => (value ? ymdToUtcDate(value) : null));
 
 /**
    Phone numbers stay presentation-friendly while rejecting arbitrary prose.

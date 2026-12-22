@@ -9,6 +9,8 @@ import { HomeStructuredData } from "#app/components/seo/home-structured-data";
 import { Button } from "#app/components/ui/button";
 import { ContactHomeTeaser } from "#app/features/contact/components/contact-home-teaser";
 import { getPublicCommunityInfo } from "#app/features/contact/contact.server";
+import { GuidesHomeSection } from "#app/features/guides/components/guides-home-section";
+import { getPublicGuides } from "#app/features/guides/guides.server";
 import { UpcomingHomeSection } from "#app/features/important-dates/components/upcoming-home-section";
 import { getUpcomingImportantDates } from "#app/features/important-dates/important-dates.server";
 import { upcomingEntries, type UpcomingEntry } from "#app/features/important-dates/upcoming";
@@ -27,8 +29,12 @@ import {
   getPublicPostCards,
   HOME_POST_LIMIT,
 } from "#app/features/posts/public-posts.server";
+import { PrayerTimesStrip } from "#app/features/prayer-times/components/prayer-times-strip";
+import { shownPrayers } from "#app/features/prayer-times/prayer-times";
+import { getPrayerTimes } from "#app/features/prayer-times/prayer-times.server";
 import { ProjectsHomeSection } from "#app/features/projects/components/projects-home-section";
 import { getHomeProjectCards } from "#app/features/projects/public-projects.server";
+import { LatestAnswers } from "#app/features/qa/components/latest-answers";
 import { QaHomePreview } from "#app/features/qa/components/qa-home-preview";
 import { getPublicAnsweredQuestions, QA_HOME_PREVIEW_LIMIT } from "#app/features/qa/qa.server";
 import { NotificationOffer } from "#app/features/web-push/components/notification-offer";
@@ -82,17 +88,30 @@ export async function loader({ url }: Route.LoaderArgs) {
   const selectedDay = url.searchParams.get("dan");
   const communityInfoPromise = getPublicCommunityInfo();
   const projectsPromise = getHomeProjectCards();
+  const guidesPromise = getPublicGuides();
+  const prayerTimesPromise = getPrayerTimes();
 
-  const [featured, posts, qaPreview, importantDates, upcomingPosts, communityInfo, projects] =
-    await Promise.all([
-      featuredPromise,
-      postsPromise,
-      qaPreviewPromise,
-      importantDatesPromise,
-      upcomingPostsPromise,
-      communityInfoPromise,
-      projectsPromise,
-    ]);
+  const [
+    featured,
+    posts,
+    qaPreview,
+    importantDates,
+    upcomingPosts,
+    communityInfo,
+    projects,
+    guides,
+    prayerTimes,
+  ] = await Promise.all([
+    featuredPromise,
+    postsPromise,
+    qaPreviewPromise,
+    importantDatesPromise,
+    upcomingPostsPromise,
+    communityInfoPromise,
+    projectsPromise,
+    guidesPromise,
+    prayerTimesPromise,
+  ]);
   const siteUrl = env().APP_URL;
 
   return {
@@ -108,6 +127,8 @@ export async function loader({ url }: Route.LoaderArgs) {
     ),
     communityInfo,
     projects,
+    guides,
+    prayers: shownPrayers(prayerTimes, todayYmd),
     activeType,
   };
 }
@@ -130,8 +151,18 @@ function toUpcomingEntry({ next, later, ...post }: UpcomingPost, siteUrl: string
 }
 
 export default function HomePage({ loaderData }: Route.ComponentProps) {
-  const { posts, featured, projects, qaPreview, upcoming, todayYmd, communityInfo, activeType } =
-    loaderData;
+  const {
+    posts,
+    featured,
+    projects,
+    guides,
+    prayers,
+    qaPreview,
+    upcoming,
+    todayYmd,
+    communityInfo,
+    activeType,
+  } = loaderData;
   const siteUrl = useRootSiteUrl();
   const suppressRouteMotion = useSuppressPublicRouteMotion();
   const softFadeMotion = useEntranceMotion(softFade, suppressRouteMotion);
@@ -141,7 +172,11 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
     <>
       {siteUrl ? <HomeStructuredData siteUrl={siteUrl} /> : null}
 
+      <PrayerTimesStrip prayers={prayers} />
+
       <PageMain className="pb-0 sm:pb-0">
+        <h1 className="sr-only">{SITE_NAME}</h1>
+
         {featured.length > 0 ? <FeaturedPosts posts={featured} /> : null}
 
         <section className="mb-6 space-y-3 sm:mb-8 sm:space-y-4">
@@ -192,7 +227,11 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
           action={<NotificationOffer category="reminders" label="Podsjeti me" />}
         />
 
-        <QaHomePreview questions={qaPreview} />
+        {guides.length > 0 ? (
+          <GuidesHomeSection guides={guides} answers={<LatestAnswers questions={qaPreview} />} />
+        ) : (
+          <QaHomePreview questions={qaPreview} />
+        )}
 
         <ContactHomeTeaser info={communityInfo} />
 

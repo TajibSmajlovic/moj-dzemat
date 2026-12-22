@@ -380,24 +380,17 @@ model ImportantDate {
 
 // Singleton contact / about page for the džemat. Always at most one row
 // (`id = "default"`). Address and map come from `app/dzemat.config.ts`; this model
-// holds the editable community details (phone, bank details, imam, hours, etc.).
+// holds the other editable community details. People and phone numbers are in `Contact`.
 model CommunityInfo {
   id String @id @default("default")
 
   showAbout    Boolean @default(true)
   showContact  Boolean @default(true)
-  showImam     Boolean @default(true)
-  showBoard    Boolean @default(true)
   showBank     Boolean @default(true)
   showLocation Boolean @default(true)
 
   aboutText String?
 
-  imamName  String?
-  imamPhone String?
-  imamEmail String?
-
-  contactPhone String?
   contactEmail String?
   officeHours  String?
 
@@ -407,10 +400,30 @@ model CommunityInfo {
   bankSwift       String?
   bankNote        String?
 
-  boardNote String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Someone people can call or write to. The contact page and the guides share
+// them, so a number changes in one place. The person agrees to a public number
+// before an editor enters it.
+model Contact {
+  id    String  @id @default(cuid())
+  role  String
+  name  String?
+  phone String?
+  email String?
+  // Only for the contact page, e.g. the members of the board.
+  note  String?
+
+  // A guide shows the contacts chosen for it either way.
+  onContactPage Boolean @default(true)
+  position      Int
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  guides Guide[]
 }
 
 // ---- Projects -----------------------------------------------------------
@@ -561,4 +574,64 @@ model ProjectImage {
   projectId String
 
   @@index([projectId, position])
+}
+
+// ---- Prayer times and guides --------------------------------------------
+
+// Times of congregational prayers in this mosque, typed by editors. Always at
+// most one row (`id = "default"`). A prayer without a time is not shown.
+//
+// Minutes are Sarajevo wall-clock minutes after midnight, like
+// PostEvent.startMinute. Days are pinned to UTC midnight, like
+// ImportantDate.date.
+model PrayerTimes {
+  id String @id @default("default")
+
+  sabahMinute Int?
+
+  // Džuma follows the clock: one time while winter time is in force, the
+  // other during summer time.
+  dzumaWinterMinute Int?
+  dzumaSummerMinute Int?
+
+  // Shown only from the first to the last day.
+  teravijaMinute Int?
+  teravijaFrom   DateTime?
+  teravijaUntil  DateTime?
+
+  bajramMinute Int?
+  bajramOn     DateTime?
+
+  updatedAt DateTime @updatedAt
+}
+
+// As with projects, any other value than `draft` means the address is public.
+enum GuideVisibility {
+  draft
+  published
+  hidden
+}
+
+// A short page that answers "how do I…", e.g. what to do after a death.
+model Guide {
+  id         String          @id @default(cuid())
+  // Follows the title while the guide is a draft, then never changes.
+  slug       String          @unique
+  title      String
+  summary    String          @default("")
+  body       String          @default("")
+  visibility GuideVisibility @default(draft)
+  // The day someone responsible last confirmed that everything is correct.
+  reviewedOn DateTime?
+  position   Int
+  // The prepared text it started from, if any.
+  topic      String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Who to call.
+  contacts Contact[]
+
+  @@index([visibility, position])
 }

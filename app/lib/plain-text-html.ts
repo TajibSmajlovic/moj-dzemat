@@ -35,6 +35,7 @@ export function isBlankHtml(html: string): boolean {
   return !/(?:^|>)[^<>]*[^<>\s]/.test(normalizeNonBreakingSpaces(html));
 }
 
+const BLANK_PARAGRAPH_RE = /<p(?:\s[^>]*)?>(?:\s|<br\s*\/?>)*<\/p>/g;
 const OPENING_RE = /^(?:<h[23](?:\s[^>]*)?>[^]*?<\/h[23]>\s*)?<p(?:\s[^>]*)?>[^]*?<\/p>/;
 
 /** A shorter rest takes less room than it saves. */
@@ -42,15 +43,17 @@ const MIN_REST_CHARS = 200;
 
 /**
    Splits long rich text after its first paragraph. Short text, and text
-   that opens with a list or a quote, stays whole.
+   that opens with a list or a quote, stays whole. Lines the editor left
+   blank are dropped, so an empty one never counts as the first paragraph.
  */
 export function splitOpening(html: string): { opening: string; rest: string | null } {
-  const opening = OPENING_RE.exec(html)?.[0];
+  const text = html.replaceAll(BLANK_PARAGRAPH_RE, "");
+  const opening = OPENING_RE.exec(text)?.[0];
 
-  if (!opening) return { opening: html, rest: null };
+  if (!opening) return { opening: text, rest: null };
 
-  const rest = html.slice(opening.length).trim();
+  const rest = text.slice(opening.length).trim();
   const restChars = rest.replaceAll(/<[^>]*>/g, "").length;
 
-  return restChars < MIN_REST_CHARS ? { opening: html, rest: null } : { opening, rest };
+  return restChars < MIN_REST_CHARS ? { opening: text, rest: null } : { opening, rest };
 }

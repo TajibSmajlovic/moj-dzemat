@@ -2,22 +2,17 @@ import type { FieldMetadata, FormMetadata } from "@conform-to/react";
 import { getInputProps, getSelectProps } from "@conform-to/react";
 import { CalendarDays, Plus, Trash2 } from "lucide-react";
 
-import { Field } from "#app/components/forms/field";
+import { InputField } from "#app/components/forms/input-field";
 import { ReminderTimingField } from "#app/components/forms/reminder-timing-field";
 import { SelectField } from "#app/components/forms/select-field";
+import { useOwnField } from "#app/components/forms/use-own-field";
 import { Button } from "#app/components/ui/button";
-import {
-  EVENT_PRAYERS,
-  MAX_EVENTS_PER_POST,
-  clockLabel,
-  prayerLabel,
-} from "#app/features/posts/post-event";
+import { EVENT_PRAYERS, MAX_EVENTS_PER_POST, prayerLabel } from "#app/features/posts/post-event";
 import { MAX_EVENT_LOCATION_LENGTH } from "#app/features/posts/post-event-schema";
 import type { AdminPostEvent } from "#app/features/posts/post-events.server";
 import type { PostFormInput } from "#app/features/posts/post-schema";
-import { addDaysToYmd } from "#app/lib/date";
+import { addDaysToYmd, clockLabel } from "#app/lib/date";
 import { DZEMAT_LOCATION } from "#app/lib/maps";
-import { reminderHint, ReminderTimingSchema } from "#app/lib/reminder";
 
 /** One row as the browser's form fields hold it, before the schema reads it. */
 type EventFormValue = Record<"day" | "time", string> &
@@ -56,7 +51,7 @@ export function toEventFormValue({
  */
 export function PostEventsSection({
   form,
-  field,
+  field: formField,
   canSchedule,
   published,
 }: {
@@ -66,6 +61,7 @@ export function PostEventsSection({
   canSchedule: boolean;
   published: boolean;
 }) {
+  const field = useOwnField(formField);
   const rows = field.getFieldList();
   const last = rows.at(-1);
   const savedEventChanged = rows.some((row) => isSavedEventChanged(row.getFieldset()));
@@ -155,7 +151,7 @@ function dayAfter({ day, time, start, end, location }: EventRowFields): EventFor
 }
 
 function EventRow({
-  row,
+  row: formRow,
   number,
   canSchedule,
   published,
@@ -167,7 +163,7 @@ function EventRow({
   published: boolean;
   onRemove: () => void;
 }) {
-  const fields = row.getFieldset();
+  const fields = useOwnField(formRow).getFieldset();
   const { key: idKey, ...idProps } = getInputProps(fields.id, { type: "hidden" });
   const { key: timeKey, ...timeProps } = getSelectProps(fields.time);
 
@@ -191,7 +187,7 @@ function EventRow({
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <EventField label="Datum" field={fields.day} type="date" />
+          <InputField label="Datum" field={fields.day} type="date" />
           <SelectField
             key={timeKey}
             label="Vrijeme"
@@ -211,67 +207,31 @@ function EventRow({
 
           {fields.time.value === "clock" ? (
             <>
-              <EventField label="Od" field={fields.start} type="time" />
-              <EventField label="Do (nije obavezno)" field={fields.end} type="time" />
+              <InputField label="Od" field={fields.start} type="time" />
+              <InputField label="Do (nije obavezno)" field={fields.end} type="time" />
             </>
           ) : null}
         </div>
 
-        <EventField
+        <InputField
           label="Mjesto (nije obavezno)"
           field={fields.location}
           type="text"
           maxLength={MAX_EVENT_LOCATION_LENGTH}
         />
 
-        {canSchedule ? <EventReminderField fields={fields} published={published} /> : null}
+        {canSchedule ? (
+          <ReminderTimingField
+            label="Podsjetnik pretplatnicima"
+            field={fields.reminder}
+            event={{
+              date: fields.day.value,
+              condition: published ? undefined : "Do tada objava mora biti objavljena.",
+            }}
+          />
+        ) : null}
       </fieldset>
     </li>
-  );
-}
-
-function EventReminderField({
-  fields: { reminder, day },
-  published,
-}: {
-  fields: EventRowFields;
-  published: boolean;
-}) {
-  const hint = reminderHint({
-    date: day.value ?? "",
-    timing: ReminderTimingSchema.catch("none").parse(reminder.value),
-    now: new Date(),
-  });
-
-  return (
-    <ReminderTimingField
-      label="Podsjetnik pretplatnicima"
-      hint={hint && !published ? `${hint} Do tada objava mora biti objavljena.` : hint}
-      field={reminder}
-    />
-  );
-}
-
-function EventField({
-  label,
-  field,
-  type,
-  maxLength,
-}: {
-  label: string;
-  field: EventRowFields["day" | "start" | "end" | "location"];
-  type: "date" | "time" | "text";
-  maxLength?: number;
-}) {
-  const { key, ...inputProps } = getInputProps(field, { type });
-
-  return (
-    <Field
-      key={key}
-      label={label}
-      errors={field.errors}
-      inputProps={{ ...inputProps, maxLength, autoComplete: "off" }}
-    />
   );
 }
 

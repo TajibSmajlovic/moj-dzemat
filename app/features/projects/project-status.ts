@@ -13,12 +13,6 @@ export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 export type ProjectFundraising = (typeof PROJECT_FUNDRAISING)[number];
 export type PhaseStatus = (typeof PHASE_STATUSES)[number];
 
-export const VISIBILITY_LABEL: Record<ProjectVisibility, string> = {
-  draft: "Nacrt",
-  published: "Objavljeno",
-  hidden: "Sakriveno",
-};
-
 export const PROJECT_STATUS_LABEL: Record<ProjectStatus, string> = {
   preparing: "U pripremi",
   active: "U toku",

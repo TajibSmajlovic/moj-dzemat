@@ -13,8 +13,9 @@ import { parseWithZod } from "@conform-to/zod/v4";
 import { EditorForm } from "#app/components/forms/editor-form";
 import { Field } from "#app/components/forms/field";
 import { FormActions } from "#app/components/forms/form-actions";
-import { RichTextField } from "#app/components/forms/rich-text-field";
+import { focusRichTextError, RichTextField } from "#app/components/forms/rich-text-field";
 import { TextareaField } from "#app/components/forms/textarea-field";
+import { usePublishAttempt } from "#app/components/forms/use-publish-attempt";
 import { Button } from "#app/components/ui/button";
 import { projectHref } from "#app/features/projects/project-routes";
 import { NAME_MAX, projectBasicsSchema, SUMMARY_MAX } from "#app/features/projects/project-schema";
@@ -45,6 +46,7 @@ type Props = {
 export function ProjectForm({ project, lastResult, submitting, cancelTo }: Props) {
   const isDraft = !project || project.visibility === "draft";
   const [body, setBody] = useState(project?.body ?? "");
+  const attemptsPublish = usePublishAttempt();
   const [form, fields] = useForm({
     id: PROJECT_FORM_ID,
     lastResult,
@@ -58,13 +60,12 @@ export function ProjectForm({ project, lastResult, submitting, cancelTo }: Props
     shouldValidate: "onSubmit",
     shouldRevalidate: "onInput",
     onValidate({ form: element, formData }) {
-      const complete = !isDraft || formData.get("publish") === "on";
-      const submission = parseWithZod(formData, { schema: projectBasicsSchema({ complete }) });
+      const submission = parseWithZod(formData, {
+        schema: (intent) =>
+          projectBasicsSchema({ complete: attemptsPublish(intent, formData) || !isDraft }),
+      });
 
-      // Conform can focus native inputs, but the HTML field is hidden behind Tiptap.
-      if (submission.status === "error" && Object.keys(submission.error ?? {})[0] === "body") {
-        element.querySelector<HTMLElement>('[contenteditable="true"]')?.focus();
-      }
+      focusRichTextError(element, "body", submission);
 
       return submission;
     },
@@ -126,7 +127,7 @@ export function ProjectForm({ project, lastResult, submitting, cancelTo }: Props
         />
       </div>
 
-      <FormActions sticky className="flex-wrap">
+      <FormActions>
         <Button type="button" variant="ghost" className="min-h-11" asChild>
           <Link to={cancelTo}>Odustani</Link>
         </Button>

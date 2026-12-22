@@ -88,11 +88,8 @@ it("sends once on duplicate wakes with the remaining TTL and clears the snapshot
 
   expect(ttl).toBe(3000);
   expect(JSON.parse(raw)).toMatchObject({
-    v: 2,
-    kind: "dates",
-    id: "jan",
-    day: "2027-01-01",
     title: "Skupština",
+    url: "/?datum=jan&dan=2027-01-01#vazan-datum",
   });
   expect(await prisma.pushDelivery.findFirst()).toMatchObject({ status: "sent", attemptCount: 1 });
   expect(await prisma.pushNotification.findFirst()).toMatchObject({
@@ -115,7 +112,7 @@ it("delivers an in-window reminder behind a full batch of expired dates", async 
   await vi.waitFor(
     () =>
       expect(transport.payload).toHaveBeenCalledWith(
-        expect.stringContaining('"id":"jan"'),
+        expect.stringContaining("/?datum=jan"),
         300,
         "normal",
       ),
@@ -173,7 +170,7 @@ it("wakes a sleeping phone for an obituary and an urgent message, but not for ne
   await prisma.$transaction((tx) =>
     queueNotification(
       tx,
-      { source: "announcement", id: banner.id, message: "Nema vode" },
+      { source: "announcement", id: banner.id, message: "Nema vode", path: "/" },
       new Date(),
     ),
   );
@@ -230,7 +227,6 @@ describe("a reminder of an event announced by a post", () => {
 
     expect(transport.payload).toHaveBeenCalledTimes(1);
     expect(JSON.parse(transport.payload.mock.calls[0]![0])).toMatchObject({
-      v: 1,
       title: "Druženje",
       body: "Danas: petak, 1. januar 2027. · u 10:00",
       url: `/objave/otvori/${post.id}`,

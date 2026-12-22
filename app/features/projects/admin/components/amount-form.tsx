@@ -1,6 +1,12 @@
 import { useState } from "react";
 
-import { getFormProps, getInputProps, useForm, type SubmissionResult } from "@conform-to/react";
+import {
+  FormProvider,
+  getFormProps,
+  getInputProps,
+  useForm,
+  type SubmissionResult,
+} from "@conform-to/react";
 import { parseWithZod } from "@conform-to/zod/v4";
 
 import { ConfirmCheckbox } from "#app/components/forms/confirm-checkbox";
@@ -128,10 +134,12 @@ export function AmountForm({ projectId, current, lastResult, stale, submitting, 
         </dl>
 
         {lowersTotal || fields.confirmDecrease.errors ? (
-          <ConfirmCheckbox
-            field={fields.confirmDecrease}
-            label="Potvrđujem da je novi, manji iznos ispravan"
-          />
+          <FormProvider context={form.context}>
+            <ConfirmCheckbox
+              field={fields.confirmDecrease}
+              label="Potvrđujem da je novi, manji iznos ispravan"
+            />
+          </FormProvider>
         ) : null}
 
         <Field
@@ -158,7 +166,7 @@ export function AmountForm({ projectId, current, lastResult, stale, submitting, 
         />
       </div>
 
-      <FormActions sticky>
+      <FormActions>
         <Button type="button" variant="ghost" className="min-h-11" onClick={onCancel}>
           Odustani
         </Button>

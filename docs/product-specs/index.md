@@ -9,8 +9,13 @@ reconstructed from routes and tests for every change.
   phases, and linked posts.
 - [Questions and answers](questions-and-answers.md) - anonymous submission,
   moderation, visibility, and public reading.
+- [Guides](guides.md) - short instructions with contacts, on one page with the
+  questions.
+- [Prayer times](prayer-times.md) - congregational times that only this mosque
+  decides.
 - [Administration](administration.md) - admin access and management of posts,
-  questions, important dates, contact information, and announcements.
+  guides, questions, prayer times, important dates, contact information, and
+  announcements.
 
 Cross-cutting browser behavior has durable product contracts in the existing
 technical decision guides:

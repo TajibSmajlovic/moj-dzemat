@@ -7,10 +7,11 @@ import {
   PROJECT_STATUSES,
 } from "#app/features/projects/project-status";
 import { toDomesticAccount, toIban } from "#app/lib/bank-account";
-import { getTodayYmd, isValidYmd, ymdToUtcDate } from "#app/lib/date";
+import { isFutureDay } from "#app/lib/date";
 import {
   checkbox,
   optionalBankAccount,
+  optionalDay,
   optionalPhone,
   optionalSwift,
   optionalText,
@@ -29,20 +30,6 @@ export const PAYMENT_TEXT_MAX = 200;
 export const INSTRUCTIONS_MAX = 500;
 export const MAX_PROJECT_IMAGES = 10;
 
-/** A calendar day from a date input, stored as UTC midnight. */
-const optionalDay = z
-  .string()
-  .trim()
-  .optional()
-  .refine((value) => !value || isValidYmd(value), "Unesite ispravan datum.")
-  .transform((value) => (value ? ymdToUtcDate(value) : null));
-
-function isFuture(day: Date): boolean {
-  const today = ymdToUtcDate(getTodayYmd());
-
-  return today !== null && day > today;
-}
-
 /** `complete` is required for anything visitors can see or have already seen. */
 export function projectBasicsSchema({ complete }: { complete: boolean }) {
   return z
@@ -54,41 +41,23 @@ export function projectBasicsSchema({ complete }: { complete: boolean }) {
         .string()
         .trim()
         .max(SUMMARY_MAX, `Kratak opis može imati najviše ${SUMMARY_MAX} znakova.`)
-        .default(""),
+        .default("")
+        .refine((text) => !complete || text, "Kratak opis je obavezan za objavljivanje."),
       body: z
         .string()
         .max(BODY_MAX, "Opis projekta može imati najviše 50.000 znakova.")
-        .default(""),
+        .default("")
+        .refine(
+          (html) => !complete || !isBlankHtml(html),
+          "Opis projekta je obavezan za objavljivanje.",
+        ),
       startsOn: optionalDay,
       plannedEndOn: optionalDay,
     })
-    .superRefine(({ summary, body, startsOn, plannedEndOn }, context) => {
-      if (startsOn && plannedEndOn && plannedEndOn < startsOn) {
-        context.addIssue({
-          code: "custom",
-          path: ["plannedEndOn"],
-          message: "Planirani završetak ne može biti prije početka.",
-        });
-      }
-
-      if (!complete) return;
-
-      if (!summary) {
-        context.addIssue({
-          code: "custom",
-          path: ["summary"],
-          message: "Kratak opis je obavezan za objavljivanje.",
-        });
-      }
-
-      if (isBlankHtml(body)) {
-        context.addIssue({
-          code: "custom",
-          path: ["body"],
-          message: "Opis projekta je obavezan za objavljivanje.",
-        });
-      }
-    });
+    .refine(
+      ({ startsOn, plannedEndOn }) => !startsOn || !plannedEndOn || plannedEndOn >= startsOn,
+      { path: ["plannedEndOn"], error: "Planirani završetak ne može biti prije početka." },
+    );
 }
 
 export type ProjectBasics = z.infer<ReturnType<typeof projectBasicsSchema>>;
@@ -106,7 +75,7 @@ export const ProjectPhaseSchema = z
     status: z.enum(PHASE_STATUSES, { error: "Odaberite status faze." }),
     endsOn: optionalDay,
   })
-  .refine(({ status, endsOn }) => status !== "completed" || !endsOn || !isFuture(endsOn), {
+  .refine(({ status, endsOn }) => status !== "completed" || !endsOn || !isFutureDay(endsOn), {
     path: ["endsOn"],
     error: "Završena faza ne može imati datum u budućnosti.",
   });
@@ -117,23 +86,13 @@ const optionalAmount = z
   .string()
   .trim()
   .optional()
-  .transform((value, context) => {
-    if (!value) return null;
-
-    const amount = parseKm(value);
-
-    if (amount !== null && amount <= MAX_AMOUNT) return amount;
-
-    context.addIssue({
-      code: "custom",
-      message:
-        amount === null
-          ? "Unesite iznos u KM, npr. 12.500 ili 12.500,50."
-          : `Najveći iznos je ${formatKm(MAX_AMOUNT)}.`,
-    });
-
-    return z.NEVER;
-  });
+  .refine((value) => !value || parseKm(value) !== null, {
+    error: "Unesite iznos u KM, npr. 12.500 ili 12.500,50.",
+  })
+  .refine((value) => !value || (parseKm(value) ?? 0) <= MAX_AMOUNT, {
+    error: `Najveći iznos je ${formatKm(MAX_AMOUNT)}.`,
+  })
+  .transform((value) => (value ? parseKm(value) : null));
 
 /**
    A new confirmed total or goal. The browser and the server compare it with
@@ -156,7 +115,7 @@ export function fundingSchema(currentRaised: number | null) {
         });
       }
 
-      if (raised !== null && asOf && isFuture(asOf)) {
+      if (raised !== null && asOf && isFutureDay(asOf)) {
         context.addIssue({
           code: "custom",
           path: ["asOf"],
@@ -172,7 +131,10 @@ export function fundingSchema(currentRaised: number | null) {
         });
       }
 
-      if (!confirmDecrease && isDecrease(currentRaised, raised)) {
+      // A refused total is still the typed text here, so it cannot be compared.
+      const raisedRefused = context.issues.some(({ path }) => path?.[0] === "raised");
+
+      if (!raisedRefused && !confirmDecrease && isDecrease(currentRaised, raised)) {
         context.addIssue({
           code: "custom",
           path: ["confirmDecrease"],

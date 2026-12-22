@@ -1,11 +1,11 @@
 import { useState } from "react";
 
 import {
+  FormProvider,
   getFormProps,
   getInputProps,
   getTextareaProps,
   useForm,
-  type FieldMetadata,
   type SubmissionResult,
 } from "@conform-to/react";
 import { parseWithZod } from "@conform-to/zod/v4";
@@ -27,7 +27,6 @@ import {
 } from "#app/features/important-dates/important-date-schema";
 import { dateToYmd } from "#app/lib/date";
 import { IntentInput } from "#app/lib/intent";
-import { reminderHint, ReminderTimingSchema, type ReminderTiming } from "#app/lib/reminder";
 
 type Props = {
   canSchedule: boolean;
@@ -66,8 +65,9 @@ export function ImportantDateForm({
       return parseWithZod(formData, { schema: ImportantDateFormSchema });
     },
   });
-  const [date, setDate] = useState(() => (importantDate ? dateToYmd(importantDate.date) : ""));
+  // Conform reads a checkbox only with the next change of another field.
   const [yearly, setYearly] = useState(importantDate?.recursYearly ?? false);
+  const reminds = (fields.reminder.value ?? "none") !== "none";
 
   return (
     <EditorForm method="post" {...getFormProps(form)} className="flex min-h-0 flex-1 flex-col">
@@ -94,10 +94,7 @@ export function ImportantDateForm({
         <Field
           label="Datum"
           errors={fields.date.errors}
-          inputProps={{
-            ...getInputProps(fields.date, { type: "date" }),
-            onChange: (event) => setDate(event.currentTarget.value),
-          }}
+          inputProps={getInputProps(fields.date, { type: "date" })}
         />
 
         <TextareaField
@@ -121,17 +118,35 @@ export function ImportantDateForm({
         />
 
         {canSchedule ? (
-          <ReminderFields
-            decidedDays={decidedDays}
-            reminder={fields.reminder}
-            reminderMessage={fields.reminderMessage}
-            date={date}
-            yearly={yearly}
-          />
+          <fieldset className="border-border/70 space-y-4 rounded-xl border p-3.5">
+            <legend className="px-1 text-sm font-medium">Podsjetnik pretplatnicima</legend>
+
+            <FormProvider context={form.context}>
+              <ReminderTimingField
+                label="Kada poslati"
+                field={fields.reminder}
+                event={{ date: fields.date.value, yearly, decidedDays }}
+              />
+            </FormProvider>
+
+            {reminds ? (
+              <TextareaField
+                label="Poruka podsjetnika (nije obavezno)"
+                hint="Provjerite da li već šaljete obavijest za isti događaj."
+                errors={fields.reminderMessage.errors}
+                textareaProps={{
+                  ...getTextareaProps(fields.reminderMessage),
+                  maxLength: REMINDER_MESSAGE_MAX,
+                  rows: 3,
+                  placeholder: "Ako ostavite prazno, prikazat će se datum.",
+                }}
+              />
+            ) : null}
+          </fieldset>
         ) : null}
       </div>
 
-      <FormActions sticky>
+      <FormActions>
         <Button type="button" variant="ghost" onClick={onCancel}>
           Odustani
         </Button>
@@ -140,51 +155,5 @@ export function ImportantDateForm({
         </Button>
       </FormActions>
     </EditorForm>
-  );
-}
-
-function ReminderFields({
-  decidedDays,
-  reminder,
-  reminderMessage,
-  date,
-  yearly,
-}: {
-  decidedDays: readonly string[];
-  reminder: FieldMetadata<ReminderTiming | undefined>;
-  reminderMessage: FieldMetadata<string | null | undefined>;
-  date: string;
-  yearly: boolean;
-}) {
-  // Starts from what the select shows, including a value returned with an error.
-  const [timing, setTiming] = useState(() =>
-    ReminderTimingSchema.catch("none").parse(reminder.initialValue),
-  );
-
-  return (
-    <fieldset className="border-border/70 space-y-4 rounded-xl border p-3.5">
-      <legend className="px-1 text-sm font-medium">Podsjetnik pretplatnicima</legend>
-
-      <ReminderTimingField
-        label="Kada poslati"
-        hint={reminderHint({ date, yearly, timing, decidedDays, now: new Date() })}
-        field={reminder}
-        onTimingChange={setTiming}
-      />
-
-      {timing === "none" ? null : (
-        <TextareaField
-          label="Poruka podsjetnika (nije obavezno)"
-          hint="Provjerite da li već šaljete obavijest za isti događaj."
-          errors={reminderMessage.errors}
-          textareaProps={{
-            ...getTextareaProps(reminderMessage),
-            maxLength: REMINDER_MESSAGE_MAX,
-            rows: 3,
-            placeholder: "Ako ostavite prazno, prikazat će se datum.",
-          }}
-        />
-      )}
-    </fieldset>
   );
 }

@@ -2,12 +2,14 @@ import { useRef, useState } from "react";
 import { href, Link, useLocation } from "react-router";
 
 import {
+  BookOpen,
   ContactRound,
   DraftingCompass,
   HelpCircle,
   Home,
   LockKeyhole,
   Newspaper,
+  type LucideIcon,
 } from "lucide-react";
 import { useMotionValueEvent, useScroll } from "motion/react";
 
@@ -20,24 +22,43 @@ import { cn } from "#app/lib/cn";
 import { NavigationProgress } from "#app/platform/view-transitions/navigation-progress";
 import { PublicTransitionLink } from "#app/platform/view-transitions/public-transition-link";
 
-const items = [
-  { label: "Početna", to: href("/"), Icon: Home },
-  { label: "Objave", to: href("/objave"), Icon: Newspaper },
-  { label: "Projekti", to: href("/projekti"), Icon: DraftingCompass },
-  {
-    label: "Pitanja i odgovori",
-    short: "Pitanja",
-    to: href("/pitanja-i-odgovori"),
-    Icon: HelpCircle,
-  },
-  { label: "Kontakt", to: href("/kontakt"), Icon: ContactRound },
-];
+export type NavigationContent = {
+  /** The link appears with the first published project. */
+  showProjects: boolean;
+  /** Until the first guide is published, the page holds only questions and answers. */
+  hasGuides: boolean;
+};
+
+type NavigationItem = {
+  label: string;
+  short?: string;
+  to: string;
+  /** Pages that belong to this item under another address. */
+  alsoUnder?: string;
+  Icon: LucideIcon;
+};
+
+function navigationItems({ showProjects, hasGuides }: NavigationContent): NavigationItem[] {
+  return [
+    { label: "Početna", to: href("/"), Icon: Home },
+    { label: "Objave", to: href("/objave"), Icon: Newspaper },
+    ...(showProjects ? [{ label: "Projekti", to: href("/projekti"), Icon: DraftingCompass }] : []),
+    {
+      ...(hasGuides
+        ? { label: "Vodič", Icon: BookOpen }
+        : { label: "Pitanja i odgovori", short: "Pitanja", Icon: HelpCircle }),
+      to: href("/vodic"),
+      alsoUnder: "/pitanja-i-odgovori/",
+    },
+    { label: "Kontakt", to: href("/kontakt"), Icon: ContactRound },
+  ];
+}
+
 const headerButton =
   "size-[44px] lg:size-10 rounded-full border-border bg-background shadow-xs hover:bg-accent backdrop-blur-none dark:border-input dark:bg-input/30 dark:shadow-xs";
 
-function Navigation({ mobile = false, showProjects }: { mobile?: boolean; showProjects: boolean }) {
+function Navigation({ mobile = false, content }: { mobile?: boolean; content: NavigationContent }) {
   const { pathname } = useLocation();
-  const visibleItems = showProjects ? items : items.filter(({ to }) => to !== href("/projekti"));
 
   return (
     <nav
@@ -46,13 +67,17 @@ function Navigation({ mobile = false, showProjects }: { mobile?: boolean; showPr
         mobile
           ? cn(
               "public-mobile-nav bg-card border-border/70 @container fixed inset-x-1.5 bottom-[calc(0.375rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-xl gap-0.5 rounded-full border p-1 shadow-md lg:hidden",
-              showProjects ? "grid-cols-10" : "grid-cols-4",
+              content.showProjects ? "grid-cols-10" : "grid-cols-4",
             )
           : "border-border/70 bg-card/75 hidden items-center gap-1 rounded-full border p-1 shadow-sm lg:flex"
       }
     >
-      {visibleItems.map(({ label, short = label, to, Icon }) => {
-        const active = pathname === to || pathname.startsWith(to + "/");
+      {navigationItems(content).map((item) => {
+        const { label, short = label, to, alsoUnder, Icon } = item;
+        const active =
+          pathname === to ||
+          pathname.startsWith(`${to}/`) ||
+          (alsoUnder !== undefined && pathname.startsWith(alsoUnder));
 
         return (
           <PublicTransitionLink
@@ -64,11 +89,11 @@ function Navigation({ mobile = false, showProjects }: { mobile?: boolean; showPr
               "focus-visible:ring-ring flex min-w-0 items-center justify-center gap-1 rounded-full font-medium transition-colors focus-visible:ring-2",
               mobile
                 ? "min-h-12 flex-col px-0.5 py-1 text-xs @max-[16rem]:min-h-[max(44px,1.75rem)] @max-[16rem]:flex-row @max-[16rem]:py-0 @max-[16rem]:[&_svg]:size-[20px]"
-                : cn("h-9 gap-2 text-sm", showProjects ? "px-2.5" : "px-3.5"),
+                : cn("h-9 gap-2 text-sm", content.showProjects ? "px-2.5" : "px-3.5"),
               // Enlarged text folds the bar into rows of two. Five links need a third row,
               // so each keeps only the height a finger needs.
               mobile &&
-                (showProjects
+                (content.showProjects
                   ? "col-span-2 @max-[16rem]:col-span-5 @max-[16rem]:min-h-[44px]"
                   : "@max-[16rem]:col-span-2"),
               active
@@ -78,7 +103,7 @@ function Navigation({ mobile = false, showProjects }: { mobile?: boolean; showPr
           >
             <Icon aria-hidden="true" className={mobile ? "size-5" : "size-4"} />
             {/* With five links the full label would push the džemat name onto a second line. */}
-            {mobile || showProjects ? short : label}
+            {mobile || content.showProjects ? short : label}
           </PublicTransitionLink>
         );
       })}
@@ -103,12 +128,11 @@ function useTuckedHeader() {
 export function SiteHeader({
   adminHref = href("/prijava"),
   announcement,
-  showProjects = false,
+  navigation,
 }: {
   adminHref?: string;
   announcement?: React.ReactNode;
-  /** The link appears with the first published project. */
-  showProjects?: boolean;
+  navigation: NavigationContent;
 }) {
   const tucked = useTuckedHeader();
   const signedIn = adminHref === href("/admin");
@@ -125,7 +149,7 @@ export function SiteHeader({
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-[min(3vw,0.75rem)] py-2.5 sm:px-4 sm:py-3">
             <BrandLink />
             <div className="flex shrink-0 items-center gap-1">
-              <Navigation showProjects={showProjects} />
+              <Navigation content={navigation} />
               <SocialLinks headerButton={headerButton} />
               <ThemeToggle className={headerButton} iconClassName="text-foreground" />
               <Button
@@ -146,7 +170,7 @@ export function SiteHeader({
           <NavigationProgress />
         </header>
       </div>
-      <Navigation mobile showProjects={showProjects} />
+      <Navigation mobile content={navigation} />
     </>
   );
 }

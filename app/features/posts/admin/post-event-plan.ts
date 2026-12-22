@@ -1,5 +1,5 @@
 import type { SubmittedPostEvent } from "#app/features/posts/post-event-schema";
-import { getSiteYmd } from "#app/lib/date";
+import { siteDayOf } from "#app/lib/date";
 import { planReminder, REMINDER_ERRORS, type ReminderTiming } from "#app/lib/reminder";
 
 type StoredPostEvent = {
@@ -54,7 +54,7 @@ export function planPostEvents({
   for (const [row, { id, reminder, ...event }] of submitted.entries()) {
     const known = id === null || update.has(id) ? undefined : storedById.get(id);
 
-    if (event.day < getSiteYmd(now) && known?.day !== event.day) {
+    if (event.day < siteDayOf(now) && known?.day !== event.day) {
       refusals.push({ row, field: "day", message: PAST_DAY_MESSAGE });
       continue;
     }
