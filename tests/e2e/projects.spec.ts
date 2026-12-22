@@ -2,6 +2,7 @@ import { href } from "react-router";
 
 import { expect, type Page } from "@playwright/test";
 
+import { adminProjectHref, adminProjectQrHref } from "../../app/features/projects/project-routes";
 import { prisma } from "../../app/server/db.server";
 import {
   COMPLETE_PROJECT,
@@ -297,6 +298,31 @@ test.describe("editors", () => {
     await page.goto(href("/objave/:slug", { slug: "e2e-divanhana-planovi" }));
     await expect(page.getByRole("heading", { name: "E2E prvi planovi divanhane" })).toBeVisible();
     await expect(page.getByRole("link", { name: /Dio projekta/ })).toHaveCount(0);
+  });
+
+  test("delete a project and return to the list", async ({ page }) => {
+    await page.goto(adminProjectHref(await projectId(MINIMAL_PROJECT)));
+    await page.getByRole("button", { name: "Obriši projekat" }).click();
+    await page
+      .getByRole("alertdialog", { name: "Obrisati projekat?" })
+      .getByRole("button", { name: "Obriši projekat" })
+      .click();
+
+    await expect(page.getByText("Projekat je obrisan.")).toBeVisible();
+    await expect(page).toHaveURL(href("/admin/projekti"));
+    await expect(editorRow(page, COMPLETE_PROJECT.name)).toBeVisible();
+    await expect(editorRow(page, MINIMAL_PROJECT.name)).toHaveCount(0);
+  });
+
+  test("print the QR poster across a large sheet", async ({ page }) => {
+    await page.goto(adminProjectQrHref(await projectId(COMPLETE_PROJECT)));
+    await page.emulateMedia({ media: "print" });
+    // An A3 sheet on its side is as wide as a screen that shows the admin menu beside the page.
+    await page.setViewportSize({ width: 1512, height: 1000 });
+
+    const poster = await page.getByRole("region", { name: "Plakat s QR kodom" }).boundingBox();
+
+    expect(poster?.width).toBeGreaterThan(700);
   });
 });
 
