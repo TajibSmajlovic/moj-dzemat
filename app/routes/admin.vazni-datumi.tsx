@@ -17,13 +17,13 @@ import {
 } from "#app/features/important-dates/admin/important-date-intents";
 import { ImportantDateFormSchema } from "#app/features/important-dates/important-date-schema";
 import { getAdminImportantDates } from "#app/features/important-dates/important-dates.server";
-import { planReminder, type ReminderPlan } from "#app/features/important-dates/reminder";
 import { cancelNotifications } from "#app/features/web-push/notification.server";
 import { remindersEnabled } from "#app/features/web-push/reminder-clock.server";
 import { dateToYmd, ymdToUtcDate } from "#app/lib/date";
 import { createIdFrom, requireId } from "#app/lib/id";
 import { assertUnreachable, parseIntent, useSubmittingRowId } from "#app/lib/intent";
 import { invariant } from "#app/lib/invariant";
+import { planReminder, REMINDER_ERRORS } from "#app/lib/reminder";
 import { createActionToast, toastResult } from "#app/lib/toast";
 import { prisma } from "#app/server/db.server";
 import { logger } from "#app/server/logger.server";
@@ -35,7 +35,7 @@ async function decidedReminderDays(id: string | null) {
   if (!id) return [];
 
   const decisions = await prisma.pushNotification.findMany({
-    where: { category: "dates", sourceId: id },
+    where: { source: "importantDate", sourceId: id },
     select: { eventDay: true },
   });
 
@@ -81,18 +81,13 @@ async function handleDelete(formData: FormData, userId: string) {
 
   await prisma.$transaction(async (tx) => {
     await tx.importantDate.delete({ where: { id } });
-    await cancelNotifications(tx, { category: "dates", sourceId: id }, new Date());
+    await cancelNotifications(tx, { source: "importantDate", sourceId: id }, new Date());
   });
 
   logger.info({ importantDateId: id, userId }, "important date deleted");
 
   return toastResult({ action: "delete", description: "Važan datum je obrisan." });
 }
-
-const REMINDER_ERRORS = {
-  unavailable: "Podsjetnici nisu dostupni.",
-  "slot-passed": "Vrijeme podsjetnika je prošlo. Odaberite drugi termin.",
-} satisfies Record<Exclude<ReminderPlan["kind"], "ok">, string>;
 
 async function handleUpsert(
   intent: typeof ImportantDateIntents.Create | typeof ImportantDateIntents.Update,
@@ -206,7 +201,7 @@ async function updateImportantDate(
     });
 
     if (queuedWorkObsolete) {
-      await cancelNotifications(tx, { category: "dates", sourceId: existing.id }, now);
+      await cancelNotifications(tx, { source: "importantDate", sourceId: existing.id }, now);
     }
   });
 

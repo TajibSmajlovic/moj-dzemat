@@ -39,7 +39,7 @@ export async function syncReminderClock(now: Date): Promise<ReminderClock | null
         create: { id: CLOCK_ID, pausedAt: now },
         update: { pausedAt: now },
       });
-      await cancelNotifications(tx, { category: "dates" }, now);
+      await cancelNotifications(tx, { category: "reminders" }, now);
     });
   }
 

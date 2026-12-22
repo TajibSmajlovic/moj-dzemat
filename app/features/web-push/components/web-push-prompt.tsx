@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
 
-import { X } from "lucide-react";
+import { Bell } from "lucide-react";
 
 import { Button } from "#app/components/ui/button";
-import { WebPushCard } from "#app/features/web-push/components/web-push-card";
+import { notificationSettingsHref } from "#app/features/web-push/preferences";
 import { useWebPush } from "#app/features/web-push/web-push";
+import { PublicTransitionLink } from "#app/platform/view-transitions/public-transition-link";
 
 const SESSION_KEY = "mdz:web-push-prompt-shown:v1";
 const DISMISSAL_KEY = "mdz:web-push-prompt-dismissed:v1";
@@ -52,25 +53,38 @@ export function WebPushPrompt() {
 
 export function WebPushPromptView({ onDismiss }: { onDismiss: () => void }) {
   return (
-    <aside className="fixed right-3 bottom-[calc(var(--public-bar,0px)+max(0.75rem,env(safe-area-inset-bottom)))] left-3 z-40 sm:right-auto sm:left-4 sm:w-[23rem]">
-      <div className="relative">
+    <aside
+      aria-labelledby="web-push-prompt-title"
+      className="border-border bg-card fixed right-3 bottom-[calc(var(--public-bar,0px)+max(0.75rem,env(safe-area-inset-bottom)))] left-3 z-40 rounded-2xl border p-4 shadow-lg sm:right-auto sm:left-4 sm:w-[23rem]"
+    >
+      <h2
+        id="web-push-prompt-title"
+        className="font-display text-foreground flex items-center gap-2 text-base font-semibold"
+      >
+        <Bell className="text-primary size-4 shrink-0" aria-hidden="true" />
+        Želite li obavijesti iz džemata?
+      </h2>
+      <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
+        Sami birate: smrtovnice, novosti ili samo hitne poruke.
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button asChild className="min-h-11 rounded-full px-5">
+          <PublicTransitionLink
+            to={notificationSettingsHref()}
+            state={{ fromList: true }}
+            onClick={onDismiss}
+          >
+            Odaberi obavijesti
+          </PublicTransitionLink>
+        </Button>
         <Button
           type="button"
           variant="ghost"
-          size="icon"
           onClick={onDismiss}
-          className="bg-background/80 absolute top-2 right-2 z-10 size-11 rounded-full"
-          aria-label="Zatvori ponudu za obavijesti"
+          className="min-h-11 rounded-full px-4"
         >
-          <X className="size-4" aria-hidden="true" />
+          Ne sada
         </Button>
-        <WebPushCard
-          compact
-          onPrimaryAction={(currentState) => {
-            if (currentState === "ready") onDismiss();
-          }}
-          onDismiss={onDismiss}
-        />
       </div>
     </aside>
   );

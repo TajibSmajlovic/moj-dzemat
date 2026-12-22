@@ -65,7 +65,8 @@ editor shows the next eligible year or explains that the date was processed.
 Enter moving religious dates separately. Removing or changing a reminder cancels
 obsolete work. A past event keeps its reminder choice without a send time;
 an upcoming event whose chosen time has passed asks for another choice.
-Editors decide whether an additional post about that occasion adds value.
+Editors decide whether an additional post about that occasion adds value. An
+event that has its own post gets its reminder [in that post](posts.md#event-times).
 
 ### Contact and community information
 

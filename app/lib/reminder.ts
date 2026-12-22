@@ -1,6 +1,32 @@
-import type { ReminderTiming } from "#app/features/important-dates/important-date-schema";
-import { dateToYmd, getSiteYmd, ymdToUtcDate, ymdWithYear } from "#app/lib/date";
+import { z } from "zod";
+
+import {
+  dateToYmd,
+  formatDateTimeLong,
+  getSiteYmd,
+  ymdToUtcDate,
+  ymdWithYear,
+} from "#app/lib/date";
 import { DAY_MS, HOUR_MS } from "#app/lib/time";
+
+export const ReminderTimingSchema = z.enum(["none", "previous", "same"]);
+export type ReminderTiming = z.infer<typeof ReminderTimingSchema>;
+
+/** One scheduled reminder, ready to be turned into a notification. */
+export type DueReminder = {
+  /** The row that owns the schedule. */
+  id: string;
+  title: string;
+  /** The event's calendar day (YYYY-MM-DD), not the day the reminder is sent. */
+  day: string;
+  message: string;
+  due: Date;
+};
+
+export type ClaimedReminders<T> = {
+  claimed: { due: Date; outcome: T | "existing" | "skipped" }[];
+  hasMore: boolean;
+};
 
 const SEND_HOUR: Record<Exclude<ReminderTiming, "none">, number> = { previous: 18, same: 9 };
 // Annual rows search this many years ahead, enough to reach the next 29 February.
@@ -40,11 +66,7 @@ export function nextReminder(
   return null;
 }
 
-export function alreadyDecided(
-  date: string,
-  yearly: boolean,
-  decidedDays: readonly string[],
-): boolean {
+function alreadyDecided(date: string, yearly: boolean, decidedDays: readonly string[]): boolean {
   const occurrence = yearly ? date.slice(0, 4) : date;
 
   return decidedDays.some((day) => day.startsWith(occurrence));
@@ -61,6 +83,32 @@ function sendInstant(event: Date, timing: Exclude<ReminderTiming, "none">): Date
 /** The event day a reminder sent at `due` announces. */
 export function reminderDay(due: Date, timing: ReminderTiming): string {
   return dateToYmd(new Date(due.getTime() + (timing === "previous" ? DAY_MS : 0)));
+}
+
+/** Tells the editor when the chosen reminder will be sent, or why it will not be. */
+export function reminderHint({
+  date,
+  yearly = false,
+  timing,
+  decidedDays = [],
+  now,
+}: {
+  date: string;
+  yearly?: boolean;
+  timing: ReminderTiming;
+  decidedDays?: readonly string[];
+  now: Date;
+}): string | undefined {
+  if (timing === "none") return undefined;
+  if (!date) return "Odaberite datum događaja.";
+
+  const next = nextReminder(date, yearly, timing, now, decidedDays);
+
+  if (next) return `Šalje se ${formatDateTimeLong(next)} po sarajevskom vremenu.`;
+
+  return alreadyDecided(date, false, decidedDays)
+    ? "Podsjetnik za ovaj datum je već obrađen. Neće se slati ponovo."
+    : "Za ovaj datum više nema termina za slanje.";
 }
 
 type StoredReminder = {
@@ -83,9 +131,14 @@ export type ReminderPlan =
   | { kind: "unavailable" }
   | { kind: "slot-passed" };
 
+export const REMINDER_ERRORS = {
+  unavailable: "Podsjetnici nisu dostupni.",
+  "slot-passed": "Vrijeme podsjetnika je prošlo. Odaberite drugi termin.",
+} satisfies Record<Exclude<ReminderPlan["kind"], "ok">, string>;
+
 /**
- * Decides the reminder an important date keeps after a save. `submitted` is
- * `null` when the form had no reminder controls, which keeps the stored choice.
+ * Decides the reminder an event keeps after a save. `submitted` is `null` when
+ * the form had no reminder controls, which keeps the stored choice.
  */
 export function planReminder({
   stored,

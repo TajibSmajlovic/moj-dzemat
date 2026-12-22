@@ -31,6 +31,7 @@ import { ProjectsHomeSection } from "#app/features/projects/components/projects-
 import { getHomeProjectCards } from "#app/features/projects/public-projects.server";
 import { QaHomePreview } from "#app/features/qa/components/qa-home-preview";
 import { getPublicAnsweredQuestions, QA_HOME_PREVIEW_LIMIT } from "#app/features/qa/qa.server";
+import { NotificationOffer } from "#app/features/web-push/components/notification-offer";
 import { SITE_DESCRIPTION, SITE_NAME } from "#app/lib/branding";
 import { getTodayYmd, upcomingWindow } from "#app/lib/date";
 import { DZEMAT_LOCATION } from "#app/lib/maps";
@@ -188,6 +189,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
           todayYmd={todayYmd}
           selectedId={loaderData.selectedId}
           selectedDay={loaderData.selectedDay}
+          action={<NotificationOffer category="reminders" label="Podsjeti me" />}
         />
 
         <QaHomePreview questions={qaPreview} />

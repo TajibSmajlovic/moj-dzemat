@@ -95,6 +95,28 @@ describe("Web Push browser opt-out", () => {
   });
 });
 
+it("stops checking a browser that never gets a service worker", async () => {
+  vi.useFakeTimers();
+
+  try {
+    vi.stubGlobal("PushManager", class PushManager {});
+    vi.stubGlobal("Notification", { permission: "default" });
+    Object.defineProperty(navigator, "serviceWorker", {
+      configurable: true,
+      value: { ready: new Promise(() => undefined) },
+    });
+
+    const context = renderProvider();
+
+    await act(() => vi.advanceTimersByTimeAsync(9000));
+    expect(context.current?.state).toBe("initializing");
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    expect(context.current?.state).toBe("unsupported");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 function renderProvider() {
   const context: { current: { state: WebPushState; disable: () => Promise<void> } | null } = {
     current: null,

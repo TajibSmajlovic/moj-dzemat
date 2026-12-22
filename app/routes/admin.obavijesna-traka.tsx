@@ -55,7 +55,7 @@ export async function loader({ context }: Route.LoaderArgs) {
 
   const pushEnabled = env().WEB_PUSH_ENABLED;
   const decisions = await prisma.pushNotification.findMany({
-    where: { category: "announcements", sourceId: { in: announcements.map((row) => row.id) } },
+    where: { source: "announcement", sourceId: { in: announcements.map((row) => row.id) } },
     select: { sourceId: true },
   });
   const notified = new Set(decisions.map((row) => row.sourceId));
@@ -99,7 +99,7 @@ async function handleDelete(formData: FormData, userId: string) {
 
   await prisma.$transaction(async (tx) => {
     await tx.siteAnnouncement.delete({ where: { id } });
-    await cancelNotifications(tx, { category: "announcements", sourceId: id }, new Date());
+    await cancelNotifications(tx, { source: "announcement", sourceId: id }, new Date());
   });
 
   invalidateActiveAnnouncement();
@@ -116,7 +116,7 @@ async function replaceBanner(tx: Prisma.TransactionClient, now: Date, id?: strin
   });
 
   for (const other of others) {
-    await cancelNotifications(tx, { category: "announcements", sourceId: other.id }, now);
+    await cancelNotifications(tx, { source: "announcement", sourceId: other.id }, now);
   }
 
   await deactivateOtherAnnouncements(tx, id);
@@ -137,7 +137,7 @@ async function setActive(formData: FormData, userId: string, nextActive: boolean
     if (nextActive) {
       await replaceBanner(tx, now, id);
     } else {
-      await cancelNotifications(tx, { category: "announcements", sourceId: id }, now);
+      await cancelNotifications(tx, { source: "announcement", sourceId: id }, now);
     }
 
     await tx.siteAnnouncement.update({ where: { id }, data: { isActive: nextActive } });
@@ -216,8 +216,8 @@ async function saveAnnouncement(
     ? await queueNotification(
         tx,
         {
-          category: "announcements",
-          sourceId: saved.id,
+          source: "announcement",
+          id: saved.id,
           message: announcementAlertText(saved.message),
         },
         now,
@@ -255,7 +255,7 @@ async function writeBanner(
 
   // A queued alert carries the old text, and a hidden banner needs no alert.
   if (!isActive || existing.message !== message) {
-    await cancelNotifications(tx, { category: "announcements", sourceId: existing.id }, now);
+    await cancelNotifications(tx, { source: "announcement", sourceId: existing.id }, now);
   }
 
   return tx.siteAnnouncement.update({ where: { id: existing.id }, data: { message, isActive } });

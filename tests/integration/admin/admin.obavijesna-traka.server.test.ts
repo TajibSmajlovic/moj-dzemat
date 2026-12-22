@@ -370,8 +370,8 @@ describe("site announcement route", () => {
 
       expect(await prisma.siteAnnouncement.count()).toBe(1);
       expect(
-        await prisma.pushNotification.findMany({ select: { category: true, sourceId: true } }),
-      ).toEqual([{ category: "announcements", sourceId: newId }]);
+        await prisma.pushNotification.findMany({ select: { source: true, sourceId: true } }),
+      ).toEqual([{ source: "announcement", sourceId: newId }]);
     });
 
     it("asks for an active banner instead of failing the page", async () => {

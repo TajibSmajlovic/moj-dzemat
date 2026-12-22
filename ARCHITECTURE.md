@@ -50,7 +50,8 @@ in [docs/architecture/boundaries.md](docs/architecture/boundaries.md). Run
 - `announcements`, `important-dates`, and `contact` own their public and admin data.
 - `pwa` owns installation, service workers, offline post snapshots, and recovery.
 - `web-push` owns subscriptions, encrypted delivery state, retries, dispatch, and
-  the reminder clock that claims due important-date reminders.
+  the reminder clock that claims due reminders of important dates and post
+  events.
 - `theme` owns the browser theme preference.
 
 Routes compose multiple domains when a page needs them. A feature does not import

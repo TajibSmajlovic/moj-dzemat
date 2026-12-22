@@ -159,8 +159,9 @@ model Post {
 model PushSubscription {
   id                    Int       @id @default(autoincrement())
   endpointHash          String    @unique
-  posts                 Boolean   @default(true)
-  dates                 Boolean   @default(false)
+  obituaries            Boolean   @default(true)
+  news                  Boolean   @default(true)
+  reminders             Boolean   @default(false)
   announcements         Boolean   @default(false)
   encryptedSubscription String
   expiresAt             DateTime?
@@ -172,10 +173,20 @@ model PushSubscription {
   @@index([expiresAt])
 }
 
+// What a subscriber chooses.
 enum PushCategory {
-  posts
-  dates
+  obituaries
+  news
+  reminders
   announcements
+}
+
+// What a notification is about, and which table `sourceId` points into.
+enum PushSource {
+  post
+  postEvent
+  importantDate
+  announcement
 }
 
 // Source deletion must not erase a send decision.
@@ -183,6 +194,7 @@ model PushNotification {
   id                   String                 @id @default(cuid())
   decisionKey          String                 @unique
   category             PushCategory
+  source               PushSource
   sourceId             String
   eventDay             String?
   body                 String?
@@ -200,7 +212,7 @@ model PushNotification {
   deliveries PushDelivery[]
 
   @@index([status, deadlineAt])
-  @@index([category, sourceId])
+  @@index([source, sourceId])
 }
 
 model PushDelivery {
@@ -286,20 +298,23 @@ enum EventPrayer {
 // At most one of `startMinute` and `afterPrayer` is set; with neither, the time
 // is not stated. `app/features/posts/post-event.ts` owns that rule.
 model PostEvent {
-  id          String       @id @default(cuid())
-  day         DateTime // UTC midnight of the calendar day, like ImportantDate.date
-  startMinute Int?
-  endMinute   Int?
-  afterPrayer EventPrayer?
-  location    String?
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  id             String         @id @default(cuid())
+  day            DateTime // UTC midnight of the calendar day, like ImportantDate.date
+  startMinute    Int?
+  endMinute      Int?
+  afterPrayer    EventPrayer?
+  location       String?
+  reminder       ReminderTiming @default(none)
+  nextReminderAt DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
 
   post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   postId String
 
   @@index([day])
   @@index([postId, day])
+  @@index([nextReminderAt])
 }
 
 // Top-of-page announcement strip the admin can toggle active. We support

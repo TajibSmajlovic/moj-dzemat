@@ -1,15 +1,14 @@
 import { savePostEvents } from "#app/features/posts/admin/post-event-persist.server";
 import { createImageRows } from "#app/features/posts/admin/post-images.server";
+import { announcePublication } from "#app/features/posts/admin/post-publication.server";
 import { reconcilePostVideos } from "#app/features/posts/admin/post-videos.server";
 import type { SubmittedPostEvent } from "#app/features/posts/post-event-schema";
-import { postNotificationResolverHref } from "#app/features/posts/post-routes";
 import type { PostStatusValue } from "#app/features/posts/post-status";
 import type { PostTypeValue } from "#app/features/posts/post-type";
 import type { ParsedVideo } from "#app/features/posts/post-video";
 import {
   cancelPostNotificationWork,
   kickWebPushDispatcher,
-  recordFirstPublicationDecision,
   type PublicationDecision,
 } from "#app/features/web-push/post-publication.server";
 import { freeSlug } from "#app/lib/slugify";
@@ -144,13 +143,7 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
               status,
               ...(shouldStampPublishedAt && { publishedAt: now }),
             },
-            select: {
-              id: true,
-              slug: true,
-              status: true,
-              title: true,
-              notifyOnPublish: true,
-            },
+            select: { id: true, slug: true, status: true },
           })
         : await tx.post.create({
             data: {
@@ -169,18 +162,12 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
               authorId,
               ...(status === "published" && { publishedAt: now }),
             },
-            select: {
-              id: true,
-              slug: true,
-              status: true,
-              title: true,
-              notifyOnPublish: true,
-            },
+            select: { id: true, slug: true, status: true },
           });
 
     await createImageRows(tx, post.id, processedImages);
     await reconcilePostVideos(tx, post.id, videoInputs);
-    await savePostEvents(tx, post.id, args.events);
+    await savePostEvents(tx, post.id, args.events, now);
 
     if (intent === "update" && existingId && imageAltTextUpdates.length > 0) {
       await Promise.all(
@@ -196,11 +183,7 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
     let notificationDecision: PublicationDecision = "not-applicable";
 
     if (shouldStampPublishedAt) {
-      notificationDecision = await recordFirstPublicationDecision(
-        tx,
-        { ...post, resolverPath: postNotificationResolverHref(post.id) },
-        now,
-      );
+      notificationDecision = await announcePublication(tx, post.id, now);
     } else if (shouldCancelNotification) {
       await cancelPostNotificationWork(tx, post.id, now);
     }

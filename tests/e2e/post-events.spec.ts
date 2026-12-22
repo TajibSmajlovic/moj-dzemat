@@ -41,17 +41,22 @@ test.describe("event times in posts", () => {
     const first = eventRow(page, 1);
 
     await first.getByLabel("Datum").fill(dayFromToday(10));
-    await first.getByLabel("Od").fill("09:00");
+    await first.getByLabel("Od", { exact: true }).fill("09:00");
     await first.getByLabel("Do (nije obavezno)").fill("13:00");
     await first.getByLabel("Mjesto").fill("Mekteb, prizemlje");
+    await first.getByLabel("Podsjetnik pretplatnicima").selectOption({
+      label: "Dan ranije u 18:00",
+    });
+    await expect(first.getByText(/^Šalje se .* u 18:00/)).toBeVisible();
 
     await page.getByRole("button", { name: "Dodaj još jedan termin" }).click();
     const second = eventRow(page, 2);
 
     await expect(second.getByLabel("Datum")).toHaveValue(dayFromToday(11));
-    await expect(second.getByLabel("Od")).toHaveValue("09:00");
+    await expect(second.getByLabel("Od", { exact: true })).toHaveValue("09:00");
     await expect(second.getByLabel("Do (nije obavezno)")).toHaveValue("13:00");
     await expect(second.getByLabel("Mjesto")).toHaveValue("Mekteb, prizemlje");
+    await expect(second.getByLabel("Podsjetnik pretplatnicima")).toHaveValue("none");
     await expect(first.getByLabel("Datum")).toHaveValue(dayFromToday(10));
 
     await page.getByRole("button", { name: "Objavi", exact: true }).click();
@@ -60,13 +65,14 @@ test.describe("event times in posts", () => {
     const post = await prisma.post.findUniqueOrThrow({ where: { slug: SLUG } });
 
     await page.goto(adminPostHref(post.id));
+    await expect(first.getByLabel("Podsjetnik pretplatnicima")).toHaveValue("previous");
     await expect(page.getByText("Provjerite i tekst i sliku objave.")).toHaveCount(0);
     await page.getByRole("button", { name: "Ukloni termin 1" }).click();
     await expect(eventRow(page, 2)).toHaveCount(0);
     await expect(first.getByLabel("Datum")).toHaveValue(dayFromToday(11));
 
     await first.getByLabel("Vrijeme").selectOption({ label: "Poslije jacije" });
-    await expect(first.getByLabel("Od")).toHaveCount(0);
+    await expect(first.getByLabel("Od", { exact: true })).toHaveCount(0);
     await expect(page.getByText("Provjerite i tekst i sliku objave.")).toBeVisible();
     await page.getByRole("button", { name: "Spremi izmjene" }).click();
     await expect(page.getByRole("heading", { name: "Upis u novu mektebsku godinu" })).toBeVisible();
@@ -90,7 +96,7 @@ test.describe("event times in posts", () => {
     await expect(eventRow(page, 2)).toHaveCount(0);
 
     await row.getByLabel("Datum").fill(dayFromToday(-300));
-    await row.getByLabel("Od").fill("18:00");
+    await row.getByLabel("Od", { exact: true }).fill("18:00");
     await title.press("Enter");
     await expect(row.getByText("Datum je prošao. Provjerite godinu.")).toBeVisible();
     await expect(title).toHaveValue("Predavanje");

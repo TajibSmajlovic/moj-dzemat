@@ -11,9 +11,10 @@ import {
   parsePostFormData,
 } from "#app/features/posts/admin/post-admin.server";
 import { PostAdminIntents } from "#app/features/posts/admin/post-intents";
-import { postEventSelect, toPostEvents } from "#app/features/posts/post-events.server";
+import { adminPostEventSelect, toAdminPostEvents } from "#app/features/posts/post-events.server";
 import { withRunningHighlights } from "#app/features/posts/post-highlight";
 import { getProjectOptions } from "#app/features/projects/admin/project-posts.server";
+import { remindersEnabled } from "#app/features/web-push/reminder-clock.server";
 import { requireId } from "#app/lib/id";
 import { assertUnreachable, parseIntent, isSubmittingIntent } from "#app/lib/intent";
 import { invariantResponse } from "#app/lib/invariant";
@@ -47,7 +48,7 @@ const POST_FORM_SELECT = {
     orderBy: { position: "asc" as const },
     select: { id: true, url: true, providerId: true },
   },
-  events: { select: postEventSelect },
+  events: { select: adminPostEventSelect },
 } as const;
 
 const SUPPORTED_INTENTS = {
@@ -78,12 +79,11 @@ export async function loader({ context, params }: Route.LoaderArgs) {
 
   invariantResponse(post, "Objava nije pronađena.", { status: 404 });
 
-  const environment = env();
-
   return {
-    post: { ...withRunningHighlights(post), events: toPostEvents(post.events) },
+    post: { ...withRunningHighlights(post), events: toAdminPostEvents(post.events) },
     projects,
-    webPushEnabled: environment.WEB_PUSH_ENABLED,
+    webPushEnabled: env().WEB_PUSH_ENABLED,
+    canScheduleReminders: remindersEnabled(),
     notificationDecisionRecorded: notification !== null,
   };
 }
@@ -156,6 +156,7 @@ export default function AdminEditPost({ actionData, loaderData }: Route.Componen
           submitting={submitting}
           cancelTo={href("/admin/objave")}
           webPushEnabled={loaderData.webPushEnabled}
+          canScheduleReminders={loaderData.canScheduleReminders}
           notificationDecisionRecorded={loaderData.notificationDecisionRecorded}
         />
       </AdminPanel>

@@ -17,6 +17,7 @@ describe("PostEventSchema", () => {
       day: "2027-01-02",
       time: { kind: "clock", start: 540, end: 780 },
       location: "Mekteb",
+      reminder: null,
     });
   });
 
@@ -26,6 +27,7 @@ describe("PostEventSchema", () => {
       day: "2027-01-02",
       time: { kind: "prayer", prayer: "jacija" },
       location: null,
+      reminder: null,
     });
   });
 

@@ -1,8 +1,8 @@
 import type { Prisma } from "#generated/prisma/client";
 
-import type { ReminderTiming } from "#app/features/important-dates/important-date-schema";
 import { dateToYmd, getTodayYmd, ymdToUtcDate, ymdWithYear, type DayWindow } from "#app/lib/date";
 import { invariant } from "#app/lib/invariant";
+import type { ReminderTiming } from "#app/lib/reminder";
 import { prisma } from "#app/server/db.server";
 
 export type PublicImportantDate = {

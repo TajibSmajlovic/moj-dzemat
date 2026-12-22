@@ -11,6 +11,20 @@ import {
 } from "#app/features/web-push/post-publication.server";
 import { prisma } from "#app/server/db.server";
 
+function noticeOf({
+  id,
+  title,
+  notifyOnPublish,
+}: {
+  id: string;
+  title: string;
+  notifyOnPublish: boolean;
+}) {
+  const path = postNotificationResolverHref(id);
+
+  return { id, notifyOnPublish, category: "news" as const, title, body: "Tekst objave.", path };
+}
+
 describe("first-publication Web Push decision", () => {
   it("completes without reporting queued work when there are no subscribers", async () => {
     const now = new Date("2026-08-09T12:00:00.000Z");
@@ -26,11 +40,7 @@ describe("first-publication Web Push decision", () => {
     });
 
     const decision = await prisma.$transaction((tx) =>
-      recordFirstPublicationDecision(
-        tx,
-        { ...post, resolverPath: postNotificationResolverHref(post.id) },
-        now,
-      ),
+      recordFirstPublicationDecision(tx, noticeOf(post), now),
     );
 
     expect(decision).toBe("no-subscribers");
@@ -60,11 +70,7 @@ describe("first-publication Web Push decision", () => {
     });
 
     const decision = await prisma.$transaction((tx) =>
-      recordFirstPublicationDecision(
-        tx,
-        { ...post, resolverPath: postNotificationResolverHref(post.id) },
-        now,
-      ),
+      recordFirstPublicationDecision(tx, noticeOf(post), now),
     );
 
     expect(decision).toBe("queued");
@@ -97,7 +103,7 @@ describe("postsThatWouldNotify", () => {
     await prisma.$transaction((tx) =>
       recordFirstPublicationDecision(
         tx,
-        { ...hiddenAgain, resolverPath: postNotificationResolverHref(hiddenAgain.id) },
+        noticeOf(hiddenAgain),
         new Date("2026-08-09T12:00:00.000Z"),
       ),
     );

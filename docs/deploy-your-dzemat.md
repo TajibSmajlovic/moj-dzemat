@@ -60,7 +60,7 @@ Production runs on [Fly.io](https://fly.io) with LiteFS and one machine.
    [environment reference](development/local-development.md#environment)
    describes each value. Cloudflare Web Analytics and Web Push are optional;
    follow the [Web Push rollout guide](design-docs/web-push.md) before enabling
-   push notifications. For date reminders, set your own HTTPS origin and
+   push notifications. For reminders, set your own HTTPS origin and
    Worker name in `ops/reminder-clock/wrangler.toml` before following
    [the clock setup](design-docs/web-push.md#optional-reminder-clock).
    Leave `REMINDER_WAKE_SECRET` unset to run without scheduled reminders.

@@ -642,7 +642,8 @@ describe("createOrUpdatePostFromForm", () => {
       const notification = await prisma.pushNotification.create({
         data: {
           sourceId: post.id,
-          category: "posts",
+          category: "news",
+          source: "post",
           decisionKey: "posts:" + post.id,
           status: "pending",
           titleSnapshot: post.title,

@@ -3,7 +3,6 @@ import { useState } from "react";
 import {
   getFormProps,
   getInputProps,
-  getSelectProps,
   getTextareaProps,
   useForm,
   type FieldMetadata,
@@ -15,7 +14,7 @@ import { CheckboxField } from "#app/components/forms/checkbox-field";
 import { EditorForm } from "#app/components/forms/editor-form";
 import { Field } from "#app/components/forms/field";
 import { FormActions } from "#app/components/forms/form-actions";
-import { SelectField } from "#app/components/forms/select-field";
+import { ReminderTimingField } from "#app/components/forms/reminder-timing-field";
 import { TextareaField } from "#app/components/forms/textarea-field";
 import { Button } from "#app/components/ui/button";
 import type { ImportantDateRow } from "#app/features/important-dates/admin/components/important-date-list";
@@ -24,19 +23,11 @@ import {
   DESCRIPTION_MAX,
   ImportantDateFormSchema,
   REMINDER_MESSAGE_MAX,
-  ReminderTimingSchema,
   TITLE_MAX,
-  type ReminderTiming,
 } from "#app/features/important-dates/important-date-schema";
-import { alreadyDecided, nextReminder } from "#app/features/important-dates/reminder";
-import { dateToYmd, formatDateTimeLong } from "#app/lib/date";
+import { dateToYmd } from "#app/lib/date";
 import { IntentInput } from "#app/lib/intent";
-
-const TIMING_LABEL: Record<ReminderTiming, string> = {
-  none: "Bez podsjetnika",
-  previous: "Dan ranije u 18:00",
-  same: "Na dan događaja u 09:00",
-};
+import { reminderHint, ReminderTimingSchema, type ReminderTiming } from "#app/lib/reminder";
 
 type Props = {
   canSchedule: boolean;
@@ -169,27 +160,17 @@ function ReminderFields({
   const [timing, setTiming] = useState(() =>
     ReminderTimingSchema.catch("none").parse(reminder.initialValue),
   );
-  const next = nextReminder(date, yearly, timing, new Date(), decidedDays);
 
   return (
     <fieldset className="border-border/70 space-y-4 rounded-xl border p-3.5">
       <legend className="px-1 text-sm font-medium">Podsjetnik pretplatnicima</legend>
 
-      <SelectField
+      <ReminderTimingField
         label="Kada poslati"
-        hint={timing === "none" ? undefined : reminderHint(date, next, decidedDays)}
-        errors={reminder.errors}
-        selectProps={{
-          ...getSelectProps(reminder),
-          onChange: (event) => setTiming(ReminderTimingSchema.parse(event.currentTarget.value)),
-        }}
-      >
-        {ReminderTimingSchema.options.map((value) => (
-          <option key={value} value={value}>
-            {TIMING_LABEL[value]}
-          </option>
-        ))}
-      </SelectField>
+        hint={reminderHint({ date, yearly, timing, decidedDays, now: new Date() })}
+        field={reminder}
+        onTimingChange={setTiming}
+      />
 
       {timing === "none" ? null : (
         <TextareaField
@@ -206,16 +187,4 @@ function ReminderFields({
       )}
     </fieldset>
   );
-}
-
-function reminderHint(date: string, next: Date | null, decidedDays: readonly string[]): string {
-  if (next) {
-    return `Šalje se ${formatDateTimeLong(next)} po sarajevskom vremenu.`;
-  }
-
-  if (date && alreadyDecided(date, false, decidedDays)) {
-    return "Podsjetnik za ovaj datum je već obrađen. Neće se slati ponovo.";
-  }
-
-  return date ? "Za ovaj datum više nema termina za slanje." : "Odaberite datum događaja.";
 }

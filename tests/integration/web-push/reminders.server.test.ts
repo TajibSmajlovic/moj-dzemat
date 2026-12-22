@@ -28,8 +28,9 @@ async function subscriber() {
     data: {
       endpointHash: "date-device",
       encryptedSubscription: "fixture",
-      posts: false,
-      dates: true,
+      obituaries: false,
+      news: false,
+      reminders: true,
     },
   });
 }
@@ -163,7 +164,7 @@ describe("notification audience", () => {
       expirationTime: null,
     };
 
-    const choices = { posts: false, dates: true, announcements: true };
+    const choices = { obituaries: false, news: false, reminders: true, announcements: true };
 
     await upsertPushSubscription(sub, choices, resolve);
     expect(await upsertPushSubscription(sub, "legacy", resolve)).toEqual(choices);
@@ -173,17 +174,17 @@ describe("notification audience", () => {
       prisma.$transaction((tx) =>
         queueNotification(
           tx,
-          { category: "announcements", sourceId: "test", message: "Džuma u 13 sati" },
+          { source: "announcement", id: "test", message: "Džuma u 13 sati" },
           due,
         ),
       );
 
     expect(await send()).toBe("queued");
     expect(await send()).toBe("existing");
-    await upsertPushSubscription(sub, { ...choices, dates: false }, resolve);
+    await upsertPushSubscription(sub, { ...choices, reminders: false }, resolve);
     expect(
       await prisma.pushDelivery.count({
-        where: { status: "cancelled", notification: { category: "dates" } },
+        where: { status: "cancelled", notification: { category: "reminders" } },
       }),
     ).toBe(1);
     expect(
@@ -197,38 +198,27 @@ describe("notification audience", () => {
   });
 });
 
-it("delivers each category to exactly the selected devices across all seven combinations", async () => {
-  const devices = Array.from({ length: 7 }, (_, index) => ({
-    endpointHash: String(index + 1),
+it("delivers each category to exactly the devices that chose it, in every combination", async () => {
+  const devices = Array.from({ length: 15 }, (_, index) => ({
+    endpointHash: String(index + 1).padStart(2, "0"),
     encryptedSubscription: "test",
-    posts: Boolean((index + 1) & 1),
-    dates: Boolean((index + 1) & 2),
-    announcements: Boolean((index + 1) & 4),
+    obituaries: Boolean((index + 1) & 1),
+    news: Boolean((index + 1) & 2),
+    reminders: Boolean((index + 1) & 4),
+    announcements: Boolean((index + 1) & 8),
   }));
+  const post = { title: "Post", body: "", path: "/objave/otvori/1", skipReason: null };
 
   await prisma.pushSubscription.createMany({ data: devices });
   await prisma.importantDate.create({ data });
   await processReminders(due);
   await prisma.$transaction(async (tx) => {
-    await queueNotification(
-      tx,
-      {
-        category: "posts",
-        sourceId: "1",
-        path: "/objave/otvori/1",
-        title: "Post",
-        skipReason: null,
-      },
-      due,
-    );
-    await queueNotification(
-      tx,
-      { category: "announcements", sourceId: "1", message: "Promjena" },
-      due,
-    );
+    await queueNotification(tx, { source: "post", id: "1", category: "obituaries", ...post }, due);
+    await queueNotification(tx, { source: "post", id: "2", category: "news", ...post }, due);
+    await queueNotification(tx, { source: "announcement", id: "1", message: "Promjena" }, due);
   });
 
-  for (const category of ["posts", "dates", "announcements"] as const) {
+  for (const category of ["obituaries", "news", "reminders", "announcements"] as const) {
     const rows = await prisma.pushDelivery.findMany({
       where: { notification: { category } },
       select: { endpointHashSnapshot: true },
@@ -240,6 +230,106 @@ it("delivers each category to exactly the selected devices across all seven comb
     );
   }
 });
+
+describe("post event reminders", () => {
+  const evening = new Date("2027-01-04T17:00:00Z");
+  const morning = new Date("2027-01-05T08:00:00Z");
+
+  async function announcedEvent({
+    status = "published",
+    publishedAt = new Date("2027-01-02T10:00:00Z"),
+  }: { status?: "draft" | "published"; publishedAt?: Date } = {}) {
+    return prisma.postEvent.create({
+      data: {
+        id: "bajram",
+        day: new Date("2027-01-05"),
+        startMinute: 10 * 60,
+        location: "Mekteb",
+        reminder: "previous",
+        nextReminderAt: evening,
+        post: {
+          create: {
+            id: "najava",
+            slug: "najava",
+            title: "Druženje u mektebu",
+            body: "Tekst.",
+            type: "obavijest",
+            status,
+            publishedAt,
+          },
+        },
+      },
+    });
+  }
+
+  it("reminds once, with the time and place, and opens the post", async () => {
+    await subscriber();
+    await announcedEvent();
+
+    expect(await processReminders(new Date("2027-01-04T16:59:59Z"))).toBe(0);
+    expect(await processReminders(evening)).toBe(1);
+    expect(await processReminders(evening)).toBe(0);
+    expect(await prisma.pushNotification.findMany()).toEqual([
+      expect.objectContaining({
+        category: "reminders",
+        source: "postEvent",
+        sourceId: "bajram",
+        titleSnapshot: "Druženje u mektebu",
+        body: "Sutra: utorak, 5. januar 2027. · u 10:00 · Mekteb",
+        resolverPathSnapshot: "/objave/otvori/najava",
+        deadlineAt: new Date("2027-01-04T18:00:00Z"),
+      }),
+    ]);
+    expect(await prisma.postEvent.findFirst()).toMatchObject({
+      reminder: "previous",
+      nextReminderAt: null,
+    });
+  });
+
+  it("stays quiet about a draft and about a post published after the send time", async () => {
+    await subscriber();
+    await announcedEvent({ status: "draft" });
+    expect(await processReminders(evening)).toBe(0);
+
+    await prisma.post.deleteMany();
+    await announcedEvent({ publishedAt: new Date("2027-01-04T17:05:00Z") });
+    expect(await processReminders(new Date("2027-01-04T17:10:00Z"))).toBe(0);
+    expect(await prisma.pushNotification.count()).toBe(0);
+  });
+
+  it("discards a send time missed by an hour", async () => {
+    await subscriber();
+    await announcedEvent();
+
+    expect(await processReminders(new Date("2027-01-04T18:00:00Z"))).toBe(0);
+    expect(await prisma.pushNotification.findFirst()).toMatchObject({
+      status: "expired",
+      body: null,
+    });
+  });
+
+  it("reminds again at the new time when the editor picks the morning instead", async () => {
+    await subscriber();
+    await announcedEvent();
+    await processReminders(evening);
+    await prisma.postEvent.update({
+      where: { id: "bajram" },
+      data: { reminder: "same", nextReminderAt: morning },
+    });
+
+    expect(await processReminders(morning)).toBe(1);
+    expect(
+      await prisma.pushNotification.findMany({
+        select: { body: true },
+        orderBy: { createdAt: "asc" },
+      }),
+    ).toEqual([
+      { body: "Sutra: utorak, 5. januar 2027. · u 10:00 · Mekteb" },
+      { body: "Danas: utorak, 5. januar 2027. · u 10:00 · Mekteb" },
+    ]);
+  });
+});
+
 it("cancels pending reminders on a deliberate pause", async () => {
   await subscriber();
   await prisma.importantDate.create({ data });

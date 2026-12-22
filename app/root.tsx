@@ -58,7 +58,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       siteUrl: environment.APP_URL,
       webPush: {
         enabled: environment.WEB_PUSH_ENABLED,
-        datesEnabled: remindersEnabled(),
+        remindersEnabled: remindersEnabled(),
         vapidPublicKey: environment.WEB_PUSH_ENABLED
           ? environment.WEB_PUSH_VAPID_PUBLIC_KEY
           : undefined,

@@ -9,11 +9,12 @@ import {
   type ReactNode,
 } from "react";
 
-import { preferenceSchema, postsOnly, type Preferences } from "./preferences";
+import { defaultPreferences, preferenceSchema, type Preferences } from "./preferences";
 
 const STORAGE_KEY = "mdz:web-push:v1";
 const SYNC_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const WORKER_PROTOCOL_VERSION = 1;
+const WORKER_WAIT_MS = 10_000;
 
 export type WebPushState =
   | "initializing"
@@ -31,7 +32,7 @@ export type WebPushState =
   | "synchronizing"
   | "disabling";
 
-type WebPushConfig = { enabled: boolean; vapidPublicKey?: string; datesEnabled?: boolean };
+type WebPushConfig = { enabled: boolean; vapidPublicKey?: string; remindersEnabled?: boolean };
 type StoredSyncState = {
   v: 1;
   currentHash?: string;
@@ -45,7 +46,7 @@ type WebPushContextValue = {
   enable: (preferences: Preferences) => Promise<void>;
   preferences: Preferences;
   categoriesEnabled: boolean;
-  datesEnabled: boolean;
+  remindersEnabled: boolean;
   disable: () => Promise<void>;
   retry: () => Promise<void>;
 };
@@ -59,10 +60,9 @@ export function WebPushProvider({
   config: WebPushConfig;
   children: ReactNode;
 }) {
-  const [state, setState] = useState<WebPushState>("initializing");
-
+  const [state, setState] = useState<WebPushState>(config.enabled ? "initializing" : "hidden");
   const [categoriesEnabled, setCategoriesEnabled] = useState(false);
-  const [preferences, setPreferences] = useState(postsOnly);
+  const [preferences, setPreferences] = useState(defaultPreferences);
   const pendingRef = useRef<Preferences | null>(null);
   const update = useCallback((next: WebPushState) => {
     const shown = shownPreferences(next, pendingRef.current);
@@ -134,9 +134,9 @@ export function WebPushProvider({
       retry,
       preferences,
       categoriesEnabled,
-      datesEnabled: Boolean(config.datesEnabled),
+      remindersEnabled: Boolean(config.remindersEnabled),
     }),
-    [state, enable, disable, retry, preferences, categoriesEnabled, config.datesEnabled],
+    [state, enable, disable, retry, preferences, categoriesEnabled, config.remindersEnabled],
   );
 
   return <WebPushContext value={value}>{children}</WebPushContext>;
@@ -148,11 +148,11 @@ const SETTLED_STATES = new Set<WebPushState>(["enabled", "ready", "denied"]);
 /** The choices the card shows on reaching `next`, or `null` to keep the current ones. */
 function shownPreferences(next: WebPushState, pending: Preferences | null): Preferences | null {
   if (next === "enabled") {
-    return readStoredState().preferences ?? postsOnly;
+    return readStoredState().preferences ?? defaultPreferences;
   }
 
   if (next === "ready") {
-    return postsOnly;
+    return defaultPreferences;
   }
 
   // Keep what the visitor just chose so a retry does not lose it.
@@ -183,7 +183,12 @@ async function inspectPush(
     return;
   }
 
+  // `ready` never settles without a registered worker, so the check needs an end.
+  const giveUp = setTimeout(() => setState(enabled ? "unsupported" : "hidden"), WORKER_WAIT_MS);
   const registration = await navigator.serviceWorker.ready;
+
+  clearTimeout(giveUp);
+
   const subscription = await registration.pushManager.getSubscription();
 
   if (Notification.permission === "denied") {
@@ -490,7 +495,7 @@ async function synchronizeSubscription(
 
   const preferences =
     response.status === 204
-      ? (previous.preferences ?? postsOnly)
+      ? (previous.preferences ?? defaultPreferences)
       : preferenceSchema.parse(await response.json());
 
   await recordSynchronized(previous, hash, preferences);

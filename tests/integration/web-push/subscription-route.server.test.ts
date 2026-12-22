@@ -47,12 +47,12 @@ function put(body: Record<string, unknown>): Promise<Response> {
 
 const stored = () =>
   prisma.pushSubscription.findMany({
-    select: { posts: true, dates: true, announcements: true },
+    select: { obituaries: true, news: true, reminders: true, announcements: true },
   });
 
 describe("web push subscription route", () => {
   it("saves a visitor's chosen categories and echoes them back", async () => {
-    const choices = { posts: false, dates: true, announcements: true };
+    const choices = { obituaries: false, news: false, reminders: true, announcements: true };
 
     const response = await put({ preferences: choices });
 
@@ -62,7 +62,7 @@ describe("web push subscription route", () => {
   });
 
   it("keeps the stored choices when a worker refreshes the subscription", async () => {
-    const choices = { posts: true, dates: false, announcements: true };
+    const choices = { obituaries: true, news: false, reminders: false, announcements: true };
 
     await put({ preferences: choices });
 
@@ -73,11 +73,13 @@ describe("web push subscription route", () => {
     expect(await stored()).toEqual([choices]);
   });
 
-  it("subscribes a worker from before notification choices to posts only", async () => {
+  it("subscribes a worker from before notification choices to every post", async () => {
     const response = await put({});
 
     expect(response.status).toBe(204);
-    expect(await stored()).toEqual([{ posts: true, dates: false, announcements: false }]);
+    expect(await stored()).toEqual([
+      { obituaries: true, news: true, reminders: false, announcements: false },
+    ]);
   });
 
   it("does not create a legacy subscription for an invalid sync request", async () => {
@@ -89,7 +91,7 @@ describe("web push subscription route", () => {
 
   it("rejects choices that turn every category off", async () => {
     const response = await put({
-      preferences: { posts: false, dates: false, announcements: false },
+      preferences: { obituaries: false, news: false, reminders: false, announcements: false },
     });
 
     expect(response.status).toBe(400);

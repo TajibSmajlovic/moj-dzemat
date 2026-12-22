@@ -1,4 +1,4 @@
-import type { Prisma, PushCategory, PushNotification } from "#generated/prisma/client";
+import type { Prisma, PushCategory, PushNotification, PushSource } from "#generated/prisma/client";
 import type { LookupOptions } from "node:dns";
 import https from "node:https";
 import type { LookupFunction } from "node:net";
@@ -9,6 +9,7 @@ import {
   encryptSubscription,
   type StoredPushSubscription,
 } from "#app/features/web-push/crypto.server";
+import { cancelDeliveries, cancelNotifications } from "#app/features/web-push/notification.server";
 import { remindersEnabled } from "#app/features/web-push/reminder-clock.server";
 import {
   PushEndpointResolutionError,
@@ -16,7 +17,7 @@ import {
   validateAndResolveEndpoint,
   type ResolvedPublicAddress,
 } from "#app/features/web-push/subscription.server";
-import { dzemat } from "#app/lib/branding";
+import { ymdToUtcDate } from "#app/lib/date";
 import { HOUR_MS, MINUTE_MS, SECOND_MS } from "#app/lib/time";
 import { prisma } from "#app/server/db.server";
 import { env } from "#app/server/env.server";
@@ -105,10 +106,10 @@ async function sendClaimedDelivery(
     return "done";
   }
 
-  const { category, sourceId } = delivery.notification;
+  const { id, category, source } = delivery.notification;
 
-  if (!(await SOURCE_STILL_PUBLIC[category](sourceId))) {
-    await prisma.$transaction((tx) => cancelNotification(tx, delivery.notification.id, new Date()));
+  if (!(await SOURCE_STILL_PUBLIC[source](delivery.notification))) {
+    await prisma.$transaction((tx) => cancelNotifications(tx, { id }, new Date()));
 
     return "done";
   }
@@ -152,13 +153,29 @@ function stillSubscribed(
 }
 
 /** Whether the thing a notification announces is still something visitors can see. */
-const SOURCE_STILL_PUBLIC: Record<PushCategory, (id: string) => Promise<boolean>> = {
-  posts: async (id) => (await prisma.post.count({ where: { id, status: "published" } })) > 0,
-  announcements: async (id) =>
+const SOURCE_STILL_PUBLIC: Record<
+  PushSource,
+  (notification: PushNotification) => Promise<boolean>
+> = {
+  post: async ({ sourceId: id }) =>
+    (await prisma.post.count({ where: { id, status: "published" } })) > 0,
+  announcement: async ({ sourceId: id }) =>
     (await prisma.siteAnnouncement.count({ where: { id, isActive: true } })) > 0,
-  dates: async (id) =>
+  importantDate: async ({ sourceId: id }) =>
     remindersEnabled() &&
     (await prisma.importantDate.count({ where: { id, reminder: { not: "none" } } })) > 0,
+  // The day is part of the check, so moving an event drops the reminder of its old day.
+  postEvent: async ({ sourceId: id, eventDay }) => {
+    const day = eventDay && ymdToUtcDate(eventDay);
+
+    if (!day || !remindersEnabled()) return false;
+
+    return (
+      (await prisma.postEvent.count({
+        where: { id, day, reminder: { not: "none" }, post: { status: "published" } },
+      })) > 0
+    );
+  },
 };
 
 async function sendPreparedDelivery(
@@ -330,20 +347,11 @@ async function invalidateSubscription(
       return;
     }
 
-    await tx.pushDelivery.updateMany({
-      where: {
-        id: { not: delivery.id },
-        subscriptionId: delivery.subscriptionId,
-        status: { in: ["pending", "sending", "retry"] },
-      },
-      data: {
-        status: "cancelled",
-        resultCode: "cancelled",
-        cancelledAt: now,
-        leaseOwner: null,
-        leaseExpiresAt: null,
-      },
-    });
+    await cancelDeliveries(
+      tx,
+      { id: { not: delivery.id }, subscriptionId: delivery.subscriptionId },
+      now,
+    );
     await tx.pushSubscription.deleteMany({ where: { id: delivery.subscriptionId } });
   });
 }
@@ -424,26 +432,13 @@ async function failDelivery(
   });
 }
 
-async function cancelNotification(
-  tx: Prisma.TransactionClient,
-  id: string,
-  now: Date,
-): Promise<void> {
-  await tx.pushDelivery.updateMany({
-    where: { notificationId: id, status: { in: ["pending", "sending", "retry"] } },
-    data: {
-      status: "cancelled",
-      resultCode: "cancelled",
-      cancelledAt: now,
-      leaseOwner: null,
-      leaseExpiresAt: null,
-    },
-  });
-  await tx.pushNotification.updateMany({
-    where: { id, status: "pending" },
-    data: { status: "cancelled", body: null, cancelledAt: now },
-  });
-}
+/** High urgency also reaches a phone that is saving its battery. */
+const URGENCY: Record<PushCategory, "normal" | "high"> = {
+  obituaries: "high",
+  news: "normal",
+  reminders: "normal",
+  announcements: "high",
+};
 
 async function sendWebPushRequest({
   subscription,
@@ -466,7 +461,7 @@ async function sendWebPushRequest({
     payload,
     {
       TTL: Math.min(ttl, 24 * 60 * 60),
-      urgency: "normal",
+      urgency: URGENCY[notification.category],
       topic,
       vapidDetails: {
         subject: environment.APP_URL.replace(/^http:/, "https:"),
@@ -480,33 +475,32 @@ async function sendWebPushRequest({
 }
 
 /**
- * The encrypted message body and replacement topic. Posts keep the version 1
- * payload, which carries its own URL; dates and announcements use version 2,
- * from which the service worker builds the URL.
+ * The encrypted message body and replacement topic. Posts and their events use
+ * the version 1 payload, which carries its own URL; important dates and
+ * announcements use version 2, from which the service worker builds the URL.
  */
 function pushMessage(notification: PushNotification): { payload: string; topic: string } {
-  const post = notification.category === "posts";
-  const suffix = Buffer.from(post ? notification.sourceId : notification.id).toString("base64url");
-  const tag = post ? "md-post-" + suffix.slice(0, 32) : "md-" + notification.id;
-  const message = post
-    ? {
-        v: 1,
-        title: (dzemat.name + ": nova objava").slice(0, 160),
-        body: notification.titleSnapshot.slice(0, 240),
-        url: notification.resolverPathSnapshot,
-        tag,
-      }
-    : {
-        v: 2,
-        kind: notification.category,
-        id: notification.sourceId,
-        day: notification.eventDay,
-        title: notification.titleSnapshot,
-        body: notification.body,
-        tag,
-      };
+  const { id, source } = notification;
+  const text = {
+    title: notification.titleSnapshot.slice(0, 160),
+    body: (notification.body ?? "").slice(0, 240),
+    tag: `md-${id}`,
+  };
+  const message =
+    source === "post" || source === "postEvent"
+      ? { v: 1, ...text, url: notification.resolverPathSnapshot }
+      : {
+          v: 2,
+          ...text,
+          kind: source === "announcement" ? "announcements" : "dates",
+          id: notification.sourceId,
+          day: notification.eventDay,
+        };
 
-  return { payload: JSON.stringify(message), topic: "md-" + suffix.slice(0, 29) };
+  return {
+    payload: JSON.stringify(message),
+    topic: `md-${Buffer.from(id).toString("base64url").slice(0, 29)}`,
+  };
 }
 
 function postToPushService(

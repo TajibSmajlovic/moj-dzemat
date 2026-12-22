@@ -3,6 +3,7 @@ import { getInputProps, getSelectProps } from "@conform-to/react";
 import { CalendarDays, Plus, Trash2 } from "lucide-react";
 
 import { Field } from "#app/components/forms/field";
+import { ReminderTimingField } from "#app/components/forms/reminder-timing-field";
 import { SelectField } from "#app/components/forms/select-field";
 import { Button } from "#app/components/ui/button";
 import {
@@ -10,24 +11,33 @@ import {
   MAX_EVENTS_PER_POST,
   clockLabel,
   prayerLabel,
-  type PostEvent,
 } from "#app/features/posts/post-event";
 import { MAX_EVENT_LOCATION_LENGTH } from "#app/features/posts/post-event-schema";
+import type { AdminPostEvent } from "#app/features/posts/post-events.server";
 import type { PostFormInput } from "#app/features/posts/post-schema";
 import { addDaysToYmd } from "#app/lib/date";
 import { DZEMAT_LOCATION } from "#app/lib/maps";
+import { reminderHint, ReminderTimingSchema } from "#app/lib/reminder";
 
 /** One row as the browser's form fields hold it, before the schema reads it. */
 type EventFormValue = Record<"day" | "time", string> &
-  Partial<Record<"id" | "start" | "end" | "location", string>>;
+  Partial<Record<"id" | "start" | "end" | "location", string>> &
+  Pick<AdminPostEvent, "reminder">;
 
 const FIRST_EVENT: EventFormValue = {
   day: "",
   time: "clock",
   location: DZEMAT_LOCATION?.address ?? "",
+  reminder: "none",
 };
 
-export function toEventFormValue({ id, day, time, location }: PostEvent): EventFormValue {
+export function toEventFormValue({
+  id,
+  day,
+  time,
+  location,
+  reminder,
+}: AdminPostEvent): EventFormValue {
   return {
     id,
     day,
@@ -35,6 +45,7 @@ export function toEventFormValue({ id, day, time, location }: PostEvent): EventF
     start: time.kind === "clock" ? clockLabel(time.start) : undefined,
     end: time.kind === "clock" && time.end !== null ? clockLabel(time.end) : undefined,
     location: location ?? undefined,
+    reminder,
   };
 }
 
@@ -46,13 +57,18 @@ export function toEventFormValue({ id, day, time, location }: PostEvent): EventF
 export function PostEventsSection({
   form,
   field,
+  canSchedule,
+  published,
 }: {
   form: FormMetadata<PostFormInput>;
   field: FieldMetadata<PostFormInput["events"], PostFormInput>;
+  /** Whether reminders can be sent; without that, the stored choices stay as they are. */
+  canSchedule: boolean;
+  published: boolean;
 }) {
   const rows = field.getFieldList();
   const last = rows.at(-1);
-  const savedEventChanged = rows.some((row) => row.getFieldset().id.value && row.dirty);
+  const savedEventChanged = rows.some((row) => isSavedEventChanged(row.getFieldset()));
 
   return (
     <section aria-label="Termini" className="border-border space-y-4 rounded-md border p-4">
@@ -71,6 +87,8 @@ export function PostEventsSection({
               key={row.key}
               row={row}
               number={index + 1}
+              canSchedule={canSchedule}
+              published={published}
               onRemove={() => form.remove({ name: field.name, index })}
             />
           ))}
@@ -117,7 +135,14 @@ type EventRowField = ReturnType<
 >[number];
 type EventRowFields = ReturnType<EventRowField["getFieldset"]>;
 
-/** Another day of the same event: everything stays, the day moves by one. */
+function isSavedEventChanged({ id, day, time, start, end, location }: EventRowFields): boolean {
+  return Boolean(id.value) && [day, time, start, end, location].some((field) => field.dirty);
+}
+
+/**
+   Another day of the same event: everything stays, the day moves by one. The
+   reminder does not, because one is usually enough for the whole event.
+ */
 function dayAfter({ day, time, start, end, location }: EventRowFields): EventFormValue {
   return {
     day: addDaysToYmd(day.value ?? "", 1),
@@ -125,16 +150,21 @@ function dayAfter({ day, time, start, end, location }: EventRowFields): EventFor
     start: start.value,
     end: end.value,
     location: location.value,
+    reminder: "none",
   };
 }
 
 function EventRow({
   row,
   number,
+  canSchedule,
+  published,
   onRemove,
 }: {
   row: EventRowField;
   number: number;
+  canSchedule: boolean;
+  published: boolean;
   onRemove: () => void;
 }) {
   const fields = row.getFieldset();
@@ -193,8 +223,32 @@ function EventRow({
           type="text"
           maxLength={MAX_EVENT_LOCATION_LENGTH}
         />
+
+        {canSchedule ? <EventReminderField fields={fields} published={published} /> : null}
       </fieldset>
     </li>
+  );
+}
+
+function EventReminderField({
+  fields: { reminder, day },
+  published,
+}: {
+  fields: EventRowFields;
+  published: boolean;
+}) {
+  const hint = reminderHint({
+    date: day.value ?? "",
+    timing: ReminderTimingSchema.catch("none").parse(reminder.value),
+    now: new Date(),
+  });
+
+  return (
+    <ReminderTimingField
+      label="Podsjetnik pretplatnicima"
+      hint={hint && !published ? `${hint} Do tada objava mora biti objavljena.` : hint}
+      field={reminder}
+    />
   );
 }
 

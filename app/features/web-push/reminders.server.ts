@@ -1,4 +1,7 @@
+import type { ReminderClock } from "#generated/prisma/client";
+
 import { claimDueReminders } from "#app/features/important-dates/reminder-contract.server";
+import { claimDuePostReminders } from "#app/features/posts/post-reminder-contract.server";
 import { dispatchNow, kickWebPushDispatcher } from "#app/features/web-push/dispatcher.server";
 import { queueNotification } from "#app/features/web-push/notification.server";
 import {
@@ -46,19 +49,13 @@ export async function processReminders(now: Date): Promise<number> {
   let queued = 0;
 
   do {
-    const { claimed, hasMore } = await claimDueReminders(now, (tx, reminder) => {
-      const expired =
-        now.getTime() - reminder.due.getTime() >= HOUR_MS ||
-        (clock.resumedAt !== null && reminder.due < clock.resumedAt);
-
-      return queueNotification(tx, { category: "dates", ...reminder, expired }, now);
-    });
+    const { claimed, hasMore } = await claimReminders(now, clock);
 
     for (const { due, outcome } of claimed) {
       if (outcome === "queued") queued++;
       logger.info(
         { result: outcome, delayMs: now.getTime() - due.getTime() },
-        "date reminder processed",
+        "reminder processed",
       );
     }
 
@@ -68,6 +65,31 @@ export async function processReminders(now: Date): Promise<number> {
   setTimeout(continueReminders, SECOND_MS).unref();
 
   return queued;
+}
+
+/** Important dates and events announced by posts share the same send times and rules. */
+async function claimReminders(now: Date, clock: ReminderClock) {
+  const isExpired = (due: Date) =>
+    now.getTime() - due.getTime() >= HOUR_MS || (clock.resumedAt !== null && due < clock.resumedAt);
+  const dates = await claimDueReminders(now, (tx, reminder) =>
+    queueNotification(
+      tx,
+      { source: "importantDate", ...reminder, expired: isExpired(reminder.due) },
+      now,
+    ),
+  );
+  const events = await claimDuePostReminders(now, (tx, reminder) =>
+    queueNotification(
+      tx,
+      { source: "postEvent", ...reminder, expired: isExpired(reminder.due) },
+      now,
+    ),
+  );
+
+  return {
+    claimed: [...dates.claimed, ...events.claimed],
+    hasMore: dates.hasMore || events.hasMore,
+  };
 }
 
 function continueReminders() {

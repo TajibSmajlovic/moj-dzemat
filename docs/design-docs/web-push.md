@@ -1,34 +1,55 @@
 # Web Push operations
 
-Moj Džemat uses one anonymous subscription per browser for posts, important
-dates and announcement alerts. The app owns the schedule, SQLite queue,
+Moj Džemat uses one anonymous subscription per browser for obituaries, news,
+event reminders and urgent messages. The app owns the schedule, SQLite queue,
 recipient selection and delivery. The optional Cloudflare timer only wakes
 the existing Fly Machine.
 
 ## Privacy and retention
 
 The server stores the push endpoint, browser public key, and authentication secret together in a standard Compact JWE encrypted with AES-256-GCM.
-The versioned SHA-256 endpoint hash supports synchronization and deletion. Three boolean choices are stored alongside it.
+The versioned SHA-256 endpoint hash supports synchronization and deletion. Four boolean choices are stored alongside it.
 Application-managed browser storage keeps the last successfully synchronized endpoint hash, its synchronization time, confirmed choices, and at most one hash awaiting cleanup, plus the prompt-display and dismissal state described below. The browser's Push API manages the subscription itself.
 The application does not record notification opens, clicks, engagement, or device fingerprints.
 Subscription data is removed when the visitor unsubscribes or the push service reports that it is invalid. Expired subscriptions are removed during request-driven maintenance.
 Terminal delivery rows become eligible for deletion 30 days after their last update. Request-driven maintenance removes them in batches, so quiet periods can extend retention beyond that cutoff.
-Permanent decisions prevent repeat sends per post, banner or date occurrence.
-Temporary date and banner message bodies are cleared when work ends.
+Permanent decisions prevent repeat sends per post, banner, date occurrence or event reminder time.
+Message bodies are cleared when work ends.
 
 ## Visitor behavior
 
-The public post archive shows the notification controls whenever the browser and
-current application worker can support them. The homepage and public post detail
-pages may also show a compact prompt after the visitor interacts with the page
-and keeps it visible for 15 seconds. The prompt appears at most once per browser
-session, and dismissing it suppresses it for 30 days.
+`/obavijesti` is the only page with the notification controls. It explains every
+state, including a browser that cannot receive notifications. The footer of each
+public page links to it as **Postavke obavijesti**, unless sending is disabled
+and the browser has no subscription left to remove.
 
-Existing subscribers keep **Nove objave** only. New visitors start with that
-choice selected. The updated active service worker advertises support for
-**Važni datumi** and **Važna obavještenja** in the version 1 handshake.
-Visitors can choose any combination before enabling. Editing on `/objave`
-refreshes the saved choices. Turning everything off unsubscribes. A routine
+| Choice                  | Sends                                                    | New visitor | Urgency |
+| ----------------------- | -------------------------------------------------------- | ----------- | ------- |
+| Smrtovnice              | Published obituaries                                     | On          | High    |
+| Novosti iz džemata      | Every other published post, including project news       | On          | Normal  |
+| Podsjetnici na događaje | Reminders of important dates and of event times in posts | Off         | Normal  |
+| Hitne poruke            | Alerts an editor sends with the announcement banner      | Off         | High    |
+
+High urgency lets the push service wake a phone that is saving its battery.
+
+A short offer beside related content leads to `/obavijesti` with that choice
+ticked: obituaries and news in the post archive, obituaries on an obituary,
+news on a project, and reminders beside the homepage events and beside an event
+time that still has a reminder ahead. Only a visitor who can receive that kind
+and does not yet sees the offer. On a new device the offered choice is ticked
+alone. On a subscribed one it is added to the existing choices. Nothing changes
+until the visitor saves.
+
+The homepage and public post pages may also show a compact prompt with a link
+to the settings, after the visitor interacts with the page and keeps it visible
+for 15 seconds. The prompt appears at most once per browser session, and
+closing it or following its link suppresses it for 30 days.
+
+Someone who subscribed to all posts before the choices existed keeps receiving
+all of them, as **Smrtovnice** and **Novosti iz džemata**. The active service
+worker advertises support for important dates and urgent messages in the
+version 1 handshake. Visitors can choose any combination before enabling.
+Editing refreshes the saved choices. Turning everything off unsubscribes. A routine
 refresh preserves choices and an opt-out cancels pending work immediately.
 Already accepted notifications cannot be recalled.
 
@@ -129,7 +150,7 @@ wakes and ordinary visits resume due work. The retry delays below are earliest
 retry times. Posts expire 24 hours after first publication, banners an hour
 after activation and reminders an hour after the scheduled time. The sender
 checks consent, lease and source before delivery. The clock processes dates
-in batches of 100 and schedules another pass if the two-second claim budget
+and post events in batches of 100 and schedules another pass if the two-second claim budget
 runs out between batches. A missed slot leaves an expired decision without
 a delivery or message body. Retries reuse stable topics
 and tags. A lost response can leave acceptance uncertain.
@@ -167,7 +188,8 @@ Only the first publication, including creating a post directly as published, can
 Editing, unpublishing, deleting, or republishing cannot create another notification.
 The migration preserves legacy skips, queued work and delivery leases.
 See [administration](../product-specs/administration.md#managed-content)
-for date and banner choices.
+for date and banner choices and [posts](../product-specs/posts.md#event-times)
+for reminders of event times.
 If Web Push is disabled or the checkbox was not selected at first publication, the permanent decision is recorded as skipped.
 
 ## Rollback and incidents

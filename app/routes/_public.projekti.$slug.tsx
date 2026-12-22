@@ -15,6 +15,7 @@ import { getProjectPosts } from "#app/features/posts/public-posts.server";
 import { adminProjectHref, projectHref, projectsHref } from "#app/features/projects/project-routes";
 import { buildProjectPageMeta } from "#app/features/projects/project-seo";
 import { getPublicProject } from "#app/features/projects/public-projects.server";
+import { NotificationOffer } from "#app/features/web-push/components/notification-offer";
 import { formatPageTitle } from "#app/lib/branding";
 import { invariantResponse } from "#app/lib/invariant";
 import { absoluteUrl } from "#app/lib/url";
@@ -57,7 +58,11 @@ export default function ProjectDetailPage({ loaderData, matches }: Route.Compone
         </div>
       </div>
 
-      <ProjectPage project={project} posts={posts} />
+      <ProjectPage
+        project={project}
+        posts={posts}
+        newsAction={<NotificationOffer category="news" label="Javi mi za novosti" />}
+      />
 
       <BreadcrumbListJsonLd
         items={[

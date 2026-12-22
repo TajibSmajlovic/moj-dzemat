@@ -13,7 +13,7 @@ import { PostVisibility } from "#app/features/posts/admin/components/post-visibi
 import { setPostStatus } from "#app/features/posts/admin/post-admin.server";
 import { PostAdminIntents } from "#app/features/posts/admin/post-intents";
 import { PostDetailArticle } from "#app/features/posts/components/post-detail-article";
-import { postEventSelect, toPostEventViews } from "#app/features/posts/post-events.server";
+import { postEventViewSelect, toPostEventViews } from "#app/features/posts/post-events.server";
 import { runningHighlight } from "#app/features/posts/post-highlight";
 import { adminPostHref, adminPostPreviewHref, postHref } from "#app/features/posts/post-routes";
 import { PostProjectPanel } from "#app/features/projects/components/post-project-panel";
@@ -63,7 +63,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
         orderBy: { position: "asc" },
         select: { id: true, providerId: true },
       },
-      events: { select: postEventSelect },
+      events: { select: postEventViewSelect },
     },
   });
 

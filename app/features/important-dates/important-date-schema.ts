@@ -2,13 +2,11 @@ import { z } from "zod";
 
 import { isValidYmd } from "#app/lib/date";
 import { checkbox, optionalText, requiredString } from "#app/lib/form-schema";
+import { ReminderTimingSchema } from "#app/lib/reminder";
 
 export const TITLE_MAX = 120;
 export const DESCRIPTION_MAX = 300;
 export const REMINDER_MESSAGE_MAX = 240;
-
-export const ReminderTimingSchema = z.enum(["none", "previous", "same"]);
-export type ReminderTiming = z.infer<typeof ReminderTimingSchema>;
 
 export const ImportantDateFormSchema = z.object({
   // Absent when the form shows no reminder controls; the stored choice then stays.

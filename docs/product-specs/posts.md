@@ -104,7 +104,15 @@ the date once and never repeats it under important dates.
   later changes.
 - Drafts expose no event time in the list, on a page or as a file. The list and
   the file are never cached.
-- An event time sends no notification of its own.
+- Each event time can have one reminder for subscribers who chose "Podsjetnici
+  na događaje": 18:00 the day before or 09:00 on the day, Sarajevo time. It
+  starts off, also on a row copied with "Dodaj još jedan termin", and the form
+  shows it only when the [reminder clock](../design-docs/web-push.md#optional-reminder-clock)
+  is configured. The reminder names the day, time and place and opens the post.
+- The reminder follows its event to another day. A chosen time that has already
+  passed asks for another choice. Hiding the post, removing the event or moving
+  it to another day stops a reminder that is still waiting to be sent. A post
+  that is still a draft at the chosen time, or is published after it, sends none.
 
 ## Projects
 
@@ -137,8 +145,9 @@ and a sergija also shows the project's current ways to help. The rules live in
   adds `-2`, `-3`, and so on; an address the editor typed is never changed and
   a conflict is reported on the field.
 - The save button names its consequence: "Objavi" when the post goes live,
-  "Sačuvaj" for a draft, and "Spremi izmjene" when editing. When subscribers
-  will be notified, a line under the button says so.
+  "Sačuvaj" for a draft, and "Spremi izmjene" when editing. A line beside the
+  button says whether subscribers are notified now, once the draft is
+  published, or not at all.
 - Photos are added from the picker, by dropping, or by pasting an image. New
   photos accumulate up to three, can be removed before saving, and refused files
   say why: an unsupported format, more than 15 MB, more than three photos, or
@@ -169,6 +178,12 @@ for every post type. Changing type keeps the editor’s choice. Existing drafts
 keep their saved value. Unchecking the box opts out for this post.
 Retrying the same create form returns the original post. A new form may
 publish another post with the same title.
+
+An obituary goes to subscribers of "Smrtovnice" with the title `Smrtovnica:
+<naslov>`. Every other type goes to "Novosti iz džemata" with its own title.
+The text is the post's next event time, or else the start of the post. An
+obituary without an event time says "Detalji su u objavi.", because every
+obituary opens with the same ayah.
 
 Only the first transition to published can make a Web Push decision. The
 decision is recorded permanently as queued or skipped. Editing, unpublishing,

@@ -23,8 +23,9 @@ The public site is installable as a Progressive Web App. It can retain
 text-only snapshots of the 20 most recently viewed published posts for offline
 reading; images and videos remain online-only.
 
-Visitors can optionally subscribe to anonymous Web Push notifications for newly
-published posts without creating an account or enabling engagement tracking.
+Visitors can optionally subscribe to anonymous Web Push notifications and choose
+between obituaries, news, event reminders and urgent messages, without creating
+an account or enabling engagement tracking.
 
 The app is intentionally small operationally: React Router SSR on Express,
 Prisma + SQLite, admin-only authentication, Resend-backed email in production,
@@ -100,7 +101,7 @@ Useful route groups:
 
 | Area      | Routes                                                                                                                                                                                                                                                                                                                                                          |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public    | `/`, `/objave`, `/objave/:slug`, `/objave/otvori/:id`, `/projekti`, `/projekti/:slug`, `/pitanja-i-odgovori`, `/pitanja-i-odgovori/:id`, `/pitanja-i-odgovori/hvala`, `/kontakt`, `/robots.txt`, `/sitemap.xml`                                                                                                                                                 |
+| Public    | `/`, `/objave`, `/objave/:slug`, `/objave/otvori/:id`, `/projekti`, `/projekti/:slug`, `/pitanja-i-odgovori`, `/pitanja-i-odgovori/:id`, `/pitanja-i-odgovori/hvala`, `/kontakt`, `/obavijesti`, `/robots.txt`, `/sitemap.xml`                                                                                                                                  |
 | Auth      | `/prijava`, `/zaboravljena-lozinka`, `/nova-lozinka/:token`, `/odjava`                                                                                                                                                                                                                                                                                          |
 | Admin     | `/admin`, `/admin/objave`, `/admin/objave/nova`, `/admin/objave/:id`, `/admin/objave/:id/pregled`, `/admin/projekti`, `/admin/projekti/novi`, `/admin/projekti/:id` with `/faze`, `/prikupljanje`, `/novosti`, `/fotografije`, `/pregled` and `/qr`, `/admin/pitanja`, `/admin/pitanja/:id`, `/admin/vazni-datumi`, `/admin/kontakt`, `/admin/obavijesna-traka` |
 | Dev-only  | `/dev/last-email` when `ENABLE_TEST_ROUTES=true`                                                                                                                                                                                                                                                                                                                |

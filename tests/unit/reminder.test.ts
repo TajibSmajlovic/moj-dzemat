@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 
-import { nextReminder } from "#app/features/important-dates/reminder";
+import { nextReminder } from "#app/lib/reminder";
 
 import clock from "../../ops/reminder-clock/worker";
 

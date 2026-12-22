@@ -1,6 +1,6 @@
 import { createContext, use, useState, type ReactNode } from "react";
 
-import { postsOnly, type Preferences } from "../../app/features/web-push/preferences";
+import { defaultPreferences, type Preferences } from "../../app/features/web-push/preferences";
 import type { WebPushState } from "../../app/features/web-push/web-push";
 
 export type { WebPushState } from "../../app/features/web-push/web-push";
@@ -10,7 +10,7 @@ type DemoPush = {
   enable: (choices: Preferences) => Promise<void>;
   preferences: Preferences;
   categoriesEnabled: boolean;
-  datesEnabled: boolean;
+  remindersEnabled: boolean;
   disable: () => Promise<void>;
   retry: () => Promise<void>;
 };
@@ -24,7 +24,7 @@ export function DemoPushProvider({
   initialState?: WebPushState;
 }) {
   const [state, setState] = useState(initialState);
-  const [preferences, setPreferences] = useState(postsOnly);
+  const [preferences, setPreferences] = useState(defaultPreferences);
 
   async function change(busy: WebPushState, result: WebPushState) {
     setState(busy);
@@ -38,7 +38,7 @@ export function DemoPushProvider({
         state,
         preferences,
         categoriesEnabled: true,
-        datesEnabled: true,
+        remindersEnabled: true,
         enable: (choices) => {
           setPreferences(choices);
 

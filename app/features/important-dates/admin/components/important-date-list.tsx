@@ -23,7 +23,6 @@ import {
   TableRow,
 } from "#app/components/ui/table";
 import { ImportantDateIntents } from "#app/features/important-dates/admin/important-date-intents";
-import type { ReminderTiming } from "#app/features/important-dates/important-date-schema";
 import { cn } from "#app/lib/cn";
 import {
   dateToYmd,
@@ -33,6 +32,7 @@ import {
   getTodayYmd,
   ymdWithYear,
 } from "#app/lib/date";
+import type { ReminderTiming } from "#app/lib/reminder";
 
 export type ImportantDateRow = {
   id: string;

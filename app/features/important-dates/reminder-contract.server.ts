@@ -1,24 +1,18 @@
 import type { Prisma } from "#generated/prisma/client";
 
-import { nextReminder, reminderDay } from "#app/features/important-dates/reminder";
 import { dateToYmd, formatYmdLong } from "#app/lib/date";
+import {
+  nextReminder,
+  reminderDay,
+  type ClaimedReminders,
+  type DueReminder,
+} from "#app/lib/reminder";
 import { HOUR_MS } from "#app/lib/time";
 import { prisma } from "#app/server/db.server";
 
 const CLAIM_BATCH_SIZE = 100;
 
-/** One scheduled reminder occurrence, ready to be turned into a notification. */
-export type DueReminder = {
-  id: string;
-  title: string;
-  /** The event's calendar day (YYYY-MM-DD), not the day the reminder is sent. */
-  day: string;
-  yearly: boolean;
-  message: string;
-  due: Date;
-};
-
-type ClaimedReminder<T> = { due: Date; outcome: T | "existing" };
+export type DueDateReminder = DueReminder & { yearly: boolean };
 
 /**
  * Claims a batch of reminders due at `now`, oldest first. Each claim advances the
@@ -27,14 +21,14 @@ type ClaimedReminder<T> = { due: Date; outcome: T | "existing" };
  */
 export async function claimDueReminders<T>(
   now: Date,
-  handle: (tx: Prisma.TransactionClient, reminder: DueReminder) => Promise<T>,
-) {
+  handle: (tx: Prisma.TransactionClient, reminder: DueDateReminder) => Promise<T>,
+): Promise<ClaimedReminders<T>> {
   const rows = await prisma.importantDate.findMany({
     where: { nextReminderAt: { lte: now }, reminder: { not: "none" } },
     orderBy: { nextReminderAt: "asc" },
     take: CLAIM_BATCH_SIZE,
   });
-  const claimed: ClaimedReminder<T>[] = [];
+  const claimed: ClaimedReminders<T>["claimed"] = [];
   let hasMore = rows.length === CLAIM_BATCH_SIZE;
 
   for (const row of rows) {
@@ -53,7 +47,7 @@ export async function claimDueReminders<T>(
 
     if (nextReminderAt && nextReminderAt <= now) hasMore = true;
 
-    const reminder: DueReminder = {
+    const reminder: DueDateReminder = {
       id: row.id,
       title: row.title,
       day,

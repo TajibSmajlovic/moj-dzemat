@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { Code2, ContactRound, ExternalLink, GitPullRequest } from "lucide-react";
 
@@ -24,7 +24,12 @@ const CONTRIBUTION_CONTACTS = [
   },
 ] as const;
 
-export function SiteFooter() {
+export function SiteFooter({
+  notificationSettings,
+}: {
+  /** Left out on pages without notification controls. */
+  notificationSettings?: ReactNode;
+}) {
   return (
     <footer className="border-border/60 mt-6 border-t sm:mt-8">
       <div className="mx-auto max-w-5xl px-4 py-5 sm:py-7">
@@ -74,6 +79,8 @@ export function SiteFooter() {
               ))}
             </p>
           </div>
+
+          <div className="shrink-0 empty:hidden sm:ml-auto">{notificationSettings}</div>
         </div>
       </div>
     </footer>

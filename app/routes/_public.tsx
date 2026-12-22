@@ -6,6 +6,7 @@ import { AnnouncementBar } from "#app/features/announcements/components/announce
 import { getActiveAnnouncement } from "#app/features/announcements/site-announcement.server";
 import { getCurrentUser } from "#app/features/auth/auth.server";
 import { hasPublicProjects } from "#app/features/projects/public-projects.server";
+import { NotificationSettingsLink } from "#app/features/web-push/components/notification-settings-link";
 import { WebPushPrompt } from "#app/features/web-push/components/web-push-prompt";
 import { WebPushProvider } from "#app/features/web-push/web-push";
 import { useRootLoaderData } from "#app/lib/root-loader-data";
@@ -63,7 +64,7 @@ export default function PublicLayout({ loaderData }: Route.ComponentProps) {
                 <Outlet />
               </div>
 
-              <SiteFooter />
+              <SiteFooter notificationSettings={<NotificationSettingsLink />} />
             </div>
           </PublicSectionViewTransition>
           <WebPushPrompt />

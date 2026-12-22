@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { Clock, MapPin } from "lucide-react";
 
 import { CalendarMenu } from "#app/components/calendar-menu";
@@ -21,7 +23,8 @@ export function UpcomingHomeSection({
   todayYmd,
   selectedId,
   selectedDay,
-}: Props & Selection) {
+  action,
+}: Props & Selection & { action?: ReactNode }) {
   if (entries.length === 0) {
     return null;
   }
@@ -50,6 +53,7 @@ export function UpcomingHomeSection({
         <p className="text-muted-foreground text-sm leading-6 sm:text-base sm:leading-7">
           Pogledajte šta nas očekuje u narednih 12 mjeseci.
         </p>
+        {action}
       </div>
 
       <div className="border-border/60 bg-card @container self-start rounded-xl border shadow-xs">

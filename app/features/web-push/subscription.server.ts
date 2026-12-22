@@ -1,4 +1,3 @@
-import type { Prisma } from "#generated/prisma/client";
 import ipaddr from "ipaddr.js";
 import { ECDH } from "node:crypto";
 import { lookup as dnsLookup } from "node:dns/promises";
@@ -12,6 +11,7 @@ import {
   isVersionedEndpointHash,
   type StoredPushSubscription,
 } from "#app/features/web-push/crypto.server";
+import { cancelDeliveries } from "#app/features/web-push/notification.server";
 import { prisma } from "#app/server/db.server";
 import { env } from "#app/server/env.server";
 
@@ -270,7 +270,7 @@ export async function upsertPushSubscription(
     } else if (mode === "sync") throw new Response(null, { status: 404 });
     const preferences = typeof mode === "string" ? undefined : mode;
 
-    if (preferences?.dates && !existing?.dates && !env().REMINDER_WAKE_SECRET) {
+    if (preferences?.reminders && !existing?.reminders && !env().REMINDER_WAKE_SECRET) {
       throw new Response(null, { status: 400 });
     }
 
@@ -278,26 +278,17 @@ export async function upsertPushSubscription(
       where: { endpointHash: hash },
       create: { endpointHash: hash, encryptedSubscription, expiresAt, ...preferences },
       update: { encryptedSubscription, expiresAt, ...preferences },
-      select: { posts: true, dates: true, announcements: true },
+      select: { obituaries: true, news: true, reminders: true, announcements: true },
     });
 
     if (existing && preferences) {
       const disabled = categories.filter((key) => !preferences[key]);
 
-      await tx.pushDelivery.updateMany({
-        where: {
-          subscriptionId: existing.id,
-          notification: { category: { in: disabled } },
-          status: { in: ["pending", "sending", "retry"] },
-        },
-        data: {
-          status: "cancelled",
-          resultCode: "cancelled",
-          cancelledAt: new Date(),
-          leaseOwner: null,
-          leaseExpiresAt: null,
-        },
-      });
+      await cancelDeliveries(
+        tx,
+        { subscriptionId: existing.id, notification: { category: { in: disabled } } },
+        new Date(),
+      );
     }
 
     return record;
@@ -317,27 +308,7 @@ export async function deletePushSubscription(hash: unknown): Promise<void> {
 
     if (!subscription) return;
 
-    await cancelSubscriptionDeliveries(tx, subscription.id, new Date());
+    await cancelDeliveries(tx, { subscriptionId: subscription.id }, new Date());
     await tx.pushSubscription.delete({ where: { id: subscription.id } });
-  });
-}
-
-async function cancelSubscriptionDeliveries(
-  tx: Prisma.TransactionClient,
-  subscriptionId: number,
-  now: Date,
-): Promise<void> {
-  await tx.pushDelivery.updateMany({
-    where: {
-      subscriptionId,
-      status: { in: ["pending", "sending", "retry"] },
-    },
-    data: {
-      status: "cancelled",
-      resultCode: "cancelled",
-      cancelledAt: now,
-      leaseOwner: null,
-      leaseExpiresAt: null,
-    },
   });
 }
