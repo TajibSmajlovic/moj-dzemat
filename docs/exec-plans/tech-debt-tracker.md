@@ -48,24 +48,22 @@ process-local state before horizontal scaling:
 
 ## TD-003: Upstream Prisma dependency warnings
 
-**Status:** Security findings resolved; native-helper deprecation remains
-upstream, reviewed on 2026-11-16.
+**Status:** Waiting for the SQLite adapter to drop `prebuild-install`, reviewed
+on 2026-12-23.
 
 **Evidence and impact:** The `npm audit --json` check on 2026-09-14
 reported four high-severity entries in `deepmerge-ts`, `mysql2`, `@prisma/config`,
 and `prisma`.
 
-The compatible Prisma 7.10.1 update and dependency refresh cleared these Prisma
-findings on 2026-11-15. No Prisma override, downgrade, or release candidate is
-used. A later `effect` finding in the Prisma CLI is TD-009.
+Prisma 7.10.1 and the dependency refresh cleared those findings on 2026-11-15.
+TD-009 tracks the later `effect` and `mysql2` advisories.
 
-The deprecated prebuild-install helper now enters only through Prisma's SQLite
-adapter. better-sqlite3 13 removed the helper, but
-`@prisma/adapter-better-sqlite3` 7.10.1 and its 8.1.0-dev.12 build still require
-`better-sqlite3@^12.6.0`. The application therefore runs on better-sqlite3 12
-through the adapter, while the direct better-sqlite3 13 dependency serves the
-Prisma CLI's optional peer. Each copy builds its own native binding and needs
-its own install-script approval. Prisma closed the upstream deprecation report,
+`@prisma/adapter-better-sqlite3` 7.10.1 requires `better-sqlite3@^12.6.0`.
+The app uses 12.11.1 through the adapter. This copy alone pulls in the
+deprecated `prebuild-install` helper. The direct dependency on 13.2.0
+satisfies the Prisma CLI's optional peer. Each copy builds its own native
+binding and needs its own install-script approval. Prisma closed the upstream
+deprecation report,
 [prisma/orm#29588](https://github.com/prisma/orm/issues/29588), before
 better-sqlite3 13 was released. The owner keeps the second copy without an
 override until the adapter accepts better-sqlite3 13.
@@ -76,13 +74,14 @@ one better-sqlite3 copy and no prebuild-install, verified with a clean `npm ci`,
 
 ## TD-007: Upstream tooling security findings
 
-**Status:** Accepted pending stable upstream fixes, reviewed on 2026-12-18.
+**Status:** Accepted pending stable upstream fixes, reviewed on 2026-12-23.
 
 **Evidence and impact:** Besides the Prisma entries in TD-009, `npm audit --json`
 reports four moderate entries from development-tool advisories, including
 affected parent packages:
 
-- [postcss-selector-parser](https://github.com/advisories/GHSA-rj75-hqrm-r3gf) through Typography.
+- `postcss-selector-parser` ([GHSA-rj75-hqrm-r3gf](https://github.com/advisories/GHSA-rj75-hqrm-r3gf)
+  and [GHSA-67xj-gfww-g738](https://github.com/advisories/GHSA-67xj-gfww-g738)) through Typography.
 - minimatch ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249),
   [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4), and
   [GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w)) through
@@ -100,30 +99,41 @@ overrides, verified by a clean `npm ci`, both audit commands, and
 
 ## TD-009: Prisma CLI pulls vulnerable effect and mysql2 releases
 
-**Status:** Accepted pending a stable Prisma fix, reviewed on 2026-12-22.
+**Status:** Accepted pending an official Prisma 7 fix for both advisories.
+We will stay on Prisma 7 without dependency overrides. Reviewed on 2026-12-23.
 
-**Evidence and impact:** `npm audit --omit=dev --json` reports four high
-entries, `effect`, `mysql2`, `@prisma/config`, and `prisma`, from two advisories:
+**Evidence and impact:** `npm audit --omit=dev --json` reports four high-severity
+entries for two advisories. npm counts both affected packages and their parents,
+`@prisma/config` and `prisma`.
 
-- [ReDoS in Schema.TemplateLiteral](https://github.com/advisories/GHSA-7589-6fvf-x4pw)
-  affects `effect` 3.22.0 and older.
-- [SQL injection under NO_BACKSLASH_ESCAPES](https://github.com/advisories/GHSA-f763-mv98-7rv9)
-  affects `mysql2` 3.24.6 and older.
+- `@prisma/config` 7.10.1 pins `effect` 3.20.0. Prisma [merged the update to
+  3.22.1](https://github.com/prisma/orm/pull/31127), which fixes
+  [ReDoS in Schema.TemplateLiteral](https://github.com/advisories/GHSA-7589-6fvf-x4pw).
+  The config package reads the repository's `prisma.config.ts` and its bundle
+  does not reference `Schema.TemplateLiteral`.
+- `prisma` 7.10.1 pins `mysql2` 3.24.4. Version 3.25.0 fixes
+  [SQL injection under NO_BACKSLASH_ESCAPES](https://github.com/advisories/GHSA-f763-mv98-7rv9).
+  [prisma/orm#31534](https://github.com/prisma/orm/issues/31534) tracks the
+  update for Prisma 7. The app connects only to SQLite.
 
-Prisma 7.10.1, the newest stable release, pins `effect` 3.20.0 through
-`@prisma/config` and `mysql2` 3.24.4 directly. Prisma 8 is still a release
-candidate, and npm's only automatic fix downgrades to Prisma 6.19.3.
+The production image includes the CLI for `prisma migrate deploy` at startup.
+[PR #229](https://github.com/TajibSmajlovic/moj-dzemat/pull/229) proposed
+upgrading the CLI to `8.0.0-rc.46` while keeping the client and SQLite adapter
+on 7.10.1.
+`npm ci` failed because Prisma 8 removed `prisma generate`, which our
+`postinstall` script runs. The proposed lockfile cleared both advisories but
+introduced [a high-severity finding in `tar` 7.5.24](https://github.com/advisories/GHSA-7c32-79xj-j3jp).
 
-Exposure is low. `@prisma/config` reads only the repository's
-`prisma.config.ts`, and its bundle does not reference `Schema.TemplateLiteral`.
-In production, the Prisma CLI runs only during the image build and for
-`prisma migrate deploy` at boot; application code does not import `effect`. The owner accepts that finding
-without an override or downgrade. `mysql2` connects only to MySQL, and this
-application uses SQLite.
+[Prisma 8.0.1](https://github.com/prisma/orm/releases/tag/v8.0.1) still lists
+SQLite as Early Access. A separate migration needs to account for
+[SQLite date storage as text](https://www.prisma.io/docs/orm/supported-databases#sqlite).
+Our [database tests](../../tests/integration/db.server.test.ts) require reading
+and writing integer Unix milliseconds.
 
-**Exit condition:** A stable Prisma release depends on `effect` newer than
-3.22.0 and `mysql2` newer than 3.24.6, verified by a clean `npm ci`, both audit commands, and
-`npm run agent:verify`.
+**Exit condition:** A stable Prisma 7 release brings in `effect` 3.22.1 or later
+and `mysql2` 3.25.0 or later without overrides. Verify a clean `npm ci`, confirm
+both findings are gone in `npm audit --json` and `npm audit --omit=dev --json`,
+and run `npm run agent:verify`.
 
 ## Resolved items
 

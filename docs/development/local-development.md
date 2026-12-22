@@ -65,9 +65,15 @@ each installed version that needs its script.
 scripts. Unlike `uqr`, it also reads codes, so an integration test scans the
 generated one and compares the address.
 
-Upstream dependency warnings are tracked in
+Keep `prisma`, `@prisma/client` and `@prisma/adapter-better-sqlite3` on the same
+stable 7.x release. Wait for Prisma's fixes for `effect` and `mysql2` without
+adding overrides. [TD-009](../exec-plans/tech-debt-tracker.md#td-009-prisma-cli-pulls-vulnerable-effect-and-mysql2-releases)
+lists the patched versions and verification steps.
+
 [TD-003](../exec-plans/tech-debt-tracker.md#td-003-upstream-prisma-dependency-warnings)
-and [TD-007](../exec-plans/tech-debt-tracker.md#td-007-upstream-tooling-security-findings).
+tracks the SQLite install warning and
+[TD-007](../exec-plans/tech-debt-tracker.md#td-007-upstream-tooling-security-findings)
+tracks development tooling advisories.
 
 ## Development-only routes
 
