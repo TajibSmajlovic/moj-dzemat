@@ -1,11 +1,8 @@
 import sharp from "sharp";
 
+import { MAX_UPLOAD_BYTES } from "#app/lib/upload-limits";
 import { resolveImageMime, sniffImageMime } from "#app/server/image-mime.server";
-import {
-  IMAGE_OUTPUT_QUALITY,
-  MAX_IMAGE_DIMENSION,
-  MAX_IMAGE_RAW_BYTES,
-} from "#app/server/limits.server";
+import { IMAGE_OUTPUT_QUALITY, MAX_IMAGE_DIMENSION } from "#app/server/limits.server";
 import { logger } from "#app/server/logger.server";
 
 /**
@@ -37,7 +34,7 @@ export async function processImage(
     throw new Response("Slika je prazna.", { status: 400 });
   }
 
-  if (buffer.byteLength > MAX_IMAGE_RAW_BYTES) {
+  if (buffer.byteLength > MAX_UPLOAD_BYTES) {
     logger.warn(
       { contentType, byteSize: buffer.byteLength },
       "image processing rejected oversized payload",

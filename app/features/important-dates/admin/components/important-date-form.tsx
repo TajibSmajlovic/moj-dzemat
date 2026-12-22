@@ -118,7 +118,7 @@ export function ImportantDateForm({ importantDate, lastResult, submitting, onCan
         </div>
       </div>
 
-      <FormActions sticky>
+      <FormActions>
         <Button type="button" variant="ghost" onClick={onCancel}>
           Odustani
         </Button>

@@ -70,6 +70,7 @@ test.describe("seo", () => {
     // SEO assertions need the server document, not completion of embedded maps.
     await page.goto(href("/"), { waitUntil: "domcontentloaded" });
 
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(SITE_NAME);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${APP_ORIGIN}/`);
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
       "content",
@@ -267,6 +268,14 @@ test.describe("seo", () => {
         item: `${APP_ORIGIN}${postHref("e2e-objava-1")}`,
       },
     ]);
+  });
+
+  test("an unknown address says so on the page and in the tab", async ({ page }) => {
+    const response = await page.goto("/ne-postoji");
+
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Stranica nije pronađena");
+    await expect(page).toHaveTitle(`Stranica nije pronađena — ${SITE_NAME}`);
   });
 
   test("robots.txt and sitemap.xml respond correctly", async ({ request }) => {

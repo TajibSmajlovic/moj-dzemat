@@ -46,6 +46,7 @@ export default function AdminProjectQr({ loaderData }: Route.ComponentProps) {
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 print:p-0">
+      <h1 className="sr-only">QR kod projekta</h1>
       <div className="mb-6 print:hidden">
         <BackLink to={adminProjectHref(id)} label="Nazad na projekat" />
       </div>

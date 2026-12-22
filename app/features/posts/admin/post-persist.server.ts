@@ -13,7 +13,7 @@ import {
   type PublicationDecision,
 } from "#app/features/web-push/post-publication.server";
 import { freeSlug } from "#app/lib/slugify";
-import { isPrismaKnownRequestError, prisma } from "#app/server/db.server";
+import { prisma } from "#app/server/db.server";
 import { FormError } from "#app/server/form-error.server";
 import type { ImageAltTextUpdate, ProcessedUpload } from "#app/server/image-upload.server";
 
@@ -90,9 +90,9 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
     const slug = slugOnConflict === "suffix" ? await freeSlug(args.slug, isTaken) : args.slug;
 
     if (slugOnConflict === "reject" && (await isTaken(slug))) {
-      throw new FormError("Ovaj dio URL-a je već zauzet. Odaberite drugi.", {
-        fieldErrors: { slug: ["Slug je već zauzet. Odaberite drugi."] },
-      });
+      const message = "Ovaj dio URL-a je već zauzet. Odaberite drugi.";
+
+      throw new FormError(message, { fieldErrors: { slug: [message] } });
     }
 
     if (
@@ -201,17 +201,4 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
   }
 
   return saved;
-}
-
-/**
-   Detect a Prisma unique-constraint violation on the `slug` column.
-   Used by the action layer to translate concurrent-create races into a
-   field-level form error rather than a 500.
- */
-export function isSlugConflict(error: unknown): boolean {
-  return (
-    isPrismaKnownRequestError(error, "P2002") &&
-    Array.isArray(error.meta?.target) &&
-    error.meta.target.includes("slug")
-  );
 }

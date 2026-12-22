@@ -78,7 +78,7 @@ export function PrayerTimesForm({ times, lastResult, submitting }: Props) {
           </FormProvider>
         </div>
 
-        <FormActions sticky>
+        <FormActions>
           <Button type="submit" className="min-h-11" disabled={submitting}>
             {submitting ? "Spremanje…" : "Spremi izmjene"}
           </Button>

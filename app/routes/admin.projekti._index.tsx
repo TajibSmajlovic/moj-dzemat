@@ -94,19 +94,20 @@ export async function action({ request, context }: Route.ActionArgs) {
       });
     }
     case ProjectListIntents.Delete: {
-      if ((await deleteProject(id, user.id)) === "deleted") {
-        return toastResult({
-          action: "delete",
-          description: "Projekat je obrisan. Povezane objave su ostale.",
-        });
-      }
+      const isDeleted = (await deleteProject(id, user.id)) === "deleted";
 
+      // The form is on the project's own page, and the editor leaves it either way.
       return redirectWithToast(
         href("/admin/projekti"),
-        createActionToast({
-          action: "error",
-          description: "Projekat s potvrđenim iznosom ne može se obrisati. Možete ga sakriti.",
-        }),
+        createActionToast(
+          isDeleted
+            ? { action: "delete", description: "Projekat je obrisan. Povezane objave su ostale." }
+            : {
+                action: "error",
+                description:
+                  "Projekat s potvrđenim iznosom ne može se obrisati. Možete ga sakriti.",
+              },
+        ),
       );
     }
     case ProjectListIntents.SaveAmount: {

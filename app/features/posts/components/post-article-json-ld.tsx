@@ -30,13 +30,12 @@ type PostArticleJsonLdPost = {
 };
 
 type PostArticleJsonLdProps = {
-  enabled?: boolean;
   post: PostArticleJsonLdPost;
   siteUrl?: string;
 };
 
-export function PostArticleJsonLd({ enabled = true, post, siteUrl }: PostArticleJsonLdProps) {
-  if (!enabled || !siteUrl) return null;
+export function PostArticleJsonLd({ post, siteUrl }: PostArticleJsonLdProps) {
+  if (!siteUrl) return null;
 
   const canonical = absoluteUrl(siteUrl, postHref(post.slug));
   const organizationId = `${siteUrl}/#organization`;

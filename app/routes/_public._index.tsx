@@ -170,6 +170,8 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
       <PrayerTimesStrip prayers={prayers} />
 
       <PageMain className="pb-0 sm:pb-0">
+        <h1 className="sr-only">{SITE_NAME}</h1>
+
         {featured.length > 0 ? <FeaturedPosts posts={featured} /> : null}
 
         <section className="mb-6 space-y-3 sm:mb-8 sm:space-y-4">

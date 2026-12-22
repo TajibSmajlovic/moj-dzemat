@@ -28,7 +28,7 @@ export function ContactPanelForm({
   return (
     <Form method="post" {...formProps} className="flex h-full flex-col">
       <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">{children}</div>
-      <FormActions sticky>
+      <FormActions>
         {removal}
         <Button type="button" variant="ghost" className="min-h-11" onClick={onCancel}>
           Odustani

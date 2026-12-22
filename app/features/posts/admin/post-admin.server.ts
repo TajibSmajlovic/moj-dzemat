@@ -4,7 +4,6 @@ import { parseWithZod } from "@conform-to/zod/v4";
 import { parseFormData } from "@mjackson/form-data-parser";
 
 import {
-  isSlugConflict,
   persistPostAndImages,
   type PersistedPost,
 } from "#app/features/posts/admin/post-persist.server";
@@ -24,7 +23,6 @@ import {
   recordFirstPublicationDecision,
 } from "#app/features/web-push/post-publication.server";
 import { requireId } from "#app/lib/id";
-import { invariant } from "#app/lib/invariant";
 import { createActionToast } from "#app/lib/toast";
 import { MAX_UPLOAD_BYTES } from "#app/lib/upload-limits";
 import { prisma } from "#app/server/db.server";
@@ -89,8 +87,7 @@ export async function setPostStatus(postId: string, status: PostStatusValue, use
 }
 
 type CreateOrUpdateArgs = {
-  formData?: FormData;
-  request?: Request;
+  formData: FormData;
   authorId: string;
   intent: "create" | "update";
 };
@@ -102,33 +99,27 @@ export async function parsePostFormData(request: Request): Promise<FormData> {
 }
 
 /**
-   Parses the multipart body via `@mjackson/form-data-parser` (which
-   correctly streams file parts), validates text fields, pre-processes
-   images, then commits the post + image rows in one short transaction.
-   On success redirects published posts publicly and drafts to admin preview.
+   Validates text fields, pre-processes images, then commits the post + image
+   rows in one short transaction. On success redirects published posts
+   publicly and drafts to admin preview.
  */
 export async function createOrUpdatePostFromForm({
   formData,
-  request,
   authorId,
   intent,
 }: CreateOrUpdateArgs) {
-  const parsedFormData = formData ?? (request ? await parsePostFormData(request) : null);
-
-  invariant(parsedFormData, "Post form data or request is required.");
-
   // A new post's slug follows its title unless the editor typed one. The
   // server derives it, so the browser's copy (or its absence without
   // JavaScript) never decides the stored slug.
-  const slugFollowsTitle = intent === "create" && parsedFormData.get("slugSource") === "title";
+  const slugFollowsTitle = intent === "create" && formData.get("slugSource") === "title";
 
   if (slugFollowsTitle) {
-    const title = parsedFormData.get("title");
+    const title = formData.get("title");
 
-    parsedFormData.set("slug", slugFromTitle(typeof title === "string" ? title : ""));
+    formData.set("slug", slugFromTitle(typeof title === "string" ? title : ""));
   }
 
-  const submission = parseWithZod(parsedFormData, { schema: PostFormSchema });
+  const submission = parseWithZod(formData, { schema: PostFormSchema });
 
   if (submission.status !== "success") {
     return data({ result: submission.reply() }, { status: 400 });
@@ -162,16 +153,16 @@ export async function createOrUpdatePostFromForm({
   }
 
   const status: PostStatusValue = publish ? "published" : "draft";
-  const existingId = intent === "update" ? requireId(parsedFormData.get("id")) : null;
+  const existingId = intent === "update" ? requireId(formData.get("id")) : null;
 
   let processedImages: ProcessedUpload[];
   let imageAltTextUpdates: ImageAltTextUpdate[];
   let videoInputs: ParsedVideo[];
 
   try {
-    imageAltTextUpdates = existingImageAltTextUpdates(parsedFormData);
-    processedImages = await processUploadedImages(parsedFormData);
-    videoInputs = resolveVideoInputs(parsedFormData);
+    imageAltTextUpdates = existingImageAltTextUpdates(formData);
+    processedImages = await processUploadedImages(formData);
+    videoInputs = resolveVideoInputs(formData);
   } catch (error) {
     if (error instanceof FormError) {
       return data(
@@ -237,19 +228,6 @@ export async function createOrUpdatePostFromForm({
               ? { fieldErrors: error.fieldErrors }
               : { formErrors: [error.message] },
           ),
-        },
-        { status: 400 },
-      );
-    }
-
-    if (isSlugConflict(error)) {
-      logger.warn({ authorId, intent, slug }, "post save rejected because of duplicate slug");
-
-      return data(
-        {
-          result: submission.reply({
-            fieldErrors: { slug: ["Slug je već zauzet. Odaberite drugi."] },
-          }),
         },
         { status: 400 },
       );

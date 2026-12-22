@@ -108,9 +108,9 @@ export function SegmentErrorBoundary({
               {isNotFound ? "Nije pronađeno" : "Greška"} · {status}
             </p>
 
-            <h2 className="font-display text-foreground max-w-xl text-2xl leading-tight font-semibold text-balance sm:text-3xl">
+            <h1 className="font-display text-foreground max-w-xl text-2xl leading-tight font-semibold text-balance sm:text-3xl">
               {title}
-            </h2>
+            </h1>
             <p className="text-muted-foreground mt-3 max-w-xl leading-relaxed text-pretty">
               {message}
             </p>

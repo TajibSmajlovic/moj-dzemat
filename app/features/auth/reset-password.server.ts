@@ -1,6 +1,4 @@
-import { Prisma } from "#generated/prisma/client";
-
-import { prisma } from "#app/server/db.server";
+import { isPrismaKnownRequestError, prisma } from "#app/server/db.server";
 
 /** A losing reset must not overwrite the winner's password or revoke its session. */
 export async function resetPassword({
@@ -34,13 +32,7 @@ export async function resetPassword({
       return true;
     });
   } catch (error) {
-    if (
-      passwordUpdatedAt === null &&
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
-      return false;
-    }
+    if (passwordUpdatedAt === null && isPrismaKnownRequestError(error, "P2002")) return false;
 
     throw error;
   }

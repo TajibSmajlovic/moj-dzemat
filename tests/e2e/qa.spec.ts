@@ -62,7 +62,7 @@ test.describe("Q&A", () => {
     const adminNav = page.getByRole("navigation", { name: "Admin sekcije" });
 
     await expect(
-      adminNav.getByRole("link", { name: /Pitanja, \d+ neodgovorenih pitanja/ }),
+      adminNav.getByRole("link", { name: /Pitanja, neodgovorenih pitanja: \d+/ }),
     ).toBeVisible();
 
     const pendingRow = page.getByRole("row").filter({ hasText: question });

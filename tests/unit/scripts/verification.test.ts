@@ -337,6 +337,7 @@ function repository(): { root: string; git: (...args: string[]) => string } {
 describe("staged file checks", () => {
   it("checks staged text when working text differs, preserving both versions", async () => {
     const { root, git } = repository();
+    const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const file = "file with $dollar [brackets].js";
 
     fs.writeFileSync(path.join(root, file), "debugger;\n");
@@ -345,6 +346,9 @@ describe("staged file checks", () => {
     const index = git("show", `:${file}`);
 
     expect(await checkStaged(root)).toBe(false);
+    expect(reported).toHaveBeenCalledWith(
+      expect.stringContaining("Unexpected 'debugger' statement"),
+    );
     expect(git("show", `:${file}`)).toBe(index);
     expect(fs.readFileSync(path.join(root, file), "utf8")).toBe("const value = 1;\n");
 

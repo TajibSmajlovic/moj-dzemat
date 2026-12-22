@@ -64,8 +64,9 @@ export function ContactPicker({
           {contacts.map((contact) =>
             contact.phone ? (
               <li key={contact.id}>
-                <label className="hover:bg-muted/40 flex min-h-14 cursor-pointer items-center gap-3 px-3.5 py-2.5 transition-colors">
+                <label className="hover:bg-muted/40 grid min-h-14 cursor-pointer grid-cols-[auto_minmax(0,1fr)] content-center items-center gap-x-3 px-3.5 py-2.5 transition-colors sm:grid-cols-[auto_minmax(0,1fr)_auto]">
                   <Checkbox
+                    className="row-span-2 sm:row-span-1"
                     name={name}
                     value={contact.id}
                     checked={chosen.includes(contact.id)}
@@ -78,7 +79,7 @@ export function ContactPicker({
                     }
                   />
                   <Who role={contact.role} detail={contact.name} />
-                  <span className="text-muted-foreground ml-auto text-sm tabular-nums">
+                  <span className="text-muted-foreground text-sm tabular-nums">
                     {contact.phone}
                   </span>
                 </label>

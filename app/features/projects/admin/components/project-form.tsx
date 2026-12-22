@@ -127,7 +127,7 @@ export function ProjectForm({ project, lastResult, submitting, cancelTo }: Props
         />
       </div>
 
-      <FormActions sticky className="flex-wrap">
+      <FormActions>
         <Button type="button" variant="ghost" className="min-h-11" asChild>
           <Link to={cancelTo}>Odustani</Link>
         </Button>

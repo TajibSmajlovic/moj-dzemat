@@ -65,7 +65,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
   const { pathname } = useLocation();
 
   return (
-    <div className="admin-shell bg-background min-h-dvh min-[72rem]:grid min-[72rem]:grid-cols-[15rem_minmax(0,1fr)]">
+    <div className="admin-shell bg-background min-h-dvh min-[72rem]:grid min-[72rem]:grid-cols-[15rem_minmax(0,1fr)] print:!block">
       <aside className="bg-card border-border sticky top-0 hidden h-dvh overflow-y-auto border-r px-3 py-6 min-[72rem]:block print:!hidden">
         <div className="mb-8 flex items-center gap-2 px-2">
           <SiteLogo />
@@ -84,7 +84,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
                 </Link>
               </Button>
               <div className="min-w-0">
-                <h1 className="font-display text-sm font-bold sm:text-lg">Admin panel</h1>
+                <p className="font-display text-sm font-bold sm:text-lg">Admin panel</p>
                 <p className="text-muted-foreground hidden truncate text-xs md:block">
                   Upravljanje za {SITE_NAME}
                 </p>
@@ -132,7 +132,7 @@ function MobileAdminMenu(navigation: AdminNavigationProps) {
           variant="outline"
           size="icon"
           className="relative size-11 shrink-0 rounded-full min-[72rem]:hidden"
-          aria-label={count > 0 ? `Admin meni, ${count} neodgovorenih pitanja` : "Admin meni"}
+          aria-label={count > 0 ? `Admin meni, neodgovorenih pitanja: ${count}` : "Admin meni"}
         >
           <PanelLeft aria-hidden="true" className="size-5" />
           {count > 0 && (
@@ -193,7 +193,7 @@ function AdminNavigation({
         label="Pitanja"
         icon={HelpCircle}
         badgeCount={pendingQuestionCount}
-        badgeLabel={`${pendingQuestionCount} neodgovorenih pitanja`}
+        badgeLabel={`neodgovorenih pitanja: ${pendingQuestionCount}`}
       />
       <AdminTab
         onNavigate={onNavigate}

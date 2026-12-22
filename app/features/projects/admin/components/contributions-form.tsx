@@ -235,7 +235,7 @@ function MethodSection({
               name={enabledField.name}
               value="on"
               defaultChecked={enabledField.initialValue === "on"}
-              aria-label={`Prikaži ${title.toLocaleLowerCase("bs-BA")}`}
+              aria-label={`Prikaži: ${title}`}
               onCheckedChange={(checked) => {
                 if (checked === true) setOpened(true);
               }}
