@@ -320,7 +320,7 @@ describe("linked posts", () => {
 
     expect(await change("link")).toMatchObject({ projectId: id, status: "published" });
     expect(await change("unlink")).toMatchObject({ projectId: null, status: "published" });
-    expect(await prisma.postNotification.count()).toBe(0);
+    expect(await prisma.pushNotification.count()).toBe(0);
   });
 
   it("offers the newest unlinked posts before a search, and none while the list is closed", async () => {

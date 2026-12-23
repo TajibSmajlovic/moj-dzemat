@@ -3,7 +3,8 @@ import type { IntentOf } from "#app/lib/intent";
 export const AnnouncementIntents = {
   Create: "create",
   Update: "update",
-  Toggle: "toggle",
+  Activate: "activate",
+  Deactivate: "deactivate",
   Delete: "delete",
 } as const;
 

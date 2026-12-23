@@ -36,15 +36,24 @@ describe("site-announcement.server", () => {
       data: { createdAt: new Date("2026-05-02T10:00:00.000Z") },
     });
 
-    await expect(getActiveAnnouncement()).resolves.toEqual({ message: "Nova aktivna" });
+    await expect(getActiveAnnouncement()).resolves.toEqual({
+      id: newestActive.id,
+      message: "Nova aktivna",
+    });
   });
 
   it("caches a positive lookup inside the TTL window", async () => {
-    await createSiteAnnouncement({ message: "Aktivna", isActive: true });
+    const active = await createSiteAnnouncement({ message: "Aktivna", isActive: true });
     const findFirst = vi.spyOn(prisma.siteAnnouncement, "findFirst");
 
-    await expect(getActiveAnnouncement()).resolves.toEqual({ message: "Aktivna" });
-    await expect(getActiveAnnouncement()).resolves.toEqual({ message: "Aktivna" });
+    await expect(getActiveAnnouncement()).resolves.toEqual({
+      id: active.id,
+      message: "Aktivna",
+    });
+    await expect(getActiveAnnouncement()).resolves.toEqual({
+      id: active.id,
+      message: "Aktivna",
+    });
 
     expect(findFirst).toHaveBeenCalledTimes(1);
   });
@@ -59,16 +68,22 @@ describe("site-announcement.server", () => {
   });
 
   it("refetches after explicit invalidation", async () => {
-    await createSiteAnnouncement({ message: "Stara", isActive: true });
+    const old = await createSiteAnnouncement({ message: "Stara", isActive: true });
     const findFirst = vi.spyOn(prisma.siteAnnouncement, "findFirst");
 
-    await expect(getActiveAnnouncement()).resolves.toEqual({ message: "Stara" });
+    await expect(getActiveAnnouncement()).resolves.toEqual({
+      id: old.id,
+      message: "Stara",
+    });
     await prisma.siteAnnouncement.updateMany({ data: { isActive: false } });
-    await createSiteAnnouncement({ message: "Nova", isActive: true });
+    const fresh = await createSiteAnnouncement({ message: "Nova", isActive: true });
 
     invalidateActiveAnnouncement();
 
-    await expect(getActiveAnnouncement()).resolves.toEqual({ message: "Nova" });
+    await expect(getActiveAnnouncement()).resolves.toEqual({
+      id: fresh.id,
+      message: "Nova",
+    });
     expect(findFirst).toHaveBeenCalledTimes(2);
   });
 });

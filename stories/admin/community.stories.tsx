@@ -14,13 +14,25 @@ import { ImportantDateForm } from "#app/features/important-dates/admin/component
 import { ImportantDateList } from "#app/features/important-dates/admin/components/important-date-list";
 
 import { announcement, communityInfo, contacts, importantDate } from "../fixtures/content";
+
+const newId = "00000000-0000-4000-8000-000000000001";
+const inactiveAnnouncement = { ...announcement, id: "inactive", isActive: false, canNotify: true };
+const remindedDate = {
+  ...importantDate,
+  id: "reminded",
+  title: "Iftar u džamiji",
+  reminder: "previous" as const,
+  reminderMessage: "Sutra je zajednički iftar u 16:30.",
+  nextReminderAt: new Date("2027-10-09T16:00:00Z"),
+};
+
 const meta = { title: "Admin/Community", parameters: { demo: { path: "/admin" } } } satisfies Meta;
 
 export default meta;
 export const Announcements: StoryObj = {
   render: () => (
     <AnnouncementList
-      announcements={[announcement, { ...announcement, id: "inactive", isActive: false }]}
+      announcements={[announcement, inactiveAnnouncement]}
       deletingId={null}
       onEdit={fn()}
     />
@@ -31,14 +43,74 @@ export const EmptyAnnouncements: StoryObj = {
 };
 export const NewAnnouncement: StoryObj = {
   render: () => (
-    <AnnouncementForm announcement={null} lastResult={null} submitting={false} onCancel={fn()} />
+    <AnnouncementForm
+      createId={newId}
+      pushEnabled={false}
+      announcement={null}
+      lastResult={null}
+      submitting={false}
+      onCancel={fn()}
+    />
   ),
 };
 export const EditAnnouncement: StoryObj = {
   render: () => (
     <AnnouncementForm
+      createId={newId}
+      pushEnabled
       announcement={announcement}
       lastResult={null}
+      submitting={false}
+      onCancel={fn()}
+    />
+  ),
+};
+export const ActivateWithAlert: StoryObj = {
+  render: () => (
+    <AnnouncementForm
+      activate
+      createId={newId}
+      pushEnabled
+      announcement={inactiveAnnouncement}
+      lastResult={null}
+      submitting={false}
+      onCancel={fn()}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Aktivna" }));
+    await expect(canvas.queryByRole("checkbox", { name: /Pošalji obavijest/ })).toBeNull();
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Aktivna" }));
+    await expect(canvas.getByRole("checkbox", { name: /Pošalji obavijest/ })).toBeVisible();
+  },
+};
+export const AlertAlreadyRequested: StoryObj = {
+  render: () => (
+    <AnnouncementForm
+      createId={newId}
+      pushEnabled
+      announcement={{ ...inactiveAnnouncement, notified: true, canNotify: false }}
+      lastResult={null}
+      submitting={false}
+      onCancel={fn()}
+    />
+  ),
+};
+export const StaleAnnouncementEdit: StoryObj = {
+  render: () => (
+    <AnnouncementForm
+      createId={newId}
+      pushEnabled
+      announcement={announcement}
+      lastResult={{
+        status: "error",
+        initialValue: { message: announcement.message },
+        error: {
+          "": ["Poruka je u međuvremenu izmijenjena. Osvježite stranicu i pokušajte ponovo."],
+        },
+      }}
       submitting={false}
       onCancel={fn()}
     />
@@ -49,6 +121,7 @@ export const Dates: StoryObj = {
     <ImportantDateList
       importantDates={[
         importantDate,
+        remindedDate,
         {
           ...importantDate,
           id: "past",
@@ -73,14 +146,62 @@ export const EmptyDates: StoryObj = {
 };
 export const NewDate: StoryObj = {
   render: () => (
-    <ImportantDateForm importantDate={null} lastResult={null} submitting={false} onCancel={fn()} />
+    <ImportantDateForm
+      canSchedule={false}
+      createId={newId}
+      importantDate={null}
+      lastResult={null}
+      submitting={false}
+      onCancel={fn()}
+    />
   ),
 };
 export const EditDate: StoryObj = {
   render: () => (
     <ImportantDateForm
+      canSchedule
+      createId={newId}
       importantDate={importantDate}
       lastResult={null}
+      submitting={false}
+      onCancel={fn()}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await expect(canvas.queryByLabelText(/Poruka podsjetnika/)).toBeNull();
+    await userEvent.selectOptions(canvas.getByLabelText("Kada poslati"), "previous");
+    await expect(canvas.getByLabelText(/Poruka podsjetnika/)).toBeVisible();
+  },
+};
+export const DateWithReminder: StoryObj = {
+  render: () => (
+    <ImportantDateForm
+      canSchedule
+      createId={newId}
+      importantDate={remindedDate}
+      lastResult={null}
+      submitting={false}
+      onCancel={fn()}
+    />
+  ),
+};
+export const ReminderSlotPassed: StoryObj = {
+  render: () => (
+    <ImportantDateForm
+      canSchedule
+      createId={newId}
+      importantDate={{
+        ...remindedDate,
+        recursYearly: false,
+        date: new Date("2026-09-01T00:00:00Z"),
+      }}
+      lastResult={{
+        status: "error",
+        initialValue: { reminder: "same", title: remindedDate.title, date: "2026-09-01" },
+        error: { reminder: ["Vrijeme podsjetnika je prošlo. Odaberite drugi termin."] },
+      }}
       submitting={false}
       onCancel={fn()}
     />

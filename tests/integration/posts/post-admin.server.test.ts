@@ -630,9 +630,12 @@ describe("createOrUpdatePostFromForm", () => {
         authorId: user.id,
         status: "published",
       });
-      const notification = await prisma.postNotification.create({
+      const notification = await prisma.pushNotification.create({
         data: {
-          postId: post.id,
+          sourceId: post.id,
+          category: "news",
+          source: "post",
+          decisionKey: "posts:" + post.id,
           status: "pending",
           titleSnapshot: post.title,
           resolverPathSnapshot: `/objave/otvori/${post.id}`,
@@ -664,7 +667,7 @@ describe("createOrUpdatePostFromForm", () => {
       await expect(prisma.post.findUnique({ where: { id: post.id } })).resolves.toMatchObject({
         status: "draft",
       });
-      const storedNotification = await prisma.postNotification.findUnique({
+      const storedNotification = await prisma.pushNotification.findUnique({
         where: { id: notification.id },
       });
       const storedDelivery = await prisma.pushDelivery.findUnique({
@@ -1030,4 +1033,30 @@ describe("createOrUpdatePostFromForm", () => {
       ).rejects.toBeInstanceOf(Response);
     });
   });
+});
+
+it("records one publication decision when the same new-post form is submitted twice", async () => {
+  const { user } = await createUser();
+  const formData = validPostFormData();
+
+  formData.set("slugSource", "title");
+  formData.set("notifyOnPublish", "on");
+  formData.set("createId", "baf1404e-1358-49a9-aa44-9b4c2126ede6");
+
+  const publish = () =>
+    createOrUpdatePostFromForm({
+      formData,
+      authorId: user.id,
+      intent: "create",
+    });
+
+  expect(statusOf(await publish())).toBe(302);
+  expect(statusOf(await publish())).toBe(302);
+  expect(await prisma.pushNotification.count()).toBe(1);
+  expect(await prisma.post.count()).toBe(1);
+
+  formData.set("createId", "ce694491-2df5-42c2-895e-ca797d90ef87");
+  expect(statusOf(await publish())).toBe(302);
+  expect(await prisma.pushNotification.count()).toBe(2);
+  expect(await prisma.post.count()).toBe(2);
 });

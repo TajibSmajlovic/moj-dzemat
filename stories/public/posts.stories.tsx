@@ -10,6 +10,7 @@ import { PostFilter } from "#app/features/posts/components/post-filter";
 import { PostTypeBadge } from "#app/features/posts/components/post-type-badge";
 import { YouTubeFacade } from "#app/features/posts/components/youtube-facade";
 import { POST_TYPES, isPostType } from "#app/features/posts/post-type";
+import { NotificationOffer } from "#app/features/web-push/components/notification-offer";
 
 import { post } from "../fixtures/content";
 const meta = { title: "Public/Posts" } satisfies Meta;
@@ -116,6 +117,7 @@ export const ArticleWithEvents: StoryObj = {
               time: { kind: "clock", start: 540, end: 780 },
               location: "Mekteb, prizemlje",
               past: true,
+              reminderAhead: false,
               calendar: null,
             },
             {
@@ -124,6 +126,7 @@ export const ArticleWithEvents: StoryObj = {
               time: { kind: "prayer", prayer: "jacija" },
               location: "Džamija",
               past: false,
+              reminderAhead: true,
               calendar: {
                 google: "https://calendar.google.com/",
                 file: "/resources/dogadjaji/upcoming/termin.ics",
@@ -131,13 +134,18 @@ export const ArticleWithEvents: StoryObj = {
             },
           ],
         }}
+        reminderOffer={<NotificationOffer category="reminders" label="Podsjeti me" />}
       />
     </div>
   ),
+  parameters: { demo: { pushState: "ready" } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
     await expect(canvas.getByText("Završeno")).toBeVisible();
+    await expect(
+      canvas.getByRole("link", { name: "Podsjeti me: Podsjetnici na događaje" }),
+    ).toBeVisible();
     await userEvent.click(canvas.getByText("Dodaj u kalendar"));
     await expect(canvas.getByRole("link", { name: "iPhone i drugi kalendari" })).toBeVisible();
   },

@@ -18,7 +18,7 @@ import { prisma } from "#app/server/db.server";
    cache must be replaced or moved to a shared store.
  */
 
-type ActiveAnnouncement = { message: string } | null;
+type ActiveAnnouncement = { id: string; message: string } | null;
 
 type CacheEntry = {
   value: ActiveAnnouncement;
@@ -33,7 +33,7 @@ async function fetchActiveAnnouncement(): Promise<ActiveAnnouncement> {
   const row = await prisma.siteAnnouncement.findFirst({
     where: { isActive: true },
     orderBy: { createdAt: "desc" },
-    select: { message: true },
+    select: { id: true, message: true },
   });
 
   return row;

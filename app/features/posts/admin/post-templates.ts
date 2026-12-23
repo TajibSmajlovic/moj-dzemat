@@ -24,7 +24,6 @@ type PostTemplate = {
   titleStart: string;
   body: (context: TemplateContext) => string;
   publish: boolean;
-  notify: boolean;
   imageReading: ImageReading;
 };
 
@@ -42,7 +41,6 @@ export const POST_TEMPLATES: Record<PostTypeValue, PostTemplate> = {
     titleStart: "",
     body: empty,
     publish: false,
-    notify: false,
     imageReading: "transcribe",
   },
   hutba: {
@@ -51,7 +49,6 @@ export const POST_TEMPLATES: Record<PostTypeValue, PostTemplate> = {
     titleStart: "Hutba - ",
     body: empty,
     publish: false,
-    notify: false,
     imageReading: "transcribe",
   },
   sergija: {
@@ -60,7 +57,6 @@ export const POST_TEMPLATES: Record<PostTypeValue, PostTemplate> = {
     titleStart: "",
     body: ({ bankDetails }) => (bankDetails ? bankBlock(bankDetails) : ""),
     publish: false,
-    notify: false,
     imageReading: "transcribe",
   },
   price: {
@@ -69,7 +65,6 @@ export const POST_TEMPLATES: Record<PostTypeValue, PostTemplate> = {
     titleStart: "",
     body: empty,
     publish: false,
-    notify: false,
     imageReading: "transcribe",
   },
   smrtovnica: {
@@ -78,7 +73,6 @@ export const POST_TEMPLATES: Record<PostTypeValue, PostTemplate> = {
     titleStart: OBITUARY_TITLE_START,
     body: () => OBITUARY_BODY,
     publish: true,
-    notify: true,
     imageReading: "obituary-name",
   },
 };
@@ -92,7 +86,7 @@ export function templateValues(type: PostTypeValue, context: TemplateContext): T
     title: template.titleStart,
     body: template.body(context),
     publish: template.publish,
-    notify: template.notify && context.webPushEnabled,
+    notify: context.webPushEnabled,
   };
 }
 

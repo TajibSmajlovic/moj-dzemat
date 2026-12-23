@@ -24,7 +24,7 @@ the džemat's identity:
 
 | Field           | Where it appears                                                                                                                                                                                                                                             |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `name`          | After the product name everywhere: "Moj Džemat - {name}". Also used in the page descriptions, the install name, emails, and push notifications.                                                                                                              |
+| `name`          | After the product name everywhere: "Moj Džemat - {name}". Also used in the page descriptions, the install name, and emails.                                                                                                                                  |
 | `tagline`       | The short line under the name in the header and on the offline page, for example "Rijaset Islamske zajednice u BiH".                                                                                                                                         |
 | `logoAlt`       | The screen-reader description of the logo.                                                                                                                                                                                                                   |
 | `organizations` | The organizations the džemat operates within, from the broadest to the closest. Each needs the `name` (nominative, used for search engines) and the `nameGenitive` that completes the footer sentence "Džemat {name} djeluje u okviru …". `url` is optional. |
@@ -60,7 +60,10 @@ Production runs on [Fly.io](https://fly.io) with LiteFS and one machine.
    [environment reference](development/local-development.md#environment)
    describes each value. Cloudflare Web Analytics and Web Push are optional;
    follow the [Web Push rollout guide](design-docs/web-push.md) before enabling
-   push notifications.
+   push notifications. For reminders, set your own HTTPS origin and
+   Worker name in `ops/reminder-clock/wrangler.toml` before following
+   [the clock setup](design-docs/web-push.md#optional-reminder-clock).
+   Leave `REMINDER_WAKE_SECRET` unset to run without scheduled reminders.
 4. `APP_URL` is the canonical public origin. Production redirects every other
    host to it, so point your domain at the app with `fly certs add <domain>`
    before using that domain in `APP_URL`.

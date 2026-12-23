@@ -13,37 +13,40 @@ const TERMINAL_DELIVERY_STATUSES = ["sent", "failed", "cancelled"] as const;
 
 let activeRun: Promise<void> | null = null;
 let lastNormalKickAt = 0;
-let rerunRequested = false;
+let followup: Promise<void> | null = null;
+
+export function dispatchNow(): Promise<void> {
+  if (activeRun) {
+    followup ??= activeRun.finally(() => {
+      followup = null;
+
+      return dispatchNow();
+    });
+
+    return followup;
+  }
+
+  activeRun = runDispatcher().finally(() => {
+    activeRun = null;
+  });
+
+  return activeRun;
+}
 
 export function kickWebPushDispatcher(options: { bypassCooldown?: boolean } = {}): void {
   const now = Date.now();
 
-  if (!options.bypassCooldown && now - lastNormalKickAt < NORMAL_KICK_COOLDOWN_MS) return;
-  if (!options.bypassCooldown) lastNormalKickAt = now;
-
-  if (activeRun) {
-    if (options.bypassCooldown) rerunRequested = true;
-
-    return;
+  if (!options.bypassCooldown) {
+    if (activeRun || now - lastNormalKickAt < NORMAL_KICK_COOLDOWN_MS) return;
+    lastNormalKickAt = now;
   }
 
-  activeRun = runDispatcher()
-    .catch((error: unknown) => {
-      logger.error(
-        { errorType: error instanceof Error ? error.name : "unknown" },
-        "web push dispatcher failed",
-      );
-    })
-    .finally(() => {
-      activeRun = null;
-
-      if (!rerunRequested) {
-        return;
-      }
-
-      rerunRequested = false;
-      kickWebPushDispatcher({ bypassCooldown: true });
-    });
+  void dispatchNow().catch((error: unknown) =>
+    logger.error(
+      { errorType: error instanceof Error ? error.name : "unknown" },
+      "web push dispatcher failed",
+    ),
+  );
 }
 
 async function runDispatcher(): Promise<void> {
@@ -56,17 +59,19 @@ async function runDispatcher(): Promise<void> {
 
   while (Date.now() - startedAt < WORK_BUDGET_MS) {
     await completeFinishedNotifications(new Date());
-    if (WORK_BUDGET_MS - (Date.now() - startedAt) <= MIN_OUTBOUND_REMAINING_MS) return;
+    if (WORK_BUDGET_MS - (Date.now() - startedAt) <= MIN_OUTBOUND_REMAINING_MS) break;
 
     const result = await sendWebPushDeliveryBatch(owner, new Date());
 
     await completeFinishedNotifications(new Date());
     if (!result.progressed || result.fatalVapid) return;
   }
+
+  setTimeout(() => kickWebPushDispatcher({ bypassCooldown: true }), SECOND_MS).unref();
 }
 
 async function runMaintenance(now: Date): Promise<void> {
-  const expired = await prisma.postNotification.findMany({
+  const expired = await prisma.pushNotification.findMany({
     where: { status: "pending", deadlineAt: { lte: now } },
     select: { id: true },
     take: 20,
@@ -86,11 +91,12 @@ async function runMaintenance(now: Date): Promise<void> {
           leaseExpiresAt: null,
         },
       }),
-      prisma.postNotification.updateMany({
+      prisma.pushNotification.updateMany({
         where: { id: { in: ids }, status: "pending" },
-        data: { status: "expired", expiredAt: now },
+        data: { status: "expired", expiredAt: now, body: null },
       }),
     ]);
+    logger.info({ count: ids.length }, "web push notifications expired");
   }
 
   const retentionCutoff = new Date(now.getTime() - 30 * DAY_MS);
@@ -114,22 +120,11 @@ async function runMaintenance(now: Date): Promise<void> {
 }
 
 async function completeFinishedNotifications(now: Date): Promise<void> {
-  const candidates = await prisma.postNotification.findMany({
-    where: { status: "pending" },
-    select: { id: true },
-    take: 20,
+  await prisma.pushNotification.updateMany({
+    where: {
+      status: "pending",
+      deliveries: { none: { status: { in: ["pending", "sending", "retry"] } } },
+    },
+    data: { status: "completed", completedAt: now, body: null },
   });
-
-  for (const notification of candidates) {
-    const remaining = await prisma.pushDelivery.count({
-      where: { notificationId: notification.id, status: { in: ["pending", "sending", "retry"] } },
-    });
-
-    if (remaining === 0) {
-      await prisma.postNotification.updateMany({
-        where: { id: notification.id, status: "pending" },
-        data: { status: "completed", completedAt: now },
-      });
-    }
-  }
 }

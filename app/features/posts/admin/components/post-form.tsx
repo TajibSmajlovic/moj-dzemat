@@ -51,7 +51,7 @@ import {
   useImageReading,
   type ReadingState,
 } from "#app/features/posts/admin/use-image-reading";
-import type { PostEvent } from "#app/features/posts/post-event";
+import type { AdminPostEvent } from "#app/features/posts/post-events.server";
 import type { Highlight } from "#app/features/posts/post-highlight";
 import { adminPostPreviewHref, postHref, postImageHref } from "#app/features/posts/post-routes";
 import {
@@ -91,7 +91,7 @@ type SavedPost = {
   projectId: string | null;
   images: PostFormImage[];
   videos?: PostFormVideo[];
-  events: PostEvent[];
+  events: AdminPostEvent[];
 };
 
 type PostFormProps = {
@@ -100,6 +100,7 @@ type PostFormProps = {
   /** When set, 'Odustani' navigates here (post list). */
   cancelTo?: string;
   webPushEnabled: boolean;
+  canScheduleReminders: boolean;
   notificationDecisionRecorded?: boolean;
   /** Projects a post can belong to. */
   projects: { id: string; name: string }[];
@@ -114,6 +115,7 @@ type PostFormProps = {
   | {
       /** Create mode: the form starts from this type's template. */
       newPost: {
+        createId: string;
         type: PostTypeValue;
         templateContext: TemplateContext;
         projectId: string | null;
@@ -137,6 +139,7 @@ export function PostForm({
   submitting,
   cancelTo,
   webPushEnabled,
+  canScheduleReminders,
   notificationDecisionRecorded = false,
   projects,
   onTypeChange,
@@ -181,6 +184,7 @@ export function PostForm({
       ) : (
         <>
           <IntentInput intent={PostAdminIntents.Create} />
+          <input type="hidden" name="createId" value={newPost.createId} />
           <input type="hidden" name="slugSource" value={draft.slugSource} />
         </>
       )}
@@ -227,7 +231,12 @@ export function PostForm({
             <SlugField field={fields.slug} draft={draft} dispatch={dispatch} isEdit={isEdit} />
             <TypeField field={fields.type} type={draft.type} onChange={changeType} />
 
-            <PostEventsSection form={form} field={fields.events} />
+            <PostEventsSection
+              form={form}
+              field={fields.events}
+              canSchedule={canScheduleReminders}
+              published={draft.publish.value}
+            />
 
             <RichTextField
               id={fields.body.id}
@@ -754,9 +763,11 @@ function PostFormActions({
   submitting?: boolean;
   notificationDecisionRecorded: boolean;
 }) {
-  const canStillNotify =
-    webPushEnabled && post?.status !== "published" && !notificationDecisionRecorded;
-  const notifiesSubscribers = canStillNotify && draft.publish.value && draft.notify.value;
+  const willNotify =
+    webPushEnabled &&
+    post?.status !== "published" &&
+    !notificationDecisionRecorded &&
+    draft.notify.value;
 
   return (
     <FormActions className="gap-1.5 px-2 py-2 sm:px-4 sm:py-3">
@@ -765,7 +776,7 @@ function PostFormActions({
         role="status"
         className="text-muted-foreground mr-auto w-full px-1 text-xs @3xl:w-auto"
       >
-        {notifiesSubscribers ? "Pretplatnici će dobiti obavijest." : "Obavijest se neće poslati."}
+        {notificationNote(willNotify, draft.publish.value)}
       </p>
       {cancelTo ? (
         <Button type="button" variant="ghost" asChild>
@@ -785,6 +796,12 @@ function PostFormActions({
       </Button>
     </FormActions>
   );
+}
+
+function notificationNote(willNotify: boolean, publishes: boolean): string {
+  if (!willNotify) return "Obavijest se neće poslati.";
+
+  return publishes ? "Pretplatnici će dobiti obavijest." : "Obavijest se šalje kad objavite.";
 }
 
 function saveLabel(post: SavedPost | undefined, draft: PostDraft): string {

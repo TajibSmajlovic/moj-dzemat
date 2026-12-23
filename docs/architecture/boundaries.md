@@ -27,7 +27,12 @@ Approved cross-feature contracts are deliberately narrow:
 - `pwa` may import `app/features/posts/post-contract.ts` for public post types and labels.
 - `posts` may import `app/features/web-push/post-publication.server.ts` to record,
   cancel, and dispatch publication notifications, and to know whether publishing
-  would send one.
+  would send one and whether reminders can be scheduled.
+- `web-push` may import `app/features/important-dates/reminder-contract.server.ts`
+  to claim due important-date reminders and advance each row's next send time
+  in the same transaction that queues the notification, and
+  `app/features/posts/post-reminder-contract.server.ts` to do the same for
+  reminders of event times in posts.
 
 These contract files are stable feature entry points, not separate business logic.
 Consumers import them instead of reaching into another feature's internal modules.

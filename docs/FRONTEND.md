@@ -46,6 +46,9 @@ domain-specific.
 - Give every text field or select with a `value` prop the ref from `useEarlyEdit()`
   in `app/components/forms/use-early-edit.ts`, or React discards what a person
   entered before hydration; `defaultValue` keeps it.
+- Use the shared `Checkbox` for every checkbox, and `CheckboxField` for an
+  option that needs an explanation or its own errors. Native checkbox inputs
+  do not follow the theme.
 - A component that gets a Conform field as a prop reads it with `useOwnField()` from
   `app/components/forms/use-own-field.ts`, and its form has a `FormProvider`. Otherwise
   its error may never show after someone types while the page is drawing.

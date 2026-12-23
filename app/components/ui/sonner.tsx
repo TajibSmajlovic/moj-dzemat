@@ -11,7 +11,7 @@ import { Toaster as Sonner, toast, type ToasterProps } from "sonner";
 
 import { cn } from "#app/lib/cn";
 import {
-  hasSuccessToast,
+  parseActionToast,
   resolveToastTone,
   ToastSchema,
   type Toast as ToastPayload,
@@ -110,9 +110,9 @@ function useActionToast(actionData: unknown) {
   useEffect(() => {
     if (!actionData || actionData === lastSeenRef.current) return;
 
-    if (hasSuccessToast(actionData)) {
-      showToast(actionData.toast);
-    }
+    const result = parseActionToast(actionData);
+
+    if (result) showToast(result.toast);
 
     lastSeenRef.current = actionData;
   }, [actionData]);
@@ -127,7 +127,9 @@ function useActionToast(actionData: unknown) {
 async function withActionToast<Result>(serverAction: Promise<Result>): Promise<Result> {
   const result = await serverAction;
 
-  if (hasSuccessToast(result)) showToast(result.toast);
+  const action = parseActionToast(result);
+
+  if (action) showToast(action.toast);
 
   return result;
 }

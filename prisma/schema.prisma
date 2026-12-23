@@ -74,7 +74,7 @@ enum PostStatus {
   published
 }
 
-enum PostNotificationStatus {
+enum PushNotificationStatus {
   pending
   skipped
   completed
@@ -125,7 +125,7 @@ model Post {
   pinned        Boolean   @default(false)
   pinnedUntil   DateTime?
 
-  // Draft-only editorial preference. The durable PostNotification marker
+  // Draft-only editorial preference. The durable PushNotification marker
   // records the actual first-publication decision independently of this flag.
   notifyOnPublish Boolean @default(false)
 
@@ -159,6 +159,10 @@ model Post {
 model PushSubscription {
   id                    Int       @id @default(autoincrement())
   endpointHash          String    @unique
+  obituaries            Boolean   @default(true)
+  news                  Boolean   @default(true)
+  reminders             Boolean   @default(false)
+  announcements         Boolean   @default(false)
   encryptedSubscription String
   expiresAt             DateTime?
   createdAt             DateTime  @default(now())
@@ -169,12 +173,32 @@ model PushSubscription {
   @@index([expiresAt])
 }
 
-// Immutable first-publication decision marker. postId deliberately has no
-// foreign key so deletion cannot erase the fact that a decision was made.
-model PostNotification {
+// What a subscriber chooses.
+enum PushCategory {
+  obituaries
+  news
+  reminders
+  announcements
+}
+
+// What a notification is about, and which table `sourceId` points into.
+enum PushSource {
+  post
+  postEvent
+  importantDate
+  announcement
+}
+
+// Source deletion must not erase a send decision.
+model PushNotification {
   id                   String                 @id @default(cuid())
-  postId               String                 @unique
-  status               PostNotificationStatus
+  decisionKey          String                 @unique
+  category             PushCategory
+  source               PushSource
+  sourceId             String
+  eventDay             String?
+  body                 String?
+  status               PushNotificationStatus
   skipReason           String?
   titleSnapshot        String
   resolverPathSnapshot String
@@ -188,6 +212,7 @@ model PostNotification {
   deliveries PushDelivery[]
 
   @@index([status, deadlineAt])
+  @@index([source, sourceId])
 }
 
 model PushDelivery {
@@ -208,7 +233,7 @@ model PushDelivery {
   createdAt            DateTime                @default(now())
   updatedAt            DateTime                @updatedAt
 
-  notification PostNotification  @relation(fields: [notificationId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  notification PushNotification  @relation(fields: [notificationId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   subscription PushSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull, onUpdate: Cascade)
 
   @@unique([notificationId, endpointHashSnapshot])
@@ -273,20 +298,23 @@ enum EventPrayer {
 // At most one of `startMinute` and `afterPrayer` is set; with neither, the time
 // is not stated. `app/features/posts/post-event.ts` owns that rule.
 model PostEvent {
-  id          String       @id @default(cuid())
-  day         DateTime // UTC midnight of the calendar day, like ImportantDate.date
-  startMinute Int?
-  endMinute   Int?
-  afterPrayer EventPrayer?
-  location    String?
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  id             String         @id @default(cuid())
+  day            DateTime // UTC midnight of the calendar day, like ImportantDate.date
+  startMinute    Int?
+  endMinute      Int?
+  afterPrayer    EventPrayer?
+  location       String?
+  reminder       ReminderTiming @default(none)
+  nextReminderAt DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
 
   post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   postId String
 
   @@index([day])
   @@index([postId, day])
+  @@index([nextReminderAt])
 }
 
 // Top-of-page announcement strip the admin can toggle active. We support
@@ -316,21 +344,38 @@ model Question {
   @@index([answeredAt])
 }
 
+enum ReminderTiming {
+  none
+  previous
+  same
+}
+
+model ReminderClock {
+  id         Int       @id
+  pausedAt   DateTime?
+  resumedAt  DateTime?
+  lastWakeAt DateTime?
+}
+
 // Community calendar dates (date-only). Admin manages all rows; the public
 // home page lists the upcoming ones together with announced events. `date`
 // is a DateTime pinned to UTC midnight of the calendar day and always read
 // back via UTC extraction, so the displayed day never shifts with the
 // server/browser timezone.
 model ImportantDate {
-  id           String   @id @default(cuid())
-  title        String
-  date         DateTime // UTC midnight of the calendar day (date-only)
-  description  String?
-  recursYearly Boolean  @default(false)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id              String         @id @default(cuid())
+  title           String
+  date            DateTime // UTC midnight of the calendar day (date-only)
+  description     String?
+  recursYearly    Boolean        @default(false)
+  reminder        ReminderTiming @default(none)
+  reminderMessage String?
+  nextReminderAt  DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
   @@index([date])
+  @@index([nextReminderAt])
 }
 
 // Singleton contact / about page for the džemat. Always at most one row

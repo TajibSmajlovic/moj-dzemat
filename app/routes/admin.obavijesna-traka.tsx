@@ -1,6 +1,7 @@
 import { data, href, useNavigate, useNavigation, useSearchParams } from "react-router";
 
 import { parseWithZod } from "@conform-to/zod/v4";
+import type { Prisma, SiteAnnouncement } from "#generated/prisma/client";
 import { Plus } from "lucide-react";
 
 import { AdminPageHeader } from "#app/components/admin/admin-page-header";
@@ -13,16 +14,26 @@ import {
 } from "#app/features/announcements/admin/announcement-intents";
 import { AnnouncementForm } from "#app/features/announcements/admin/components/announcement-form";
 import { AnnouncementList } from "#app/features/announcements/admin/components/announcement-list";
-import { AnnouncementFormSchema } from "#app/features/announcements/announcement-schema";
+import {
+  announcementAlertText,
+  AnnouncementFormSchema,
+} from "#app/features/announcements/announcement-schema";
 import {
   deactivateOtherAnnouncements,
   invalidateActiveAnnouncement,
 } from "#app/features/announcements/site-announcement.server";
 import { adminUserContext } from "#app/features/auth/auth-context";
-import { requireId } from "#app/lib/id";
+import { kickWebPushDispatcher } from "#app/features/web-push/dispatcher.server";
+import {
+  cancelNotifications,
+  queueNotification,
+  type PublicationDecision,
+} from "#app/features/web-push/notification.server";
+import { createIdFrom, requireId } from "#app/lib/id";
 import { assertUnreachable, parseIntent, useSubmittingRowId } from "#app/lib/intent";
 import { createActionToast, toastResult } from "#app/lib/toast";
 import { prisma } from "#app/server/db.server";
+import { env } from "#app/server/env.server";
 import { logger } from "#app/server/logger.server";
 import { redirectWithToast } from "#app/server/toast.server";
 
@@ -38,10 +49,26 @@ export async function loader({ context }: Route.LoaderArgs) {
       message: true,
       isActive: true,
       createdAt: true,
+      updatedAt: true,
     },
   });
 
-  return { announcements };
+  const pushEnabled = env().WEB_PUSH_ENABLED;
+  const decisions = await prisma.pushNotification.findMany({
+    where: { source: "announcement", sourceId: { in: announcements.map((row) => row.id) } },
+    select: { sourceId: true },
+  });
+  const notified = new Set(decisions.map((row) => row.sourceId));
+
+  return {
+    pushEnabled,
+    createId: crypto.randomUUID(),
+    announcements: announcements.map((row) => ({
+      ...row,
+      notified: notified.has(row.id),
+      canNotify: pushEnabled && !notified.has(row.id),
+    })),
+  };
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
@@ -53,8 +80,9 @@ export async function action({ request, context }: Route.ActionArgs) {
     case AnnouncementIntents.Delete: {
       return handleDelete(formData, user.id);
     }
-    case AnnouncementIntents.Toggle: {
-      return handleToggle(formData, user.id);
+    case AnnouncementIntents.Activate:
+    case AnnouncementIntents.Deactivate: {
+      return setActive(formData, user.id, intent === AnnouncementIntents.Activate);
     }
     case AnnouncementIntents.Create:
     case AnnouncementIntents.Update: {
@@ -69,7 +97,10 @@ export async function action({ request, context }: Route.ActionArgs) {
 async function handleDelete(formData: FormData, userId: string) {
   const id = requireId(formData.get("id"));
 
-  await prisma.siteAnnouncement.delete({ where: { id } });
+  await prisma.$transaction(async (tx) => {
+    await tx.siteAnnouncement.delete({ where: { id } });
+    await cancelNotifications(tx, { source: "announcement", sourceId: id }, new Date());
+  });
 
   invalidateActiveAnnouncement();
 
@@ -78,25 +109,48 @@ async function handleDelete(formData: FormData, userId: string) {
   return toastResult({ action: "delete", description: "Poruka na traci je obrisana." });
 }
 
-async function handleToggle(formData: FormData, userId: string) {
-  const id = requireId(formData.get("id"));
-  const existing = await prisma.siteAnnouncement.findUniqueOrThrow({
-    where: { id },
-    select: { isActive: true },
+async function replaceBanner(tx: Prisma.TransactionClient, now: Date, id?: string) {
+  const others = await tx.siteAnnouncement.findMany({
+    where: { isActive: true, id: { not: id } },
+    select: { id: true },
   });
-  const nextActive = !existing.isActive;
 
-  await prisma.$transaction(async (tx) => {
+  for (const other of others) {
+    await cancelNotifications(tx, { source: "announcement", sourceId: other.id }, now);
+  }
+
+  await deactivateOtherAnnouncements(tx, id);
+}
+
+async function setActive(formData: FormData, userId: string, nextActive: boolean) {
+  const id = requireId(formData.get("id"));
+  const now = new Date();
+
+  const version = formData.get("version");
+  const applied = await prisma.$transaction(async (tx) => {
+    const row = await tx.siteAnnouncement.findUnique({ where: { id } });
+
+    if (!row) return false;
+    if (row.isActive === nextActive) return true;
+    if (version !== row.updatedAt.toISOString()) return false;
+
     if (nextActive) {
-      // Single-active invariant: flipping one on deactivates the rest.
-      await deactivateOtherAnnouncements(tx, id);
+      await replaceBanner(tx, now, id);
+    } else {
+      await cancelNotifications(tx, { source: "announcement", sourceId: id }, now);
     }
 
-    await tx.siteAnnouncement.update({
-      where: { id },
-      data: { isActive: nextActive },
-    });
+    await tx.siteAnnouncement.update({ where: { id }, data: { isActive: nextActive } });
+
+    return true;
   });
+
+  if (!applied) {
+    return data(
+      { ok: false, toast: createActionToast({ action: "error", description: STALE_EDIT }) },
+      { status: 409 },
+    );
+  }
 
   invalidateActiveAnnouncement();
 
@@ -111,6 +165,116 @@ async function handleToggle(formData: FormData, userId: string) {
   });
 }
 
+const STALE_EDIT = "Poruka je u međuvremenu izmijenjena. Osvježite stranicu i pokušajte ponovo.";
+
+/** Why the subscriber alert cannot go out with this save, or `null` when it can. */
+function alertProblem(isActive: boolean, id: string | undefined): string | null {
+  if (!env().WEB_PUSH_ENABLED) {
+    return "Obavijesti nisu dostupne.";
+  }
+
+  if (!isActive) {
+    return "Obavijest se može poslati samo uz aktivnu poruku.";
+  }
+
+  // Without a stable id a repeated submission could alert subscribers twice.
+  return id ? null : "Osvježite stranicu i pokušajte ponovo.";
+}
+
+type AnnouncementSave = {
+  id: string | undefined;
+  updating: boolean;
+  version: FormDataEntryValue | null;
+  message: string;
+  isActive: boolean;
+  notify: boolean;
+};
+
+type SaveOutcome =
+  { kind: "saved"; announcementId: string; decision: PublicationDecision } | { kind: "stale" };
+
+async function saveAnnouncement(
+  tx: Prisma.TransactionClient,
+  save: AnnouncementSave,
+  now: Date,
+): Promise<SaveOutcome> {
+  const existing = save.id
+    ? await tx.siteAnnouncement.findUnique({ where: { id: save.id } })
+    : null;
+
+  if (existing && !save.updating) {
+    // A repeated create submission: the first one already saved it.
+    return { kind: "saved", announcementId: existing.id, decision: "existing" };
+  }
+
+  if (save.updating && isStaleEdit(save, existing)) {
+    return { kind: "stale" };
+  }
+
+  const saved = await writeBanner(tx, save, existing, now);
+  const decision = save.notify
+    ? await queueNotification(
+        tx,
+        {
+          source: "announcement",
+          id: saved.id,
+          message: announcementAlertText(saved.message),
+          path: `/?obavijest=${saved.id}`,
+        },
+        now,
+      )
+    : "not-applicable";
+
+  return { kind: "saved", announcementId: saved.id, decision };
+}
+
+function isStaleEdit(save: AnnouncementSave, existing: SiteAnnouncement | null): boolean {
+  if (!existing) {
+    return true;
+  }
+
+  const changedSinceLoad = save.version !== existing.updatedAt.toISOString();
+  // The form offers the alert only while the banner is inactive.
+  const alertNoLongerOffered = save.notify && existing.isActive;
+
+  return changedSinceLoad || alertNoLongerOffered;
+}
+
+async function writeBanner(
+  tx: Prisma.TransactionClient,
+  { id, message, isActive }: AnnouncementSave,
+  existing: SiteAnnouncement | null,
+  now: Date,
+): Promise<SiteAnnouncement> {
+  if (isActive) {
+    await replaceBanner(tx, now, id);
+  }
+
+  if (!existing) {
+    return tx.siteAnnouncement.create({ data: { id, message, isActive } });
+  }
+
+  // A queued alert carries the old text, and a hidden banner needs no alert.
+  if (!isActive || existing.message !== message) {
+    await cancelNotifications(tx, { source: "announcement", sourceId: existing.id }, now);
+  }
+
+  return tx.siteAnnouncement.update({ where: { id: existing.id }, data: { message, isActive } });
+}
+
+const SAVED_TOAST = {
+  [AnnouncementIntents.Create]: {
+    action: "create",
+    queued: "Poruka je dodana. Obavijest čeka slanje.",
+    saved: "Poruka na obavijesnoj traci je uspješno dodana.",
+  },
+  [AnnouncementIntents.Update]: {
+    action: "update",
+    queued: "Poruka je ažurirana. Obavijest čeka slanje.",
+    saved: "Poruka na obavijesnoj traci je uspješno ažurirana.",
+  },
+} as const;
+
 async function handleUpsert(
   intent: typeof AnnouncementIntents.Create | typeof AnnouncementIntents.Update,
   formData: FormData,
@@ -122,61 +286,52 @@ async function handleUpsert(
     return data({ result: submission.reply() }, { status: 400 });
   }
 
-  const { message, isActive } = submission.value;
+  const { message, isActive, notify } = submission.value;
+  const updating = intent === AnnouncementIntents.Update;
+  const id = updating ? requireId(formData.get("id")) : createIdFrom(formData);
+  const problem = notify ? alertProblem(isActive, id) : null;
 
-  const announcementId = await prisma.$transaction(async (tx) => {
-    if (intent === AnnouncementIntents.Update) {
-      const id = requireId(formData.get("id"));
+  if (problem) {
+    return data(
+      { result: submission.reply({ fieldErrors: { notify: [problem] } }) },
+      { status: 400 },
+    );
+  }
 
-      if (isActive) {
-        await deactivateOtherAnnouncements(tx, id);
-      }
+  const now = new Date();
+  const outcome = await prisma.$transaction((tx) =>
+    saveAnnouncement(
+      tx,
+      { id, updating, version: formData.get("version"), message, isActive, notify },
+      now,
+    ),
+  );
 
-      await tx.siteAnnouncement.update({
-        where: { id },
-        data: { message, isActive },
-      });
+  if (outcome.kind === "stale") {
+    return data({ result: submission.reply({ formErrors: [STALE_EDIT] }) }, { status: 409 });
+  }
 
-      return id;
-    }
+  const { announcementId, decision } = outcome;
 
-    if (isActive) {
-      await deactivateOtherAnnouncements(tx);
-    }
-
-    const created = await tx.siteAnnouncement.create({
-      data: { message, isActive },
-    });
-
-    return created.id;
-  });
+  if (decision === "queued") {
+    kickWebPushDispatcher({ bypassCooldown: true });
+  }
 
   invalidateActiveAnnouncement();
 
   logger.info(
-    {
-      announcementId,
-      userId,
-      intent,
-      isActive,
-      messageLength: message.length,
-    },
+    { announcementId, userId, intent, isActive, messageLength: message.length, decision },
     "site announcement saved",
   );
 
+  const toast = SAVED_TOAST[intent];
+
   return redirectWithToast(
     href("/admin/obavijesna-traka"),
-    createActionToast(
-      intent === AnnouncementIntents.Create
-        ? {
-            action: "create",
-            description: "Poruka na obavijesnoj traci je uspješno dodana.",
-          }
-        : {
-            action: "update",
-            description: "Poruka na obavijesnoj traci je uspješno ažurirana.",
-          },
-    ),
+    createActionToast({
+      action: toast.action,
+      description: decision === "queued" ? toast.queued : toast.saved,
+    }),
   );
 }
 
@@ -209,8 +364,10 @@ export default function AdminAnnouncementBar({ actionData, loaderData }: Route.C
   const closeSheet = () => void navigate(href("/admin/obavijesna-traka"));
   const openNew = () => void navigate(`${href("/admin/obavijesna-traka")}?new=1`);
 
-  const openEdit = (id: string) => {
+  const openEdit = (id: string, activate = false) => {
     const params = new URLSearchParams({ edit: id });
+
+    if (activate) params.set("activate", "1");
 
     void navigate(`${href("/admin/obavijesna-traka")}?${params.toString()}`);
   };
@@ -241,6 +398,9 @@ export default function AdminAnnouncementBar({ actionData, loaderData }: Route.C
         }
       >
         <AnnouncementForm
+          activate={searchParams.get("activate") === "1"}
+          createId={loaderData.createId}
+          pushEnabled={loaderData.pushEnabled}
           announcement={editingAnnouncement}
           lastResult={actionData && "result" in actionData ? actionData.result : null}
           submitting={submittingForm}

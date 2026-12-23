@@ -1,15 +1,29 @@
 import type { SubmittedPostEvent } from "#app/features/posts/post-event-schema";
+import { siteDayOf } from "#app/lib/date";
+import { planReminder, REMINDER_ERRORS, type ReminderTiming } from "#app/lib/reminder";
 
-type NewPostEvent = Omit<SubmittedPostEvent, "id">;
+type StoredPostEvent = {
+  id: string;
+  day: string;
+  reminder: ReminderTiming;
+  nextReminderAt: Date | null;
+};
+
+type PlannedPostEvent = Pick<SubmittedPostEvent, "day" | "time" | "location"> &
+  Pick<StoredPostEvent, "reminder" | "nextReminderAt">;
+
+type Refusal = { row: number; field: "day" | "reminder"; message: string };
 
 export type PostEventPlan =
   | {
       kind: "ok";
-      create: NewPostEvent[];
-      update: { id: string; event: NewPostEvent }[];
+      create: PlannedPostEvent[];
+      update: { id: string; event: PlannedPostEvent }[];
       deleteIds: string[];
     }
-  | { kind: "past"; rows: number[] };
+  | { kind: "refused"; refusals: Refusal[] };
+
+const PAST_DAY_MESSAGE = "Datum je prošao. Provjerite godinu.";
 
 /**
    What saving the submitted rows does to the stored ones. A row that keeps
@@ -19,33 +33,59 @@ export type PostEventPlan =
 
    A past day is refused only when the editor sets it now. It is almost
    always a wrong year, while old events must not block editing their post.
+   A reminder is refused when its send time has already passed.
  */
 export function planPostEvents({
   stored,
   submitted,
-  todayYmd,
+  schedulingEnabled,
+  now,
 }: {
-  stored: { id: string; day: string }[];
+  stored: StoredPostEvent[];
   submitted: SubmittedPostEvent[];
-  todayYmd: string;
+  schedulingEnabled: boolean;
+  now: Date;
 }): PostEventPlan {
-  const storedDays = new Map(stored.map(({ id, day }) => [id, day]));
-  const pastRows = submitted.flatMap(({ id, day }, row) =>
-    day < todayYmd && (id === null || storedDays.get(id) !== day) ? row : [],
-  );
+  const storedById = new Map(stored.map((event) => [event.id, event]));
+  const refusals: Refusal[] = [];
+  const create: PlannedPostEvent[] = [];
+  const update = new Map<string, PlannedPostEvent>();
 
-  if (pastRows.length > 0) return { kind: "past", rows: pastRows };
+  for (const [row, { id, reminder, ...event }] of submitted.entries()) {
+    const known = id === null || update.has(id) ? undefined : storedById.get(id);
 
-  const create: NewPostEvent[] = [];
-  const update = new Map<string, NewPostEvent>();
-
-  for (const { id, ...event } of submitted) {
-    if (id !== null && storedDays.has(id) && !update.has(id)) {
-      update.set(id, event);
-    } else {
-      create.push(event);
+    if (event.day < siteDayOf(now) && known?.day !== event.day) {
+      refusals.push({ row, field: "day", message: PAST_DAY_MESSAGE });
+      continue;
     }
+
+    const plan = planReminder({
+      stored: known
+        ? { ...known, date: known.day, recursYearly: false, reminderMessage: null }
+        : null,
+      submitted: reminder && { reminder, reminderMessage: null },
+      date: event.day,
+      recursYearly: false,
+      schedulingEnabled,
+      now,
+    });
+
+    if (plan.kind !== "ok") {
+      refusals.push({ row, field: "reminder", message: REMINDER_ERRORS[plan.kind] });
+      continue;
+    }
+
+    const planned = {
+      ...event,
+      reminder: plan.reminder,
+      nextReminderAt: plan.nextReminderAt,
+    };
+
+    if (known) update.set(known.id, planned);
+    else create.push(planned);
   }
+
+  if (refusals.length > 0) return { kind: "refused", refusals };
 
   return {
     kind: "ok",

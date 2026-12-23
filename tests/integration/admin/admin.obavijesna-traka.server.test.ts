@@ -1,6 +1,6 @@
 import { href } from "react-router";
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getActiveAnnouncement } from "#app/features/announcements/site-announcement.server";
 import {
@@ -8,6 +8,7 @@ import {
   loader as siteAnnouncementLoader,
 } from "#app/routes/admin.obavijesna-traka";
 import { prisma } from "#app/server/db.server";
+import type * as EnvModule from "#app/server/env.server";
 
 import { createSiteAnnouncement } from "../../factories";
 import { expectData, payloadOf, statusOf } from "../../helpers/action-result";
@@ -15,10 +16,28 @@ import { createAdminSession, type AdminRouteContext } from "../../helpers/auth";
 import { withHoneypot } from "../../helpers/honeypot";
 import { callAction as runAction, callLoader as runLoader, testUrl } from "../../helpers/route";
 
+const environment = vi.hoisted(() => ({ overrides: {} }));
+
+vi.mock("#app/server/env.server", async (importOriginal) => {
+  const actual = await importOriginal<typeof EnvModule>();
+
+  return { ...actual, env: () => ({ ...actual.env(), ...environment.overrides }) };
+});
+
 const ENDPOINT = testUrl(href("/admin/obavijesna-traka"));
 
 const callAction = (formData: FormData, context: AdminRouteContext) =>
   runAction(siteAnnouncementAction, { url: ENDPOINT, formData, context });
+
+function alertForm(fields: Record<string, string>): FormData {
+  const formData = new FormData();
+
+  for (const [key, value] of Object.entries(fields)) {
+    formData.set(key, value);
+  }
+
+  return withHoneypot(formData);
+}
 
 const callLoader = (context: AdminRouteContext) =>
   runLoader(siteAnnouncementLoader, { url: ENDPOINT, context });
@@ -152,8 +171,12 @@ describe("site announcement route", () => {
     });
 
     it("invalidates the public active-announcement cache after saving", async () => {
-      await createSiteAnnouncement({ message: "Stara poruka", isActive: true });
-      await expect(getActiveAnnouncement()).resolves.toEqual({ message: "Stara poruka" });
+      const old = await createSiteAnnouncement({ message: "Stara poruka", isActive: true });
+
+      await expect(getActiveAnnouncement()).resolves.toEqual({
+        id: old.id,
+        message: "Stara poruka",
+      });
 
       const formData = new FormData();
 
@@ -164,19 +187,64 @@ describe("site announcement route", () => {
 
       await callAction(formData, context);
 
-      await expect(getActiveAnnouncement()).resolves.toEqual({ message: "Nova aktivna poruka" });
+      const active = await prisma.siteAnnouncement.findFirstOrThrow({ where: { isActive: true } });
+
+      await expect(getActiveAnnouncement()).resolves.toEqual({
+        id: active.id,
+        message: "Nova aktivna poruka",
+      });
     });
   });
 
-  describe("toggle", () => {
+  describe("activation", () => {
+    it.each(["quick activation", "edit without a version"])(
+      "keeps the current banner when a stale %s targets changed text",
+      async (mode) => {
+        const active = await createSiteAnnouncement({ message: "Aktuelna poruka", isActive: true });
+        const target = await createSiteAnnouncement({ message: "Stari tekst", isActive: false });
+
+        await prisma.siteAnnouncement.update({
+          where: { id: target.id },
+          data: {
+            message: "Izmijenjeni tekst",
+            updatedAt: new Date(target.updatedAt.getTime() + 1000),
+          },
+        });
+
+        const result = await callAction(
+          alertForm(
+            mode === "quick activation"
+              ? { intent: "activate", id: target.id, version: target.updatedAt.toISOString() }
+              : { intent: "update", id: target.id, message: target.message, isActive: "on" },
+          ),
+          context,
+        );
+
+        expect(statusOf(result)).toBe(409);
+        expect(
+          await prisma.siteAnnouncement.findMany({
+            where: { isActive: true },
+            select: { id: true },
+          }),
+        ).toEqual([{ id: active.id }]);
+        expect(
+          await prisma.siteAnnouncement.findUnique({ where: { id: target.id } }),
+        ).toMatchObject({
+          message: "Izmijenjeni tekst",
+          isActive: false,
+        });
+      },
+    );
+
     it("activating a row deactivates every other active row in one transaction", async () => {
       const a = await createSiteAnnouncement({ message: "A", isActive: true });
       const target = await createSiteAnnouncement({ message: "Target", isActive: false });
 
       const formData = new FormData();
 
-      formData.set("intent", "toggle");
+      formData.set("intent", "activate");
       formData.set("id", target.id);
+      formData.set("version", target.updatedAt.toISOString());
       withHoneypot(formData);
 
       await callAction(formData, context);
@@ -196,8 +264,9 @@ describe("site announcement route", () => {
 
       const formData = new FormData();
 
-      formData.set("intent", "toggle");
+      formData.set("intent", "deactivate");
       formData.set("id", target.id);
+      formData.set("version", target.updatedAt.toISOString());
       withHoneypot(formData);
 
       await callAction(formData, context);
@@ -221,6 +290,7 @@ describe("site announcement route", () => {
 
       formData.set("intent", "update");
       formData.set("id", target.id);
+      formData.set("version", target.updatedAt.toISOString());
       formData.set("message", "Target updated");
       formData.set("isActive", "on");
       withHoneypot(formData);
@@ -269,6 +339,82 @@ describe("site announcement route", () => {
       await expect(runAction(siteAnnouncementAction, { url: ENDPOINT, formData })).rejects.toThrow(
         /context/i,
       );
+    });
+  });
+
+  describe("subscriber alert", () => {
+    const newId = "6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b";
+
+    beforeEach(() => {
+      environment.overrides = { WEB_PUSH_ENABLED: true };
+    });
+
+    afterEach(() => {
+      environment.overrides = {};
+    });
+
+    it("queues one alert for a double-submitted active banner", async () => {
+      await prisma.pushSubscription.create({
+        data: { endpointHash: "device", encryptedSubscription: "fixture", announcements: true },
+      });
+      const fields = {
+        intent: "create",
+        createId: newId,
+        message: "Džuma namaz počinje u 12:30.",
+        isActive: "on",
+        notify: "on",
+      };
+
+      expect(statusOf(await callAction(alertForm(fields), context))).toBe(302);
+      expect(statusOf(await callAction(alertForm(fields), context))).toBe(302);
+
+      expect(await prisma.siteAnnouncement.count()).toBe(1);
+      expect(
+        await prisma.pushNotification.findMany({
+          select: { source: true, sourceId: true, resolverPathSnapshot: true },
+        }),
+      ).toEqual([
+        {
+          source: "announcement",
+          sourceId: newId,
+          resolverPathSnapshot: `/?obavijest=${newId}`,
+        },
+      ]);
+    });
+
+    it("asks for an active banner instead of failing the page", async () => {
+      const result = await callAction(
+        alertForm({ intent: "create", createId: newId, message: "Neaktivna poruka", notify: "on" }),
+        context,
+      );
+
+      expect(statusOf(result)).toBe(400);
+      expect(payloadOf<ConformReply>(result).result.error.notify).toEqual([
+        "Obavijest se može poslati samo uz aktivnu poruku.",
+      ]);
+      expect(await prisma.siteAnnouncement.count()).toBe(0);
+    });
+
+    it("explains a stale edit instead of failing the page", async () => {
+      const banner = await createSiteAnnouncement({ message: "Stara poruka", isActive: false });
+
+      const result = await callAction(
+        alertForm({
+          intent: "update",
+          id: banner.id,
+          version: "2020-01-01T00:00:00.000Z",
+          message: "Nova poruka",
+        }),
+        context,
+      );
+
+      expect(statusOf(result)).toBe(409);
+      expect(payloadOf<ConformReply>(result).result.error[""]).toEqual([
+        "Poruka je u međuvremenu izmijenjena. Osvježite stranicu i pokušajte ponovo.",
+      ]);
+      expect(await prisma.siteAnnouncement.findUnique({ where: { id: banner.id } })).toMatchObject({
+        message: "Stara poruka",
+      });
     });
   });
 });

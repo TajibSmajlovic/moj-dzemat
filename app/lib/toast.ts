@@ -70,17 +70,13 @@ export function createActionToast(args: {
   });
 }
 
+const ActionToastSchema = z.object({ ok: z.boolean(), toast: ToastSchema });
+
 /** The result of an action that stays on its page, which then shows the toast. */
 export function toastResult(args: Parameters<typeof createActionToast>[0]) {
   return { ok: true as const, toast: createActionToast(args) };
 }
 
-type ToastEnvelope = { ok?: unknown; toast?: unknown };
-
-export function hasSuccessToast(value: unknown): value is { ok: true; toast: Toast } {
-  if (!value || typeof value !== "object") return false;
-
-  const envelope = value as ToastEnvelope;
-
-  return envelope.ok === true && typeof envelope.toast === "object" && envelope.toast !== null;
+export function parseActionToast(value: unknown) {
+  return ActionToastSchema.safeParse(value).data;
 }

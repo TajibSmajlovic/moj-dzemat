@@ -124,9 +124,15 @@ function CreateDemo({
 
   return (
     <PostForm
-      newPost={{ type, templateContext: context, projectId: null }}
+      newPost={{
+        createId: "bed2c4a0-eab4-46c2-a650-3dad55cf64c2",
+        type,
+        templateContext: context,
+        projectId: null,
+      }}
       projects={[]}
       webPushEnabled={context.webPushEnabled}
+      canScheduleReminders={context.webPushEnabled}
       submitting={navigation.state !== "idle"}
       cancelTo="/admin/objave"
     />
@@ -140,11 +146,10 @@ export const PublicationFeedback: StoryObj = {
     const canvas = within(canvasElement);
     const publish = canvas.getByRole("checkbox", { name: "Objavi odmah" });
 
-    await expect(canvas.getByText("Obavijest se neće poslati.")).toBeVisible();
+    await expect(canvas.getByText("Obavijest se šalje kad objavite.")).toBeVisible();
     await userEvent.click(publish);
-    await userEvent.click(canvas.getByRole("checkbox", { name: "Pošalji obavijest" }));
     await expect(canvas.getByText("Pretplatnici će dobiti obavijest.")).toBeVisible();
-    await userEvent.click(publish);
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Pošalji obavijest" }));
     await expect(canvas.getByText("Obavijest se neće poslati.")).toBeVisible();
     await userEvent.click(canvas.getByRole("checkbox", { name: "Istaknuto" }));
     await userEvent.selectOptions(
@@ -227,13 +232,19 @@ export const EventRows: StoryObj = {
     await userEvent.click(canvas.getByRole("button", { name: "Dodaj termin" }));
     const first = within(await canvas.findByRole("group", { name: "Termin 1" }));
 
-    await fireEvent.change(first.getByLabelText("Datum"), { target: { value: "2026-12-31" } });
+    await fireEvent.change(first.getByLabelText("Datum"), { target: { value: "2098-12-31" } });
     await fireEvent.change(first.getByLabelText("Od"), { target: { value: "09:00" } });
+    await userEvent.selectOptions(
+      first.getByLabelText("Podsjetnik pretplatnicima"),
+      "Dan ranije u 18:00",
+    );
+    await expect(await first.findByText(/^Šalje se 30\. decembar 2098\. u 18:00/)).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Dodaj još jedan termin" }));
     const second = within(await canvas.findByRole("group", { name: "Termin 2" }));
 
-    await expect(second.getByLabelText("Datum")).toHaveValue("2027-01-01");
+    await expect(second.getByLabelText("Datum")).toHaveValue("2099-01-01");
     await expect(second.getByLabelText("Od")).toHaveValue("09:00");
+    await expect(second.getByLabelText("Podsjetnik pretplatnicima")).toHaveValue("none");
     await userEvent.selectOptions(second.getByLabelText("Vrijeme"), "Poslije jacije");
     await waitFor(() => expect(second.queryByLabelText("Od")).not.toBeInTheDocument());
     await expect(first.getByLabelText("Od")).toHaveValue("09:00");
@@ -249,6 +260,7 @@ export const Edit: StoryObj = {
       }}
       projects={[]}
       webPushEnabled
+      canScheduleReminders
       cancelTo="/admin/objave"
     />
   ),

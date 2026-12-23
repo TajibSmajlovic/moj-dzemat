@@ -12,13 +12,14 @@ import { publicBankAccount } from "#app/features/contact/contact";
 import { getCommunityInfo } from "#app/features/contact/contact.server";
 import { PostDetailArticle } from "#app/features/posts/components/post-detail-article";
 import { eventLine } from "#app/features/posts/post-event";
-import { postEventSelect, toPostEventViews } from "#app/features/posts/post-events.server";
+import { postEventViewSelect, toPostEventViews } from "#app/features/posts/post-events.server";
 import { runningHighlight } from "#app/features/posts/post-highlight";
 import { adminPostHref, postHref } from "#app/features/posts/post-routes";
 import { buildPostPageMeta } from "#app/features/posts/post-seo";
 import { PostProjectPanel } from "#app/features/projects/components/post-project-panel";
 import { getPostProject } from "#app/features/projects/public-projects.server";
 import { PostSnapshotCapture } from "#app/features/pwa/post-snapshot-capture";
+import { NotificationOffer } from "#app/features/web-push/components/notification-offer";
 import { formatPageTitle } from "#app/lib/branding";
 import { invariantResponse } from "#app/lib/invariant";
 import { absoluteUrl } from "#app/lib/url";
@@ -49,7 +50,7 @@ export async function loader({ params }: Route.LoaderArgs) {
         orderBy: { position: "asc" },
         select: { id: true, providerId: true },
       },
-      events: { select: postEventSelect },
+      events: { select: postEventViewSelect },
     },
   });
 
@@ -114,7 +115,14 @@ export default function PostDetailPage({ loaderData, matches }: Route.ComponentP
         siteUrl={siteUrl}
         showPinnedBadge={isAdminLoggedIn}
         showStructuredData
+        reminderOffer={<NotificationOffer category="reminders" label="Podsjeti me" />}
       />
+
+      {post.type === "smrtovnica" ? (
+        <div className="mt-8 flex justify-center empty:hidden">
+          <NotificationOffer category="obituaries" label="Javi mi za smrtovnice" />
+        </div>
+      ) : null}
 
       {project ? <PostProjectPanel project={project} /> : null}
 

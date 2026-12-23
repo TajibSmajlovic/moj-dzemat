@@ -14,3 +14,15 @@ export function requireId(value: unknown, options: RequireIdOptions = {}): strin
 
   return value;
 }
+
+const CREATE_ID_PATTERN = /^[a-f0-9-]{36}$/;
+
+/**
+ * The client-generated UUID a create form submits, so a repeated submission
+ * saves one row. Anything else yields `undefined` and the database picks an id.
+ */
+export function createIdFrom(formData: FormData): string | undefined {
+  const value = formData.get("createId");
+
+  return typeof value === "string" && CREATE_ID_PATTERN.test(value) ? value : undefined;
+}

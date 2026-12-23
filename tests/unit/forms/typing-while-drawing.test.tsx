@@ -37,6 +37,7 @@ const post: ComponentProps<typeof PostForm>["post"] = {
       day: "2030-01-10",
       time: { kind: "clock", start: 1080, end: null },
       location: "Džamija",
+      reminder: "none",
     },
   ],
 };
@@ -187,7 +188,7 @@ test.each<[string, Draw]>([
   [
     "a post says that its title is missing",
     {
-      form: () => <PostForm post={post} projects={[]} webPushEnabled={false} />,
+      form: () => <PostForm post={post} projects={[]} webPushEnabled canScheduleReminders />,
       before: () => {
         type("title", "");
         type("events[0].location", "Sala");
@@ -200,11 +201,21 @@ test.each<[string, Draw]>([
   [
     "an event without a stated time hides its hours",
     {
-      form: () => <PostForm post={post} projects={[]} webPushEnabled={false} />,
+      form: () => <PostForm post={post} projects={[]} webPushEnabled canScheduleReminders />,
       before: () => type("events[0].location", "Sala"),
       typed: ["events[0].location", "Velika sala"],
       afterwards: () => type("events[0].time", "unstated"),
       expected: () => expect(document.querySelector('[name="events[0].start"]')).toBeNull(),
+    },
+  ],
+  [
+    "an event says when its reminder is sent",
+    {
+      form: () => <PostForm post={post} projects={[]} webPushEnabled canScheduleReminders />,
+      before: () => type("events[0].location", "Sala"),
+      typed: ["events[0].location", "Velika sala"],
+      afterwards: () => type("events[0].reminder", "previous"),
+      expected: () => expect(document.body.textContent).toContain("Šalje se 9. januar 2030."),
     },
   ],
 ])("%s after typing while the page was drawing", { timeout: 60_000 }, async (_name, draw) => {

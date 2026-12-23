@@ -144,6 +144,13 @@ describe("architecture checker", () => {
       "app/features/web-push/post-publication.server.ts": "export const publish = () => {};\n",
       "app/features/posts/save.server.ts":
         "import { publish } from '#app/features/web-push/post-publication.server';\n",
+      "app/features/important-dates/reminder-contract.server.ts":
+        "export const claim = () => {};\n",
+      "app/features/posts/post-reminder-contract.server.ts": "export const claim = () => {};\n",
+      "app/features/web-push/reminders.server.ts": [
+        "import { claim } from '#app/features/important-dates/reminder-contract.server';",
+        "import { claim as claimEvents } from '#app/features/posts/post-reminder-contract.server';",
+      ].join("\n"),
     });
 
     expect(checkArchitecture(root)).toEqual([]);

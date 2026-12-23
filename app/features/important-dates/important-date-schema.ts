@@ -2,11 +2,21 @@ import { z } from "zod";
 
 import { isValidYmd } from "#app/lib/date";
 import { checkbox, optionalText, requiredString } from "#app/lib/form-schema";
+import { ReminderTimingSchema } from "#app/lib/reminder";
 
 export const TITLE_MAX = 120;
 export const DESCRIPTION_MAX = 300;
+export const REMINDER_MESSAGE_MAX = 240;
 
 export const ImportantDateFormSchema = z.object({
+  // Absent when the form shows no reminder controls; the stored choice then stays.
+  reminder: ReminderTimingSchema.optional(),
+  reminderMessage: z
+    .string()
+    .trim()
+    .max(REMINDER_MESSAGE_MAX, `Poruka može imati najviše ${REMINDER_MESSAGE_MAX} znakova.`)
+    .optional()
+    .transform((value) => (value === "" ? null : value)),
   title: requiredString("Naslov je obavezan.")
     .min(3, "Naslov mora imati najmanje 3 znaka.")
     .max(TITLE_MAX, `Naslov može imati najviše ${TITLE_MAX} znakova.`),

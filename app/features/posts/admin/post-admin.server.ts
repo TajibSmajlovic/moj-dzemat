@@ -7,12 +7,9 @@ import {
   persistPostAndImages,
   type PersistedPost,
 } from "#app/features/posts/admin/post-persist.server";
+import { announcePublication } from "#app/features/posts/admin/post-publication.server";
 import { resolveVideoInputs } from "#app/features/posts/admin/post-videos.server";
-import {
-  adminPostPreviewHref,
-  postHref,
-  postNotificationResolverHref,
-} from "#app/features/posts/post-routes";
+import { adminPostPreviewHref, postHref } from "#app/features/posts/post-routes";
 import { PostFormSchema } from "#app/features/posts/post-schema";
 import { slugFromTitle } from "#app/features/posts/post-slug";
 import type { PostStatusValue } from "#app/features/posts/post-status";
@@ -20,9 +17,8 @@ import type { ParsedVideo } from "#app/features/posts/post-video";
 import {
   cancelPostNotificationWork,
   kickWebPushDispatcher,
-  recordFirstPublicationDecision,
 } from "#app/features/web-push/post-publication.server";
-import { requireId } from "#app/lib/id";
+import { createIdFrom, requireId } from "#app/lib/id";
 import { createActionToast } from "#app/lib/toast";
 import { MAX_UPLOAD_BYTES } from "#app/lib/upload-limits";
 import { prisma } from "#app/server/db.server";
@@ -46,7 +42,7 @@ export async function setPostStatus(postId: string, status: PostStatusValue, use
   const notificationDecision = await prisma.$transaction(async (tx) => {
     const post = await tx.post.findUniqueOrThrow({
       where: { id: postId },
-      select: { id: true, title: true, status: true, notifyOnPublish: true },
+      select: { status: true },
     });
 
     if (post.status === status) return "not-applicable";
@@ -62,11 +58,7 @@ export async function setPostStatus(postId: string, status: PostStatusValue, use
       return "not-applicable";
     }
 
-    return recordFirstPublicationDecision(
-      tx,
-      { ...post, resolverPath: postNotificationResolverHref(post.id) },
-      now,
-    );
+    return announcePublication(tx, postId, now);
   });
 
   if (notificationDecision === "queued") {
@@ -184,6 +176,7 @@ export async function createOrUpdatePostFromForm({
       body,
       events,
       existingId,
+      createId: intent === "create" ? createIdFrom(formData) : undefined,
       featured,
       featuredUntil,
       intent,

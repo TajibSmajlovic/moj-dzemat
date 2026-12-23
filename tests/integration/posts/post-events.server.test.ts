@@ -2,12 +2,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createOrUpdatePostFromForm } from "#app/features/posts/admin/post-admin.server";
 import { prisma } from "#app/server/db.server";
+import type * as EnvModule from "#app/server/env.server";
 
 import { createPost, createPostEvent, createUser } from "../../factories";
 
+vi.mock("#app/server/env.server", async (importOriginal) => {
+  const actual = await importOriginal<typeof EnvModule>();
+  const overrides = { WEB_PUSH_ENABLED: true, REMINDER_WAKE_SECRET: "r".repeat(32) };
+
+  return { ...actual, env: () => ({ ...actual.env(), ...overrides }) };
+});
+
 const NOW = new Date("2026-12-22T10:00:00.000Z");
 
-type EventFields = Partial<Record<"id" | "day" | "time" | "start" | "end" | "location", string>>;
+type EventFields = Partial<
+  Record<"id" | "day" | "time" | "start" | "end" | "location" | "reminder", string>
+>;
 
 function save({
   authorId,
@@ -123,6 +133,51 @@ describe("saving the events of a post", () => {
       { id: moved.id, day: new Date("2027-01-06T00:00:00.000Z"), startMinute: 600 },
     ]);
     expect(events.map(({ id }) => id)).not.toContain(cancelled.id);
+  });
+
+  it("schedules, moves and removes an event's reminder with the event", async () => {
+    const { user } = await createUser();
+    const post = await createPost({ slug: "upis-u-mekteb" });
+    const event = await createPostEvent({ postId: post.id, day: "2027-01-05" });
+    const saveEvent = (fields: EventFields) =>
+      save({
+        authorId: user.id,
+        postId: post.id,
+        events: [{ id: event.id, time: "unstated", ...fields }],
+      });
+    const schedule = () =>
+      prisma.postEvent.findUnique({
+        where: { id: event.id },
+        select: { reminder: true, nextReminderAt: true },
+      });
+
+    await saveEvent({ day: "2027-01-05", reminder: "previous" });
+    expect(await schedule()).toEqual({
+      reminder: "previous",
+      nextReminderAt: new Date("2027-01-04T17:00:00.000Z"),
+    });
+
+    await saveEvent({ day: "2027-01-09", reminder: "previous" });
+    expect(await schedule()).toEqual({
+      reminder: "previous",
+      nextReminderAt: new Date("2027-01-08T17:00:00.000Z"),
+    });
+
+    await saveEvent({ day: "2027-01-09", reminder: "none" });
+    expect(await schedule()).toEqual({ reminder: "none", nextReminderAt: null });
+  });
+
+  it("explains on its own field that a reminder is too late", async () => {
+    const { user } = await createUser();
+    const result = await save({
+      authorId: user.id,
+      events: [{ day: "2026-12-22", time: "unstated", reminder: "same" }],
+    });
+
+    expect(fieldErrors(result)).toMatchObject({
+      "events[0].reminder": ["Vrijeme podsjetnika je prošlo. Odaberite drugi termin."],
+    });
+    expect(await prisma.post.count()).toBe(0);
   });
 
   it("refuses a newly entered past day on its own field and saves nothing", async () => {

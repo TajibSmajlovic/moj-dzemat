@@ -2,6 +2,7 @@ import type { Prisma } from "#generated/prisma/client";
 
 import { dateToYmd, getTodayYmd, ymdToUtcDate, ymdWithYear, type DayWindow } from "#app/lib/date";
 import { invariant } from "#app/lib/invariant";
+import type { ReminderTiming } from "#app/lib/reminder";
 import { prisma } from "#app/server/db.server";
 
 export type PublicImportantDate = {
@@ -12,6 +13,9 @@ export type PublicImportantDate = {
 };
 
 export type AdminImportantDateRow = PublicImportantDate & {
+  reminder: ReminderTiming;
+  reminderMessage: string | null;
+  nextReminderAt: Date | null;
   recursYearly: boolean;
   createdAt: Date;
 };
@@ -27,6 +31,9 @@ const candidateSelect = {
 
 const adminSelect = {
   ...candidateSelect,
+  reminder: true,
+  reminderMessage: true,
+  nextReminderAt: true,
 } satisfies Prisma.ImportantDateSelect;
 
 // Each row appears at most once: a yearly row at its next occurrence, without

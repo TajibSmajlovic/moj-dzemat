@@ -25,12 +25,14 @@ type ProjectDetailProps = {
   project: ProjectPageData;
   /** Cards of the linked posts; the route owns them because posts are another feature. */
   news: ReactNode;
+  /** Shown beside the heading of the news. */
+  newsAction?: ReactNode;
   /** Photos of the linked posts, shown after the project's own. */
   newsPhotos: GalleryImage[];
 };
 
 /** The project page in reading order. Sections without content are left out. */
-export function ProjectDetail({ project, news, newsPhotos }: ProjectDetailProps) {
+export function ProjectDetail({ project, news, newsAction, newsPhotos }: ProjectDetailProps) {
   const { cover, funding, contributions, phases } = project;
   const transition = usePublicTransitionOf(projectHref(project.slug));
   const toGalleryImage = (photo: ProjectPageData["photos"][number]): GalleryImage => ({
@@ -118,7 +120,11 @@ export function ProjectDetail({ project, news, newsPhotos }: ProjectDetailProps)
         </Section>
       ) : null}
 
-      {news ? <Section title="Novosti">{news}</Section> : null}
+      {news ? (
+        <Section title="Novosti" action={newsAction}>
+          {news}
+        </Section>
+      ) : null}
 
       {gallery.length > 0 ? (
         <Section title="Galerija">
@@ -135,12 +141,23 @@ export function ProjectDetail({ project, news, newsPhotos }: ProjectDetailProps)
   );
 }
 
-function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+function Section({
+  title,
+  note,
+  action,
+  children,
+}: {
+  title: string;
+  note?: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <section aria-label={title}>
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 className="font-display text-foreground text-xl font-semibold sm:text-2xl">{title}</h2>
         {note ? <p className="text-muted-foreground text-sm tabular-nums">{note}</p> : null}
+        {action}
       </div>
       {children}
     </section>
