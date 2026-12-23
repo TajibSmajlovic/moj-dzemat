@@ -16,7 +16,8 @@ Choose tests based on the risk of the change:
 
 Run `npm run test:e2e` for UI, routing, auth, editor, upload, or admin workflow changes.
 Run `npm run test:pwa` for changes to the manifest, service worker, offline
-shell, post snapshots, PWA build pipeline, or production PWA asset serving.
+shell, post snapshots, PWA build pipeline, production PWA asset serving, or page
+and file request limits.
 Run `npm run test:storybook` for reusable UI and story changes; follow the
 [Storybook authoring guide](../../stories/README.md) for fixtures and providers.
 

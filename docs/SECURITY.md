@@ -62,8 +62,11 @@ validation and abuse controls appropriate to each flow:
 
 - Zod validates shape, limits, and normalization on the server.
 - Signed honeypot tokens reject filled, forged, instant, and stale submissions.
-- Per-IP rate limiters bound login, password reset, Q&A, Web Push, and static
-  asset abuse for the current single-process topology.
+- Per-IP rate limiters bound login, password reset, Q&A, Web Push, and page and
+  file requests for the current single-process topology. Files under `/assets/`
+  have their own higher limit, because one first visit loads about 100 of them
+  and visitors on one network can share an address. The server logs a warning
+  without the address when a page or file limit is reached.
 - Forgot-password responses do not reveal whether an email address exists.
 
 `HONEYPOT_SKIP_MIN_AGE`, `DISABLE_RATE_LIMITING`, and `ENABLE_TEST_ROUTES` are

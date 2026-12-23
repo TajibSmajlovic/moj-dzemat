@@ -91,6 +91,15 @@ export const webPushSubscriptionLimiter = createRateLimiter({
   max: 20,
 });
 
+// A first visit loads about 100 built files, and everyone on a mosque, home or
+// mobile network can share one address. This leaves room for 30 such visits a minute.
+export const buildAssetLimiter = createRateLimiter({
+  name: "build-assets",
+  windowMs: MINUTE_MS,
+  max: 3000,
+});
+
+// Also counts pages and photos, because they pass the static file handler first.
 export const staticFileLimiter = createRateLimiter({
   name: "static-files",
   windowMs: MINUTE_MS,
