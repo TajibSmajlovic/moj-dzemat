@@ -7,5 +7,8 @@ preview_urls = false
 [triggers]
 crons = ["*/5 7,8,16,17 * * *"]
 
+[observability.logs]
+enabled = true
+
 [vars]
 APP_URL = "https://mojdzematdonjemostre.ba"

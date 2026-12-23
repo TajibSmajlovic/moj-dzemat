@@ -4,6 +4,30 @@ These rules keep feature ownership predictable and make invalid dependency
 directions fail with actionable diagnostics. `scripts/checks/architecture.ts`
 is the authoritative rule engine.
 
+## Allowed directions
+
+```mermaid
+%%{init: {"flowchart": {"curve": "monotoneY"}}}%%
+flowchart TB
+    composition["Composition<br/>app/routes/, app/root.tsx<br/>app/components/layout/<br/>app/routes.ts, server/"]
+    features["Features<br/>app/features/name/"]
+    subgraph shared["Shared code"]
+        direction LR
+        platform["Platform<br/>app/platform/"]
+        foundations["Shared foundations<br/>app/components/<br/>app/lib/, app/server/<br/>app/styles/<br/>app/dzemat.config.ts"]
+        platform <--> foundations
+    end
+
+    composition --> features
+    features --> shared
+```
+
+Arrows point to what a layer may import. A layer may import every layer below it,
+not only the next one, so a route can use shared code directly. Imports that
+point upward are not allowed, except for the type-only imports described below.
+Browser-capable code in any layer is also limited by the
+[client server boundary](#client-server-boundary).
+
 ## Module placement
 
 Every module under `app/` belongs to a feature, `app/platform/`, a shared
@@ -34,12 +58,32 @@ Approved cross-feature contracts are deliberately narrow:
   `app/features/posts/post-reminder-contract.server.ts` to do the same for
   reminders of event times in posts.
 
+```mermaid
+%%{init: {"flowchart": {"curve": "monotoneX"}}}%%
+flowchart LR
+    pwa -->|"post-contract"| posts
+    posts -->|"post-publication.server"| push["web-push"]
+    push -->|"post-reminder-contract.server"| posts
+    push -->|"reminder-contract.server"| dates["important-dates"]
+```
+
+Each arrow points from the importing feature to the owner of the contract file
+on its label. Features that are not shown import no other feature.
+
 These contract files are stable feature entry points, not separate business logic.
 Consumers import them instead of reaching into another feature's internal modules.
 
 When another connection is legitimate, expose a named contract owned by the
 target feature or compose the features from a route. Move code to a shared area
 only when it is genuinely generic.
+
+## Feature direction
+
+A feature must not runtime depend on composition: `app/routes/`,
+`app/components/layout/`, `app/root.tsx`, `app/routes.ts`, or `server/`. Those
+modules assemble features, so the dependency goes the other way. Pass the value
+into the feature from the route, or move the shared code down. Explicit type-only
+imports are allowed.
 
 ## Foundation direction
 

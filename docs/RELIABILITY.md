@@ -58,7 +58,8 @@ correct content when SQLite is unavailable.
 - The optional Cloudflare timer wakes the same Fly Machine during the 09:00
   and 18:00 Sarajevo hours. Monitor the last successful wake and check
   failed triggers. Missed reminders expire after an hour. Visitors resume
-  due work as a fallback. Keep Fly auto-stop enabled.
+  due work as a fallback. Keep Fly auto-stop enabled. The steps are drawn in
+  [How a reminder is sent](design-docs/web-push.md#how-a-reminder-is-sent).
 - Web Push can be paused with `WEB_PUSH_ENABLED=false`; retry, rotation, and
   incident procedures live in [the Web Push guide](design-docs/web-push.md).
 - The service worker is an optional enhancement. Normal routing remains

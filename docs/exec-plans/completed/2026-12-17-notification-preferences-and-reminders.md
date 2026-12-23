@@ -426,7 +426,7 @@ expiry, retry and navigation targets. No real subscriber was contacted.
 
 ## Open release checks
 
-[TD-011](../tech-debt-tracker.md#td-011-verify-reminder-delivery-on-a-sleeping-deployment)
-tracks the isolated deployment, real-device receipt and tap navigation,
-wake timing and production-scale throughput. These checks remain open before
-enabling scheduled delivery.
+TD-011 in the tech-debt tracker covered the isolated deployment, real-device
+receipt and tap navigation, wake timing and production-scale throughput. On
+2026-12-23 the owner enabled reminders in production and removed the item
+without waiting for these checks.

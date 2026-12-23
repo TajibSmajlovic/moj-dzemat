@@ -6,20 +6,47 @@ background web-push work share the same codebase and SQLite database.
 
 ## System boundaries
 
-```text
-Browser
-  -> Express security, request identity, static assets
-  -> React Router loaders and actions
-  -> feature server modules
-  -> Prisma
-  -> SQLite through LiteFS in production
+```mermaid
+%%{init: {"flowchart": {"curve": "monotoneY"}}}%%
+flowchart TB
+    page["Page in the browser"]
+    clock["Reminder clock<br/>optional Cloudflare Worker"]
 
-Feature events
-  -> web-push publication contract
-  -> persisted notification and delivery work
-  -> bounded in-process dispatcher
-  -> browser push services
+    subgraph fly["Fly.io"]
+        proxy["Fly proxy<br/>wakes the Machine"]
+        express["Express"]
+        app["React Router routes and<br/>feature server modules"]
+        db[("SQLite<br/>through LiteFS")]
+        dispatcher["Web Push dispatcher"]
+    end
+
+    resend["Resend"]
+    hibp["Have I Been Pwned"]
+    push["Browser push services"]
+    worker["Service worker<br/>on the visitor's device"]
+
+    page -->|"HTTPS"| proxy
+    clock -->|"wake request"| proxy
+    proxy --> express
+    express --> app
+    app -->|"password reset email"| resend
+    app -->|"Prisma"| db
+    app -->|"new password check"| hibp
+    db <-->|"saved deliveries"| dispatcher
+    dispatcher -->|"encrypted message"| push
+    push -->|"notification"| worker
 ```
+
+The browser also loads Cloudflare Web Analytics, YouTube videos, and Google Maps
+directly from those companies, limited by the
+[Content-Security-Policy](docs/SECURITY.md#http-and-deployment-controls).
+
+The application saves a notification in the database in the same transaction as
+the change that causes it, then starts the dispatcher in the same process. The
+dispatcher sends the saved deliveries, so a push failure never undoes a
+publication. The Web Push guide draws
+[how a reminder is sent](docs/design-docs/web-push.md#how-a-reminder-is-sent) and
+[the states of a delivery](docs/design-docs/web-push.md#notification-and-delivery-states).
 
 Express owns liveness, security headers, canonical-host redirects, request IDs,
 structured request logs, static production assets, and process shutdown. React

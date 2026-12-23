@@ -15,6 +15,18 @@ const violationCases: { rule: string; files: Record<string, string> }[] = [
     },
   },
   {
+    rule: "feature-direction",
+    files: {
+      "app/features/qa/list.server.ts": "import { loader } from '#app/routes/_public.vodic';\n",
+    },
+  },
+  {
+    rule: "feature-direction",
+    files: {
+      "app/features/qa/view.ts": "import { Header } from '#app/components/layout/site-header';\n",
+    },
+  },
+  {
     rule: "module-placement",
     files: {
       "app/reminders.server.ts":
@@ -184,6 +196,21 @@ describe("architecture checker", () => {
     expect(violations).toHaveLength(1);
     expect(violations[0]?.rule).toBe("client-server-boundary");
     expect(violations[0]?.line).toBe(2);
+  });
+
+  it("lets a feature import only types from a route", () => {
+    const root = fixture({
+      "app/routes/_public.vodic.tsx":
+        "export type Filters = { query: string }; export const filters = {};\n",
+      "app/features/qa/list.ts": [
+        "import type { Filters } from '#app/routes/_public.vodic';",
+        "import { filters } from '#app/routes/_public.vodic';",
+      ].join("\n"),
+    });
+
+    expect(checkArchitecture(root)).toEqual([
+      expect.objectContaining({ rule: "feature-direction", line: 2 }),
+    ]);
   });
 
   it("allows type-only imports from generated server code", () => {
