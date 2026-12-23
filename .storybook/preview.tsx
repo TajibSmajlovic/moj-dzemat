@@ -10,6 +10,13 @@ import "./preview.css";
 const preview: Preview = {
   tags: ["autodocs"],
   initialGlobals: { theme: "light" },
+  // The app preloads these fonts. When they load after a story, Chrome sometimes leaves `65ch` too narrow.
+  // A font that fails must not stop the story, so the visual review can name it.
+  beforeAll: async () => {
+    await Promise.allSettled(
+      ["Inter Variable", "Lora Variable"].map((family) => document.fonts.load(`1em "${family}"`)),
+    );
+  },
   // Axe must measure final font and motion colors, not a partially faded entrance.
   afterEach: async ({ id }) => {
     await document.fonts.ready;
