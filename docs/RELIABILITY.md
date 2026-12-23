@@ -107,8 +107,9 @@ exclusions still apply. Version updates open once a release is seven days old;
 security fixes do not wait. Feature PRs, GitHub Actions updates, human edits,
 conflicts and unresolved reviews need manual review.
 
-The [decision rules](../scripts/dependabot/decision.jq) require all four CI jobs
-to succeed on the current commit. Optional checks must succeed or report neutral.
+The [decision rules](../scripts/dependabot/decision.jq) need the four required CI
+jobs to succeed on the current commit. Optional checks, including the CI job that
+tests a fork config, must succeed or report neutral.
 The only allowed skip is the optional **Update the PR comment** job in the
 visual review workflow, which excludes Dependabot. Failed, pending and
 rule-blocked PRs stay open while the workflow looks for another eligible PR.

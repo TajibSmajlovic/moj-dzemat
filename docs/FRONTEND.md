@@ -56,6 +56,9 @@ domain-specific.
   `app/components/forms/use-publish-attempt.ts`, or the errors of a refused
   publication disappear on the next keystroke. Put each publishing rule on its
   own field, because Zod skips a rule for the whole form while a field is invalid.
+- Give an edit form a `key` made only of the saved values it edits. Another action on
+  the page or another editor then refreshes the data without taking away unsaved text.
+  Cover it with a browser test such as "keep unsaved text" in `tests/e2e/projects.spec.ts`.
 - Return field-level errors for correctable input and explicit route failures
   for missing or unauthorized resources.
 - Protect destructive and state-changing admin actions with the existing intent

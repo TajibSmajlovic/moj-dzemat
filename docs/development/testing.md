@@ -30,6 +30,12 @@ npm run build
 For an agent-driven change, use `npm run agent:verify` as the authoritative final
 command. It includes the browser suites and a production build.
 
+CI also runs the unit, integration, and E2E suites with the
+[minimal džemat config](../../tests/fixtures/minimal-dzemat.config.ts), because a
+[fork](../deploy-your-dzemat.md) deploys only after its own CI passes. Read the
+name, map, and social links from `app/lib/` in tests instead of assuming this
+repository's džemat.
+
 ## Static checks and Git hooks
 
 - Pre-commit runs `npm run check:staged`: ESLint and Prettier inspect staged file
@@ -78,7 +84,10 @@ stays outside ignored directories and includes local copies of the `@react-route
 packages so Vite can serve their client entry with its default filesystem rules.
 Other dependencies remain linked. CI logs stay in `test-results/agent`.
 
-The command waits for every started group and fails if any group fails. On
+The command waits for every started group and fails if any group fails. It prints
+one line per group. For a failed group it adds the end of the output, and the last
+lines name every group that failed. Run it without redirecting or piping its output:
+each group's full log is in `test-results/verify/logs/`, which every run replaces. On
 cancellation, browser tools and runtime smoke finish shutting down their owned
 servers before the temporary source copies are removed. Failed browser runs print
 their evidence locations; reports written inside a temporary copy are preserved
@@ -178,8 +187,10 @@ earn its place.
   shows, such as its heading. Text that both pages share can match the old page.
 
 Playwright fails the E2E and PWA suites if a test passes only on retry, both
-locally and in CI. Local runs default to zero retries. CI retries each failed
-test once to record a trace.
+locally and in CI. Local runs default to zero retries, and CI retries each failed
+test once. Every failed attempt keeps a trace. Open it with
+`npx playwright show-trace <trace.zip>` to see the requests, console, and page at
+each step.
 
 A test that fails only sometimes usually acts before the page is ready. Slow the
 browser down to make it fail every time, then fix the cause:
