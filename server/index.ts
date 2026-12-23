@@ -16,7 +16,11 @@ import { PWA_OFFLINE_SHELL_PATH, PWA_SERVICE_WORKER_PATH } from "../app/features
 import { DAY_SECONDS } from "../app/lib/time";
 import { env } from "../app/server/env.server";
 import { logger } from "../app/server/logger.server";
-import { clientIpFromHeaders, staticFileLimiter } from "../app/server/rate-limit.server";
+import {
+  buildAssetLimiter,
+  clientIpFromHeaders,
+  staticFileLimiter,
+} from "../app/server/rate-limit.server";
 import { securityHeaders } from "../app/server/security.server";
 import { ocrAssetsRouter } from "./ocr-assets.server";
 import { enforceRequestLimit, LimitedIncomingMessage } from "./request-limit.server";
@@ -59,18 +63,26 @@ function clientIp(req: express.Request): string {
   return fromHeaders === "unknown" ? (req.ip ?? "unknown") : fromHeaders;
 }
 
-function rateLimitStaticFiles(
-  req: express.Request,
-  res: express.Response,
-  next: express.NextFunction,
-) {
-  const limit = staticFileLimiter.check(clientIp(req));
+function rateLimit(limiter: typeof staticFileLimiter): express.RequestHandler {
+  return (req, res, next) => {
+    const limit = limiter.check(clientIp(req));
 
-  if (limit.ok) return next();
+    if (limit.ok) {
+      // Warn on the last allowed request, so an address logs once per window.
+      if (limit.remaining === 0) {
+        req.log?.warn({ limiter: limiter.name }, "rate limit reached");
+      }
 
-  res.setHeader("Retry-After", Math.ceil(limit.resetInMs / 1000).toString());
-  res.status(429).send("Too many requests");
+      return next();
+    }
+
+    res.setHeader("Retry-After", Math.ceil(limit.resetInMs / 1000).toString());
+    res.status(429).send("Too many requests");
+  };
 }
+
+const rateLimitBuildAssets = rateLimit(buildAssetLimiter);
+const rateLimitStaticFiles = rateLimit(staticFileLimiter);
 
 async function createServer(): Promise<{ server: http.Server; viteDevServer?: ViteDevServer }> {
   const app = express();
@@ -220,7 +232,7 @@ async function createServer(): Promise<{ server: http.Server; viteDevServer?: Vi
     // static files get a shorter TTL.
     app.use(
       "/assets",
-      rateLimitStaticFiles,
+      rateLimitBuildAssets,
       express.static("build/client/assets", {
         immutable: true,
         maxAge: "1y",
