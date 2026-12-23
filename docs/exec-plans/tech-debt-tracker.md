@@ -135,6 +135,34 @@ and `mysql2` 3.25.0 or later without overrides. Verify a clean `npm ci`, confirm
 both findings are gone in `npm audit --json` and `npm audit --omit=dev --json`,
 and run `npm run agent:verify`.
 
+## TD-010: The browser sometimes stops for seconds during full verification
+
+**Status:** Accepted, reviewed on 2026-12-23. The likely cause is outside this
+repository.
+
+**Evidence and impact:** On 2026-12-22, at least 6 of 69 local `agent:verify` runs
+failed because a page stopped responding for 5 to 31 seconds. It stopped after a click
+on "Odjava" in `tests/e2e/auth.spec.ts`, on `/vodic` in `npm run agent:smoke`, and in
+`tests/e2e/announcements.spec.ts`. The same tests pass when repeated, so each failure
+costs one more run. None of the nine failed CI runs that day had this cause.
+
+Chromium draws some parts of a page on threads with the lowest priority. The likely
+cause is that macOS leaves those threads without processor time while a full
+verification keeps the cores busy, and the page waits for them. During an 18-second stop
+in smoke, the server still answered health checks, and three of the browser's
+lowest-priority threads were ready to run but had used no processor time. A plain text
+page without this app also stopped once for 5 seconds on a busy computer. This is not
+fully proven, because a separate test program with the same priority never waited longer
+than half a second during that run.
+
+To recognize it, open the trace. Requests wait without a response and nothing else
+happens for several seconds. Run the failed test alone. If it passes, repeat the full
+verification while no other checkout runs one.
+
+**Exit condition:** Review this if it fails CI or fails more than about one in ten local
+runs. The first thing to try is starting fewer groups of `agent:verify` at once. Longer
+timeouts and retries would only hide it.
+
 ## Resolved items
 
 The following items are no longer active debt. TD-004 to TD-006 were verified

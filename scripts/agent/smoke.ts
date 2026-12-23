@@ -242,6 +242,8 @@ async function inspectBrowser(run: Run, mobile: boolean): Promise<void> {
     reducedMotion: "reduce",
     serviceWorkers: "block",
   });
+
+  await context.tracing.start({ screenshots: true, snapshots: true });
   const page = await context.newPage();
   const errors: string[] = [];
   const sockets: string[] = [];
@@ -368,6 +370,9 @@ async function inspectBrowser(run: Run, mobile: boolean): Promise<void> {
         caret: "initial",
       });
     } finally {
+      await context.tracing.stop({
+        path: path.join(artifacts, `${run.command.name}-browser-trace.zip`),
+      });
       await context.close();
     }
   }
