@@ -87,6 +87,42 @@ The sender uses the existing `APP_URL` as its VAPID contact subject.
 
 ## Optional reminder clock
 
+### How a reminder is sent
+
+```mermaid
+sequenceDiagram
+    participant Clock as Cloudflare Worker
+    participant App as App on the Fly Machine
+    participant DB as SQLite
+    participant Push as Browser push service
+    actor Device as Visitor's device
+
+    Note over Clock: Every 5 minutes, 09:00 to 09:55 and<br/>18:00 to 18:55 Sarajevo time
+    Clock->>App: POST /resources/web-push/reminders<br/>with the shared secret
+    Note over App: Fly resumes the Machine<br/>if it is suspended
+    App->>DB: Find reminders that are due
+    loop One transaction per reminder
+        App->>DB: Clear its send time, or move<br/>a yearly date to its next year
+        App->>DB: Save the notification and<br/>one delivery per reminder subscriber
+    end
+    loop Each delivery
+        App->>Push: Send the encrypted message
+        Push-->>App: Accepted
+        App->>DB: Mark the delivery as sent
+        Push->>Device: Show the reminder
+    end
+    App->>DB: Record the wake time
+    App-->>Clock: 204
+```
+
+The Worker holds no schedule of events. It only wakes the app, which decides
+what is due. A page visit starts the same search and delivery in the background,
+at most once every 30 seconds, but does not record a wake time. A reminder found
+an hour or more after its time is recorded as expired and not sent. Failed
+deliveries follow the [retry rules](#delivery-behavior).
+
+### Set up the clock
+
 1. Leave Fly auto-stop and auto-start unchanged. Choose a unique Worker name and
    set `APP_URL` in `ops/reminder-clock/wrangler.toml` to the canonical HTTPS
    origin. Redirects fail closed. Keep the app and clock disabled until the
@@ -102,6 +138,12 @@ The sender uses the existing `APP_URL` as its VAPID contact subject.
    npx wrangler deploy
    ```
 
+   The deploy output must list the `schedule`. On a Cloudflare account that has
+   never used Workers, the schedule fails with code 10063 because the account
+   has no `workers.dev` subdomain. Open **Workers & Pages** in the Cloudflare
+   dashboard once to create it, then run `npx wrangler deploy` again. The Worker
+   itself needs no public URL, so `workers_dev` stays `false`.
+
 3. The UTC trigger runs every five minutes during hours 07, 08, 16 and 17.
    The Worker sends an empty authenticated POST to
    `/resources/web-push/reminders` only from 09:00 through 09:55 and 18:00
@@ -109,9 +151,10 @@ The sender uses the existing `APP_URL` as its VAPID contact subject.
    confirms a completed pass, even with no due work. A 503 indicates a failed
    pass. Subsequent wakes and normal requests resume interrupted work.
 4. In an isolated deployment, leave the Machine asleep before both windows.
-   Check the Worker invocation history, the application's
-   `reminder window checked` log and `ReminderClock.lastWakeAt`. Investigate
-   a missing window, repeated 401s, unexpected queue delay or expired reminders.
+   Check the Worker's logs in the Cloudflare dashboard, the application's
+   `reminder window checked` log and `ReminderClock.lastWakeAt`. A failed wake
+   appears in the Worker's logs with its HTTP status. Investigate a missing
+   window, repeated 401s, unexpected queue delay or expired reminders.
    Confirm one alert on a controlled device after duplicate wakes, none an hour
    late and correct navigation from a closed and an open app. Include an
    installed iPhone PWA. Monitor Fly usage because timed requests add runtime.
@@ -166,6 +209,67 @@ HTTP 400 and HTTP 413 are permanent delivery failures.
 HTTP 401 and HTTP 403 stop the current batch because they usually indicate invalid VAPID configuration.
 HTTP 404 and HTTP 410 invalidate the subscription and cancel its other unfinished deliveries.
 The application considers `sent` to mean accepted by the push service, not displayed or opened by the visitor.
+
+### Notification and delivery states
+
+One notification records the decision to send. It has one delivery for each
+unexpired subscription that chose its category.
+
+A notification:
+
+```mermaid
+%%{init: {"flowchart": {"curve": "monotoneY"}}}%%
+flowchart TB
+    decision{"Decision<br/>to send"}
+    decision -->|"sending off or<br/>not requested"| skipped
+    decision -->|"no subscribers"| completedAtOnce["completed"]
+    decision -->|"deliveries queued"| pending
+    decision -->|"reminder found<br/>too late"| expiredAtOnce["expired"]
+    pending -->|"every delivery finished"| completed
+    pending -->|"no longer valid"| cancelled
+    pending -->|"deadline passed"| expired
+```
+
+`completed` and `expired` appear twice because a notification can start in either
+state or reach it from `pending`. `completed` means that no delivery is left to
+send, even if some of them failed.
+
+A pending notification becomes `cancelled` when:
+
+- its post is hidden or deleted. An ordinary edit to the post does not cancel it;
+- its banner is replaced, switched off or deleted, or its message changes;
+- its important date is deleted, or the date, title or reminder changes;
+- its event moves to another day, is removed or loses its reminder. The sender
+  notices this at its next attempt;
+- reminders are paused, for reminders of dates and events.
+
+A delivery to one device:
+
+```mermaid
+%%{init: {"flowchart": {"curve": "monotoneY"}}}%%
+flowchart TB
+    start(( )) -->|"queued"| pending
+    pending -->|"claimed for 30 seconds"| sending
+    sending -->|"temporary failure"| retry
+    retry -->|"retry delay passed"| sending
+    sending -->|"accepted"| sent
+    sending -->|"refused or no retries left"| failed
+    unfinished["pending, sending or retry"] -->|"deadline passed"| failed
+    unfinished -->|"no longer wanted"| cancelled
+```
+
+The box "pending, sending or retry" stands for a delivery in any of those three
+states:
+
+- It becomes `failed` with the code `expired` when the notification's deadline
+  passes, or when the next retry would come after it.
+- It becomes `cancelled` when its notification is cancelled, the visitor turns
+  the category off or unsubscribes, or the push service reports the subscription
+  as gone during another delivery.
+
+A delivery also fails at once when its subscription has expired or is no longer
+usable. If the process stops while a delivery is `sending`, a later run can claim
+it again after the 30 seconds run out. That claim counts as another attempt.
 
 ## Encryption-key rotation
 

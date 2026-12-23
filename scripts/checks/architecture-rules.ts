@@ -90,6 +90,12 @@ const RULES = [
     matches: breaksFeatureIsolation,
   },
   {
+    rule: "feature-direction",
+    why: "Routes and layouts compose features, so a feature that imports them turns the dependency around.",
+    fix: "Pass the value into the feature from the route, or move the shared code into the feature or a shared foundation.",
+    matches: breaksFeatureDirection,
+  },
+  {
     rule: "foundation-direction",
     why: "Shared foundations must remain reusable and cannot own product feature or application composition behavior.",
     fix: "Invert the dependency, pass the value into the foundation, or move the source into the owning feature or composition layer.",
@@ -148,6 +154,10 @@ function breaksFeatureIsolation({ edge, sourceOwner, targetOwner }: RuleContext)
   if (sourceOwner.name === targetOwner.name) return false;
 
   return !CROSS_FEATURE_CONTRACTS.get(sourceOwner.name)?.has(edge.target);
+}
+
+function breaksFeatureDirection({ edge, sourceOwner, targetOwner }: RuleContext): boolean {
+  return !edge.typeOnly && sourceOwner.kind === "feature" && targetOwner.kind === "composition";
 }
 
 function isProductOwner(owner: Owner): boolean {
