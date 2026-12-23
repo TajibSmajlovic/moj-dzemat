@@ -23,7 +23,9 @@ function catalogue(folder: string, ids: string[], css = "", portal = "") {
       const params = new URLSearchParams(location.search);
       const root = document.documentElement;
       root.classList.toggle("dark", params.get("globals") === "theme:dark");
-      root.dataset.storyReady = params.get("id");
+      Promise.all(document.getAnimations().map(({ finished }) => finished)).then(() => {
+        root.dataset.storyReady = params.get("id");
+      });
     </script>`,
   );
 }
@@ -56,6 +58,25 @@ test("keeps an identical comparison out of the PR discussion", async ({ page }, 
 
   expect(outputs).toContain("changed=false");
   expect(outputs).toContain("findings=false");
+  await page.goto(report);
+  await expect(page.getByText(/No visual changes · 2 views checked across 1 story/)).toBeVisible();
+});
+
+test("ignores a repaint that ends with the same page", async ({ page }, info) => {
+  const stories = ["public-questions--ask"];
+  const roundedBox = `article { width: 21px; height: 21px; margin: 10px; font-size: 0;
+      border: 1px solid green; border-radius: 7px; box-shadow: 0 0 0 3px rgb(0 128 0 / 50%) }
+    article::after { content: ""; position: absolute; top: 14px; left: 0; width: 60px; height: 3px }`;
+
+  catalogue(info.outputPath("base"), stories, roundedBox);
+  catalogue(
+    info.outputPath("candidate"),
+    stories,
+    roundedBox +
+      " @keyframes flash { from { background: red } } article::after { animation: flash 200ms }",
+  );
+  const { report } = review(info);
+
   await page.goto(report);
   await expect(page.getByText(/No visual changes · 2 views checked across 1 story/)).toBeVisible();
 });

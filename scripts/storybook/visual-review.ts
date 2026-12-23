@@ -68,7 +68,11 @@ try {
 
   if (!address || typeof address === "string") throw new Error("Storybook server has no port");
   const origin = `http://127.0.0.1:${address.port}`;
-  const browser = await chromium.launch({ channel: process.env.STORYBOOK_BROWSER_CHANNEL });
+  const browser = await chromium.launch({
+    channel: process.env.STORYBOOK_BROWSER_CHANNEL,
+    // After a click, Chrome repaints only the part that changed, and the edges of that part vary by run.
+    args: ["--disable-partial-raster"],
+  });
 
   try {
     const reviews = await reviewStories(browser, origin);
