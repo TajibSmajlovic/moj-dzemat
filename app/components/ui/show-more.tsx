@@ -8,6 +8,8 @@ type ShowMoreProps = {
   /** Says what opens, for example "Prikaži još (4)". */
   label: string;
   children: ReactNode;
+  /** Starts open, for a link that points to something inside. */
+  open?: boolean;
   /** "row" closes a bordered list; "text" stands under text or photos. */
   variant?: "row" | "text";
 };
@@ -17,9 +19,10 @@ type ShowMoreProps = {
    switch stays below what it opens, so the section reads on without a
    break. Browsers without `::details-content` show it above instead.
  */
-export function ShowMore({ label, children, variant = "row" }: ShowMoreProps) {
+export function ShowMore({ label, children, open, variant = "row" }: ShowMoreProps) {
   return (
     <details
+      open={open}
       className="group/more flex scroll-mt-32 flex-col details-content:-order-1"
       onToggle={({ currentTarget }) => {
         // What stood above the switch is gone, so it can end up off screen.

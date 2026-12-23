@@ -59,6 +59,7 @@ export const envSchema = z
     EMAIL_FROM: z.string().min(1),
     CLOUDFLARE_WEB_ANALYTICS_TOKEN: optionalText,
 
+    REMINDER_WAKE_SECRET: optionalText.pipe(z.string().min(32).optional()),
     WEB_PUSH_ENABLED: z
       .enum(["true", "false"])
       .default("false")

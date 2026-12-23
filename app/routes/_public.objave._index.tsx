@@ -16,7 +16,7 @@ import {
   getActivePostType,
   getPublicPostCards,
 } from "#app/features/posts/public-posts.server";
-import { WebPushCard } from "#app/features/web-push/components/web-push-card";
+import { NotificationOffer } from "#app/features/web-push/components/notification-offer";
 import { formatPageTitle } from "#app/lib/branding";
 import { softFade, useEntranceMotion } from "#app/lib/motion";
 import {
@@ -97,15 +97,19 @@ export default function ObjavePage({ loaderData }: Route.ComponentProps) {
       <PageMain>
         <section className="mb-6 space-y-3 sm:mb-8 sm:space-y-4">
           <div className="space-y-1">
-            <h1 className="font-display text-foreground text-2xl font-semibold text-balance sm:text-3xl">
-              {archiveTitle}
-            </h1>
+            <div className="flex min-h-11 items-center justify-between gap-3">
+              <h1 className="font-display text-foreground text-2xl font-semibold text-balance sm:text-3xl">
+                {archiveTitle}
+              </h1>
+              <NotificationOffer
+                category={activeType === "smrtovnica" ? "obituaries" : "news"}
+                label="Javi mi"
+              />
+            </div>
             <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed sm:text-base">
               Pregled svih obavijesti, hutbi, sergija, smrtovnica i priča.
             </p>
           </div>
-
-          <WebPushCard />
 
           <PostFilter active={activeType} destination="archive" />
         </section>

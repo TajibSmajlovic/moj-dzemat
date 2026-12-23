@@ -11,6 +11,7 @@ type OptimisticToggleIconButtonProps = {
   intent: string;
   /** Record id submitted alongside the toggle. */
   id: string;
+  version?: string;
   /** Current persisted state. The button optimistically flips while pending. */
   active: boolean;
   tone: IconActionButtonTone;
@@ -34,6 +35,7 @@ type OptimisticToggleIconButtonProps = {
 export function OptimisticToggleIconButton({
   intent,
   id,
+  version,
   active,
   tone,
   activeLabel,
@@ -56,6 +58,7 @@ export function OptimisticToggleIconButton({
     <fetcher.Form method="post" className="inline">
       <IntentInput intent={intent} />
       <input type="hidden" name="id" value={id} />
+      {version ? <input type="hidden" name="version" value={version} /> : null}
 
       <IconActionButton
         type="submit"

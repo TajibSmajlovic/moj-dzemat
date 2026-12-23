@@ -11,6 +11,7 @@ describe("AnnouncementFormSchema", () => {
     expect(result).toEqual({
       message: "Džuma namaz u 13:00",
       isActive: false,
+      notify: false,
     });
   });
 

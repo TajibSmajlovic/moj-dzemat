@@ -1,6 +1,7 @@
 import { data, href, Link, useNavigate, useNavigation, useSearchParams } from "react-router";
 
 import { parseWithZod } from "@conform-to/zod/v4";
+import type { ImportantDate } from "#generated/prisma/client";
 import { Plus } from "lucide-react";
 
 import { AdminPageHeader } from "#app/components/admin/admin-page-header";
@@ -16,10 +17,13 @@ import {
 } from "#app/features/important-dates/admin/important-date-intents";
 import { ImportantDateFormSchema } from "#app/features/important-dates/important-date-schema";
 import { getAdminImportantDates } from "#app/features/important-dates/important-dates.server";
+import { cancelNotifications } from "#app/features/web-push/notification.server";
+import { remindersEnabled } from "#app/features/web-push/reminder-clock.server";
 import { dateToYmd, ymdToUtcDate } from "#app/lib/date";
-import { requireId } from "#app/lib/id";
+import { createIdFrom, requireId } from "#app/lib/id";
 import { assertUnreachable, parseIntent, useSubmittingRowId } from "#app/lib/intent";
 import { invariant } from "#app/lib/invariant";
+import { planReminder, REMINDER_ERRORS } from "#app/lib/reminder";
 import { createActionToast, toastResult } from "#app/lib/toast";
 import { prisma } from "#app/server/db.server";
 import { logger } from "#app/server/logger.server";
@@ -27,11 +31,30 @@ import { redirectWithToast } from "#app/server/toast.server";
 
 import type { Route } from "./+types/admin.vazni-datumi";
 
-export async function loader({ context }: Route.LoaderArgs) {
-  context.get(adminUserContext);
-  const importantDates = await getAdminImportantDates();
+async function decidedReminderDays(id: string | null) {
+  if (!id) return [];
 
-  return { importantDates };
+  const decisions = await prisma.pushNotification.findMany({
+    where: { source: "importantDate", sourceId: id },
+    select: { eventDay: true },
+  });
+
+  return decisions.flatMap(({ eventDay }) => eventDay ?? []);
+}
+
+export async function loader({ context, url }: Route.LoaderArgs) {
+  context.get(adminUserContext);
+  const [importantDates, decidedDays] = await Promise.all([
+    getAdminImportantDates(),
+    decidedReminderDays(url.searchParams.get("edit")),
+  ]);
+
+  return {
+    importantDates,
+    decidedDays,
+    canSchedule: remindersEnabled(),
+    createId: crypto.randomUUID(),
+  };
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
@@ -56,7 +79,10 @@ export async function action({ request, context }: Route.ActionArgs) {
 async function handleDelete(formData: FormData, userId: string) {
   const id = requireId(formData.get("id"));
 
-  await prisma.importantDate.delete({ where: { id } });
+  await prisma.$transaction(async (tx) => {
+    await tx.importantDate.delete({ where: { id } });
+    await cancelNotifications(tx, { source: "importantDate", sourceId: id }, new Date());
+  });
 
   logger.info({ importantDateId: id, userId }, "important date deleted");
 
@@ -74,28 +100,55 @@ async function handleUpsert(
     return data({ result: submission.reply() }, { status: 400 });
   }
 
-  const { title, date, description, recursYearly } = submission.value;
+  const {
+    title,
+    date,
+    description,
+    recursYearly,
+    reminder,
+    reminderMessage = null,
+  } = submission.value;
   const dateValue = ymdToUtcDate(date);
 
   invariant(dateValue, "Schema guarantees a valid YMD date");
 
-  let importantDateId: string;
+  const existing =
+    intent === ImportantDateIntents.Update
+      ? await prisma.importantDate.findUniqueOrThrow({
+          where: { id: requireId(formData.get("id")) },
+        })
+      : null;
+  const now = new Date();
+  const plan = planReminder({
+    stored: existing && { ...existing, date: dateToYmd(existing.date) },
+    // Without reminder controls the form submits no choice, so the stored one stays.
+    submitted: reminder ? { reminder, reminderMessage } : null,
+    date,
+    recursYearly,
+    schedulingEnabled: remindersEnabled(),
+    decidedDays: await decidedReminderDays(existing?.id ?? null),
+    now,
+  });
 
-  if (intent === ImportantDateIntents.Update) {
-    const id = requireId(formData.get("id"));
-
-    await prisma.importantDate.update({
-      where: { id },
-      data: { title, date: dateValue, description, recursYearly },
-    });
-    importantDateId = id;
-  } else {
-    const created = await prisma.importantDate.create({
-      data: { title, date: dateValue, description, recursYearly },
-    });
-
-    importantDateId = created.id;
+  if (plan.kind !== "ok") {
+    return data(
+      { result: submission.reply({ fieldErrors: { reminder: [REMINDER_ERRORS[plan.kind]] } }) },
+      { status: 400 },
+    );
   }
+
+  const values = {
+    title,
+    date: dateValue,
+    description,
+    recursYearly,
+    reminder: plan.reminder,
+    reminderMessage: plan.reminderMessage,
+    nextReminderAt: plan.nextReminderAt,
+  };
+  const importantDateId = existing
+    ? await updateImportantDate(existing, values, plan.rescheduled, now)
+    : await createImportantDate(values, createIdFrom(formData));
 
   logger.info(
     { importantDateId, userId, intent, date: dateToYmd(dateValue), recursYearly },
@@ -116,6 +169,58 @@ async function handleUpsert(
           },
     ),
   );
+}
+
+type ImportantDateValues = Pick<
+  ImportantDate,
+  | "title"
+  | "date"
+  | "description"
+  | "recursYearly"
+  | "reminder"
+  | "reminderMessage"
+  | "nextReminderAt"
+>;
+
+async function updateImportantDate(
+  existing: ImportantDate,
+  values: ImportantDateValues,
+  rescheduled: boolean,
+  now: Date,
+): Promise<string> {
+  // Queued work carries the old text and schedule, so any change makes it obsolete.
+  const queuedWorkObsolete =
+    rescheduled ||
+    existing.title !== values.title ||
+    existing.reminderMessage !== values.reminderMessage;
+
+  await prisma.$transaction(async (tx) => {
+    await tx.importantDate.update({
+      where: { id: existing.id, updatedAt: existing.updatedAt },
+      data: values,
+    });
+
+    if (queuedWorkObsolete) {
+      await cancelNotifications(tx, { source: "importantDate", sourceId: existing.id }, now);
+    }
+  });
+
+  return existing.id;
+}
+
+async function createImportantDate(
+  values: ImportantDateValues,
+  id: string | undefined,
+): Promise<string> {
+  const created = id
+    ? await prisma.importantDate.upsert({
+        where: { id },
+        create: { id, ...values },
+        update: {},
+      })
+    : await prisma.importantDate.create({ data: values });
+
+  return created.id;
 }
 
 export default function AdminImportantDates({ actionData, loaderData }: Route.ComponentProps) {
@@ -181,6 +286,9 @@ export default function AdminImportantDates({ actionData, loaderData }: Route.Co
         }
       >
         <ImportantDateForm
+          canSchedule={loaderData.canSchedule}
+          decidedDays={loaderData.decidedDays}
+          createId={loaderData.createId}
           importantDate={editingImportantDate}
           lastResult={actionData && "result" in actionData ? actionData.result : null}
           submitting={submittingForm}

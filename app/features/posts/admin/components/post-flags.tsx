@@ -61,7 +61,7 @@ export function PostFlags({
 
       <p id={NOTIFY_HELP_ID} className="text-muted-foreground text-xs">
         {webPushEnabled
-          ? "Obavijest se šalje samo pri prvoj objavi."
+          ? "Obavijest se šalje samo pri prvoj objavi. Provjerite da li je već zakazan podsjetnik."
           : "Slanje obavijesti nije uključeno."}
       </p>
     </div>

@@ -304,6 +304,30 @@ test.describe("posts", () => {
     ).toBeVisible();
   });
 
+  test("new posts start checked and changing type preserves a deliberate opt-out", async ({
+    page,
+  }) => {
+    await loginAsAdmin(page);
+    const checkbox = page.getByRole("checkbox", { name: "Pošalji obavijest" });
+    const types = ["hutba", "smrtovnica", "sergija", "price", "obavijest"] as const;
+
+    for (const type of types) {
+      await page.goto(adminNewPostHref({ type }));
+      await expect(checkbox).toBeChecked();
+    }
+
+    await checkbox.uncheck();
+
+    for (const type of types) {
+      await page.getByLabel("Vrsta").selectOption(type);
+      await expect(checkbox).not.toBeChecked();
+    }
+
+    await page.getByRole("button", { name: "Sačuvaj" }).click();
+    await expect(page.getByText("Naslov je obavezan.")).toBeVisible();
+    await expect(checkbox).not.toBeChecked();
+  });
+
   test("admin can upload and remove a post image through admin flow", async ({ page }) => {
     const unique = Date.now();
     const title = `E2E objava sa slikom ${unique}`;
@@ -390,7 +414,7 @@ test.describe("posts", () => {
     await expect(page).toHaveURL(ADMIN_POST_PREVIEW_URL);
 
     await page.getByRole("button", { name: "Objavi", exact: true }).click();
-    const question = page.getByRole("alertdialog", { name: "Objaviti objavu?" });
+    const question = page.getByRole("alertdialog", { name: "Objaviti i poslati obavijest?" });
 
     await question.getByRole("button", { name: "Odustani" }).click();
     await expect(page.getByRole("main").getByText("Neobjavljeno")).toBeVisible();

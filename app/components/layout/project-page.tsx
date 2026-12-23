@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { ShowMore } from "#app/components/ui/show-more";
 import { PostRow, type PostRowData } from "#app/features/posts/components/post-row";
 import { postImageHref } from "#app/features/posts/post-routes";
@@ -11,13 +13,16 @@ const VISIBLE_NEWS = 3;
 export function ProjectPage({
   project,
   posts,
+  newsAction,
 }: {
   project: ProjectPageData;
   posts: Awaited<ReturnType<typeof getProjectPosts>>;
+  newsAction?: ReactNode;
 }) {
   return (
     <ProjectDetail
       project={project}
+      newsAction={newsAction}
       news={
         posts.news.length > 0 ? (
           <div className="border-border bg-card overflow-hidden rounded-2xl border shadow-sm">

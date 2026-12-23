@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { Maximize2, Pin } from "lucide-react";
 
 import { useLightbox } from "#app/components/media/media-lightbox";
@@ -43,6 +45,7 @@ type PostDetailArticleProps = {
   siteUrl?: string;
   showPinnedBadge?: boolean;
   showStructuredData?: boolean;
+  reminderOffer?: ReactNode;
 };
 
 export function PostDetailArticle({
@@ -50,6 +53,7 @@ export function PostDetailArticle({
   siteUrl,
   showPinnedBadge = false,
   showStructuredData = false,
+  reminderOffer,
 }: PostDetailArticleProps) {
   // `body` is stored already sanitised by `sanitizeRichText` at write
   // time, so the renderer trusts the value as-is.
@@ -80,7 +84,7 @@ export function PostDetailArticle({
           </time>
         </div>
 
-        <PostEvents events={post.events} />
+        <PostEvents events={post.events} reminderOffer={reminderOffer} />
 
         {media.length > 0 ? (
           <PostMediaCarousel

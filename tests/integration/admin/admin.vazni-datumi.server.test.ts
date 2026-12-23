@@ -1,13 +1,15 @@
 import { href } from "react-router";
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { processReminders } from "#app/features/web-push/reminders.server";
 import { dateToYmd, getTodayYmd, ymdToUtcDate } from "#app/lib/date";
 import {
   action as importantDatesAction,
   loader as importantDatesLoader,
 } from "#app/routes/admin.vazni-datumi";
 import { prisma } from "#app/server/db.server";
+import type * as EnvModule from "#app/server/env.server";
 
 import { createImportantDate } from "../../factories";
 import { expectData, payloadOf, statusOf } from "../../helpers/action-result";
@@ -15,10 +17,40 @@ import { createAdminSession, type AdminRouteContext } from "../../helpers/auth";
 import { withHoneypot } from "../../helpers/honeypot";
 import { callAction as runAction, callLoader as runLoader, testUrl } from "../../helpers/route";
 
+const environment = vi.hoisted(() => ({ overrides: {} }));
+
+vi.mock("#app/server/env.server", async (importOriginal) => {
+  const actual = await importOriginal<typeof EnvModule>();
+
+  return { ...actual, env: () => ({ ...actual.env(), ...environment.overrides }) };
+});
+
 const ENDPOINT = testUrl(href("/admin/vazni-datumi"));
 
 const callAction = (formData: FormData, context: AdminRouteContext) =>
   runAction(importantDatesAction, { url: ENDPOINT, formData, context });
+
+function callReminderAction(formData: FormData, context: AdminRouteContext) {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-17T10:00:00Z"));
+
+  return callAction(formData, context);
+}
+
+function updateForm(id: string, date: string, reminder?: string): FormData {
+  const formData = new FormData();
+
+  formData.set("intent", "update");
+  formData.set("id", id);
+  formData.set("title", "Iftar");
+  formData.set("date", date);
+
+  if (reminder) {
+    formData.set("reminder", reminder);
+  }
+
+  return withHoneypot(formData);
+}
 
 const callLoader = (context: AdminRouteContext) =>
   runLoader(importantDatesLoader, { url: ENDPOINT, context });
@@ -164,5 +196,113 @@ describe("admin important dates route", () => {
 
     expect(await prisma.importantDate.findUnique({ where: { id: victim.id } })).toBeNull();
     expect(await prisma.importantDate.findUnique({ where: { id: keeper.id } })).not.toBeNull();
+  });
+
+  describe("reminder schedule", () => {
+    const remindersOn = { WEB_PUSH_ENABLED: true, REMINDER_WAKE_SECRET: "x".repeat(32) };
+
+    afterEach(() => {
+      vi.useRealTimers();
+      environment.overrides = {};
+    });
+
+    it("does not promise a second send after a one-off reminder was processed", async () => {
+      environment.overrides = remindersOn;
+      const row = await prisma.importantDate.create({
+        data: {
+          title: "Iftar",
+          date: new Date("2026-12-20"),
+          reminder: "previous",
+          nextReminderAt: new Date("2026-12-19T17:00:00Z"),
+        },
+      });
+      const form = updateForm(row.id, "2026-12-20", "same");
+
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-19T17:05:00Z"));
+      await processReminders(new Date());
+      const result = await callAction(form, context);
+
+      expect(statusOf(result)).toBe(302);
+      const { importantDates } = expectData(await callLoader(context));
+
+      expect(await prisma.pushNotification.count()).toBe(1);
+      expect(importantDates[0]?.reminder).toBe("same");
+      expect(importantDates[0]?.nextReminderAt).toBeNull();
+    });
+
+    it("saves a date change while reminders are off, even if its old slot has passed", async () => {
+      environment.overrides = { WEB_PUSH_ENABLED: false };
+      const existing = await prisma.importantDate.create({
+        data: {
+          title: "Iftar",
+          date: new Date("2026-12-20T00:00:00Z"),
+          reminder: "previous",
+          nextReminderAt: new Date("2026-12-19T17:00:00Z"),
+        },
+      });
+
+      const result = await callReminderAction(updateForm(existing.id, "2026-12-10"), context);
+
+      expect(statusOf(result)).toBe(302);
+      expect(await prisma.importantDate.findUnique({ where: { id: existing.id } })).toMatchObject({
+        date: new Date("2026-12-10T00:00:00Z"),
+        reminder: "previous",
+        nextReminderAt: null,
+      });
+    });
+
+    it("corrects a past date that has a reminder without asking for a new slot", async () => {
+      environment.overrides = remindersOn;
+      const existing = await prisma.importantDate.create({
+        data: { title: "Iftar", date: new Date("2026-12-01T00:00:00Z"), reminder: "same" },
+      });
+
+      const result = await callReminderAction(
+        updateForm(existing.id, "2026-12-02", "same"),
+        context,
+      );
+
+      expect(statusOf(result)).toBe(302);
+      expect(await prisma.importantDate.findUnique({ where: { id: existing.id } })).toMatchObject({
+        date: new Date("2026-12-02T00:00:00Z"),
+        nextReminderAt: null,
+      });
+    });
+
+    it("rejects an upcoming date whose chosen reminder time has already passed", async () => {
+      environment.overrides = remindersOn;
+      const existing = await prisma.importantDate.create({
+        data: { title: "Iftar", date: new Date("2026-12-25T00:00:00Z") },
+      });
+
+      const result = await callReminderAction(
+        updateForm(existing.id, "2026-12-17", "same"),
+        context,
+      );
+
+      expect(statusOf(result)).toBe(400);
+      expect(payloadOf<ConformReply>(result).result.error.reminder).toEqual([
+        "Vrijeme podsjetnika je prošlo. Odaberite drugi termin.",
+      ]);
+    });
+
+    it("schedules the next Sarajevo slot for an upcoming date", async () => {
+      environment.overrides = remindersOn;
+      const existing = await prisma.importantDate.create({
+        data: { title: "Iftar", date: new Date("2026-12-25T00:00:00Z") },
+      });
+
+      const result = await callReminderAction(
+        updateForm(existing.id, "2026-12-20", "previous"),
+        context,
+      );
+
+      expect(statusOf(result)).toBe(302);
+      expect(await prisma.importantDate.findUnique({ where: { id: existing.id } })).toMatchObject({
+        reminder: "previous",
+        nextReminderAt: new Date("2026-12-19T17:00:00Z"),
+      });
+    });
   });
 });

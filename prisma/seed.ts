@@ -1,3 +1,4 @@
+import { syncReminderClock } from "../app/features/web-push/reminder-clock.server";
 import { prisma } from "../app/server/db.server";
 
 /**
@@ -49,6 +50,7 @@ async function seedAdmins() {
 }
 
 async function main() {
+  await syncReminderClock(new Date());
   await seedAdmins();
 }
 

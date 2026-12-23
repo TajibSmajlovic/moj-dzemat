@@ -37,6 +37,7 @@ import { getHomeProjectCards } from "#app/features/projects/public-projects.serv
 import { LatestAnswers } from "#app/features/qa/components/latest-answers";
 import { QaHomePreview } from "#app/features/qa/components/qa-home-preview";
 import { getPublicAnsweredQuestions, QA_HOME_PREVIEW_LIMIT } from "#app/features/qa/qa.server";
+import { NotificationOffer } from "#app/features/web-push/components/notification-offer";
 import { SITE_DESCRIPTION, SITE_NAME } from "#app/lib/branding";
 import { getTodayYmd, upcomingWindow } from "#app/lib/date";
 import { DZEMAT_LOCATION } from "#app/lib/maps";
@@ -83,6 +84,8 @@ export async function loader({ url }: Route.LoaderArgs) {
   const nextYear = upcomingWindow(todayYmd);
   const importantDatesPromise = getUpcomingImportantDates(nextYear);
   const upcomingPostsPromise = getUpcomingPosts(nextYear);
+  const selectedId = url.searchParams.get("datum");
+  const selectedDay = url.searchParams.get("dan");
   const communityInfoPromise = getPublicCommunityInfo();
   const projectsPromise = getHomeProjectCards();
   const guidesPromise = getPublicGuides();
@@ -112,6 +115,8 @@ export async function loader({ url }: Route.LoaderArgs) {
   const siteUrl = env().APP_URL;
 
   return {
+    selectedId,
+    selectedDay,
     todayYmd,
     featured,
     posts,
@@ -214,7 +219,13 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
 
         <ProjectsHomeSection projects={projects} />
 
-        <UpcomingHomeSection entries={upcoming} todayYmd={todayYmd} />
+        <UpcomingHomeSection
+          entries={upcoming}
+          todayYmd={todayYmd}
+          selectedId={loaderData.selectedId}
+          selectedDay={loaderData.selectedDay}
+          action={<NotificationOffer category="reminders" label="Podsjeti me" />}
+        />
 
         {guides.length > 0 ? (
           <GuidesHomeSection guides={guides} answers={<LatestAnswers questions={qaPreview} />} />

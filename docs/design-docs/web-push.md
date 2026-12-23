@@ -1,25 +1,57 @@
 # Web Push operations
 
-Moj Džemat uses anonymous browser Web Push subscriptions for newly published posts.
-Delivery runs inside the existing request-driven application process and does not require another Fly Machine, worker, cron job, Redis instance, static IP, or notification provider.
+Moj Džemat uses one anonymous subscription per browser for obituaries, news,
+event reminders and urgent messages. The app owns the schedule, SQLite queue,
+recipient selection and delivery. The optional Cloudflare timer only wakes
+the existing Fly Machine.
 
 ## Privacy and retention
 
 The server stores the push endpoint, browser public key, and authentication secret together in a standard Compact JWE encrypted with AES-256-GCM.
-Only a versioned SHA-256 endpoint hash is stored in clear text for idempotent synchronization and deletion.
-Application-managed browser storage keeps the last successfully synchronized endpoint hash, its synchronization time, and at most one hash awaiting cleanup, plus the prompt-display and dismissal state described below. The browser's Push API manages the subscription itself.
+The versioned SHA-256 endpoint hash supports synchronization and deletion. Four boolean choices are stored alongside it.
+Application-managed browser storage keeps the last successfully synchronized endpoint hash, its synchronization time, confirmed choices, and at most one hash awaiting cleanup, plus the prompt-display and dismissal state described below. The browser's Push API manages the subscription itself.
 The application does not record notification opens, clicks, engagement, or device fingerprints.
 Subscription data is removed when the visitor unsubscribes or the push service reports that it is invalid. Expired subscriptions are removed during request-driven maintenance.
 Terminal delivery rows become eligible for deletion 30 days after their last update. Request-driven maintenance removes them in batches, so quiet periods can extend retention beyond that cutoff.
-The permanent first-publication decision marker is retained so editing or republishing a post cannot send a second notification.
+Permanent decisions prevent repeat sends per post, banner, date occurrence or event reminder time.
+Message bodies are cleared when work ends.
 
 ## Visitor behavior
 
-The public post archive shows the notification controls whenever the browser and
-current application worker can support them. The homepage and public post detail
-pages may also show a compact prompt after the visitor interacts with the page
-and keeps it visible for 15 seconds. The prompt appears at most once per browser
-session, and dismissing it suppresses it for 30 days.
+`/obavijesti` is the only page with the notification controls. It explains every
+state, including a browser that cannot receive notifications. The footer of each
+public page links to it as **Postavke obavijesti**, unless sending is disabled
+and the browser has no subscription left to remove.
+
+| Choice                  | Sends                                                    | New visitor | Urgency |
+| ----------------------- | -------------------------------------------------------- | ----------- | ------- |
+| Smrtovnice              | Published obituaries                                     | On          | High    |
+| Novosti iz džemata      | Every other published post, including project news       | On          | Normal  |
+| Podsjetnici na događaje | Reminders of important dates and of event times in posts | Off         | Normal  |
+| Hitne poruke            | Alerts an editor sends with the announcement banner      | Off         | High    |
+
+High urgency lets the push service wake a phone that is saving its battery.
+
+A short offer beside related content leads to `/obavijesti` with that choice
+ticked: obituaries and news in the post archive, obituaries on an obituary,
+news on a project, and reminders beside the homepage events and beside an event
+time that still has a reminder ahead. Only a visitor who can receive that kind
+and does not yet sees the offer. On a new device the offered choice is ticked
+alone. On a subscribed one it is added to the existing choices. Nothing changes
+until the visitor saves.
+
+The homepage and public post pages may also show a compact prompt with a link
+to the settings, after the visitor interacts with the page and keeps it visible
+for 15 seconds. The prompt appears at most once per browser session, and
+closing it or following its link suppresses it for 30 days.
+
+Someone who subscribed to all posts before the choices existed keeps receiving
+all of them, as **Smrtovnice** and **Novosti iz džemata**. The active service
+worker advertises support for important dates and urgent messages in the
+version 1 handshake. Visitors can choose any combination before enabling.
+Editing refreshes the saved choices. Turning everything off unsubscribes. A routine
+refresh preserves choices and an opt-out cancels pending work immediately.
+Already accepted notifications cannot be recalled.
 
 Permission is requested only after the visitor explicitly chooses to enable
 notifications. Unsupported browsers and denied permission produce explanatory
@@ -27,8 +59,10 @@ states without affecting reading or navigation. On iPhone and iPad, the visitor
 must install and open the PWA from the home screen before Web Push can be enabled.
 
 An enabled subscription is synchronized with the server at most once per 24
-hours unless its endpoint changes or the visitor explicitly retries. A visitor
-can unsubscribe at any time. If server cleanup fails, the browser retains only
+hours unless its endpoint changes or the visitor opens settings, saves or retries.
+Editing starts after the server returns the current choices. If both the
+browser and server fail to unsubscribe, the card offers to retry the opt-out.
+If server cleanup fails, the browser retains only
 the endpoint hash required to retry cleanup on a later visit. When Web Push is
 disabled server-side, an existing local subscription is shown as paused and can
 still be removed.
@@ -51,7 +85,48 @@ openssl rand -base64 32 | tr '+/' '-_' | tr -d '='
 Store all key material as Fly secrets and never commit real values to the repository.
 The sender uses the existing `APP_URL` as its VAPID contact subject.
 
+## Optional reminder clock
+
+1. Leave Fly auto-stop and auto-start unchanged. Choose a unique Worker name and
+   set `APP_URL` in `ops/reminder-clock/wrangler.toml` to the canonical HTTPS
+   origin. Redirects fail closed. Keep the app and clock disabled until the
+   migration and service worker checks below are complete.
+2. Generate a dedicated high-entropy random secret with at least 32 characters.
+   Store the same `REMINDER_WAKE_SECRET` in Fly secrets and the Worker secret
+   store. Never pass it in a URL or commit it. With an authorized Cloudflare
+   account and Wrangler, run the following from `ops/reminder-clock` after
+   the application is configured.
+
+   ```sh
+   npx wrangler secret put REMINDER_WAKE_SECRET
+   npx wrangler deploy
+   ```
+
+3. The UTC trigger runs every five minutes during hours 07, 08, 16 and 17.
+   The Worker sends an empty authenticated POST to
+   `/resources/web-push/reminders` only from 09:00 through 09:55 and 18:00
+   through 18:55 Sarajevo time. The app uses its own clock. An empty 204
+   confirms a completed pass, even with no due work. A 503 indicates a failed
+   pass. Subsequent wakes and normal requests resume interrupted work.
+4. In an isolated deployment, leave the Machine asleep before both windows.
+   Check the Worker invocation history, the application's
+   `reminder window checked` log and `ReminderClock.lastWakeAt`. Investigate
+   a missing window, repeated 401s, unexpected queue delay or expired reminders.
+   Confirm one alert on a controlled device after duplicate wakes, none an hour
+   late and correct navigation from a closed and an open app. Include an
+   installed iPhone PWA. Monitor Fly usage because timed requests add runtime.
+5. To pause reminders, remove the Fly secret and restart the app. Startup
+   records the pause and cancels outstanding reminder deliveries. Merely
+   stopping the Worker leaves visitor-driven checks active. For rotation,
+   suspend the trigger, replace both secrets outside the windows and verify
+   a successful wake after resuming. To retire the timer, remove the Fly
+   secret and delete the dedicated Worker. Keep the VAPID pair unchanged.
+
 ## Initial rollout
+
+Use a disposable audience for the receipt tests. Before production migration,
+verify a restore point and a schema-compatible recovery build. Avoid publishing
+while sending is disabled because those publication decisions are permanent.
 
 1. Deploy the migration and application code with `WEB_PUSH_ENABLED=false`.
 2. Confirm the active `/sw.js` responds to the version 1 Web Push capability handshake.
@@ -70,15 +145,23 @@ Do not reduce the Machine to 256 MB without production-like measurement.
 Publication and Web Push delivery are separated by a durable database decision marker and delivery rows.
 A push-service failure never rolls back or delays a successful post publication.
 Normal public requests resume pending work at most once every 30 seconds per process, while a new publication bypasses that cooldown.
-Retries and maintenance depend on incoming application requests; there is no timer that wakes a suspended Machine. The retry delays below are earliest retry times, and unfinished notifications expire 24 hours after first publication.
-The publication transaction snapshots all currently active subscriptions into delivery rows with one SQLite `INSERT ... SELECT` statement.
+Publication and explicit banner alerts start delivery immediately. Scheduled
+wakes and ordinary visits resume due work. The retry delays below are earliest
+retry times. Posts expire 24 hours after first publication, banners an hour
+after activation and reminders an hour after the scheduled time. The sender
+checks consent, lease and source before delivery. The clock processes dates
+and post events in batches of 100 and schedules another pass if the two-second claim budget
+runs out between batches. A missed slot leaves an expired decision without
+a delivery or message body. Retries reuse stable topics
+and tags. A lost response can leave acceptance uncertain.
+The publication transaction snapshots unexpired subscriptions that selected the category into delivery rows with one SQLite `INSERT ... SELECT` statement.
 Each run has a 10-second work budget and sends at most 5 requests concurrently.
 Every outbound request has a 5-second timeout and is pinned to a DNS address that was verified as public while preserving the original TLS hostname.
 The sender uses only the response status and headers, then closes the response without retaining its body.
 The sender never follows redirects.
 
 Temporary network failures, timeouts, HTTP 408, HTTP 429, and server errors retry after approximately 1 minute, 5 minutes, 30 minutes, 2 hours, and 12 hours.
-A valid `Retry-After` response for HTTP 429 is honored without passing the 24-hour deadline.
+A valid `Retry-After` response for HTTP 429 is honored within the applicable deadline.
 HTTP 400 and HTTP 413 are permanent delivery failures.
 HTTP 401 and HTTP 403 stop the current batch because they usually indicate invalid VAPID configuration.
 HTTP 404 and HTTP 410 invalidate the subscription and cancel its other unfinished deliveries.
@@ -103,10 +186,17 @@ If a key is removed too early, affected subscriptions are treated as invalid and
 
 Only the first publication, including creating a post directly as published, can create a pending notification.
 Editing, unpublishing, deleting, or republishing cannot create another notification.
-The migration records every pre-existing post as skipped so legacy content cannot notify after republication.
+The migration preserves legacy skips, queued work and delivery leases.
+See [administration](../product-specs/administration.md#managed-content)
+for date and banner choices and [posts](../product-specs/posts.md#event-times)
+for reminders of event times.
 If Web Push is disabled or the checkbox was not selected at first publication, the permanent decision is recorded as skipped.
 
 ## Rollback and incidents
+
+Never roll the migrated database back to a post-only binary. Use a compatible
+build or a forward fix. Stop the clock and remove its Fly secret for a date
+incident. Missed slots during a recorded pause are skipped on resumption.
 
 Set `WEB_PUSH_ENABLED=false` to stop new subscriptions and outbound sending without removing the unsubscribe endpoint.
 Disabled mode still expires overdue work and removes delivery history in bounded batches.

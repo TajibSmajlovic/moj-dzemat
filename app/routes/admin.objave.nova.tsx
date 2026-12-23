@@ -22,6 +22,7 @@ import {
 } from "#app/features/posts/post-routes";
 import { isPostType, type PostTypeValue } from "#app/features/posts/post-type";
 import { getProjectOptions } from "#app/features/projects/admin/project-posts.server";
+import { remindersEnabled } from "#app/features/web-push/reminder-clock.server";
 import { isSubmittingIntent } from "#app/lib/intent";
 import { invariantResponse } from "#app/lib/invariant";
 import { ROBOTS_NOINDEX_NOFOLLOW, buildNoindexMeta } from "#app/lib/seo";
@@ -44,9 +45,11 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   const project = projects.find(({ id }) => id === searchParams.get(POST_PROJECT_PARAM));
 
   return {
+    createId: crypto.randomUUID(),
     type: isPostType(requestedType) ? requestedType : null,
     projectId: project?.id ?? null,
     projects,
+    canScheduleReminders: remindersEnabled(),
     templateContext: {
       // Loaded for every type: the editor may switch to `sergija` inside the form.
       bankDetails: publicBankAccount(info),
@@ -101,7 +104,7 @@ export default function AdminNewPost({ actionData, loaderData }: Route.Component
 
 function NewPostForm({
   type,
-  loaderData: { projectId, projects, templateContext },
+  loaderData: { createId, projectId, projects, canScheduleReminders, templateContext },
   lastResult,
 }: {
   type: PostTypeValue;
@@ -130,13 +133,14 @@ function NewPostForm({
 
       <AdminPanel>
         <PostForm
-          newPost={{ type, templateContext, projectId }}
+          newPost={{ createId, type, templateContext, projectId }}
           projects={projects}
           onTypeChange={setCurrentType}
           lastResult={lastResult}
           submitting={submitting}
           cancelTo={href("/admin/objave")}
           webPushEnabled={templateContext.webPushEnabled}
+          canScheduleReminders={canScheduleReminders}
         />
       </AdminPanel>
     </main>

@@ -18,6 +18,29 @@ export const postEventSelect = {
 
 type SelectedEvent = Prisma.PostEventGetPayload<{ select: typeof postEventSelect }>;
 
+/** What the post page shows: the event and whether a reminder is still ahead. */
+export const postEventViewSelect = {
+  ...postEventSelect,
+  nextReminderAt: true,
+} satisfies Prisma.PostEventSelect;
+
+type SelectedEventView = Prisma.PostEventGetPayload<{ select: typeof postEventViewSelect }>;
+
+/** What the post form edits: the event and its reminder. */
+export const adminPostEventSelect = {
+  ...postEventSelect,
+  reminder: true,
+} satisfies Prisma.PostEventSelect;
+
+type SelectedAdminEvent = Prisma.PostEventGetPayload<{ select: typeof adminPostEventSelect }>;
+export type AdminPostEvent = PostEvent & Pick<SelectedAdminEvent, "reminder">;
+
+export function toAdminPostEvents(rows: SelectedAdminEvent[]): AdminPostEvent[] {
+  return rows
+    .map(({ reminder, ...row }) => ({ ...toPostEvent(row), reminder }))
+    .sort(compareEvents);
+}
+
 /** The events of one post, in the order they take place. */
 export function toPostEvents(rows: SelectedEvent[]): PostEvent[] {
   return rows.map((row) => toPostEvent(row)).sort(compareEvents);
@@ -29,21 +52,25 @@ export function toPostEventViews({
   isPublic,
   siteUrl,
 }: {
-  post: { id: string; title: string; updatedAt: Date; events: SelectedEvent[] };
+  post: { id: string; title: string; updatedAt: Date; events: SelectedEventView[] };
   isPublic: boolean;
   siteUrl: string;
 }): PostEventView[] {
   const todayYmd = getTodayYmd();
 
-  return toPostEvents(post.events).map((event) => {
-    const past = event.day < todayYmd;
+  return post.events
+    .map(({ nextReminderAt, ...row }) => {
+      const event = toPostEvent(row);
+      const past = event.day < todayYmd;
 
-    return {
-      ...event,
-      past,
-      calendar: isPublic && !past ? eventCalendarLinks({ event, post, siteUrl }) : null,
-    };
-  });
+      return {
+        ...event,
+        past,
+        reminderAhead: nextReminderAt !== null,
+        calendar: isPublic && !past ? eventCalendarLinks({ event, post, siteUrl }) : null,
+      };
+    })
+    .sort(compareEvents);
 }
 
 export type UpcomingPost = {

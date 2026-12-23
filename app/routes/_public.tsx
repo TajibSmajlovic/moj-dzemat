@@ -7,6 +7,7 @@ import { getActiveAnnouncement } from "#app/features/announcements/site-announce
 import { getCurrentUser } from "#app/features/auth/auth.server";
 import { hasPublicGuides } from "#app/features/guides/guides.server";
 import { hasPublicProjects } from "#app/features/projects/public-projects.server";
+import { NotificationSettingsLink } from "#app/features/web-push/components/notification-settings-link";
 import { WebPushPrompt } from "#app/features/web-push/components/web-push-prompt";
 import { WebPushProvider } from "#app/features/web-push/web-push";
 import { useRootLoaderData } from "#app/lib/root-loader-data";
@@ -30,6 +31,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
   return {
     announcement,
+    expandBanner: announcement?.id === new URL(request.url).searchParams.get("obavijest"),
     navigation: { showProjects, hasGuides },
     cloudflareWebAnalyticsToken: environment.CLOUDFLARE_WEB_ANALYTICS_TOKEN,
     isAdminLoggedIn: currentUser !== null,
@@ -38,18 +40,22 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export default function PublicLayout({ loaderData }: Route.ComponentProps) {
   const rootData = useRootLoaderData();
+  // A full alert can be taller than the screen. Only the compact bar stays pinned.
+  const announcement = (
+    <AnnouncementBar
+      announcement={loaderData.announcement}
+      expanded={loaderData.expandBanner}
+      className="public-announcement-shell relative"
+    />
+  );
 
   return (
     <PublicViewTransitionProvider>
       <WebPushProvider config={rootData?.webPush ?? { enabled: false }}>
         <div className="public-shell bg-background text-foreground relative flex min-h-dvh flex-col">
+          {loaderData.expandBanner ? announcement : null}
           <SiteHeader
-            announcement={
-              <AnnouncementBar
-                announcement={loaderData.announcement}
-                className="public-announcement-shell relative"
-              />
-            }
+            announcement={loaderData.expandBanner ? null : announcement}
             navigation={loaderData.navigation}
             adminHref={loaderData.isAdminLoggedIn ? href("/admin") : href("/prijava")}
           />
@@ -60,7 +66,7 @@ export default function PublicLayout({ loaderData }: Route.ComponentProps) {
                 <Outlet />
               </div>
 
-              <SiteFooter />
+              <SiteFooter notificationSettings={<NotificationSettingsLink />} />
             </div>
           </PublicSectionViewTransition>
           <WebPushPrompt />

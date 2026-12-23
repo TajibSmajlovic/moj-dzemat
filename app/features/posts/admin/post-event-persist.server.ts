@@ -1,33 +1,34 @@
 import type { Prisma } from "#generated/prisma/client";
 
-import { planPostEvents } from "#app/features/posts/admin/post-event-plan";
+import { planPostEvents, type PostEventPlan } from "#app/features/posts/admin/post-event-plan";
 import { toStoredEventTime } from "#app/features/posts/post-event";
 import type { SubmittedPostEvent } from "#app/features/posts/post-event-schema";
-import { dateToYmd, getTodayYmd, ymdToUtcDate } from "#app/lib/date";
+import { remindersEnabled } from "#app/features/web-push/post-publication.server";
+import { dateToYmd, ymdToUtcDate } from "#app/lib/date";
 import { invariant } from "#app/lib/invariant";
 import { FormError } from "#app/server/form-error.server";
-
-const PAST_DAY_MESSAGE = "Datum je prošao. Provjerite godinu.";
 
 export async function savePostEvents(
   tx: Prisma.TransactionClient,
   postId: string,
   submitted: SubmittedPostEvent[],
+  now: Date,
 ) {
   const stored = await tx.postEvent.findMany({
     where: { postId },
-    select: { id: true, day: true },
+    select: { id: true, day: true, reminder: true, nextReminderAt: true },
   });
   const plan = planPostEvents({
-    stored: stored.map(({ id, day }) => ({ id, day: dateToYmd(day) })),
+    stored: stored.map(({ day, ...event }) => ({ ...event, day: dateToYmd(day) })),
     submitted,
-    todayYmd: getTodayYmd(),
+    schedulingEnabled: remindersEnabled(),
+    now,
   });
 
-  if (plan.kind === "past") {
-    throw new FormError(PAST_DAY_MESSAGE, {
+  if (plan.kind === "refused") {
+    throw new FormError(plan.refusals[0]?.message ?? "Provjerite termine.", {
       fieldErrors: Object.fromEntries(
-        plan.rows.map((row) => [`events[${row}].day`, [PAST_DAY_MESSAGE]]),
+        plan.refusals.map(({ row, field, message }) => [`events[${row}].${field}`, [message]]),
       ),
     });
   }
@@ -43,10 +44,12 @@ export async function savePostEvents(
   });
 }
 
-function eventData({ day, time, location }: Omit<SubmittedPostEvent, "id">) {
+type PlannedEvent = Extract<PostEventPlan, { kind: "ok" }>["create"][number];
+
+function eventData({ day, time, ...event }: PlannedEvent) {
   const date = ymdToUtcDate(day);
 
   invariant(date, "The form schema accepts only real calendar days");
 
-  return { day: date, location, ...toStoredEventTime(time) };
+  return { day: date, ...event, ...toStoredEventTime(time) };
 }

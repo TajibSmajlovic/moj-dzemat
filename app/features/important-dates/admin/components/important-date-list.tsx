@@ -1,6 +1,13 @@
 import { Link } from "react-router";
 
-import { CalendarClock, CalendarDays, CalendarOff, Pencil, RefreshCw } from "lucide-react";
+import {
+  BellRing,
+  CalendarClock,
+  CalendarDays,
+  CalendarOff,
+  Pencil,
+  RefreshCw,
+} from "lucide-react";
 
 import { AdminPanel } from "#app/components/admin/admin-panel";
 import { DeleteRecordButton } from "#app/components/admin/delete-record-button";
@@ -19,11 +26,13 @@ import { ImportantDateIntents } from "#app/features/important-dates/admin/import
 import { cn } from "#app/lib/cn";
 import {
   dateToYmd,
+  formatDateTimeLong,
   formatYmdDayMonth,
   formatYmdLong,
   getTodayYmd,
   ymdWithYear,
 } from "#app/lib/date";
+import type { ReminderTiming } from "#app/lib/reminder";
 
 export type ImportantDateRow = {
   id: string;
@@ -31,6 +40,10 @@ export type ImportantDateRow = {
   date: Date;
   description: string | null;
   recursYearly: boolean;
+  reminder: ReminderTiming;
+  reminderMessage: string | null;
+  /** The next scheduled send; `null` without a reminder or once no occurrence is left. */
+  nextReminderAt: Date | null;
   createdAt: Date;
 };
 
@@ -118,6 +131,13 @@ export function ImportantDateList({ importantDates, deletingId, getEditHref }: P
                   </TableCell>
                   <TableCell>
                     <ImportantDateStatusBadge status={status} />
+                    {importantDate.nextReminderAt ? (
+                      <p className="text-muted-foreground mt-1 flex items-center gap-1 text-xs">
+                        <BellRing className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span className="sr-only">Podsjetnik </span>
+                        {formatDateTimeLong(importantDate.nextReminderAt)}
+                      </p>
+                    ) : null}
                   </TableCell>
                   <TableCell>
                     <ImportantDateActions importantDate={importantDate} getEditHref={getEditHref} />
@@ -160,6 +180,7 @@ function ImportantDateMobileCard({
         </Badge>
         {importantDate.recursYearly ? <YearlyBadge /> : null}
         {status === "upcoming" ? null : <ImportantDateStatusBadge status={status} />}
+        <ReminderBadge nextReminderAt={importantDate.nextReminderAt} />
       </div>
 
       <Link
@@ -279,5 +300,18 @@ function ImportantDateActions({ importantDate, getEditHref, mobile = false }: Ac
         className={actionClassName}
       />
     </div>
+  );
+}
+
+function ReminderBadge({ nextReminderAt }: { nextReminderAt: Date | null }) {
+  if (!nextReminderAt) {
+    return null;
+  }
+
+  return (
+    <Badge className="bg-primary/10 text-primary">
+      <BellRing className="h-3.5 w-3.5" aria-hidden="true" />
+      Podsjetnik {formatDateTimeLong(nextReminderAt)}
+    </Badge>
   );
 }

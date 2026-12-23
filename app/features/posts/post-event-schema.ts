@@ -3,6 +3,7 @@ import { z } from "zod";
 import { EVENT_PRAYERS, type EventTime } from "#app/features/posts/post-event";
 import { isValidYmd } from "#app/lib/date";
 import { clockMinute, optionalText, requiredString } from "#app/lib/form-schema";
+import { ReminderTimingSchema } from "#app/lib/reminder";
 
 export const MAX_EVENT_LOCATION_LENGTH = 160;
 
@@ -28,12 +29,15 @@ export const PostEventSchema = z
       MAX_EVENT_LOCATION_LENGTH,
       `Mjesto može imati najviše ${MAX_EVENT_LOCATION_LENGTH} znakova.`,
     ),
+    // Absent when the form shows no reminder controls; the stored choice then stays.
+    reminder: ReminderTimingSchema.optional(),
   })
-  .transform(({ id, day, time, start, end, location }, context) => ({
+  .transform(({ id, day, time, start, end, location, reminder }, context) => ({
     id: id ?? null,
     day,
     time: eventTime({ time, start, end }, context),
     location,
+    reminder: reminder ?? null,
   }));
 
 export type SubmittedPostEvent = z.output<typeof PostEventSchema>;

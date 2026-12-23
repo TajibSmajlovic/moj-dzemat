@@ -4,6 +4,7 @@
     "app/features/pwa/pwa-config.ts",
     "app/features/pwa/recovery-cleanup.ts",
     "app/features/pwa/recovery-worker.ts",
+    "ops/reminder-clock/worker.ts",
     "app/features/pwa/service-worker.ts",
     "app/features/pwa/worker-routing.ts"
   ],

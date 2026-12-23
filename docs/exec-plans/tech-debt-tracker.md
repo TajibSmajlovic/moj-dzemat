@@ -163,6 +163,20 @@ verification while no other checkout runs one.
 runs. The first thing to try is starting fewer groups of `agent:verify` at once. Longer
 timeouts and retries would only hide it.
 
+## TD-011: Verify reminder delivery on a sleeping deployment
+
+**Status:** Open before enabling reminders.
+
+**Evidence and impact:** PR #206 covers scheduling and delivery with a
+simulated provider. A local run cannot prove a wake from sleep, notification
+display or tap navigation on an installed device.
+
+**Exit condition:** Follow the [reminder clock checks](../design-docs/web-push.md#optional-reminder-clock)
+on an isolated deployment. Record both Sarajevo windows without visitor
+traffic, duplicate and expired wakes, delivery under representative load,
+and opening a notification with the app open and closed, including an
+installed iPhone PWA. Use only controlled subscribers.
+
 ## Resolved items
 
 The following items are no longer active debt. TD-004 to TD-006 were verified

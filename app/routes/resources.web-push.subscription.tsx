@@ -1,3 +1,6 @@
+import { z } from "zod";
+
+import { preferenceSchema } from "#app/features/web-push/preferences";
 import {
   deletePushSubscription,
   parseBrowserSubscription,
@@ -27,34 +30,59 @@ export async function action({ request }: Route.ActionArgs) {
     });
   }
 
-  if (request.method === "PUT") {
-    if (!env().WEB_PUSH_ENABLED) {
-      return new Response("Web Push trenutno nije dostupan.", {
-        status: 503,
-        headers: RESPONSE_HEADERS,
+  switch (request.method) {
+    case "PUT": {
+      return subscribe(request);
+    }
+    case "DELETE": {
+      return unsubscribe(request);
+    }
+    default: {
+      return new Response("Metoda nije podržana.", {
+        status: 405,
+        headers: { ...RESPONSE_HEADERS, Allow: "PUT, DELETE" },
       });
     }
+  }
+}
 
-    const body = await readLimitedJson(request);
-    const subscription = parseBrowserSubscription(body);
-
-    await upsertPushSubscription(subscription);
-
-    return new Response(null, { status: 204, headers: RESPONSE_HEADERS });
+async function subscribe(request: Request): Promise<Response> {
+  if (!env().WEB_PUSH_ENABLED) {
+    return new Response("Web Push trenutno nije dostupan.", {
+      status: 503,
+      headers: RESPONSE_HEADERS,
+    });
   }
 
-  if (request.method === "DELETE") {
-    const body = await readLimitedJson(request);
-    const endpointHash =
-      body && typeof body === "object" ? (body as Record<string, unknown>).endpointHash : null;
+  const body = await readLimitedJson(request);
+  const subscription = parseBrowserSubscription(body);
+  const parsed = subscribeRequestSchema.safeParse(body);
 
-    await deletePushSubscription(endpointHash);
-
-    return new Response(null, { status: 204, headers: RESPONSE_HEADERS });
+  if (!parsed.success) {
+    return new Response(null, { status: 400, headers: RESPONSE_HEADERS });
   }
 
-  return new Response("Metoda nije podržana.", {
-    status: 405,
-    headers: { ...RESPONSE_HEADERS, Allow: "PUT, DELETE" },
-  });
+  const mode = parsed.data.preferences ?? (parsed.data.sync ? "sync" : "legacy");
+  const saved = await upsertPushSubscription(subscription, mode);
+
+  // Workers from before notification choices expect an empty reply.
+  return mode === "legacy"
+    ? new Response(null, { status: 204, headers: RESPONSE_HEADERS })
+    : Response.json(saved, { headers: RESPONSE_HEADERS });
+}
+
+// Only requests without either field use the old posts-only protocol.
+const subscribeRequestSchema = z.object({
+  preferences: preferenceSchema.optional(),
+  sync: z.literal(true).optional(),
+});
+
+async function unsubscribe(request: Request): Promise<Response> {
+  const body = await readLimitedJson(request);
+  const endpointHash =
+    body && typeof body === "object" ? (body as Record<string, unknown>).endpointHash : null;
+
+  await deletePushSubscription(endpointHash);
+
+  return new Response(null, { status: 204, headers: RESPONSE_HEADERS });
 }

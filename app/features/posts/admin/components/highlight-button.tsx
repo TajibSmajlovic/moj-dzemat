@@ -22,7 +22,7 @@ import type { HighlightKind } from "#app/features/posts/post-highlight";
 import { HighlightFormSchema } from "#app/features/posts/post-schema";
 import { presetEndDate } from "#app/lib/end-date";
 import { IntentInput } from "#app/lib/intent";
-import { hasSuccessToast } from "#app/lib/toast";
+import { parseActionToast } from "#app/lib/toast";
 
 const HIGHLIGHT = {
   featured: {
@@ -117,7 +117,7 @@ function HighlightForm({
       return parseWithZod(formData, { schema: HighlightFormSchema });
     },
   });
-  const saved = fetcher.state === "idle" && hasSuccessToast(fetcher.data);
+  const saved = fetcher.state === "idle" && parseActionToast(fetcher.data)?.ok;
 
   useEffect(() => {
     if (saved) onSaved();

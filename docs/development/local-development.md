@@ -6,6 +6,12 @@ configuration, database maintenance, dependency updates, and development-only ro
 
 ## Environment
 
+Date reminders require enabled Web Push and a dedicated `REMINDER_WAKE_SECRET`
+of at least 32 characters. Leave it blank for ordinary development. The isolated
+browser suite generates ephemeral keys. Run `npm run test:run -- web-push reminder`
+for local migration, scheduling, consent and delivery checks. See
+[Web Push operations](../design-docs/web-push.md) for release verification.
+
 The app reads runtime environment variables from
 [`app/server/env.server.ts`](../../app/server/env.server.ts). The template lives in
 [`.env.example`](../../.env.example). The džemat's name, tagline, parent

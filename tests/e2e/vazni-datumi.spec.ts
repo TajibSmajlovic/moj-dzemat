@@ -21,6 +21,26 @@ test.describe("admin / važni datumi", () => {
     });
   });
 
+  test("opens a reminder below the first four calendar entries", async ({ page }) => {
+    const day = getTodayYmd();
+    const ids = Array.from({ length: 5 }, () => crypto.randomUUID());
+
+    try {
+      await prisma.importantDate.createMany({
+        data: ids.map((id, index) => ({ id, title: "Podsjetnik " + index, date: new Date(day) })),
+      });
+      await page.goto("/?datum=" + ids[4] + "&dan=" + day + "#vazan-datum");
+      const selected = page.locator("#vazan-datum");
+
+      await expect(selected).toContainText("Podsjetnik 4");
+      await expect(selected).toBeVisible();
+      await page.goto("/?datum=" + ids[4] + "&dan=2000-01-01");
+      await expect(selected).toHaveCount(0);
+    } finally {
+      await prisma.importantDate.deleteMany({ where: { id: { in: ids } } });
+    }
+  });
+
   test("create + edit + delete keeps a yearly date in sync with the home page", async ({
     page,
   }) => {
@@ -37,6 +57,12 @@ test.describe("admin / važni datumi", () => {
     await sheet.getByLabel("Naslov").fill(title);
     await sheet.getByLabel("Datum").fill(YEAR_END_DATE);
     await sheet.getByLabel("Ponavlja se svake godine").click();
+    const reminder = sheet.getByRole("combobox", { name: "Kada poslati" });
+
+    await expect(reminder).toHaveValue("none");
+    await reminder.selectOption("previous");
+    await expect(sheet.getByText(/po sarajevskom vremenu/)).toContainText("18:00");
+    await sheet.getByLabel("Poruka podsjetnika").fill("Okupljanje u 10 sati.");
     await sheet.getByLabel("Opis (nije obavezno)").fill("E2E opis za važan datum.");
     await sheet.getByRole("button", { name: "Sačuvaj" }).click();
 
@@ -61,6 +87,7 @@ test.describe("admin / važni datumi", () => {
 
     await expect(editSheet).toBeVisible();
     await expect(editSheet.getByLabel("Ponavlja se svake godine")).toBeChecked();
+    await expect(editSheet.getByLabel("Poruka podsjetnika")).toHaveValue("Okupljanje u 10 sati.");
 
     await editSheet.getByLabel("Naslov").fill(editedTitle);
     await editSheet.getByRole("button", { name: "Spremi izmjene" }).click();
