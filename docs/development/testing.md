@@ -188,6 +188,8 @@ earn its place.
   shows, such as its heading. Text that both pages share can match the old page.
 - Measure only what has stopped moving. Buttons animate their size, so a page that
   ends up too wide still fits for a moment. `expectNoHorizontalOverflow` waits for that.
+- Do not count on other sites. Both suites hide them from the browser, so Google Maps
+  and YouTube never load. Give a test that needs one a stand-in with `page.route`.
 
 Playwright fails the E2E and PWA suites if a test passes only on retry, both
 locally and in CI. Local runs default to zero retries, and CI retries each failed
