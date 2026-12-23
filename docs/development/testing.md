@@ -151,7 +151,7 @@ Before your first e2e run, install the Playwright browser once:
 npx playwright install chromium
 ```
 
-On Linux CI or bare Linux machines you may need:
+On a bare Linux machine you may need:
 
 ```bash
 npx playwright install --with-deps chromium
