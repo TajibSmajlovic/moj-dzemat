@@ -137,29 +137,31 @@ and run `npm run agent:verify`.
 
 ## TD-010: The browser sometimes stops for seconds during full verification
 
-**Status:** Open. The cause is unknown.
+**Status:** Accepted, reviewed on 2026-12-23. The likely cause is outside this
+repository.
 
 **Evidence and impact:** On 2026-12-22, at least 6 of 69 local `agent:verify` runs
-failed because a page stopped responding for 5 to 31 seconds:
+failed because a page stopped responding for 5 to 31 seconds. It stopped after a click
+on "Odjava" in `tests/e2e/auth.spec.ts`, on `/vodic` in `npm run agent:smoke`, and in
+`tests/e2e/announcements.spec.ts`. The same tests pass when repeated, so each failure
+costs one more run. None of the nine failed CI runs that day had this cause.
 
-- `tests/e2e/auth.spec.ts`, after a click on "Odjava" (three runs).
-- `npm run agent:smoke`, while opening `/vodic` (two runs).
-- `tests/e2e/announcements.spec.ts` (one run).
+Chromium draws some parts of a page on threads with the lowest priority. The likely
+cause is that macOS leaves those threads without processor time while a full
+verification keeps the cores busy, and the page waits for them. During an 18-second stop
+in smoke, the server still answered health checks, and three of the browser's
+lowest-priority threads were ready to run but had used no processor time. A plain text
+page without this app also stopped once for 5 seconds on a busy computer. This is not
+fully proven, because a separate test program with the same priority never waited longer
+than half a second during that run.
 
-The same tests passed when repeated, once 25 times in a row under load. None of the
-nine failed CI runs that day had this cause. The leaked-password service is ruled out.
-Each failure costs another full run.
+To recognize it, open the trace. Requests wait without a response and nothing else
+happens for several seconds. Run the failed test alone. If it passes, repeat the full
+verification while no other checkout runs one.
 
-Those runs kept no trace. Since 2026-12-23 failed browser and smoke tests keep one.
-The first trace, from the "Odjava" test that day, shows that the click worked. The
-browser then requested `POST /odjava.data` and the `odjava` script, and neither got a
-response in the 21 seconds before the test timed out. Another checkout was running
-its own full verification at the time. The trace cannot show whether the requests
-reached the server, because the E2E server keeps no request log.
-
-**Exit condition:** Find out whether the waiting requests reach the server, for
-example from a request log kept with the failed run. Then reproduce the wait and fix
-its cause. Raising a timeout or adding a retry does not resolve this item.
+**Exit condition:** Review this if it fails CI or fails more than about one in ten local
+runs. The first thing to try is starting fewer groups of `agent:verify` at once. Longer
+timeouts and retries would only hide it.
 
 ## Resolved items
 
