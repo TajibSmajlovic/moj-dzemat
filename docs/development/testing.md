@@ -186,6 +186,8 @@ earn its place.
   the page responds to clicks. ESLint rejects Playwright's own `test` in specs.
 - After a click that opens another page, wait for something that only the new page
   shows, such as its heading. Text that both pages share can match the old page.
+- Measure only what has stopped moving. Buttons animate their size, so a page that
+  ends up too wide still fits for a moment. `expectNoHorizontalOverflow` waits for that.
 
 Playwright fails the E2E and PWA suites if a test passes only on retry, both
 locally and in CI. Local runs default to zero retries, and CI retries each failed
