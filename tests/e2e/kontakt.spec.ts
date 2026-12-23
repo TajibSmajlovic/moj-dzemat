@@ -1,18 +1,11 @@
 import { href } from "react-router";
 
-import { expect, type BrowserContext, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import { DZEMAT_LOCATION } from "../../app/lib/maps";
 import { removeContacts } from "./fixtures/seed-guides";
 import { loginAsAdmin } from "./utils/admin";
 import { test } from "./utils/test";
-
-async function omitExternalMap(context: BrowserContext) {
-  // The saved contact data must not depend on Google Maps finishing a network request.
-  await context.route("https://www.google.com/maps?**", (route) =>
-    route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Test map</title>" }),
-  );
-}
 
 test.describe("kontakt", () => {
   test.afterEach(async ({ page }) => {
@@ -41,7 +34,6 @@ test.describe("kontakt", () => {
     browser,
     baseURL,
   }) => {
-    await omitExternalMap(page.context());
     await loginAsAdmin(page);
 
     await page.goto(href("/admin/kontakt"));
@@ -88,7 +80,6 @@ test.describe("kontakt", () => {
       });
 
       try {
-        await omitExternalMap(context);
         const reader = await context.newPage();
 
         await reader.goto(href("/kontakt"));

@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -106,35 +106,45 @@ test("loads stories under an existing app worker without changing app preference
 
   const failures: string[] = [];
   const forbidden: string[] = [];
+  const queue = Object.values(catalogue.entries).filter(({ type }) => type === "story");
 
-  page.on("pageerror", (error) => {
-    failures.push(error.message);
-  });
-  page.on("console", (message) => {
-    if (message.type() === "error") failures.push(message.text());
-  });
-  await page.route("**/*", async (route) => {
-    const url = new URL(route.request().url());
+  const openStories = async (storyPage: Page) => {
+    storyPage.on("pageerror", (error) => {
+      failures.push(error.message);
+    });
+    storyPage.on("console", (message) => {
+      if (message.type() === "error") failures.push(message.text());
+    });
+    await storyPage.route("**/*", async (route) => {
+      const url = new URL(route.request().url());
 
-    if (url.origin !== origin || !url.pathname.startsWith("/storybook/")) {
-      forbidden.push(url.origin === origin ? url.pathname : url.origin);
-      await route.abort();
+      if (url.origin !== origin || !url.pathname.startsWith("/storybook/")) {
+        forbidden.push(url.origin === origin ? url.pathname : url.origin);
+        await route.abort();
 
-      return;
+        return;
+      }
+
+      await route.continue();
+    });
+
+    for (let story = queue.shift(); story; story = queue.shift()) {
+      await storyPage.setViewportSize(
+        story.id === "layout--mobile-header"
+          ? { width: 390, height: 844 }
+          : { width: 1280, height: 900 },
+      );
+      await storyPage.goto(`/storybook/iframe.html?id=${story.id}&viewMode=story`);
+      await expect(storyPage.locator("html")).toHaveAttribute("data-story-ready", story.id);
+      await expect(storyPage.locator(".sb-errordisplay")).not.toBeVisible();
     }
+  };
 
-    await route.continue();
-  });
-
-  for (const { id, type } of Object.values(catalogue.entries)) {
-    if (type !== "story") continue;
-    await page.setViewportSize(
-      id === "layout--mobile-header" ? { width: 390, height: 844 } : { width: 1280, height: 900 },
-    );
-    await page.goto(`/storybook/iframe.html?id=${id}&viewMode=story`);
-    await expect(page.locator("html")).toHaveAttribute("data-story-ready", id);
-    await expect(page.locator(".sb-errordisplay")).not.toBeVisible();
-  }
+  // A story mostly waits for its own animations, so four pages at once finish much sooner.
+  await Promise.all([
+    openStories(page),
+    ...Array.from({ length: 3 }, async () => openStories(await context.newPage())),
+  ]);
 
   await page.goto("/storybook/iframe.html?id=public-questions--answers&viewMode=story");
   await expect(page.locator("html")).toHaveAttribute(

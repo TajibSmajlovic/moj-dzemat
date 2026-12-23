@@ -151,7 +151,7 @@ Before your first e2e run, install the Playwright browser once:
 npx playwright install chromium
 ```
 
-On Linux CI or bare Linux machines you may need:
+On a bare Linux machine you may need:
 
 ```bash
 npx playwright install --with-deps chromium
@@ -186,6 +186,10 @@ earn its place.
   the page responds to clicks. ESLint rejects Playwright's own `test` in specs.
 - After a click that opens another page, wait for something that only the new page
   shows, such as its heading. Text that both pages share can match the old page.
+- Measure only what has stopped moving. Buttons animate their size, so a page that
+  ends up too wide still fits for a moment. `expectNoHorizontalOverflow` waits for that.
+- Do not count on other sites. Both suites hide them from the browser, so Google Maps
+  and YouTube never load. Give a test that needs one a stand-in with `page.route`.
 
 Playwright fails the E2E and PWA suites if a test passes only on retry, both
 locally and in CI. Local runs default to zero retries, and CI retries each failed

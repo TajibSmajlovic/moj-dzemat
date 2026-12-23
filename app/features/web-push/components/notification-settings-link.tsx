@@ -12,7 +12,7 @@ export function NotificationSettingsLink() {
   if (state === "hidden") return null;
 
   return (
-    <Button asChild variant="link" className="min-h-11 px-0">
+    <Button asChild variant="link" className="h-auto min-h-11 max-w-full px-0 whitespace-normal">
       <PublicTransitionLink to={notificationSettingsHref()} state={{ fromList: true }}>
         <Bell className="size-4" aria-hidden="true" />
         Postavke obavijesti

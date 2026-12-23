@@ -7,3 +7,8 @@ export function requiredEnvironment(name: string): string {
 
   return value;
 }
+
+/** Hides every other site from the browser, so a change or outage at Google cannot fail a test. */
+export const LOCAL_ONLY_BROWSER = {
+  args: ["--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"],
+};
