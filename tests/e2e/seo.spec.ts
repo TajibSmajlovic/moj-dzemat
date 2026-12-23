@@ -116,12 +116,15 @@ test.describe("seo", () => {
       name: SITE_NAME,
       url: APP_ORIGIN,
       description: SITE_DESCRIPTION,
-      address,
       location: {
         "@id": `${APP_ORIGIN}/#place`,
       },
-      sameAs: SOCIAL_LINKS.length > 0 ? SOCIAL_LINKS.map((link) => link.href) : undefined,
     });
+    // A džemat without a map or social links must leave these keys out.
+    expect(organization?.address).toEqual(address);
+    expect(organization?.sameAs).toEqual(
+      SOCIAL_LINKS.length > 0 ? SOCIAL_LINKS.map((link) => link.href) : undefined,
+    );
     expect(parentOrganizationChain(organization)).toEqual(
       dzemat.organizations.map(({ name, url }) => ({ "@type": "Organization", name, url })),
     );
@@ -130,12 +133,12 @@ test.describe("seo", () => {
       name: SITE_NAME,
       url: APP_ORIGIN,
       description: SITE_DESCRIPTION,
-      address,
       publicAccess: true,
       parentOrganization: {
         "@id": `${APP_ORIGIN}/#organization`,
       },
     });
+    expect(mosque?.address).toEqual(address);
   });
 
   test("filtered homepage canonicalizes back to the main listing", async ({ page }) => {

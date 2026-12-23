@@ -30,6 +30,12 @@ npm run build
 For an agent-driven change, use `npm run agent:verify` as the authoritative final
 command. It includes the browser suites and a production build.
 
+CI also runs the unit, integration, and E2E suites with the
+[minimal džemat config](../../tests/fixtures/minimal-dzemat.config.ts), because a
+[fork](../deploy-your-dzemat.md) deploys only after its own CI passes. Read the
+name, map, and social links from `app/lib/` in tests instead of assuming this
+repository's džemat.
+
 ## Static checks and Git hooks
 
 - Pre-commit runs `npm run check:staged`: ESLint and Prettier inspect staged file
