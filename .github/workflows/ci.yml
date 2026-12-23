@@ -133,3 +133,40 @@ jobs:
             playwright-pwa-report
             test-results/pwa
           retention-days: 7
+
+  fork:
+    name: Unit · Integration · e2e with a fork config
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - run: cp .env.example .env
+
+      # A fork deploys only after its own CI passes, so the tests must not
+      # depend on the map, social links or name of this repository's džemat.
+      - run: cp tests/fixtures/minimal-dzemat.config.ts app/dzemat.config.ts
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm install --global npm@11.18.0
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:run
+      - run: npm run test:e2e
+        env:
+          CI: "true"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-fork-artifacts
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7

@@ -1,20 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { dzematConfig } from "#app/dzemat.config";
-import { describeDzematConfigProblems, type DzematConfig } from "#app/lib/dzemat-config";
+import { describeDzematConfigProblems } from "#app/lib/dzemat-config";
 
-const validConfig = {
-  name: "Primjer",
-  tagline: "Islamska zajednica u Bosni i Hercegovini",
-  logoAlt: "Logo Islamske zajednice",
-  organizations: [
-    {
-      name: "Medžlis Islamske zajednice Primjer",
-      nameGenitive: "Medžlisa Islamske zajednice Primjer",
-    },
-  ],
-  socialLinks: {},
-} satisfies DzematConfig;
+import { dzematConfig as minimalConfig } from "../fixtures/minimal-dzemat.config";
 
 describe("džemat config", () => {
   it("accepts the shipped config", () => {
@@ -22,14 +11,14 @@ describe("džemat config", () => {
   });
 
   it("accepts a minimal config without optional location, links, or URLs", () => {
-    expect(describeDzematConfigProblems(validConfig)).toBeNull();
+    expect(describeDzematConfigProblems(minimalConfig)).toBeNull();
   });
 
   it("names each invalid field so a fork can fix it", () => {
     const problems = describeDzematConfigProblems({
-      ...validConfig,
+      ...minimalConfig,
       name: " Primjer",
-      organizations: [{ ...validConfig.organizations[0], url: "medzlis.ba" }],
+      organizations: [{ ...minimalConfig.organizations[0], url: "medzlis.ba" }],
       location: { address: "" },
       socialLinks: { facebook: "javascript:alert(1)" },
     });
@@ -42,7 +31,7 @@ describe("džemat config", () => {
 
   it("requires at least one organization and rejects unknown keys", () => {
     const problems = describeDzematConfigProblems({
-      ...validConfig,
+      ...minimalConfig,
       organizations: [],
       youtube: "https://www.youtube.com/@primjer",
     });
