@@ -197,19 +197,17 @@ export const VideoRows: StoryObj = {
     const canvas = within(canvasElement);
     const add = canvas.getByRole("button", { name: "Dodaj video" });
 
-    await userEvent.type(
-      canvas.getByRole("textbox", { name: "YouTube link 1" }),
-      "https://youtu.be/first-video",
-    );
+    // Editors paste links, and typing them here redraws the whole form for every character.
+    await userEvent.click(canvas.getByRole("textbox", { name: "YouTube link 1" }));
+    await userEvent.paste("https://youtu.be/first-video");
     await userEvent.click(add);
-    await userEvent.type(
-      canvas.getByRole("textbox", { name: "YouTube link 2" }),
-      "https://youtu.be/secondvideo",
-    );
+    await userEvent.click(canvas.getByRole("textbox", { name: "YouTube link 2" }));
+    await userEvent.paste("https://youtu.be/secondvideo");
     await userEvent.click(add);
     const third = canvas.getByRole("textbox", { name: "YouTube link 3" });
 
-    await userEvent.type(third, "https://youtu.be/third-video");
+    await userEvent.click(third);
+    await userEvent.paste("https://youtu.be/third-video");
     await userEvent.click(canvas.getByRole("button", { name: "Ukloni video 2" }));
     const remaining = canvas.getByRole("textbox", { name: "YouTube link 2" });
 
