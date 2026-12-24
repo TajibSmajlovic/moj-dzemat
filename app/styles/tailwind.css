@@ -328,13 +328,31 @@
       radial-gradient(circle at bottom left, hsl(var(--emerald-glow) / 0.18), transparent 12rem),
       hsl(var(--featured-background));
   }
+  :root {
+    --mobile-nav-bottom: calc(0.375rem + env(safe-area-inset-bottom));
+  }
+  /* Keeps the page out of the notch when the phone is turned on its side. */
+  html {
+    padding-right: env(safe-area-inset-right);
+    padding-left: env(safe-area-inset-left);
+  }
   .public-shell {
-    --public-bar: calc(4.5rem + env(safe-area-inset-bottom));
+    --public-bar: calc(4.125rem + var(--mobile-nav-bottom));
     padding-bottom: var(--public-bar);
+  }
+  .admin-shell {
+    padding-bottom: env(safe-area-inset-bottom);
   }
   .public-mobile-nav {
     display: grid;
+    inset: auto calc(0.375rem + env(safe-area-inset-right)) var(--mobile-nav-bottom)
+      calc(0.375rem + env(safe-area-inset-left));
+    max-width: 36rem;
     min-height: 3.625rem;
+    padding: 0.25rem;
+    border-width: 1px;
+    border-radius: 9999px;
+    box-shadow: var(--shadow-md);
   }
   body:has([role="dialog"][data-state="open"]) .public-mobile-nav {
     display: none;
@@ -355,7 +373,7 @@
   }
   @media (width >= 64rem) {
     .public-shell {
-      --public-bar: 0px;
+      --public-bar: env(safe-area-inset-bottom);
     }
   }
   @media (width < 40rem), (width < 64rem) and (height < 54rem) {

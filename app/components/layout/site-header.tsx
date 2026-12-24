@@ -66,7 +66,7 @@ function Navigation({ mobile = false, content }: { mobile?: boolean; content: Na
       className={
         mobile
           ? cn(
-              "public-mobile-nav bg-card border-border/70 @container fixed inset-x-1.5 bottom-[calc(0.375rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-xl gap-0.5 rounded-full border p-1 shadow-md lg:hidden",
+              "public-mobile-nav bg-card border-border/70 @container fixed z-40 mx-auto gap-0.5 lg:hidden",
               content.showProjects ? "grid-cols-10" : "grid-cols-4",
             )
           : "border-border/70 bg-card/75 hidden items-center gap-1 rounded-full border p-1 shadow-sm lg:flex"

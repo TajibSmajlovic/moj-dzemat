@@ -55,7 +55,7 @@ export function WebPushPromptView({ onDismiss }: { onDismiss: () => void }) {
   return (
     <aside
       aria-labelledby="web-push-prompt-title"
-      className="border-border bg-card fixed right-3 bottom-[calc(var(--public-bar,0px)+max(0.75rem,env(safe-area-inset-bottom)))] left-3 z-40 rounded-2xl border p-4 shadow-lg sm:right-auto sm:left-4 sm:w-[23rem]"
+      className="border-border bg-card fixed right-[calc(0.75rem+env(safe-area-inset-right))] bottom-[calc(var(--public-bar,env(safe-area-inset-bottom))+0.75rem)] left-[calc(0.75rem+env(safe-area-inset-left))] z-40 rounded-2xl border p-4 shadow-lg sm:right-auto sm:left-[calc(1rem+env(safe-area-inset-left))] sm:w-[23rem]"
     >
       <h2
         id="web-push-prompt-title"

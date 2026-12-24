@@ -770,7 +770,7 @@ function PostFormActions({
     draft.notify.value;
 
   return (
-    <FormActions className="gap-1.5 px-2 py-2 sm:px-4 sm:py-3">
+    <FormActions className="gap-1.5 px-2 pt-2 sm:px-4 sm:pt-3">
       <p
         id="post-submit-note"
         role="status"
