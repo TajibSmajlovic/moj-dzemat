@@ -80,7 +80,7 @@ export function MoveButtons({ name, index, count, exchange }: MoveButtonsProps) 
         <ArrowUp className="h-4 w-4" aria-hidden="true" />
       </MoveButton>
       <MoveButton
-        label={`Pomjeri "${name}" dole`}
+        label={`Pomjeri "${name}" dolje`}
         onMove={index < count - 1 ? () => exchange(index) : null}
       >
         <ArrowDown className="h-4 w-4" aria-hidden="true" />

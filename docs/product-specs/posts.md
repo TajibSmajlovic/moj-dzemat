@@ -146,7 +146,7 @@ and a sergija also shows the project's current ways to help. The rules live in
   adds `-2`, `-3`, and so on; an address the editor typed is never changed and
   a conflict is reported on the field.
 - The save button names its consequence: "Objavi" when the post goes live,
-  "Sačuvaj" for a draft, and "Spremi izmjene" when editing. A line beside the
+  "Sačuvaj" for a draft, and "Sačuvaj izmjene" when editing. A line beside the
   button says whether subscribers are notified now, once the draft is
   published, or not at all.
 - Photos are added from the picker, by dropping, or by pasting an image. New

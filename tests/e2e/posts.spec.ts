@@ -125,7 +125,7 @@ test.describe("posts", () => {
     const pinnedFor = page.getByLabel("Koliko dugo je na vrhu");
 
     const save = async () => {
-      await page.getByRole("button", { name: "Spremi izmjene" }).click();
+      await page.getByRole("button", { name: "Sačuvaj izmjene" }).click();
       await expect(page).toHaveURL(postHref(slug));
     };
 
@@ -188,7 +188,7 @@ test.describe("posts", () => {
     await page.getByRole("checkbox", { name: "Objavi odmah" }).uncheck();
     await page.getByRole("checkbox", { name: "Objavi odmah" }).check();
     await expect(page.getByText("petak, 31. januar 2031.")).toBeVisible();
-    await page.getByRole("button", { name: "Spremi izmjene" }).click();
+    await page.getByRole("button", { name: "Sačuvaj izmjene" }).click();
     await expect(page).toHaveURL(postHref(where.slug));
 
     expect(await prisma.post.findUniqueOrThrow({ where })).toMatchObject({
@@ -222,7 +222,7 @@ test.describe("posts", () => {
 
     // Any later edit makes React write its own values back into the fields.
     await page.getByRole("button", { name: "Dodaj video" }).click();
-    await page.getByRole("button", { name: "Spremi izmjene" }).click();
+    await page.getByRole("button", { name: "Sačuvaj izmjene" }).click();
     await expect(page).toHaveURL(postHref("nova-adresa"));
 
     expect(
@@ -452,7 +452,7 @@ test.describe("posts", () => {
       body: "Ažurirani E2E sadržaj objave.",
     });
 
-    await page.getByRole("button", { name: "Spremi izmjene" }).click();
+    await page.getByRole("button", { name: "Sačuvaj izmjene" }).click();
 
     await expect(page).toHaveURL(new RegExp(`${postHref(updatedSlug)}$`));
     await expect(page.getByRole("heading", { name: updatedTitle })).toBeVisible();

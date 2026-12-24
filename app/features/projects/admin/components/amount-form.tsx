@@ -171,7 +171,7 @@ export function AmountForm({ projectId, current, lastResult, stale, submitting, 
           Odustani
         </Button>
         <Button type="submit" className="min-h-11" disabled={submitting}>
-          {submitting ? "Spremanje…" : "Potvrdi stanje"}
+          {submitting ? "Čuvanje…" : "Potvrdi stanje"}
         </Button>
       </FormActions>
     </EditorForm>

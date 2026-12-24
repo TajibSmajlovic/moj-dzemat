@@ -99,7 +99,7 @@ export function AnnouncementForm({
           Odustani
         </Button>
         <Button type="submit" disabled={submitting}>
-          {submitting ? "Spremanje…" : announcement ? "Spremi izmjene" : "Sačuvaj"}
+          {submitting ? "Čuvanje…" : announcement ? "Sačuvaj izmjene" : "Sačuvaj"}
         </Button>
       </FormActions>
     </EditorForm>

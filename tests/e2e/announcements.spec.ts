@@ -99,7 +99,7 @@ test.describe("admin / obavijesna traka", () => {
     await expect(
       activation.getByRole("checkbox", { name: "Pošalji obavijest pretplatnicima" }),
     ).not.toBeChecked();
-    await activation.getByRole("button", { name: "Spremi izmjene" }).click();
+    await activation.getByRole("button", { name: "Sačuvaj izmjene" }).click();
     await expect(activation).toBeHidden();
 
     await expect(seedRow.getByText("Aktivna", { exact: true })).toBeVisible();
@@ -111,7 +111,7 @@ test.describe("admin / obavijesna traka", () => {
     await expect(activation).toBeHidden();
     await seedRow.getByRole("button", { name: "Aktiviraj" }).click();
     await activation.getByRole("checkbox", { name: "Pošalji obavijest pretplatnicima" }).check();
-    await activation.getByRole("button", { name: "Spremi izmjene" }).click();
+    await activation.getByRole("button", { name: "Sačuvaj izmjene" }).click();
     await expect(activation).toBeHidden();
     await expect(newRow.getByText("Neaktivna")).toBeVisible();
 

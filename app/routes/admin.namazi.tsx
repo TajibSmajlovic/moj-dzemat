@@ -61,7 +61,7 @@ export default function AdminPrayerTimes({ actionData, loaderData }: Route.Compo
           <Clock aria-hidden="true" />
           <AlertDescription>
             Vremena nisu mijenjana duže od dva mjeseca. Provjerite sabah. Ako je i dalje tačan, samo
-            spremite izmjene i podsjetnik nestaje.
+            sačuvajte izmjene i podsjetnik nestaje.
           </AlertDescription>
         </Alert>
       ) : null}

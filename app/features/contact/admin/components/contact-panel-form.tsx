@@ -34,7 +34,7 @@ export function ContactPanelForm({
           Odustani
         </Button>
         <Button type="submit" className="min-h-11" disabled={submitting}>
-          {submitting ? "Spremanje…" : "Sačuvaj"}
+          {submitting ? "Čuvanje…" : "Sačuvaj"}
         </Button>
       </FormActions>
     </Form>

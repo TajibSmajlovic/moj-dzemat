@@ -792,7 +792,7 @@ function PostFormActions({
         </Button>
       ) : null}
       <Button type="submit" disabled={submitting} aria-describedby="post-submit-note">
-        {submitting ? "Spremanje…" : saveLabel(post, draft)}
+        {submitting ? "Čuvanje…" : saveLabel(post, draft)}
       </Button>
     </FormActions>
   );
@@ -805,7 +805,7 @@ function notificationNote(willNotify: boolean, publishes: boolean): string {
 }
 
 function saveLabel(post: SavedPost | undefined, draft: PostDraft): string {
-  if (post) return "Spremi izmjene";
+  if (post) return "Sačuvaj izmjene";
 
   return draft.publish.value ? "Objavi" : "Sačuvaj";
 }

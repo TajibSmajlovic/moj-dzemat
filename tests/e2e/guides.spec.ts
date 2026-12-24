@@ -180,7 +180,7 @@ test.describe("editors", () => {
     await page.goto(href("/admin/vodic"));
     await page.getByRole("link", { name: DEATH_GUIDE.title }).click();
     await page.getByRole("checkbox", { name: /^Odbor džemata/ }).uncheck();
-    await page.getByRole("button", { name: "Spremi izmjene" }).click();
+    await page.getByRole("button", { name: "Sačuvaj izmjene" }).click();
     await expect(page.getByText("Izmjene su sačuvane.")).toBeVisible();
     await page.getByRole("link", { name: "Nazad na vodič" }).click();
     await expect(page).toHaveURL(/\/admin\/vodic$/);

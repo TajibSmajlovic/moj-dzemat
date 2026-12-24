@@ -133,7 +133,7 @@ export function ProjectForm({ project, lastResult, submitting, cancelTo }: Props
         </Button>
         {/* First in the form, so pressing Enter never publishes. */}
         <Button type="submit" className="min-h-11" disabled={submitting}>
-          {submitting ? "Spremanje…" : isDraft ? "Sačuvaj nacrt" : "Spremi izmjene"}
+          {submitting ? "Čuvanje…" : isDraft ? "Sačuvaj nacrt" : "Sačuvaj izmjene"}
         </Button>
         {isDraft ? (
           <Button

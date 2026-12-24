@@ -74,7 +74,7 @@ test.describe("event times in posts", () => {
     await first.getByLabel("Vrijeme").selectOption({ label: "Poslije jacije" });
     await expect(first.getByLabel("Od", { exact: true })).toHaveCount(0);
     await expect(page.getByText("Provjerite i tekst i sliku objave.")).toBeVisible();
-    await page.getByRole("button", { name: "Spremi izmjene" }).click();
+    await page.getByRole("button", { name: "Sačuvaj izmjene" }).click();
     await expect(page.getByRole("heading", { name: "Upis u novu mektebsku godinu" })).toBeVisible();
 
     await expect

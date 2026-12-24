@@ -147,7 +147,7 @@ function HighlightForm({
           <Button variant="outline">Odustani</Button>
         </AlertDialogCancel>
         <Button type="submit" disabled={fetcher.state !== "idle"}>
-          {fetcher.state === "idle" ? turnOn.label : "Spremanje…"}
+          {fetcher.state === "idle" ? turnOn.label : "Čuvanje…"}
         </Button>
       </AlertDialogFooter>
     </fetcher.Form>

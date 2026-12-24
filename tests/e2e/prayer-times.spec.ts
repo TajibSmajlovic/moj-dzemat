@@ -20,11 +20,11 @@ test("an editor adds teravija and visitors see every time on a small phone", asy
   const teravija = page.getByRole("group", { name: "Teravija" });
 
   await teravija.getByLabel("Vrijeme").fill("19:30");
-  await page.getByRole("button", { name: "Spremi izmjene" }).click();
+  await page.getByRole("button", { name: "Sačuvaj izmjene" }).click();
   await expect(teravija.getByText("Unesite dan prve teravije.")).toBeVisible();
   await teravija.getByLabel("Prva teravija").fill(today);
   await teravija.getByLabel("Zadnja teravija").fill(addDaysToYmd(today, 28));
-  await page.getByRole("button", { name: "Spremi izmjene" }).click();
+  await page.getByRole("button", { name: "Sačuvaj izmjene" }).click();
   await expect(page.getByText("Vremena namaza su sačuvana.")).toBeVisible();
 
   await page.setViewportSize({ width: 320, height: 640 });

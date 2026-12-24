@@ -38,7 +38,7 @@ export function UpcomingHomeSection({ entries, todayYmd, selectedId, selectedDay
     >
       <div className="space-y-3">
         <p className="text-gold-foreground text-xs font-semibold tracking-[0.14em] uppercase">
-          Nadolazeći datumi
+          Naredni datumi
         </p>
         <h2
           id="upcoming-home-heading"

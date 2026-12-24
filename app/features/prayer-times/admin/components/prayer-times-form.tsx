@@ -80,7 +80,7 @@ export function PrayerTimesForm({ times, lastResult, submitting }: Props) {
 
         <FormActions>
           <Button type="submit" className="min-h-11" disabled={submitting}>
-            {submitting ? "Spremanje…" : "Spremi izmjene"}
+            {submitting ? "Čuvanje…" : "Sačuvaj izmjene"}
           </Button>
         </FormActions>
       </EditorForm>
