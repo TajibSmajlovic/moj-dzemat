@@ -1,4 +1,3 @@
-import type { ComponentProps } from "react";
 import { useSubmit } from "react-router";
 
 import {
@@ -12,13 +11,11 @@ import { parseWithZod } from "@conform-to/zod/v4";
 import { Trash2 } from "lucide-react";
 
 import { Field } from "#app/components/forms/field";
+import { PanelForm, type PanelFormProps } from "#app/components/forms/panel-form";
 import { TextareaField } from "#app/components/forms/textarea-field";
 import { Button } from "#app/components/ui/button";
 import { ConfirmAction } from "#app/components/ui/confirm-action";
-import {
-  ContactPanelForm,
-  ShowOnContactPage,
-} from "#app/features/contact/admin/components/contact-panel-form";
+import { ShowOnContactPage } from "#app/features/contact/admin/components/show-on-contact-page";
 import type { AdminContact } from "#app/features/contact/admin/contact-admin.server";
 import { ContactIntents } from "#app/features/contact/admin/contact-intents";
 import type { ContactRecord } from "#app/features/contact/contact";
@@ -35,7 +32,7 @@ import { PHONE_MAX } from "#app/lib/form-schema";
 import { IntentInput } from "#app/lib/intent";
 
 type ContactFormProps = Pick<
-  ComponentProps<typeof ContactPanelForm>,
+  PanelFormProps,
   "Form" | "action" | "submitting" | "onCancel" | "removal"
 > & {
   /** Missing while a new contact is added. */
@@ -70,7 +67,7 @@ export function ContactForm({
   });
 
   return (
-    <ContactPanelForm {...panel} {...getFormProps(form)}>
+    <PanelForm {...panel} {...getFormProps(form)}>
       <IntentInput intent={intent} />
       {contact ? <input type="hidden" name="id" value={contact.id} /> : null}
 
@@ -121,7 +118,7 @@ export function ContactForm({
         textareaProps={{ ...getTextareaProps(fields.note), maxLength: NOTE_MAX, rows: 4 }}
       />
       <ShowOnContactPage field={fields.onContactPage} />
-    </ContactPanelForm>
+    </PanelForm>
   );
 }
 

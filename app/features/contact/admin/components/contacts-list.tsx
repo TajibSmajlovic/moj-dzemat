@@ -10,6 +10,7 @@ import { Button } from "#app/components/ui/button";
 import { VisibilityBadge } from "#app/features/contact/admin/components/visibility-badge";
 import type { AdminContact } from "#app/features/contact/admin/contact-admin.server";
 import { ContactIntents } from "#app/features/contact/admin/contact-intents";
+import { countLabel } from "#app/lib/plural";
 
 type ContactsListProps = {
   contacts: AdminContact[];
@@ -80,7 +81,12 @@ export function ContactsList({ contacts, newHref, editHref }: ContactsListProps)
 }
 
 function summary({ name, phone, email, guides }: AdminContact): string {
-  return [name, phone ?? "Nema broja", email, guides.length > 0 ? guideCount(guides.length) : null]
+  return [
+    name,
+    phone ?? "Nema broja",
+    email,
+    guides.length > 0 ? countLabel(guides.length, GUIDES) : null,
+  ]
     .filter(Boolean)
     .join(" · ");
 }
@@ -95,8 +101,4 @@ function WhereShown({ contact: { onContactPage, guides } }: { contact: AdminCont
   );
 }
 
-const GUIDE_FORMS: Partial<Record<Intl.LDMLPluralRule, string>> = { few: "upute" };
-
-function guideCount(count: number): string {
-  return `${count} ${GUIDE_FORMS[new Intl.PluralRules("bs").select(count)] ?? "uputa"}`;
-}
+const GUIDES = { one: "uputa", few: "upute", other: "uputa" };

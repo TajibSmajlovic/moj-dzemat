@@ -4,8 +4,7 @@ import { planPostEvents, type PostEventPlan } from "#app/features/posts/admin/po
 import { toStoredEventTime } from "#app/features/posts/post-event";
 import type { SubmittedPostEvent } from "#app/features/posts/post-event-schema";
 import { remindersEnabled } from "#app/features/web-push/post-publication.server";
-import { dateToYmd, ymdToUtcDate } from "#app/lib/date";
-import { invariant } from "#app/lib/invariant";
+import { dateToYmd, storedDay } from "#app/lib/date";
 import { FormError } from "#app/server/form-error.server";
 
 export async function savePostEvents(
@@ -47,9 +46,5 @@ export async function savePostEvents(
 type PlannedEvent = Extract<PostEventPlan, { kind: "ok" }>["create"][number];
 
 function eventData({ day, time, ...event }: PlannedEvent) {
-  const date = ymdToUtcDate(day);
-
-  invariant(date, "The form schema accepts only real calendar days");
-
-  return { day: date, ...event, ...toStoredEventTime(time) };
+  return { day: storedDay(day), ...event, ...toStoredEventTime(time) };
 }

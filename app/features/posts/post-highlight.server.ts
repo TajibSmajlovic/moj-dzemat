@@ -1,14 +1,11 @@
 import type { Prisma } from "#generated/prisma/client";
 
 import type { Highlight, HighlightKind } from "#app/features/posts/post-highlight";
-import { getTodayYmd, ymdToUtcDate } from "#app/lib/date";
-import { invariant } from "#app/lib/invariant";
+import { getTodayYmd, storedDay } from "#app/lib/date";
 
 /** Matches the posts whose highlight is running today, like `runningHighlight`. */
 export function runningHighlightWhere(kind: HighlightKind): Prisma.PostWhereInput {
-  const today = ymdToUtcDate(getTodayYmd());
-
-  invariant(today, "Today must be a valid YMD date");
+  const today = storedDay(getTodayYmd());
 
   return kind === "featured"
     ? { featured: true, OR: [{ featuredUntil: null }, { featuredUntil: { gte: today } }] }

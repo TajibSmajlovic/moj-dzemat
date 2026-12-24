@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
+import { QrPoster as Poster } from "#app/components/admin/qr-poster";
 import { AmountForm } from "#app/features/projects/admin/components/amount-form";
 import { ContributionsForm } from "#app/features/projects/admin/components/contributions-form";
 import { DeleteProject } from "#app/features/projects/admin/components/delete-project";
@@ -17,7 +18,6 @@ import {
   LinkedPosts,
   PostSearch,
 } from "#app/features/projects/admin/components/project-posts-editor";
-import { ProjectQrPoster } from "#app/features/projects/admin/components/project-qr-poster";
 import { ProjectsAdminList } from "#app/features/projects/admin/components/projects-admin-list";
 import { VisibilityButton } from "#app/features/projects/admin/components/visibility-button";
 import { WorkStatus } from "#app/features/projects/admin/components/work-status";
@@ -384,9 +384,10 @@ export const NoPhotos: StoryObj = {
 };
 export const QrPoster: StoryObj = {
   render: () => (
-    <ProjectQrPoster
-      name={project.name}
-      slug={project.slug}
+    <Poster
+      title={project.name}
+      callToAction="Skenirajte i pratite projekat"
+      fileName={project.slug}
       url="https://primjer.invalid/projekti/izgradnja-divanhane"
       // A stand-in: the real code is generated on the server.
       svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 3"><path d="M0 0h1v1H0zM2 0h1v1H2zM1 1h1v1H1zM0 2h1v1H0z"/></svg>'

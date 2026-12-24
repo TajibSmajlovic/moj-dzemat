@@ -19,7 +19,7 @@ import { ImportantDateFormSchema } from "#app/features/important-dates/important
 import { getAdminImportantDates } from "#app/features/important-dates/important-dates.server";
 import { cancelNotifications } from "#app/features/web-push/notification.server";
 import { remindersEnabled } from "#app/features/web-push/reminder-clock.server";
-import { dateToYmd, ymdToUtcDate } from "#app/lib/date";
+import { dateToYmd, storedDay } from "#app/lib/date";
 import { createIdFrom, requireId } from "#app/lib/id";
 import {
   assertUnreachable,
@@ -27,7 +27,6 @@ import {
   parseIntent,
   useSubmittingRowId,
 } from "#app/lib/intent";
-import { invariant } from "#app/lib/invariant";
 import { planReminder, REMINDER_ERRORS } from "#app/lib/reminder";
 import { createActionToast, toastResult } from "#app/lib/toast";
 import { prisma } from "#app/server/db.server";
@@ -113,9 +112,6 @@ async function handleUpsert(
     reminder,
     reminderMessage = null,
   } = submission.value;
-  const dateValue = ymdToUtcDate(date);
-
-  invariant(dateValue, "Schema guarantees a valid YMD date");
 
   const existing =
     intent === ImportantDateIntents.Update
@@ -144,7 +140,7 @@ async function handleUpsert(
 
   const values = {
     title,
-    date: dateValue,
+    date: storedDay(date),
     description,
     recursYearly,
     reminder: plan.reminder,
@@ -155,10 +151,7 @@ async function handleUpsert(
     ? await updateImportantDate(existing, values, plan.rescheduled, now)
     : await createImportantDate(values, createIdFrom(formData));
 
-  logger.info(
-    { importantDateId, userId, intent, date: dateToYmd(dateValue), recursYearly },
-    "important date saved",
-  );
+  logger.info({ importantDateId, userId, intent, date, recursYearly }, "important date saved");
 
   return redirectWithToast(
     href("/admin/vazni-datumi"),

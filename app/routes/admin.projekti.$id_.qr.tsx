@@ -2,19 +2,19 @@ import { href } from "react-router";
 
 import { QrCode } from "lucide-react";
 
+import { QrPoster } from "#app/components/admin/qr-poster";
 import { EmptyState } from "#app/components/empty-state";
 import { SegmentErrorBoundary } from "#app/components/layout/segment-error-boundary";
 import { Alert, AlertDescription } from "#app/components/ui/alert";
 import { BackLink } from "#app/components/ui/back-link";
 import { adminUserContext } from "#app/features/auth/auth-context";
-import { ProjectQrPoster } from "#app/features/projects/admin/components/project-qr-poster";
 import { getAdminProjectHeader } from "#app/features/projects/admin/project-admin.server";
-import { qrCodeSvg } from "#app/features/projects/admin/project-qr.server";
 import { adminProjectHref, projectHref } from "#app/features/projects/project-routes";
 import { invariantResponse } from "#app/lib/invariant";
 import { ROBOTS_NOINDEX_NOFOLLOW, buildNoindexMeta } from "#app/lib/seo";
 import { absoluteUrl } from "#app/lib/url";
 import { env } from "#app/server/env.server";
+import { qrCodeSvg } from "#app/server/qr-code.server";
 
 import type { Route } from "./+types/admin.projekti.$id_.qr";
 
@@ -36,7 +36,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
 
   return {
     id: project.id,
-    poster: { name: project.name, slug: project.slug, url, svg: qrCodeSvg(url) },
+    poster: { title: project.name, fileName: project.slug, url, svg: qrCodeSvg(url) },
     isPublic: project.visibility === "published",
   };
 }
@@ -58,7 +58,7 @@ export default function AdminProjectQr({ loaderData }: Route.ComponentProps) {
         </Alert>
       ) : null}
       {poster ? (
-        <ProjectQrPoster {...poster} />
+        <QrPoster {...poster} callToAction="Skenirajte i pratite projekat" />
       ) : (
         <EmptyState
           icon={QrCode}

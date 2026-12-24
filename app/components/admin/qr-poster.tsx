@@ -3,10 +3,21 @@ import { Download, Printer } from "lucide-react";
 import { Button } from "#app/components/ui/button";
 import { SITE_NAME } from "#app/lib/branding";
 
-type Props = { name: string; slug: string; url: string; svg: string };
+type QrPosterProps = {
+  title: string;
+  /** A line under the title, such as when an event takes place. */
+  details?: string;
+  /** What scanning the code is for. */
+  callToAction: string;
+  url: string;
+  /** The code for `url`. */
+  svg: string;
+  /** Names the downloaded code. */
+  fileName: string;
+};
 
 /** On screen a preview with actions; on paper only the poster, filling the page. */
-export function ProjectQrPoster({ name, slug, url, svg }: Props) {
+export function QrPoster({ title, details, callToAction, url, svg, fileName }: QrPosterProps) {
   const source = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 
   return (
@@ -17,7 +28,7 @@ export function ProjectQrPoster({ name, slug, url, svg }: Props) {
           Odštampaj
         </Button>
         <Button asChild variant="outline" className="min-h-11 gap-2">
-          <a href={source} download={`qr-${slug}.svg`}>
+          <a href={source} download={`qr-${fileName}.svg`}>
             <Download className="h-4 w-4" aria-hidden="true" />
             Preuzmi QR kod (SVG)
           </a>
@@ -35,10 +46,15 @@ export function ProjectQrPoster({ name, slug, url, svg }: Props) {
       >
         <p className="text-sm font-medium print:text-xl">{SITE_NAME}</p>
         <h2 className="font-display text-2xl leading-tight font-bold text-balance wrap-anywhere print:text-5xl">
-          {name}
+          {title}
         </h2>
+        {details ? (
+          <p className="text-base text-balance wrap-anywhere first-letter:uppercase print:text-2xl">
+            {details}
+          </p>
+        ) : null}
         <img src={source} alt={`QR kod za ${url}`} className="w-full max-w-xs print:max-w-[12cm]" />
-        <p className="text-base font-medium print:text-2xl">Skenirajte i pratite projekat</p>
+        <p className="text-base font-medium print:text-2xl">{callToAction}</p>
         <p className="text-sm break-all print:text-lg">{url}</p>
       </section>
     </div>

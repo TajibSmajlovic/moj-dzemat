@@ -223,6 +223,15 @@ export function ymdToUtcDate(ymd: string): Date | null {
   return new Date(`${ymd}T00:00:00.000Z`);
 }
 
+// The same for a day that is already checked, so it always has a stored value.
+export function storedDay(ymd: string): Date {
+  const date = ymdToUtcDate(ymd);
+
+  invariant(date, "Only a real calendar day can be stored");
+
+  return date;
+}
+
 // A stored Date (UTC midnight) -> "YYYY-MM-DD" using UTC parts.
 export function dateToYmd(value: Date | string | number): string {
   const dt = new Date(value);
@@ -246,6 +255,11 @@ export function addDaysToYmd(ymd: string, days: number): string {
   const date = ymdToUtcDate(ymd);
 
   return date ? dateToYmd(date.getTime() + days * DAY_MS) : "";
+}
+
+// Negative when `to` is earlier.
+export function daysBetween(from: string, to: string): number {
+  return (Date.parse(to) - Date.parse(from)) / DAY_MS;
 }
 
 // ---- Upcoming window ----------------------------------------------------
