@@ -112,6 +112,9 @@ const HIGHLIGHT_TOAST = {
   pinned: { action: "pin", on: "Objava je na vrhu", off: "Objava više nije na vrhu." },
 } as const;
 
+/** Someone else deleted it. The list is read again, so the row disappears. */
+const POST_GONE = { action: "error", description: "Objava više ne postoji." } as const;
+
 async function handleHighlight(formData: FormData, userId: string, kind: HighlightKind) {
   const id = requireId(formData.get("id"));
   const submission = parseWithZod(formData, { schema: HighlightFormSchema });
@@ -122,7 +125,12 @@ async function handleHighlight(formData: FormData, userId: string, kind: Highlig
 
   const highlight: Highlight = submission.value;
 
-  await prisma.post.update({ where: { id }, data: highlightColumns(kind, highlight) });
+  const { count } = await prisma.post.updateMany({
+    where: { id },
+    data: highlightColumns(kind, highlight),
+  });
+
+  if (count === 0) return toastResult(POST_GONE);
 
   logger.info({ postId: id, userId, kind, lastDay: highlight.lastDay }, "post highlighted");
 
@@ -134,7 +142,12 @@ async function handleHighlight(formData: FormData, userId: string, kind: Highlig
 async function handleRemoveHighlight(formData: FormData, userId: string, kind: HighlightKind) {
   const id = requireId(formData.get("id"));
 
-  await prisma.post.update({ where: { id }, data: highlightColumns(kind, null) });
+  const { count } = await prisma.post.updateMany({
+    where: { id },
+    data: highlightColumns(kind, null),
+  });
+
+  if (count === 0) return toastResult(POST_GONE);
 
   logger.info({ postId: id, userId, kind }, "post highlight removed");
 

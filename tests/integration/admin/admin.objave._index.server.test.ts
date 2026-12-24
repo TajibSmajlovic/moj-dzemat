@@ -251,6 +251,18 @@ describe("admin posts list route", () => {
       });
     });
 
+    it("says that the post is gone when someone else deleted it before the choice", async () => {
+      const { id } = await createPost({ authorId: userId });
+
+      await prisma.post.delete({ where: { id } });
+
+      for (const intent of ["feature", "pin", "unfeature", "unpin"]) {
+        await expect(highlight(context, intent, id, "none")).resolves.toMatchObject({
+          toast: { type: "error", description: "Objava više ne postoji." },
+        });
+      }
+    });
+
     it("publishes and unpublishes posts", async () => {
       const draft = await createPost({
         authorId: userId,

@@ -1,3 +1,5 @@
+import type { Prisma } from "#generated/prisma/client";
+
 import { savePostEvents } from "#app/features/posts/admin/post-event-persist.server";
 import { createImageRows } from "#app/features/posts/admin/post-images.server";
 import { announcePublication } from "#app/features/posts/admin/post-publication.server";
@@ -115,12 +117,8 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
     }
 
     const existingPost =
-      intent === "update" && existingId
-        ? await tx.post.findUnique({
-            where: { id: existingId },
-            select: { status: true },
-          })
-        : null;
+      intent === "update" && existingId ? await readSavedPost(tx, existingId) : null;
+
     const shouldStampPublishedAt =
       status === "published" && (!existingPost || existingPost.status === "draft");
     const shouldCancelNotification = status === "draft" && existingPost?.status === "published";
@@ -196,4 +194,16 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
   }
 
   return saved;
+}
+
+async function readSavedPost(tx: Prisma.TransactionClient, id: string) {
+  const post = await tx.post.findUnique({ where: { id }, select: { status: true } });
+
+  if (!post) {
+    throw new FormError(
+      "Neko je u međuvremenu obrisao ovu objavu, pa izmjene nisu sačuvane. Kopirajte tekst ako vam treba.",
+    );
+  }
+
+  return post;
 }

@@ -938,6 +938,38 @@ describe("createOrUpdatePostFromForm", () => {
       expect(images).toEqual([{ altText: "Postojeća" }, { altText: "Nova" }]);
     });
 
+    it("keeps the typed text when someone else deleted the post meanwhile", async () => {
+      const { user } = await createUser();
+      const post = await createPost({ authorId: user.id });
+      const formData = new FormData();
+
+      formData.set("id", post.id);
+      formData.set("title", "Novi naslov");
+      formData.set("slug", "novi-naslov");
+      formData.set("type", post.type);
+      formData.set("body", "Dugo pisan tekst.");
+      await prisma.post.delete({ where: { id: post.id } });
+
+      const result = await createOrUpdatePostFromForm({
+        formData,
+        authorId: user.id,
+        intent: "update",
+      });
+
+      expect(statusOf(result)).toBe(400);
+      expect(payloadOf(result)).toMatchObject({
+        result: {
+          initialValue: { title: "Novi naslov", body: "Dugo pisan tekst." },
+          error: {
+            "": [
+              "Neko je u međuvremenu obrisao ovu objavu, pa izmjene nisu sačuvane. Kopirajte tekst ako vam treba.",
+            ],
+          },
+        },
+      });
+      expect(await prisma.post.count()).toBe(0);
+    });
+
     it("rejects updates that would steal another post's slug", async () => {
       const { user } = await createUser();
       const a = await createPost({ authorId: user.id, slug: "prvi" });
