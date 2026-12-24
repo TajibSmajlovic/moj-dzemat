@@ -354,6 +354,28 @@ test("an editor reaches every action above the system buttons", async ({ page })
     .toBeLessThanOrEqual(systemButtonsTop);
 });
 
+test("the installed app opens with the logo once and then shows the page", async ({ page }) => {
+  await page.addInitScript(() => {
+    const matchMedia = globalThis.matchMedia.bind(globalThis);
+
+    // The browser under test cannot install the app, so report that it runs installed.
+    Object.defineProperty(globalThis, "matchMedia", {
+      value: (query: string) => matchMedia(query === "(display-mode: standalone)" ? "all" : query),
+    });
+  });
+  const logo = page.locator(".launch-screen");
+
+  await page.goto("/", { waitUntil: "commit" });
+  await expect(logo).toBeVisible();
+  await expect(logo).toBeHidden();
+  await expect(page.getByRole("navigation", { name: "Mobilna navigacija" })).toBeVisible();
+
+  await page.reload({ waitUntil: "commit" });
+  await expect(page.getByRole("navigation", { name: "Mobilna navigacija" })).toBeVisible();
+  // The logo leaves by itself within seconds, so waiting for it to hide would prove nothing.
+  await expect(page.locator("html")).not.toHaveAttribute("data-launching");
+});
+
 test("an editor can reach an obituary from the lock and upload before typing", async ({ page }) => {
   await loginAsAdmin(page);
   await page.setViewportSize({ width: 390, height: 844 });

@@ -1,6 +1,13 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp, { type Sharp } from "sharp";
+
+import { PWA_THEME_COLOR } from "../../app/features/pwa/pwa-config";
+import { LaunchMark, PWA_LAUNCH_IMAGES } from "../../app/features/pwa/pwa-launch-screen";
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const publicDirectory = path.resolve(scriptDirectory, "../../public");
@@ -24,7 +31,29 @@ async function writeIcon(artwork: Sharp, size: number, fileName: string): Promis
   await artwork.resize(size, size).png(pngOptions).toFile(path.join(publicDirectory, fileName));
 }
 
+// The same width as in launch-screen.css, so the picture does not jump when the app takes over.
+const LAUNCH_MARK_WIDTH = 240;
+const launchMark = Buffer.from(renderToStaticMarkup(createElement(LaunchMark)));
+
+async function writeLaunchImage({
+  href,
+  width,
+  height,
+  ratio,
+}: (typeof PWA_LAUNCH_IMAGES)[number]): Promise<void> {
+  const mark = await sharp(launchMark)
+    .resize(LAUNCH_MARK_WIDTH * ratio)
+    .toBuffer();
+
+  await sharp({ create: { width, height, channels: 3, background: PWA_THEME_COLOR } })
+    .composite([{ input: mark }])
+    .png({ ...pngOptions, palette: true })
+    .toFile(path.join(publicDirectory, href));
+}
+
+await fs.mkdir(path.join(publicDirectory, "launch"), { recursive: true });
 await Promise.all([
+  ...PWA_LAUNCH_IMAGES.map((image) => writeLaunchImage(image)),
   writeIcon(sharp(logo), 32, "favicon-32x32.png"),
   writeIcon(sharp(logo), 512, "logo.png"),
   writeIcon(sharp(logo), 192, "pwa-icon-192.png"),

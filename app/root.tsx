@@ -17,6 +17,11 @@ import { MotionConfig } from "motion/react";
 import { RootErrorBoundary } from "#app/components/layout/root-error-boundary";
 import { Toaster, useToast } from "#app/components/ui/sonner";
 import { PWA_MANIFEST_PATH, PWA_THEME_COLOR } from "#app/features/pwa/pwa-config";
+import {
+  LaunchScreen,
+  LaunchScreenInitScript,
+  PWA_LAUNCH_IMAGES,
+} from "#app/features/pwa/pwa-launch-screen";
 import { ServiceWorkerRegistration } from "#app/features/pwa/register-service-worker";
 import {
   DEFAULT_THEME_PREFERENCE,
@@ -32,6 +37,7 @@ import { env } from "#app/server/env.server";
 import { getToast } from "#app/server/toast.server";
 
 import type { Route } from "./+types/root";
+import "./styles/launch-screen.css";
 import "./styles/tailwind.css";
 import "./styles/view-transitions.css";
 
@@ -41,6 +47,11 @@ export const links: Route.LinksFunction = () => [
   { rel: "icon", href: BRAND_LOGO_PNG_URL, type: "image/png", sizes: "512x512" },
   { rel: "icon", href: BRAND_LOGO_URL, type: "image/svg+xml" },
   { rel: "apple-touch-icon", href: "/apple-touch-icon.png?v=2" },
+  ...PWA_LAUNCH_IMAGES.map(({ href, media }) => ({
+    rel: "apple-touch-startup-image",
+    href,
+    media,
+  })),
   {
     rel: "preload",
     href: interLatinWghtNormal,
@@ -119,11 +130,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="color-scheme" content="light dark" />
         <meta name="theme-color" content={PWA_THEME_COLOR} />
+        {/* An iPhone shows the launch image only with this older tag. */}
+        <meta name="apple-mobile-web-app-capable" content="yes" />
         <ThemeInitScript />
+        <LaunchScreenInitScript />
         <Meta />
         <Links />
       </head>
       <body className="bg-background text-foreground">
+        <LaunchScreen />
         {children}
         <ServiceWorkerRegistration />
         <Toaster />

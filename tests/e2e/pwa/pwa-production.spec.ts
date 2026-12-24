@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import sharp from "sharp";
 
 import {
   PWA_CACHE_PREFIX,
@@ -56,6 +57,28 @@ test.describe("production PWA", () => {
       expect(iconResponse.ok(), icon.src).toBe(true);
       expect(iconResponse.headers()["content-type"], icon.src).toContain("image/png");
       expect(iconBody.byteLength, icon.src).toBeGreaterThan(0);
+    }
+  });
+
+  test("serves each iPhone a launch image of exactly its screen size", async ({ request }) => {
+    const home = await request.get("/");
+    const page = await home.text();
+    const links = page.match(/<link rel="apple-touch-startup-image"[^>]*>/g) ?? [];
+
+    expect(links).not.toHaveLength(0);
+
+    for (const link of links) {
+      const [width = 0, height = 0, ratio = 0] = (
+        link.match(/(?<=(?:width|height|ratio): )\d+/g) ?? []
+      ).map(Number);
+      const response = await request.get(/href="([^"]+)"/.exec(link)?.[1] ?? "");
+      const image = sharp(await response.body());
+
+      expect(await image.metadata(), link).toMatchObject({
+        format: "png",
+        width: width * ratio,
+        height: height * ratio,
+      });
     }
   });
 

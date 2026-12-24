@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  PWA_BACKGROUND_COLOR,
   PWA_ICON_PATHS,
   PWA_MANIFEST_ID,
   PWA_SCOPE,
@@ -22,7 +21,7 @@ describe("PWA_MANIFEST", () => {
       scope: PWA_SCOPE,
       display: "standalone",
       theme_color: PWA_THEME_COLOR,
-      background_color: PWA_BACKGROUND_COLOR,
+      background_color: PWA_THEME_COLOR,
     });
     expect(PWA_MANIFEST.description).toContain(`džemata ${dzemat.name}`);
   });
