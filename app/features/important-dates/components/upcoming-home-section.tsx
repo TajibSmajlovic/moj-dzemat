@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 
-import { Clock, MapPin } from "lucide-react";
+import { CircleCheck, Clock, MapPin } from "lucide-react";
 
 import { CalendarMenu } from "#app/components/calendar-menu";
 import { DateTile } from "#app/components/date-tile";
+import { Button } from "#app/components/ui/button";
 import { ShowMore } from "#app/components/ui/show-more";
 import type { UpcomingEntry } from "#app/features/important-dates/upcoming";
 import { cn } from "#app/lib/cn";
@@ -169,7 +170,20 @@ function EntryRow({
             {description}
           </p>
         ) : null}
-        {announcement ? <CalendarMenu eventName={title} links={announcement.calendar} /> : null}
+        {announcement ? (
+          <div className="flex flex-wrap gap-x-5">
+            {announcement.signupHref ? (
+              <Button asChild variant="link" className="min-h-11 px-0 has-[>svg]:px-0">
+                <PublicTransitionLink to={announcement.signupHref}>
+                  <CircleCheck aria-hidden="true" />
+                  Dolazim
+                  <span className="sr-only">: {title}</span>
+                </PublicTransitionLink>
+              </Button>
+            ) : null}
+            <CalendarMenu eventName={title} links={announcement.calendar} variant="link" />
+          </div>
+        ) : null}
       </div>
     </li>
   );

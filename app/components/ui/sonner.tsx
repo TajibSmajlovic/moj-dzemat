@@ -48,7 +48,7 @@ function Toaster({ ...props }: ToasterProps) {
   return (
     <Sonner
       theme="system"
-      className="toaster group"
+      className="toaster group print:hidden"
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,

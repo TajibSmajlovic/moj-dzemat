@@ -7,6 +7,7 @@ import { POST_TYPE_ICON, type PostTypeValue } from "#app/features/posts/post-typ
 
 /** Bosnian counts what is missing in the genitive plural. */
 const MISSING_TYPE: Record<PostTypeValue, string> = {
+  dogadjaj: "događaja",
   obavijest: "obavijesti",
   smrtovnica: "smrtovnica",
   sergija: "sergija",
@@ -26,7 +27,7 @@ export function NoPosts({ activeType, action }: NoPostsProps) {
       <EmptyState
         icon={Newspaper}
         heading="Još nema objava"
-        description="Obavijesti, hutbe i druge objave džemata pojavit će se ovdje."
+        description="Događaji, obavijesti, hutbe i druge objave džemata pojavit će se ovdje."
       />
     );
   }

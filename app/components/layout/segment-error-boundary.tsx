@@ -16,6 +16,8 @@ type Props = {
      page.
    */
   tone?: SegmentTone;
+  /** What missing content means on this page. */
+  notFoundMessage?: string;
   /** Optional route the action button returns to. */
   backTo?: string;
   /** Label for the action button. */
@@ -26,6 +28,7 @@ type Props = {
 export function SegmentErrorBoundary({
   error,
   tone = "public",
+  notFoundMessage = "Traženi sadržaj ne postoji ili je premješten.",
   backTo = href("/"),
   backLabel = "Povratak na početnu",
   className,
@@ -40,7 +43,7 @@ export function SegmentErrorBoundary({
 
     if (status === 404) {
       title = "Sadržaj nije pronađen";
-      message = "Traženi sadržaj ne postoji ili je premješten.";
+      message = notFoundMessage;
     } else if (status === 403) {
       title = "Pristup odbijen";
       message = "Nemate dozvolu za ovaj sadržaj.";

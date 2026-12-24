@@ -46,13 +46,19 @@ async function readEntry(requestId: string) {
 
 describe("emitted request logs", () => {
   it.each([
-    "/nova-lozinka/SYNTHETIC_RESET_TOKEN",
-    "/nova-lozinka/SYNTHETIC_RESET_TOKEN.data",
-    "/nova-lozinka/SYNTHETIC_RESET_TOKEN/",
-    "/NOVA-LOZINKA/SYNTHETIC_RESET_TOKEN",
-    "/%6eova-lozinka/SYNTHETIC_RESET_TOKEN",
-    "/nova-lozinka/SYNTHETIC_RESET_TOKEN%invalid",
-  ])("removes the reset token from child logger bindings for %s", async (requestPath) => {
+    ["/nova-lozinka/SYNTHETIC_TOKEN", "/nova-lozinka/:token"],
+    ["/nova-lozinka/SYNTHETIC_TOKEN.data", "/nova-lozinka/:token"],
+    ["/nova-lozinka/SYNTHETIC_TOKEN/", "/nova-lozinka/:token"],
+    ["/NOVA-LOZINKA/SYNTHETIC_TOKEN", "/nova-lozinka/:token"],
+    ["/%6eova-lozinka/SYNTHETIC_TOKEN", "/nova-lozinka/:token"],
+    ["/nova-lozinka/SYNTHETIC_TOKEN%invalid", "/nova-lozinka/:token"],
+    ["/dolazim/link/SYNTHETIC_TOKEN", "/dolazim/link/:token"],
+    ["/dolazim/link/SYNTHETIC_TOKEN.data", "/dolazim/link/:token"],
+    ["/Dolazim//Link/SYNTHETIC_TOKEN", "/dolazim/link/:token"],
+    ["/dolazim/%6cink/SYNTHETIC_TOKEN", "/dolazim/link/:token"],
+    ["/dolazim%2Flink/SYNTHETIC_TOKEN", "/dolazim/link/:token"],
+    ["/dolazim/link/SYNTHETIC_TOKEN%invalid", "/dolazim/link/:token"],
+  ])("removes the token from child logger bindings for %s", async (requestPath, logged) => {
     const requestId = randomUUID();
 
     logger
@@ -61,8 +67,18 @@ describe("emitted request logs", () => {
 
     const entry = await readEntry(requestId);
 
-    expect(entry).toMatchObject({ path: "/nova-lozinka/:token", statusCode: 200 });
-    expect(JSON.stringify(entry)).not.toContain("SYNTHETIC_RESET_TOKEN");
+    expect(entry).toMatchObject({ path: logged, statusCode: 200 });
+    expect(JSON.stringify(entry)).not.toContain("SYNTHETIC_TOKEN");
+  });
+
+  it("keeps the address of a sign-up page, which holds no secret", async () => {
+    const requestId = randomUUID();
+
+    logger.child({ requestId, path: "/dolazim/event-1" }).info("request completed");
+
+    const entry = await readEntry(requestId);
+
+    expect(entry.path).toBe("/dolazim/event-1");
   });
 
   it("also sanitizes paths supplied by redirect and error log calls", async () => {

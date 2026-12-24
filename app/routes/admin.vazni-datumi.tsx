@@ -277,7 +277,7 @@ export default function AdminImportantDates({ actionData, loaderData }: Route.Co
         description={
           editingImportantDate
             ? "Izmjene se odmah primjenjuju na početnu stranicu."
-            : "Prikazuje se na početnoj. Ako događaj ima objavu, dodajte termin u toj objavi, a ne ovdje."
+            : "Za mubarek noći, bajrame i druge datume koje samo obilježavate. Ako ljudi dolaze na određen dan, dodajte događaj."
         }
       >
         <ImportantDateForm

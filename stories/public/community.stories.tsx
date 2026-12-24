@@ -47,6 +47,7 @@ const announcedEvent = {
   announcement: {
     href: "/objave/upis-u-mekteb",
     calendar: { google: "https://calendar.google.com/", file: "/resources/termin.ics" },
+    signupHref: "/dolazim/upis",
   },
 } satisfies UpcomingEntry;
 const afterPrayer = {
@@ -57,6 +58,7 @@ const afterPrayer = {
   timeLabel: "poslije jacije",
   location: null,
   laterDays: [],
+  announcement: { ...announcedEvent.announcement, signupHref: null },
 } satisfies UpcomingEntry;
 
 export const Upcoming: StoryObj = {
@@ -69,8 +71,8 @@ export const Upcoming: StoryObj = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    const [link] = canvas.getAllByRole("link", { name: "Google kalendar" });
-    const [menu] = canvas.getAllByText("Dodaj u kalendar");
+    const [link] = canvas.getAllByText("Google kalendar");
+    const [menu] = canvas.getAllByRole("button", { name: /^U kalendar/ });
 
     await expect(link).not.toBeVisible();
     await userEvent.click(menu!);

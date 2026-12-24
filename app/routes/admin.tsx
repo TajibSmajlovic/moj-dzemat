@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Form, href, Link, NavLink, Outlet, useLocation } from "react-router";
+import { Form, href, Link, matchPath, Outlet, useLocation, useMatches } from "react-router";
 
 import {
   ArrowLeft,
   BellRing,
   BookOpen,
+  CalendarCheck,
   CalendarDays,
   Clock,
   ContactRound,
@@ -15,6 +16,7 @@ import {
   PanelLeft,
   type LucideIcon,
 } from "lucide-react";
+import { z } from "zod";
 
 import { SiteLogo } from "#app/components/icons/site-logo";
 import { SegmentErrorBoundary } from "#app/components/layout/segment-error-boundary";
@@ -28,6 +30,8 @@ import {
 } from "#app/components/ui/sheet";
 import { adminAuthMiddleware } from "#app/features/auth/admin-auth-middleware.server";
 import { adminUserContext } from "#app/features/auth/auth-context";
+import { countWaitingNames } from "#app/features/posts/admin/event-admin.server";
+import { adminEventsHref } from "#app/features/posts/post-routes";
 import { getLastSaved } from "#app/features/prayer-times/prayer-times.server";
 import { countAdminQuestions } from "#app/features/qa/qa.server";
 import { ThemeToggle } from "#app/features/theme/components/theme-toggle";
@@ -46,15 +50,18 @@ export const middleware: Route.MiddlewareFunction[] = [adminAuthMiddleware];
 
 export async function loader({ context }: Route.LoaderArgs) {
   const user = context.get(adminUserContext);
-  const [pendingQuestionCount, activeAnnouncementCount, prayerTimes] = await Promise.all([
-    countAdminQuestions("neodgovorena"),
-    prisma.siteAnnouncement.count({ where: { isActive: true } }),
-    getLastSaved(),
-  ]);
+  const [pendingQuestionCount, waitingNameCount, activeAnnouncementCount, prayerTimes] =
+    await Promise.all([
+      countAdminQuestions("neodgovorena"),
+      countWaitingNames(),
+      prisma.siteAnnouncement.count({ where: { isActive: true } }),
+      getLastSaved(),
+    ]);
 
   return {
     user: { email: user.email, name: user.name },
     pendingQuestionCount,
+    waitingNameCount,
     hasActiveAnnouncement: activeAnnouncementCount > 0,
     checkSabah: prayerTimes?.checkSabah ?? false,
   };
@@ -118,12 +125,19 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
 type AdminNavigationProps = {
   hasActiveAnnouncement: boolean;
   pendingQuestionCount: number;
+  /** Full names an editor still decides about. */
+  waitingNameCount: number;
   checkSabah: boolean;
 };
 
 function MobileAdminMenu(navigation: AdminNavigationProps) {
   const [open, setOpen] = useState(false);
-  const count = navigation.pendingQuestionCount;
+  const { pendingQuestionCount, waitingNameCount } = navigation;
+  const count = pendingQuestionCount + waitingNameCount;
+  const waiting = [
+    pendingQuestionCount > 0 ? questionsLabel(pendingQuestionCount) : null,
+    waitingNameCount > 0 ? namesLabel(waitingNameCount) : null,
+  ].filter(Boolean);
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -132,7 +146,7 @@ function MobileAdminMenu(navigation: AdminNavigationProps) {
           variant="outline"
           size="icon"
           className="relative size-11 shrink-0 rounded-full min-[72rem]:hidden"
-          aria-label={count > 0 ? `Admin meni, neodgovorenih pitanja: ${count}` : "Admin meni"}
+          aria-label={["Admin meni", ...waiting].join(", ")}
         >
           <PanelLeft aria-hidden="true" className="size-5" />
           {count > 0 && (
@@ -166,9 +180,29 @@ function MobileAdminMenu(navigation: AdminNavigationProps) {
   );
 }
 
+/** What the pages of one post load, when that post is an event. */
+const EventPageData = z.union([
+  z.object({ type: z.literal("dogadjaj") }),
+  z.object({ post: z.object({ type: z.literal("dogadjaj") }) }),
+]);
+
+/** All posts share a form and a preview, but an event belongs to the events in the menu. */
+function useSectionPath(): string {
+  const { pathname } = useLocation();
+  const isEvent = useMatches().some(
+    ({ loaderData }) => EventPageData.safeParse(loaderData).success,
+  );
+
+  return isEvent ? adminEventsHref() : pathname;
+}
+
+const questionsLabel = (count: number) => `neodgovorenih pitanja: ${count}`;
+const namesLabel = (count: number) => `imena koja čekaju: ${count}`;
+
 function AdminNavigation({
   hasActiveAnnouncement,
   pendingQuestionCount,
+  waitingNameCount,
   checkSabah,
   onNavigate,
 }: AdminNavigationProps & { onNavigate?: () => void }) {
@@ -179,6 +213,20 @@ function AdminNavigation({
         to={href("/admin/objave")}
         label="Objave"
         icon={Newspaper}
+      />
+      <AdminTab
+        onNavigate={onNavigate}
+        to={adminEventsHref()}
+        label="Događaji"
+        icon={CalendarCheck}
+        badgeCount={waitingNameCount}
+        badgeLabel={namesLabel(waitingNameCount)}
+      />
+      <AdminTab
+        onNavigate={onNavigate}
+        to={href("/admin/vazni-datumi")}
+        label="Važni datumi"
+        icon={CalendarDays}
       />
       <AdminTab
         onNavigate={onNavigate}
@@ -193,7 +241,7 @@ function AdminNavigation({
         label="Pitanja"
         icon={HelpCircle}
         badgeCount={pendingQuestionCount}
-        badgeLabel={`neodgovorenih pitanja: ${pendingQuestionCount}`}
+        badgeLabel={questionsLabel(pendingQuestionCount)}
       />
       <AdminTab
         onNavigate={onNavigate}
@@ -201,12 +249,6 @@ function AdminNavigation({
         label="Namazi u džamiji"
         icon={Clock}
         reminder={checkSabah ? "Provjerite sabah" : null}
-      />
-      <AdminTab
-        onNavigate={onNavigate}
-        to={href("/admin/vazni-datumi")}
-        label="Važni datumi"
-        icon={CalendarDays}
       />
       <AdminTab
         onNavigate={onNavigate}
@@ -255,13 +297,15 @@ function AdminTab({
   activeIndicator?: string | null;
   reminder?: string | null;
 }) {
+  const isActive = matchPath({ path: to, end: false }, useSectionPath()) !== null;
   const showBadge = badgeCount !== undefined && badgeCount > 0;
   const dotLabel = reminder ?? activeIndicator;
 
   return (
-    <NavLink
+    <Link
       onClick={onNavigate}
       to={to}
+      aria-current={isActive ? "page" : undefined}
       aria-label={
         showBadge && badgeLabel
           ? `${label}, ${badgeLabel}`
@@ -269,14 +313,12 @@ function AdminTab({
             ? `${label}, ${dotLabel.toLowerCase()}`
             : undefined
       }
-      className={({ isActive }) =>
-        cn(
-          "inline-flex min-h-12 items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium transition-colors",
-          isActive
-            ? "bg-primary/10 text-primary"
-            : "text-muted-foreground hover:bg-muted hover:text-foreground",
-        )
-      }
+      className={cn(
+        "inline-flex min-h-12 items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium transition-colors",
+        isActive
+          ? "bg-primary/10 text-primary"
+          : "text-muted-foreground hover:bg-muted hover:text-foreground",
+      )}
     >
       <Icon className="h-4 w-4" aria-hidden="true" />
       {label}
@@ -295,6 +337,6 @@ function AdminTab({
           {badgeCount > 99 ? "99+" : badgeCount}
         </span>
       ) : null}
-    </NavLink>
+    </Link>
   );
 }

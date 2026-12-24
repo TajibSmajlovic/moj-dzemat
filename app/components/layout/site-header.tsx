@@ -41,7 +41,7 @@ type NavigationItem = {
 function navigationItems({ showProjects, hasGuides }: NavigationContent): NavigationItem[] {
   return [
     { label: "Početna", to: href("/"), Icon: Home },
-    { label: "Objave", to: href("/objave"), Icon: Newspaper },
+    { label: "Objave", to: href("/objave"), alsoUnder: "/dolazim/", Icon: Newspaper },
     ...(showProjects ? [{ label: "Projekti", to: href("/projekti"), Icon: DraftingCompass }] : []),
     {
       ...(hasGuides

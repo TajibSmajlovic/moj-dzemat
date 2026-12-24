@@ -1,6 +1,13 @@
 import type { EventPrayer, PostEvent as PostEventRow } from "#generated/prisma/client";
 
-import { clockLabel, dateToYmd, formatYmdWithWeekday } from "#app/lib/date";
+import {
+  clockLabel,
+  dateToYmd,
+  formatYmdDayMonthGenitive,
+  formatYmdWithWeekday,
+  getTodayYmd,
+} from "#app/lib/date";
+import { countLabel } from "#app/lib/plural";
 
 /**
    Times an event announced by a post takes place. A post can have several,
@@ -8,8 +15,6 @@ import { clockLabel, dateToYmd, formatYmdWithWeekday } from "#app/lib/date";
    prayer's name: its clock time follows the season, so nothing here turns it
    into one.
  */
-
-export const MAX_EVENTS_PER_POST = 10;
 
 export type EventTime =
   | { kind: "clock"; start: number; end: number | null } // Sarajevo minutes after midnight
@@ -94,6 +99,78 @@ export function eventTimeLabel(time: EventTime): string | null {
 /** "subota, 2. januar 2027. · 09:00–13:00 · Mekteb" */
 export function eventLine({ day, time, location }: PostEvent): string {
   return [formatYmdWithWeekday(day), eventTimeLabel(time), location].filter(Boolean).join(" · ");
+}
+
+export type EventDays = { startsOn: string; endsOn: string };
+
+/** The first and the last day of a post's events, or `null` without any. */
+export function eventDays(events: Pick<PostEvent, "day">[]): EventDays | null {
+  const days = events.map(({ day }) => day).sort((left, right) => left.localeCompare(right));
+  const [startsOn, endsOn] = [days.at(0), days.at(-1)];
+
+  return startsOn && endsOn ? { startsOn, endsOn } : null;
+}
+
+/** The next event that has not passed, or the last one when all have. Expects them in order. */
+export function currentEvent<Event extends Pick<PostEvent, "day">>(
+  events: Event[],
+  today: string,
+): Event | undefined {
+  return events.find(({ day }) => day >= today) ?? events.at(-1);
+}
+
+/**
+   Posts by when they take place: the soonest first, then what has passed with
+   the latest first. A post without a date is in neither.
+ */
+export function splitByToday<Post extends { dates: PostEvent[] }>(posts: Post[], today: string) {
+  const dated = posts.flatMap((post) => {
+    const current = currentEvent(post.dates, today);
+
+    return current ? { post, current, passed: current.day < today } : [];
+  });
+
+  return {
+    upcoming: dated
+      .filter(({ passed }) => !passed)
+      .sort((left, right) => compareEvents(left.current, right.current))
+      .map(({ post }) => post),
+    past: dated
+      .filter(({ passed }) => passed)
+      .sort((left, right) => compareEvents(right.current, left.current))
+      .map(({ post }) => post),
+  };
+}
+
+const TERMINI = { one: "termin", few: "termina", other: "termina" };
+
+/** "Poslije akšama, Džamija", or "4 termina, do 6. februara" for a course. */
+export function whenAndWhere(events: PostEvent[]): string {
+  const [first, ...others] = events;
+
+  if (!first) return "";
+
+  const lastDay = others.at(-1)?.day;
+
+  return lastDay
+    ? `${countLabel(events.length, TERMINI)}, do ${formatYmdDayMonthGenitive(lastDay)}`
+    : sentenceStart([eventTimeLabel(first.time), first.location].filter(Boolean).join(", "));
+}
+
+/** The next event in full and how many more there are, for a shared link and search results. */
+export function eventsSummary(events: PostEvent[]): string | null {
+  const next = currentEvent(events, getTodayYmd());
+
+  if (!next) return null;
+
+  const more = events.length - 1;
+  const line = sentenceStart(eventLine(next));
+
+  return more > 0 ? `${line} i još ${countLabel(more, TERMINI)}` : line;
+}
+
+export function sentenceStart(text: string): string {
+  return text.charAt(0).toLocaleUpperCase("bs-BA") + text.slice(1);
 }
 
 /** Orders events within one day; events without a stated time come first. */

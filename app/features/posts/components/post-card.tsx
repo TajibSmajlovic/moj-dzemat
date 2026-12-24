@@ -3,11 +3,11 @@ import { NavigationType, useNavigationType } from "react-router";
 import { Pin } from "lucide-react";
 import { motion } from "motion/react";
 
+import { PostDay } from "#app/features/posts/components/post-day";
 import { PostTypeBadge } from "#app/features/posts/components/post-type-badge";
 import type { PostCardData } from "#app/features/posts/post-card-data";
 import { postHref, postImageHref } from "#app/features/posts/post-routes";
 import { cn } from "#app/lib/cn";
-import { formatDateLong, toIsoDate } from "#app/lib/date";
 import { cardReveal, useEntranceMotion } from "#app/lib/motion";
 import { MovingPhoto } from "#app/platform/view-transitions/moving-photo";
 import { PublicTransitionLink } from "#app/platform/view-transitions/public-transition-link";
@@ -78,18 +78,19 @@ export function PostCard({ post, priority }: PostCardProps) {
           {post.excerpt}
         </p>
 
-        <div className="mt-auto flex flex-wrap items-center justify-between pt-1.5 sm:pt-2">
-          <time
-            dateTime={toIsoDate(post.publishedAt)}
-            className="text-muted-foreground text-xs sm:text-sm"
+        <div className="mt-auto flex items-end justify-between gap-3 pt-1.5 sm:pt-2">
+          <p
+            className={cn(
+              "text-xs sm:text-sm",
+              post.event && !post.event.passed
+                ? "text-foreground font-medium"
+                : "text-muted-foreground",
+            )}
           >
-            {formatDateLong(post.publishedAt)}
-          </time>
-          <span className="text-primary group-hover:text-primary/80 ml-auto text-xs font-medium transition-colors sm:hidden">
+            <PostDay post={post} />
+          </p>
+          <span className="text-primary group-hover:text-primary/80 shrink-0 text-xs font-medium transition-colors sm:text-sm">
             Više →
-          </span>
-          <span className="text-primary group-hover:text-primary/80 ml-auto hidden text-sm font-medium transition-colors sm:inline">
-            Pročitaj više →
           </span>
         </div>
       </div>
@@ -122,7 +123,18 @@ function CardBadges({
           </span>
         </div>
       )}
-      <div className="flex h-full items-start justify-end overflow-hidden rounded-[calc(var(--radius-xl)-1px)]">
+      <div className="flex h-full items-start justify-end gap-1 overflow-hidden rounded-[calc(var(--radius-xl)-1px)]">
+        {post.event?.passed ? (
+          <span
+            className={cn(
+              "bg-muted text-muted-foreground px-3 py-1 text-xs font-medium sm:px-3.5 sm:text-sm",
+              // "Na vrhu" already covers the corner.
+              post.pinned ? "rounded-b-xl" : "mr-auto rounded-br-xl",
+            )}
+          >
+            Završeno
+          </span>
+        ) : null}
         <PostTypeBadge
           type={post.type}
           variant={post.thumbnailId ? "overlay" : "default"}

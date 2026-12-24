@@ -1,3 +1,5 @@
+import { PencilLine } from "lucide-react";
+
 import { cn } from "#app/lib/cn";
 import { formatYmdLong, getYmdBadgeParts } from "#app/lib/date";
 
@@ -30,5 +32,17 @@ export function DateTile({ day, past = false }: { day: string; past?: boolean })
         {parts.weekday}
       </span>
     </time>
+  );
+}
+
+/** Keeps the place of a day nobody has entered yet. */
+export function UndatedTile() {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(TILE, "bg-muted text-muted-foreground min-h-16 justify-center")}
+    >
+      <PencilLine className="size-5" />
+    </span>
   );
 }

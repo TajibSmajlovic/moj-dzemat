@@ -18,6 +18,7 @@ export function loader() {
     `Disallow: ${href("/odjava")}`,
     `Disallow: ${href("/zaboravljena-lozinka")}`,
     "Disallow: /nova-lozinka/",
+    "Disallow: /dolazim/link/",
     "",
     `Sitemap: ${absoluteUrl(env().APP_URL, href("/sitemap.xml"))}`,
     "",

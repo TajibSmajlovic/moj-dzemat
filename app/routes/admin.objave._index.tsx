@@ -9,7 +9,7 @@ import { useActionToast, withActionToast } from "#app/components/ui/sonner";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import { getAdminPostListPage } from "#app/features/posts/admin/admin-post-list.server";
 import { PostsAdminTable } from "#app/features/posts/admin/components/posts-admin-table";
-import { setPostStatus } from "#app/features/posts/admin/post-admin.server";
+import { deletePost, setPostStatus } from "#app/features/posts/admin/post-admin.server";
 import { PostAdminIntents, type PostAdminIntent } from "#app/features/posts/admin/post-intents";
 import {
   highlightPeriod,
@@ -19,7 +19,6 @@ import {
 import { highlightColumns } from "#app/features/posts/post-highlight.server";
 import { adminPostsPageHref } from "#app/features/posts/post-routes";
 import { HighlightFormSchema } from "#app/features/posts/post-schema";
-import { cancelPostNotificationWork } from "#app/features/web-push/post-publication.server";
 import { requireId } from "#app/lib/id";
 import { assertUnreachable, parseIntent, useSubmittingRowId } from "#app/lib/intent";
 import { parsePageParam } from "#app/lib/pagination";
@@ -49,7 +48,9 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   switch (intent) {
     case PostAdminIntents.Delete: {
-      return handleDelete(formData, user.id);
+      const id = requireId(formData.get("id"));
+
+      return { ok: true, toast: await deletePost(id, user.id) };
     }
     case PostAdminIntents.Feature: {
       return handleHighlight(formData, user.id, "featured");
@@ -83,28 +84,6 @@ export async function action({ request, context }: Route.ActionArgs) {
       assertUnreachable(intent);
     }
   }
-}
-
-async function handleDelete(formData: FormData, userId: string) {
-  const id = requireId(formData.get("id"));
-
-  const post = await prisma.post.findUnique({
-    where: { id },
-    select: { title: true, slug: true, type: true },
-  });
-
-  await prisma.$transaction(async (tx) => {
-    await cancelPostNotificationWork(tx, id, new Date());
-    await tx.post.deleteMany({ where: { id } });
-  });
-
-  logger.info({ postId: id, userId, slug: post?.slug, type: post?.type }, "post deleted");
-
-  return toastResult({
-    action: "delete",
-    // Another editor can delete the post first, and then its title is gone.
-    description: post ? `Objava "${post.title}" obrisana.` : "Objava je obrisana.",
-  });
 }
 
 const HIGHLIGHT_TOAST = {

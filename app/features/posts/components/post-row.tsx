@@ -1,12 +1,12 @@
+import { PostDay } from "#app/features/posts/components/post-day";
 import type { PostCardData } from "#app/features/posts/post-card-data";
 import { postHref, postImageHref } from "#app/features/posts/post-routes";
 import { POST_TYPE_ICON, POST_TYPE_LABEL } from "#app/features/posts/post-type";
-import { formatDateLong, toIsoDate } from "#app/lib/date";
 import { PublicTransitionLink } from "#app/platform/view-transitions/public-transition-link";
 
 export type PostRowData = Pick<
   PostCardData,
-  "slug" | "title" | "type" | "publishedAt" | "thumbnailId"
+  "slug" | "title" | "type" | "publishedAt" | "event" | "thumbnailId"
 >;
 
 /** A post as one low row, for a short list inside another page. */
@@ -30,8 +30,8 @@ export function PostRow({ post }: { post: PostRowData }) {
       )}
       <div className="min-w-0">
         <p className="text-muted-foreground text-sm">
-          {POST_TYPE_LABEL[post.type]} ·{" "}
-          <time dateTime={toIsoDate(post.publishedAt)}>{formatDateLong(post.publishedAt)}</time>
+          {POST_TYPE_LABEL[post.type]} · <PostDay post={post} />
+          {post.event?.passed ? " · Završeno" : null}
         </p>
         <h3 className="font-display group-hover:text-primary text-foreground mt-0.5 leading-snug font-semibold text-pretty wrap-anywhere transition-colors">
           <PublicTransitionLink

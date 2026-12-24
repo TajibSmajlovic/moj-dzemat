@@ -162,11 +162,18 @@ export function formatYmdLong(ymd: string): string {
   return parts ? longCalendarDate(parts) : "";
 }
 
-// "2026-06-16" -> "utorak, 16. jun 2026."
-export function formatYmdWithWeekday(ymd: string): string {
+// "2026-06-16" -> "utorak"
+export function formatYmdWeekday(ymd: string): string {
   const parts = parseYmd(ymd);
 
-  return parts ? `${WEEKDAYS_LONG_BS[utcWeekday(parts)]}, ${formatYmdLong(ymd)}` : "";
+  return (parts && WEEKDAYS_LONG_BS[utcWeekday(parts)]) ?? "";
+}
+
+// "2026-06-16" -> "utorak, 16. jun 2026."
+export function formatYmdWithWeekday(ymd: string): string {
+  const weekday = formatYmdWeekday(ymd);
+
+  return weekday && `${weekday}, ${formatYmdLong(ymd)}`;
 }
 
 // "2026-06-16" -> "16. jun" for annual dates whose year is shown separately.
@@ -178,6 +185,15 @@ export function formatYmdDayMonth(ymd: string): string {
   const monthName = MONTHS_LONG_BS[parts.month - 1];
 
   return monthName ? `${parts.day}. ${monthName}` : "";
+}
+
+// "2026-02-06" -> "6. februara", after a preposition: "do 6. februara".
+export function formatYmdDayMonthGenitive(ymd: string): string {
+  const dayMonth = formatYmdDayMonth(ymd);
+
+  if (dayMonth === "") return "";
+
+  return dayMonth.endsWith("bar") ? dayMonth.replace(/bar$/, "bra") : `${dayMonth}a`;
 }
 
 // Reuses a valid YMD month/day in another year. Returns null for missing days,

@@ -8,7 +8,13 @@ import { loader as publicPostLoader } from "#app/routes/_public.objave.$slug";
 import { loader as eventFileLoader } from "#app/routes/resources.dogadjaji.$id.termin[.]ics";
 import { prisma } from "#app/server/db.server";
 
-import { createImportantDate, createPost, createPostEvent } from "../../factories";
+import {
+  createEventSignup,
+  createImportantDate,
+  createPost,
+  createPostEvent,
+  createPostSignups,
+} from "../../factories";
 import { callLoader, testUrl } from "../../helpers/route";
 
 const callHomeLoader = () => callLoader(publicHomeLoader, { url: testUrl(href("/")) });
@@ -48,6 +54,19 @@ describe("public events", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("knows whether there is a public event to list, also when it has passed", async () => {
+    const obituary = await createPost({ type: "smrtovnica", slug: "smrtovnica" });
+
+    await createPostEvent({ postId: obituary.id, day: "2027-01-01", afterPrayer: "podne" });
+    await createPost({ type: "dogadjaj", slug: "nacrt", status: "draft" });
+    expect(await callHomeLoader()).toMatchObject({ hasEvents: false });
+
+    const trip = await createPost({ type: "dogadjaj", slug: "izlet" });
+
+    await createPostEvent({ postId: trip.id, day: "2026-12-01" });
+    expect(await callHomeLoader()).toMatchObject({ hasEvents: true });
   });
 
   it("merges events with important dates in order across the year boundary", async () => {
@@ -96,6 +115,57 @@ describe("public events", () => {
       { day: "2026-12-31", past: true, calendar: null },
       { day: "2027-01-02", past: true, calendar: null },
     ]);
+  });
+
+  it("offers signing up on the post and, while there is room, on the home page", async () => {
+    const { id: postId } = await createPost({ title: "Iftar", slug: "iftar", type: "dogadjaj" });
+
+    await createPostEvent({ postId, day: "2027-01-05" });
+    await createPostSignups({ postId, lastDay: "2027-01-04", capacity: 1 });
+
+    const offers = async () => {
+      const [home, { post: shown }] = await Promise.all([
+        callHomeLoader(),
+        callPostLoader("iftar"),
+      ]);
+
+      return [home.upcoming[0]?.announcement?.signupHref, shown.signup];
+    };
+
+    const href = `/dolazim/${postId}`;
+    const lastDay = "2027-01-04";
+
+    expect(await offers()).toEqual([
+      href,
+      { href, lastDay, attending: 0, state: { kind: "open", placesLeft: 1 } },
+    ]);
+
+    await createEventSignup({ postId, name: "Tajno Ime" });
+    expect(await offers()).toEqual([
+      null,
+      { href, lastDay, attending: 0, state: { kind: "full" } },
+    ]);
+    expect(JSON.stringify(await callPostLoader("iftar"))).not.toContain("Tajno");
+
+    // Only an event with a public list says how many people come.
+    await prisma.postSignups.update({ where: { postId }, data: { namesPublic: true } });
+    expect(await offers()).toMatchObject([null, { attending: 1 }]);
+    expect(JSON.stringify(await callPostLoader("iftar"))).not.toContain("Tajno");
+  });
+
+  it("does not tell how many people come while the list is not public", async () => {
+    const { id: postId } = await createPost({ title: "Iftar", slug: "iftar", type: "dogadjaj" });
+
+    await createPostEvent({ postId, day: "2027-01-05" });
+    await createPostSignups({ postId, lastDay: "2027-01-04", capacity: 10 });
+    const { id } = await createEventSignup({ postId, people: 3 });
+    const threeOfTen = await callPostLoader("iftar");
+
+    await prisma.postSignups.update({ where: { postId }, data: { capacity: 50 } });
+    await prisma.eventSignup.update({ where: { id }, data: { people: 43 } });
+
+    // Seven places are left both times, and that is all a visitor may know.
+    expect(await callPostLoader("iftar")).toEqual(threeOfTen);
   });
 
   it("hides the event of an unpublished post everywhere on the next request", async () => {

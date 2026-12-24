@@ -18,7 +18,12 @@ export type UpcomingEntry = {
   /** Further days of the same event, named in its row instead of repeating it. */
   laterDays: string[];
   /** The announcement an entry comes from; an important date has none. */
-  announcement: { href: string; calendar: CalendarLinks } | null;
+  announcement: {
+    href: string;
+    calendar: CalendarLinks;
+    /** Where visitors say they are coming, while they can. */
+    signupHref: string | null;
+  } | null;
 };
 
 const ALL_DAY_POSITION = -1;

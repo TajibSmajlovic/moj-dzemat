@@ -15,6 +15,7 @@ describe("PostFormSchema", () => {
       ...valid,
       slugSource: "manual",
       events: [],
+      signups: null,
       publish: false,
       notifyOnPublish: false,
       featured: false,

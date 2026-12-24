@@ -9,6 +9,7 @@ import {
   templateValues,
   type TemplateContext,
 } from "#app/features/posts/admin/post-templates";
+import { sentenceStart } from "#app/features/posts/post-event";
 import { MAX_TITLE_LENGTH } from "#app/features/posts/post-schema";
 import { slugFromTitle, type SlugSource } from "#app/features/posts/post-slug";
 import type { PostTypeValue } from "#app/features/posts/post-type";
@@ -272,7 +273,5 @@ function titleSuggestion({ lines }: ImageText): string | null {
 function toSentenceCase(text: string): string {
   if (text !== text.toLocaleUpperCase("bs-BA")) return text;
 
-  const lower = text.toLocaleLowerCase("bs-BA");
-
-  return lower.charAt(0).toLocaleUpperCase("bs-BA") + lower.slice(1);
+  return sentenceStart(text.toLocaleLowerCase("bs-BA"));
 }

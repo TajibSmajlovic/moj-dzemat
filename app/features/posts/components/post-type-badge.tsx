@@ -13,6 +13,7 @@ type PostTypeBadgeProps = {
    without touching the component.
  */
 const TYPE_STYLES: Record<PostTypeValue, string> = {
+  dogadjaj: "bg-event-background text-event-foreground",
   obavijest: "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary",
   smrtovnica: "bg-foreground/8 text-muted-foreground dark:bg-muted dark:text-muted-foreground",
   sergija:
@@ -27,6 +28,7 @@ const TYPE_STYLES: Record<PostTypeValue, string> = {
    rely on a soft chip with just the accent-coloured label.
  */
 const TYPE_OVERLAY: Record<PostTypeValue, string> = {
+  dogadjaj: "text-event-overlay-foreground",
   obavijest: "text-primary dark:text-primary-foreground",
   smrtovnica: "text-muted-foreground dark:text-primary-foreground/70",
   sergija: "text-[hsl(var(--emerald-deep))] dark:text-primary-foreground",

@@ -27,7 +27,7 @@ export const CATEGORY_TEXT: Record<Category, { label: string; description: strin
   obituaries: { label: "Smrtovnice", description: "Čim se objave" },
   news: {
     label: "Novosti iz džemata",
-    description: "Obavijesti, projekti, hutbe, sergije i priče",
+    description: "Događaji, obavijesti, projekti, hutbe, sergije i priče",
   },
   reminders: { label: "Podsjetnici na događaje", description: "Dan ranije ili isto jutro" },
   announcements: { label: "Hitne poruke", description: "Npr. nema vode u džamiji" },

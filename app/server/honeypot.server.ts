@@ -43,6 +43,15 @@ export function honeypotToken(): HoneypotToken {
    don't leak which check failed to would-be attackers.
  */
 export function assertHoneypot(formData: FormData): void {
+  invariantResponse(!hasExpiredHoneypot(formData), "Neispravno slanje obrasca.");
+}
+
+/**
+   The same check for a form that people may leave open for a while. It throws
+   for a bot, but answers `true` for a genuine page that is only too old, so the
+   caller can ask to send it again.
+ */
+export function hasExpiredHoneypot(formData: FormData): boolean {
   const hp = formData.get(HONEYPOT_FIELD);
   const ts = formData.get(HONEYPOT_TIMESTAMP_FIELD);
 
@@ -67,7 +76,9 @@ export function assertHoneypot(formData: FormData): void {
   const shouldSkipMinAge = env().HONEYPOT_SKIP_MIN_AGE;
 
   invariantResponse(
-    Number.isFinite(age) && (shouldSkipMinAge || age >= MIN_AGE_MS) && age <= MAX_AGE_MS,
+    Number.isFinite(age) && (shouldSkipMinAge || age >= MIN_AGE_MS),
     "Neispravno slanje obrasca.",
   );
+
+  return age > MAX_AGE_MS;
 }

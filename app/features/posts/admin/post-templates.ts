@@ -35,9 +35,17 @@ const OBITUARY_BODY =
 const empty = () => "";
 
 export const POST_TEMPLATES: Record<PostTypeValue, PostTemplate> = {
+  dogadjaj: {
+    heading: "Novi događaj",
+    pickerDescription: "Ljudi dolaze na određen dan. Ima datum, mjesto i po želji prijave.",
+    titleStart: "",
+    body: empty,
+    publish: false,
+    imageReading: "transcribe",
+  },
   obavijest: {
     heading: "Nova obavijest",
-    pickerDescription: "Događaji, termini i pozivi za džemat.",
+    pickerDescription: "Vijesti i obavještenja za džemat.",
     titleStart: "",
     body: empty,
     publish: false,

@@ -26,6 +26,7 @@ export const post = {
   thumbnailId: "fictional-image",
   videos: [],
   events: [],
+  signup: null,
 } satisfies PostCardData & Record<string, unknown>;
 export const question = {
   id: "demo-question",

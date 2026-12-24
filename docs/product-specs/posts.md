@@ -7,8 +7,8 @@ them; everyone can read published posts without an account.
 
 - Public lists, detail pages, sitemap entries, featured content, and offline
   capture include only posts with `status = published`.
-- The public archive can filter by the five canonical types: `obavijest`,
-  `smrtovnica`, `sergija`, `hutba`, and `price`.
+- The public archive can filter by the six canonical types: `dogadjaj`,
+  `obavijest`, `smrtovnica`, `sergija`, `hutba`, and `price`.
 - Pinned posts sort before other posts, then newer publication, creation, and id
   values provide deterministic order.
 - A featured or pinned post can have a last day. It keeps the highlight through
@@ -28,7 +28,8 @@ them; everyone can read published posts without an account.
   stays whole, because cropping it could hide the name. The post page always
   shows the whole poster.
 - Every post card, with or without a photo, shows its type in the top right corner
-  and "Na vrhu" in the top left.
+  and "Na vrhu" in the top left. "Završeno" on a past event takes the free left
+  corner, or stands beside the type when the event is also "Na vrhu".
 - Media lightboxes contain keyboard focus, support arrow-key navigation, and
   restore focus to the opener when closed. They lock background scrolling, stay
   above the announcement bar, and close with Escape or the close control.
@@ -75,17 +76,55 @@ them; everyone can read published posts without an account.
 - Slug uniqueness and post, image, alt-text, and video changes are one database
   transaction. A conflict or media failure cannot leave a partial update.
 
+## Events
+
+Whatever people come to on a certain day is a "Događaj": an iftar, a lecture, a trip.
+A day that is only marked, such as Bajram, is an
+[important date](administration.md#important-dates). Everything else is an ordinary
+post.
+
+| Type                             | Dates                             | Sign-ups |
+| -------------------------------- | --------------------------------- | -------- |
+| Događaj                          | up to ten, one needed to publish  | optional |
+| Smrtovnica                       | one, optional, shown as "Dženaza" | no       |
+| Obavijest, hutba, sergija, priča | none                              | no       |
+
+- An event without a date stays a draft. Its last date cannot be removed while it is
+  public.
+- A new obavijest offers "Pretvori u događaj", which keeps everything typed so far.
+- A post of a type without dates can still hold one from before events had their own
+  type. The date stays public, and the form asks to remove it or to choose "Događaj".
+  Nothing is dropped silently.
+- An event that people signed up for cannot become another type, also after their names
+  are deleted.
+
+### For editors
+
+- "Događaji" in the admin menu lists every event: "Neobjavljeno", "Naredni" with the
+  soonest first, and "Prošli" by year. A row says how many people signed up and how
+  many names wait for a decision. The number in the menu counts those names too.
+- Each event has a page with its state, its dates, its actions and its
+  [sign-ups](#event-sign-ups). Saving an event always leads there.
+
+### For visitors
+
+- A card, the featured section and a project's news show the day of an event instead
+  of the day it was published. A past event is marked "Završeno".
+- The filter "Događaji" shows "Naredni", the soonest first, and then "Prošli", the
+  latest first. The homepage list links there once an event is public.
+- A shared link and the description for search engines start with the day, the time and
+  the place.
+
 ## Event times
 
-A post of any type can announce when something takes place, so an editor enters
-the date once and never repeats it under important dates.
+An editor enters the date once and never repeats it under important dates.
 
-- A post has zero to ten event times. Each has a calendar day, an optional place
-  up to 160 characters, and one kind of time: a Sarajevo clock start with an
-  optional end, after a named prayer, or not stated.
+- An event time has a calendar day, an optional place up to 160 characters, and one
+  kind of time: a Sarajevo clock start with an optional end, after a named prayer, or
+  not stated.
 - A prayer time is always shown by its name. It never becomes a clock time, on
   the site or in a calendar.
-- "Dodaj još jedan termin" copies the last row to the following day.
+- "Još jedan termin" copies the last row to the following day, without its reminder.
 - An end must be later than the start. An event that runs past midnight leaves
   the end empty.
 - A day that the editor enters now must not be in the past. A saved past day
@@ -98,7 +137,7 @@ the date once and never repeats it under important dates.
   Four rows are visible and "Prikaži još" opens the rest.
 - An event time leaves the list the day after it takes place. The post page keeps
   it, marked "Završeno".
-- "Dodaj u kalendar" offers a Google Calendar link and an `.ics` file, because
+- "U kalendar" offers a Google Calendar link and an `.ics` file, because
   Google's phone app does not open calendar files. A clock time is saved as that
   Sarajevo hour. Any other time is saved as a whole day, with the prayer in the
   title. The entry links back to the post, since a saved entry does not follow
@@ -107,13 +146,76 @@ the date once and never repeats it under important dates.
   the file are never cached.
 - Each event time can have one reminder for subscribers who chose "Podsjetnici
   na događaje": 18:00 the day before or 09:00 on the day, Sarajevo time. It
-  starts off, also on a row copied with "Dodaj još jedan termin", and the form
-  shows it only when the [reminder clock](../design-docs/web-push.md#optional-reminder-clock)
+  starts off, and the form shows it only when the [reminder clock](../design-docs/web-push.md#optional-reminder-clock)
   is configured. The reminder names the day, time and place and opens the post.
 - The reminder follows its event to another day. A chosen time that has already
   passed asks for another choice. Hiding the post, removing the event or moving
   it to another day stops a reminder that is still waiting to be sent. A post
   that is still a draft at the chosen time, or is published after it, sends none.
+- The post says when and where right under its title, and right below that is what a
+  visitor can do about it: sign up, see who comes and save the day. None of it is
+  repeated after the text.
+- With several dates, each has its own "U kalendar". A place that all the dates share is
+  said once.
+
+## Event sign-ups
+
+An event can take sign-ups, so the board knows how many people to expect. One sign-up
+covers the whole event, also when it has several dates. Two iftars for which people
+sign up separately are two events. Visitors need no account and leave no phone or email.
+
+### What editors do
+
+- "Primaj prijave" in the form for a new event, or "Uključi prijave" on its page, asks
+  for the last day, which starts at the day before the event or at today when that has
+  passed, an optional number of places and "Javni spisak imena", which is off at first. Later the rules change only
+  on the page of the event. Past events cannot turn sign-ups on.
+- The page shows how many people come and how many places are taken, the full names that
+  wait for approval, and everyone, with names that appear twice. A person opens in a
+  side panel, where an editor corrects or deletes the sign-up. Editors add people
+  who called, also past the last place or after the end. Only the person who signed up
+  chooses how the list names them. An editor can refuse a full name or take someone off
+  the list.
+- "Zatvori prijave" stops sign-ups at once, and saving the event does not reopen
+  them. The list and a poster with a QR code can be printed.
+- When the event moves, the last day keeps its distance from the start and never passes
+  the last date. The form shows the new last day before saving. Nobody else is told,
+  because no contact is stored, so the form asks the editor to let people know.
+- Sign-ups can be turned off only while there are none. Deleting an event says how many
+  people it affects.
+- A sign-up or a rule that changed after an editor opened it is not overwritten. The form
+  keeps what was typed and asks the editor to open it again.
+
+### What visitors do
+
+- "Dolazim" on the page of the event and in the homepage list, and "Prijavite dolazak" in
+  the filter "Događaji", open the sign-up page. It asks for a name and one
+  number of people, 1 to 10, and works without JavaScript.
+- Sign-ups are open through the whole last day in Europe/Sarajevo. A full, closed
+  or past event says so. When a place is freed, sign-ups open again.
+- The browser remembers its sign-ups for a year. In it, the visitor can change or
+  cancel them and sign up someone else. A secret link opens a sign-up on another
+  device. After the end, people can correct the name, come with fewer people or
+  cancel.
+- Sign-ups never exceed the places, also when two people take the last ones at
+  the same moment. Sending a form twice saves one sign-up. A refused form keeps
+  what was typed.
+
+### Names
+
+- With the public list on, the form has the checkbox "Stavite me na javni spisak", off at
+  first. Checking it offers "Samo inicijali" (preselected) and "Puno ime". Initials keep
+  the letters "dž", "lj" and "nj" whole.
+- Initials are public at once. A full name waits for an editor, and until then the list
+  shows initials. A changed name needs a new approval, and an approval covers only the
+  name the editor saw.
+- Beside each name the list says how many more people come with it, such as "A. H. + 2",
+  and at the end how many are not on the list. The numbers always add up to the total.
+- With the list on, the post and the sign-up page also say how many people come. The
+  list is public until the event is over. Its page is not indexed.
+- Turning the list on later adds nobody who has already signed up.
+- Sign-ups are deleted seven days after the last date of the event. Their total stays.
+  [SECURITY.md](../SECURITY.md#event-sign-ups) owns the details.
 
 ## Projects
 
@@ -126,7 +228,7 @@ and a sergija also shows the project's current ways to help. The rules live in
 
 - A new post starts with its type: `/admin/objave/nova` asks what is being
   published, and `?vrsta=<type>` opens the form for that type. Every type
-  except smrtovnica starts as a draft. All five types follow the same
+  except smrtovnica starts as a draft. All six types follow the same
   [notification rules](#notification-contract).
   - Smrtovnica: the title `Rahmetli `, a body with only the El-Bekare 156 ayah
     and its translation, and **Objavi odmah** checked.
@@ -134,6 +236,7 @@ and a sergija also shows the project's current ways to help. The rules live in
   - Sergija: an "Uplate" block with the bank details from the contact
     settings, only when an account is set and shown publicly. A sergija for a
     project starts without it.
+  - Događaj: the first date with the mosque as its place.
   - Obavijest and priča: an empty form.
 - Every template value is a suggestion. A template or a photo reading fills a
   field only while the editor has not changed it or it is blank. Switching the
@@ -210,8 +313,10 @@ a saved copy. The full privacy and eviction rules live in
   photos, and photo reading, with posters rendered at test time from fictional
   text. `tests/e2e/pwa/admin-photo-reading.spec.ts` reads a photo under the
   production policy and checks that public pages never load the reader.
-- `tests/e2e/post-events.spec.ts` owns entering event times and finding, opening
-  and saving an event without JavaScript.
+- `tests/e2e/post-events.spec.ts` owns entering events, turning an obavijest into one,
+  and finding, opening and saving an event without JavaScript.
+- `tests/e2e/event-signups.spec.ts` owns signing up without JavaScript, changing
+  devices, approving a name and printing the list.
 - `tests/e2e/responsive.spec.ts` owns the homepage preview and mobile content order.
 - `tests/e2e/public-objave.spec.ts` owns public pagination and filtering.
 - `tests/e2e/post-media.spec.ts` owns image lightbox focus and keyboard

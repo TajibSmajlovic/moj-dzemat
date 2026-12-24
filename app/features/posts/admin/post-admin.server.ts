@@ -2,6 +2,7 @@ import { data } from "react-router";
 
 import { parseWithZod } from "@conform-to/zod/v4";
 import { parseFormData } from "@mjackson/form-data-parser";
+import type { Prisma } from "#generated/prisma/client";
 
 import {
   persistPostAndImages,
@@ -9,16 +10,19 @@ import {
 } from "#app/features/posts/admin/post-persist.server";
 import { announcePublication } from "#app/features/posts/admin/post-publication.server";
 import { resolveVideoInputs } from "#app/features/posts/admin/post-videos.server";
-import { adminPostPreviewHref, postHref } from "#app/features/posts/post-routes";
-import { PostFormSchema } from "#app/features/posts/post-schema";
+import { adminEventHref, adminPostPreviewHref, postHref } from "#app/features/posts/post-routes";
+import { PostFormSchema, UNDATED_EVENT_MESSAGE } from "#app/features/posts/post-schema";
 import { slugFromTitle } from "#app/features/posts/post-slug";
 import type { PostStatusValue } from "#app/features/posts/post-status";
+import { POST_TYPE_DATES, type PostTypeValue } from "#app/features/posts/post-type";
 import type { ParsedVideo } from "#app/features/posts/post-video";
 import {
   cancelPostNotificationWork,
   kickWebPushDispatcher,
+  type PublicationDecision,
 } from "#app/features/web-push/post-publication.server";
 import { createIdFrom, requireId } from "#app/lib/id";
+import { invariantResponse } from "#app/lib/invariant";
 import { createActionToast } from "#app/lib/toast";
 import { MAX_UPLOAD_BYTES } from "#app/lib/upload-limits";
 import { prisma } from "#app/server/db.server";
@@ -36,32 +40,25 @@ import { redirectWithToast } from "#app/server/toast.server";
 /**
    Repeating either change does nothing. Two editors can answer the same
    question, and the second must not undo the first or give a new date.
+   An event without a date stays a draft.
  */
 export async function setPostStatus(postId: string, status: PostStatusValue, userId: string) {
-  const now = new Date();
-  const notificationDecision = await prisma.$transaction(async (tx) => {
-    const post = await tx.post.findUniqueOrThrow({
+  const { type, decision } = await prisma.$transaction(async (tx) => {
+    const post = await tx.post.findUnique({
       where: { id: postId },
-      select: { status: true },
+      select: { id: true, type: true, status: true, _count: { select: { events: true } } },
     });
 
-    if (post.status === status) return "not-applicable";
+    invariantResponse(post, "Objava nije pronađena.", { status: 404 });
 
-    await tx.post.update({
-      where: { id: postId },
-      data: { status, ...(status === "published" && { publishedAt: now }) },
-    });
-
-    if (status === "draft") {
-      await cancelPostNotificationWork(tx, postId, now);
-
-      return "not-applicable";
-    }
-
-    return announcePublication(tx, postId, now);
+    return { type: post.type, decision: await changeStatus(tx, post, status) };
   });
 
-  if (notificationDecision === "queued") {
+  if (decision === "undated") {
+    return createActionToast({ action: "error", description: UNDATED_EVENT_MESSAGE });
+  }
+
+  if (decision === "queued") {
     kickWebPushDispatcher({ bypassCooldown: true });
   }
 
@@ -69,13 +66,75 @@ export async function setPostStatus(postId: string, status: PostStatusValue, use
 
   return createActionToast({
     action: "update",
-    description:
-      notificationDecision === "queued"
-        ? "Objava je objavljena. Obavijest je zakazana za slanje."
-        : status === "published"
-          ? "Objava je objavljena."
-          : "Objava je sakrivena.",
+    description: savedText(type)[decision === "queued" ? "announced" : status],
   });
+}
+
+async function changeStatus(
+  tx: Prisma.TransactionClient,
+  post: { id: string; type: PostTypeValue; status: PostStatusValue; _count: { events: number } },
+  status: PostStatusValue,
+): Promise<PublicationDecision | "undated"> {
+  if (post.status === status) return "not-applicable";
+
+  const now = new Date();
+
+  if (status === "draft") {
+    await tx.post.update({ where: { id: post.id }, data: { status } });
+    await cancelPostNotificationWork(tx, post.id, now);
+
+    return "not-applicable";
+  }
+
+  if (POST_TYPE_DATES[post.type].required && post._count.events === 0) return "undated";
+
+  await tx.post.update({ where: { id: post.id }, data: { status, publishedAt: now } });
+
+  return announcePublication(tx, post.id, now);
+}
+
+/** "Događaj" is masculine and "objava" feminine, so each needs sentences of its own. */
+function savedText(type: PostTypeValue) {
+  return type === "dogadjaj"
+    ? {
+        create: "Događaj je uspješno dodan.",
+        update: "Događaj je uspješno ažuriran.",
+        published: "Događaj je objavljen.",
+        announced: "Događaj je objavljen. Obavijest je zakazana za slanje.",
+        draft: "Događaj je sakriven.",
+      }
+    : {
+        create: "Objava je uspješno dodana.",
+        update: "Objava je uspješno ažurirana.",
+        published: "Objava je objavljena.",
+        announced: "Objava je objavljena. Obavijest je zakazana za slanje.",
+        draft: "Objava je sakrivena.",
+      };
+}
+
+export async function deletePost(postId: string, userId: string) {
+  const post = await prisma.post.findUnique({
+    where: { id: postId },
+    select: { title: true, slug: true, type: true },
+  });
+
+  await prisma.$transaction(async (tx) => {
+    await cancelPostNotificationWork(tx, postId, new Date());
+    await tx.post.deleteMany({ where: { id: postId } });
+  });
+
+  logger.info({ postId, userId, slug: post?.slug, type: post?.type }, "post deleted");
+
+  return createActionToast({ action: "delete", description: deletedText(post) });
+}
+
+/** Another editor can delete the post first, and then its title is gone. */
+function deletedText(post: { title: string; type: PostTypeValue } | null): string {
+  if (!post) return "Objava je obrisana.";
+
+  return post.type === "dogadjaj"
+    ? `Događaj "${post.title}" obrisan.`
+    : `Objava "${post.title}" obrisana.`;
 }
 
 type CreateOrUpdateArgs = {
@@ -92,8 +151,8 @@ export async function parsePostFormData(request: Request): Promise<FormData> {
 
 /**
    Validates text fields, pre-processes images, then commits the post + image
-   rows in one short transaction. On success redirects published posts
-   publicly and drafts to admin preview.
+   rows in one short transaction. An event then opens on its own admin page, any
+   other published post publicly, and a draft in the admin preview.
  */
 export async function createOrUpdatePostFromForm({
   formData,
@@ -123,6 +182,7 @@ export async function createOrUpdatePostFromForm({
     type,
     body: rawBody,
     events,
+    signups,
     publish,
     notifyOnPublish,
     featured,
@@ -175,6 +235,7 @@ export async function createOrUpdatePostFromForm({
       authorId,
       body,
       events,
+      signups,
       existingId,
       createId: intent === "create" ? createIdFrom(formData) : undefined,
       featured,
@@ -229,28 +290,19 @@ export async function createOrUpdatePostFromForm({
     throw error;
   }
 
-  const redirectTo =
-    savedPost.status === "published"
-      ? postHref(savedPost.slug)
-      : adminPostPreviewHref(savedPost.id);
+  const announced = savedPost.notificationDecision === "queued";
 
   return redirectWithToast(
-    redirectTo,
-    savedPost.notificationDecision === "queued"
-      ? createActionToast({
-          action: intent === "create" ? "create" : "update",
-          description: "Objava je objavljena. Obavijest je zakazana za slanje.",
-        })
-      : createActionToast(
-          intent === "create"
-            ? {
-                action: "create",
-                description: "Objava je uspješno dodana.",
-              }
-            : {
-                action: "update",
-                description: "Objava je uspješno ažurirana.",
-              },
-        ),
+    savedPostHref(savedPost, type),
+    createActionToast({
+      action: intent,
+      description: savedText(type)[announced ? "announced" : intent],
+    }),
   );
+}
+
+function savedPostHref({ id, slug, status }: PersistedPost, type: PostTypeValue): string {
+  if (type === "dogadjaj") return adminEventHref(id);
+
+  return status === "published" ? postHref(slug) : adminPostPreviewHref(id);
 }

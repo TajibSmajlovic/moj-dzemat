@@ -1,5 +1,10 @@
 import { expect, type Page } from "@playwright/test";
 
+/** Twice the usual size, as someone with weak eyesight sets it. */
+export async function enlargeText(page: Page) {
+  await page.locator("html").evaluate((element) => (element.style.fontSize = "200%"));
+}
+
 /**
    Buttons animate their size, so a page that ends up too wide still fits for a moment.
    Measuring only once nothing moves makes the result the same on every computer.

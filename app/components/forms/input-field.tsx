@@ -1,18 +1,25 @@
+import type { ComponentProps } from "react";
+
 import { getInputProps, type FieldMetadata } from "@conform-to/react";
 
 import { Field } from "#app/components/forms/field";
 import { useOwnField } from "#app/components/forms/use-own-field";
 
-type InputFieldProps = {
+type InputFieldProps = Pick<ComponentProps<"input">, "maxLength" | "max" | "inputMode"> & {
   label: string;
   field: FieldMetadata<unknown>;
   type: "text" | "tel" | "date" | "time";
-  maxLength?: number;
   hint?: string;
 };
 
 /** A labelled input for a Conform field that needs nothing else. */
-export function InputField({ label, field: formField, type, maxLength, hint }: InputFieldProps) {
+export function InputField({
+  label,
+  field: formField,
+  type,
+  hint,
+  ...restrictions
+}: InputFieldProps) {
   const field = useOwnField(formField);
   const { key, ...inputProps } = getInputProps(field, { type });
 
@@ -22,7 +29,7 @@ export function InputField({ label, field: formField, type, maxLength, hint }: I
       label={label}
       hint={hint}
       errors={field.errors}
-      inputProps={{ ...inputProps, maxLength, autoComplete: "off" }}
+      inputProps={{ ...inputProps, ...restrictions, autoComplete: "off" }}
     />
   );
 }

@@ -11,7 +11,7 @@ import {
   CarouselPrevious,
 } from "#app/components/ui/carousel";
 import { PostArticleJsonLd } from "#app/features/posts/components/post-article-json-ld";
-import { PostEvents, type PostEventView } from "#app/features/posts/components/post-events";
+import { PostEvents, type PostEventsProps } from "#app/features/posts/components/post-events";
 import { PostTypeBadge } from "#app/features/posts/components/post-type-badge";
 import { YouTubeFacade } from "#app/features/posts/components/youtube-facade";
 import {
@@ -37,8 +37,7 @@ type PostDetailPost = {
   pinned: boolean;
   images: PostImage[];
   videos: PostVideo[];
-  events: PostEventView[];
-};
+} & PostEventsProps;
 
 type PostDetailArticleProps = {
   post: PostDetailPost;
@@ -79,12 +78,15 @@ export function PostDetailArticle({
             </span>
           ) : null}
 
-          <time dateTime={toIsoDate(post.publishedAt)} className="text-muted-foreground text-sm">
-            {formatDateLong(post.publishedAt)}
-          </time>
+          {/* Beside the day of an event, the day it was announced on only confuses. */}
+          {post.type === "dogadjaj" ? null : (
+            <time dateTime={toIsoDate(post.publishedAt)} className="text-muted-foreground text-sm">
+              {formatDateLong(post.publishedAt)}
+            </time>
+          )}
         </div>
 
-        <PostEvents events={post.events} reminderOffer={reminderOffer} />
+        <PostEvents events={post.events} signup={post.signup} reminderOffer={reminderOffer} />
 
         {media.length > 0 ? (
           <PostMediaCarousel

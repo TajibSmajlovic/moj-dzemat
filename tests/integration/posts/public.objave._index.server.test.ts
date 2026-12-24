@@ -4,17 +4,29 @@ import { describe, expect, it } from "vitest";
 
 import { postsArchiveHref } from "#app/features/posts/post-routes";
 import type { PostTypeValue } from "#app/features/posts/post-type";
+import { addDaysToYmd, getTodayYmd } from "#app/lib/date";
+import { invariant } from "#app/lib/invariant";
 import { PUBLIC_POSTS_PAGE_SIZE } from "#app/lib/pagination";
+import { slugify } from "#app/lib/slugify";
 import { loader as objaveLoader } from "#app/routes/_public.objave._index";
 import { prisma } from "#app/server/db.server";
 
-import { createPost } from "../../factories";
+import { createPost, createPostEvent, createPostSignups } from "../../factories";
 import { expectData } from "../../helpers/action-result";
 import { callLoader as runLoader, testUrl } from "../../helpers/route";
 
 const ENDPOINT = testUrl(href("/objave"));
 
 const callLoader = (url: string) => runLoader(objaveLoader, { url });
+
+/** The archive of anything but events, which have a page of their own. */
+async function openArchive(url: string) {
+  const result = expectData(await callLoader(url));
+
+  invariant(result.activeType !== "dogadjaj", "Events have a page of their own");
+
+  return result;
+}
 
 async function createOrderedPosts({
   count,
@@ -53,7 +65,7 @@ describe("public objave index route", () => {
       status: "draft",
     });
 
-    const result = expectData(await callLoader(ENDPOINT));
+    const result = await openArchive(ENDPOINT);
 
     expect(result.activeType).toBe("all");
     expect(result.pagination).toMatchObject({
@@ -75,7 +87,7 @@ describe("public objave index route", () => {
 
     await createOrderedPosts({ count: totalItems });
 
-    const result = expectData(await callLoader(`${ENDPOINT}?page=2`));
+    const result = await openArchive(`${ENDPOINT}?page=2`);
 
     expect(result.pagination).toMatchObject({
       page: 2,
@@ -93,7 +105,7 @@ describe("public objave index route", () => {
   it("resets invalid page params to the first batch", async () => {
     await createOrderedPosts({ count: 3 });
 
-    const result = expectData(await callLoader(`${ENDPOINT}?page=banana`));
+    const result = await openArchive(`${ENDPOINT}?page=banana`);
 
     expect(result.pagination.page).toBe(1);
     expect(result.posts.map((post) => post.title)).toEqual(["Objava 1", "Objava 2", "Objava 3"]);
@@ -113,7 +125,7 @@ describe("public objave index route", () => {
       ],
     });
 
-    const { posts } = expectData(await callLoader(ENDPOINT));
+    const { posts } = await openArchive(ENDPOINT);
 
     expect(posts.map((post) => [post.title, post.thumbnailIsPortrait])).toEqual([
       ["Uspravna", true],
@@ -138,7 +150,7 @@ describe("public objave index route", () => {
       slugPrefix: "sergija",
     });
 
-    const result = expectData(await callLoader(`${ENDPOINT}?vrsta=hutba&page=2`));
+    const result = await openArchive(`${ENDPOINT}?vrsta=hutba&page=2`);
 
     expect(result.activeType).toBe("hutba");
     expect(result.pagination).toMatchObject({
@@ -168,7 +180,7 @@ describe("public objave index route", () => {
       slugPrefix: "sergija",
     });
 
-    const result = expectData(await callLoader(`${ENDPOINT}?vrsta=banana`));
+    const result = await openArchive(`${ENDPOINT}?vrsta=banana`);
 
     expect(result.activeType).toBe("all");
     expect(result.pagination.totalItems).toBe(4);
@@ -192,5 +204,38 @@ describe("public objave index route", () => {
     expect((result as Response).headers.get("Location")).toBe(
       postsArchiveHref({ activeType: "hutba", page: 2 }),
     );
+  });
+
+  it("lists events by when they take place, not by when they were announced", async () => {
+    const today = getTodayYmd();
+    const inDays = (count: number) => addDaysToYmd(today, count);
+
+    const announce = async (title: string, days: number[]) => {
+      const { id: postId } = await createPost({ title, slug: slugify(title), type: "dogadjaj" });
+
+      for (const count of days) await createPostEvent({ postId, day: inDays(count) });
+
+      return postId;
+    };
+
+    await announce("Bajramski sijelo", [30]);
+    await announce("Izlet", [-3]);
+    // It began yesterday and still has a day to come.
+    const seminar = await announce("Seminar", [-1, 9]);
+
+    await announce("Mevlud", [-40]);
+    await announce("Danas", [0]);
+    await createPost({ title: "Obavijest", type: "obavijest" });
+    await createPostSignups({ postId: seminar, lastDay: today });
+
+    const result = expectData(await callLoader(`${ENDPOINT}?vrsta=dogadjaj`));
+
+    invariant(result.activeType === "dogadjaj", "The filter asks for events");
+    expect(result.upcoming.map(({ title, signupHref }) => [title, signupHref])).toEqual([
+      ["Danas", null],
+      ["Seminar", `/dolazim/${seminar}`],
+      ["Bajramski sijelo", null],
+    ]);
+    expect(result.past.map(({ title }) => title)).toEqual(["Izlet", "Mevlud"]);
   });
 });

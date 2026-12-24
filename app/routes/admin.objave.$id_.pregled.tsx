@@ -13,9 +13,14 @@ import { PostVisibility } from "#app/features/posts/admin/components/post-visibi
 import { setPostStatus } from "#app/features/posts/admin/post-admin.server";
 import { PostAdminIntents } from "#app/features/posts/admin/post-intents";
 import { PostDetailArticle } from "#app/features/posts/components/post-detail-article";
-import { postEventViewSelect, toPostEventViews } from "#app/features/posts/post-events.server";
+import { datesAndSignupsSelect, toPostEventViews } from "#app/features/posts/post-events.server";
 import { runningHighlight } from "#app/features/posts/post-highlight";
-import { adminPostHref, adminPostPreviewHref, postHref } from "#app/features/posts/post-routes";
+import {
+  adminEventHref,
+  adminPostHref,
+  adminPostPreviewHref,
+  postHref,
+} from "#app/features/posts/post-routes";
 import { PostProjectPanel } from "#app/features/projects/components/post-project-panel";
 import { getPostProject } from "#app/features/projects/public-projects.server";
 import { postsThatWouldNotify } from "#app/features/web-push/post-publication.server";
@@ -63,19 +68,23 @@ export async function loader({ context, params }: Route.LoaderArgs) {
         orderBy: { position: "asc" },
         select: { id: true, providerId: true },
       },
-      events: { select: postEventViewSelect },
+      ...datesAndSignupsSelect,
     },
   });
 
   invariantResponse(record, "Objava nije pronađena.", { status: 404 });
 
-  const { pinned, pinnedUntil, notifyOnPublish, ...post } = record;
+  const { pinned, pinnedUntil, notifyOnPublish, signups: _, ...post } = record;
   const notifying = await postsThatWouldNotify([{ id, notifyOnPublish }]);
   const siteUrl = env().APP_URL;
-  const events = toPostEventViews({ post, isPublic: post.status === "published", siteUrl });
+  const isPublic = post.status === "published";
 
   return {
-    post: { ...post, pinned: runningHighlight(pinned, pinnedUntil) !== null, events },
+    post: {
+      ...post,
+      pinned: runningHighlight(pinned, pinnedUntil) !== null,
+      ...toPostEventViews({ post: record, isPublic, siteUrl }),
+    },
     project: await getPostProject(post, publicBankAccount(await getCommunityInfo())),
     siteUrl,
     notifiesOnPublish: notifying.has(id),
@@ -107,7 +116,11 @@ export default function AdminPostPreview({ loaderData }: Route.ComponentProps) {
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
       <div className="mb-6">
-        <BackLink to={href("/admin/objave")} label="Nazad na listu" />
+        {post.type === "dogadjaj" ? (
+          <BackLink to={adminEventHref(post.id)} label="Nazad na događaj" />
+        ) : (
+          <BackLink to={href("/admin/objave")} label="Nazad na listu" />
+        )}
       </div>
 
       <motion.div

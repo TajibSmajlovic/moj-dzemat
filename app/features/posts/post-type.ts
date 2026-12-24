@@ -1,5 +1,6 @@
 import {
   BookOpenText,
+  CalendarCheck,
   HandHeart,
   Megaphone,
   Moon,
@@ -12,11 +13,19 @@ import {
    schema) because localisation is a presentation-layer concern - the DB
    only knows the canonical enum identifier.
  */
-export const POST_TYPES = ["obavijest", "hutba", "sergija", "price", "smrtovnica"] as const;
+export const POST_TYPES = [
+  "dogadjaj",
+  "obavijest",
+  "hutba",
+  "sergija",
+  "price",
+  "smrtovnica",
+] as const;
 
 export type PostTypeValue = (typeof POST_TYPES)[number];
 
 export const POST_TYPE_LABEL: Record<PostTypeValue, string> = {
+  dogadjaj: "Događaj",
   obavijest: "Obavijest",
   smrtovnica: "Smrtovnica",
   sergija: "Sergija",
@@ -25,6 +34,7 @@ export const POST_TYPE_LABEL: Record<PostTypeValue, string> = {
 };
 
 export const POST_TYPE_LABEL_PLURAL: Record<PostTypeValue, string> = {
+  dogadjaj: "Događaji",
   obavijest: "Obavijesti",
   smrtovnica: "Smrtovnice",
   sergija: "Sergije",
@@ -39,6 +49,7 @@ export const POST_TYPE_LABEL_PLURAL: Record<PostTypeValue, string> = {
    never ship Unicode surprises.
  */
 export const POST_TYPE_ICON: Record<PostTypeValue, LucideIcon> = {
+  dogadjaj: CalendarCheck,
   obavijest: Megaphone,
   smrtovnica: Moon,
   sergija: HandHeart,
@@ -46,14 +57,31 @@ export const POST_TYPE_ICON: Record<PostTypeValue, LucideIcon> = {
   price: ScrollText,
 };
 
+/**
+   How many dates a post of each type can have, and whether it needs one to be
+   published. People come on a day only to an event, so only an event takes sign-ups.
+ */
+export const POST_TYPE_DATES = {
+  dogadjaj: { most: 10, required: true },
+  // The dženaza.
+  smrtovnica: { most: 1, required: false },
+  obavijest: { most: 0, required: false },
+  hutba: { most: 0, required: false },
+  sergija: { most: 0, required: false },
+  price: { most: 0, required: false },
+} as const satisfies Record<PostTypeValue, { most: number; required: boolean }>;
+
 export function formatPostArchiveTitle(type: PostTypeValue | "all"): string {
   if (type === "all") return "Sve objave";
+  if (type === "dogadjaj") return POST_TYPE_LABEL_PLURAL[type];
 
   return `Sve ${POST_TYPE_LABEL_PLURAL[type].toLocaleLowerCase("bs-BA")}`;
 }
 
 export function formatLatestPostsTitle(type: PostTypeValue | "all"): string {
   if (type === "all") return "Najnovije objave";
+  // Events come in the order they take place, not the newest first.
+  if (type === "dogadjaj") return POST_TYPE_LABEL_PLURAL[type];
 
   return `Najnovije ${POST_TYPE_LABEL_PLURAL[type].toLocaleLowerCase("bs-BA")}`;
 }

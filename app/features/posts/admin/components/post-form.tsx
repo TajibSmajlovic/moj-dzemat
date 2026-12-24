@@ -26,12 +26,10 @@ import { Input } from "#app/components/ui/input";
 import { Label } from "#app/components/ui/label";
 import { Textarea } from "#app/components/ui/textarea";
 import { FromImageNote } from "#app/features/posts/admin/components/from-image-note";
+import type { SavedEvent } from "#app/features/posts/admin/components/moved-event-note";
 import { NewImagesSection } from "#app/features/posts/admin/components/new-images-section";
-import {
-  PostEventsSection,
-  toEventFormValue,
-} from "#app/features/posts/admin/components/post-events-section";
 import { PostFlags } from "#app/features/posts/admin/components/post-flags";
+import { PostTypeAndDates } from "#app/features/posts/admin/components/post-type-and-dates";
 import { VideosSection } from "#app/features/posts/admin/components/videos-section";
 import { readObituaryName } from "#app/features/posts/admin/obituary-name";
 import {
@@ -43,6 +41,7 @@ import {
   type PostDraft,
   type PostDraftAction,
 } from "#app/features/posts/admin/post-draft";
+import { FIRST_EVENT, toEventFormValue } from "#app/features/posts/admin/post-event-form";
 import { PostAdminIntents } from "#app/features/posts/admin/post-intents";
 import { POST_TEMPLATES, type TemplateContext } from "#app/features/posts/admin/post-templates";
 import {
@@ -51,7 +50,6 @@ import {
   useImageReading,
   type ReadingState,
 } from "#app/features/posts/admin/use-image-reading";
-import type { AdminPostEvent } from "#app/features/posts/post-events.server";
 import type { Highlight } from "#app/features/posts/post-highlight";
 import { adminPostPreviewHref, postHref, postImageHref } from "#app/features/posts/post-routes";
 import {
@@ -62,12 +60,7 @@ import {
   type PostFormOutput,
 } from "#app/features/posts/post-schema";
 import type { PostStatusValue } from "#app/features/posts/post-status";
-import {
-  POST_TYPES,
-  POST_TYPE_LABEL,
-  isPostType,
-  type PostTypeValue,
-} from "#app/features/posts/post-type";
+import { POST_TYPES, isPostType, type PostTypeValue } from "#app/features/posts/post-type";
 import { cn } from "#app/lib/cn";
 import { checkNewImages } from "#app/lib/image-checks";
 import { IntentInput } from "#app/lib/intent";
@@ -91,8 +84,7 @@ type SavedPost = {
   projectId: string | null;
   images: PostFormImage[];
   videos?: PostFormVideo[];
-  events: AdminPostEvent[];
-};
+} & SavedEvent;
 
 type PostFormProps = {
   lastResult?: SubmissionResult<string[]> | null;
@@ -152,7 +144,7 @@ export function PostForm({
       ? savedPostDraftOf(post)
       : newPostDraft(newPost.type, newPost.templateContext, newPost.projectId),
   );
-  const [form, fields] = usePostForm(post, lastResult);
+  const [form, fields] = usePostForm({ post, newType: newPost?.type, lastResult });
   const images = useNewImages({
     draft,
     dispatch,
@@ -190,11 +182,7 @@ export function PostForm({
       )}
 
       <div className="flex-1 space-y-5 px-4 py-5 sm:px-6 sm:py-6">
-        {form.errors?.length ? (
-          <Alert variant="destructive">
-            <AlertDescription>{form.errors[0]}</AlertDescription>
-          </Alert>
-        ) : null}
+        {form.errors?.length ? <RefusalAlert message={form.errors[0]} result={lastResult} /> : null}
 
         <FormProvider context={form.context}>
           <PostFormLayout
@@ -227,16 +215,18 @@ export function PostForm({
               </>
             }
           >
-            <TitleField field={fields.title} draft={draft} dispatch={dispatch} />
-            <SlugField field={fields.slug} draft={draft} dispatch={dispatch} isEdit={isEdit} />
-            <TypeField field={fields.type} type={draft.type} onChange={changeType} />
-
-            <PostEventsSection
+            <PostTypeAndDates
               form={form}
-              field={fields.events}
+              fields={fields}
+              type={draft.type}
+              onTypeChange={changeType}
+              saved={post}
               canSchedule={canScheduleReminders}
-              published={draft.publish.value}
-            />
+              publishes={draft.publish.value}
+            >
+              <TitleField field={fields.title} draft={draft} dispatch={dispatch} />
+              <SlugField field={fields.slug} draft={draft} dispatch={dispatch} isEdit={isEdit} />
+            </PostTypeAndDates>
 
             <RichTextField
               id={fields.body.id}
@@ -307,6 +297,27 @@ function PostFormLayout({
   );
 }
 
+/** Why the server refused the whole post. It comes into view, because the save button is far below. */
+function RefusalAlert({
+  message,
+  result,
+}: {
+  message: string | undefined;
+  result: PostFormProps["lastResult"];
+}) {
+  const alertRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    alertRef.current?.scrollIntoView({ block: "center" });
+  }, [result]);
+
+  return (
+    <Alert ref={alertRef} variant="destructive">
+      <AlertDescription>{message}</AlertDescription>
+    </Alert>
+  );
+}
+
 function countsAsUnsavedEdit(
   name: string,
   value: FormDataEntryValue,
@@ -335,7 +346,15 @@ function savedPostDraftOf(post: SavedPost): PostDraft {
   });
 }
 
-function usePostForm(post: SavedPost | undefined, lastResult: PostFormProps["lastResult"]) {
+function usePostForm({
+  post,
+  newType,
+  lastResult,
+}: {
+  post: SavedPost | undefined;
+  newType: PostTypeValue | undefined;
+  lastResult: PostFormProps["lastResult"];
+}) {
   return useForm<PostFormInput, PostFormOutput>({
     id: "post-form",
     lastResult,
@@ -347,7 +366,7 @@ function usePostForm(post: SavedPost | undefined, lastResult: PostFormProps["las
           body: post.body,
           events: post.events.map((event) => toEventFormValue(event)),
         }
-      : undefined,
+      : { events: newType === "dogadjaj" ? [FIRST_EVENT] : [] },
     shouldValidate: "onBlur",
     shouldRevalidate: "onInput",
     onValidate({ form, formData }) {
@@ -654,44 +673,6 @@ function SlugField({
         </>
       )}
     </FieldFrame>
-  );
-}
-
-function TypeField({
-  field: formField,
-  type,
-  onChange,
-}: {
-  field: PostFields["type"];
-  type: PostTypeValue;
-  onChange: (type: PostTypeValue) => void;
-}) {
-  const field = useOwnField(formField);
-  const { defaultValue, ...selectProps } = getSelectProps(field);
-
-  const changeType = (value: string) => {
-    if (isPostType(value)) onChange(value);
-  };
-
-  const typeRef = useEarlyEdit<HTMLSelectElement>(type, changeType);
-
-  return (
-    <SelectField
-      label="Vrsta"
-      errors={field.errors}
-      selectProps={{
-        ...selectProps,
-        ref: typeRef,
-        value: type,
-        onChange: (event) => changeType(event.currentTarget.value),
-      }}
-    >
-      {POST_TYPES.map((value) => (
-        <option key={value} value={value}>
-          {POST_TYPE_LABEL[value]}
-        </option>
-      ))}
-    </SelectField>
   );
 }
 

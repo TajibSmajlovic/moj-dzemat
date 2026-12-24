@@ -1,6 +1,8 @@
 import type { Prisma } from "#generated/prisma/client";
 
 import type { PostCardData } from "#app/features/posts/post-card-data";
+import { currentEvent, splitByToday } from "#app/features/posts/post-event";
+import { postEventSelect, toPostEvents } from "#app/features/posts/post-events.server";
 import { plainExcerpt } from "#app/features/posts/post-excerpt";
 import { runningHighlight } from "#app/features/posts/post-highlight";
 import {
@@ -9,6 +11,7 @@ import {
 } from "#app/features/posts/post-highlight.server";
 import { POST_TYPE_PARAM } from "#app/features/posts/post-routes";
 import { isPostType, type PostTypeValue } from "#app/features/posts/post-type";
+import { getTodayYmd } from "#app/lib/date";
 import { prisma } from "#app/server/db.server";
 
 export const HOME_POST_LIMIT = 6;
@@ -22,6 +25,7 @@ const publicPostCardSelect = {
   publishedAt: true,
   pinned: true,
   pinnedUntil: true,
+  events: { select: postEventSelect },
   images: {
     orderBy: { position: "asc" },
     take: 1,
@@ -59,7 +63,23 @@ export async function getPublicPostCards({
   activeType: PostTypeValue | "all";
   take: number;
 }) {
+  if (activeType === "dogadjaj") return getPublicEventCards(take);
+
   return findPublicPostCards({ where: getPublicPostsWhere(activeType), take });
+}
+
+/** Events by when they take place: the soonest first, then the latest of those that passed. */
+async function getPublicEventCards(take: number) {
+  const posts = await prisma.post.findMany({
+    where: getPublicPostsWhere("dogadjaj"),
+    select: publicPostCardSelect,
+  });
+  const { upcoming, past } = splitByToday(
+    posts.map((post) => ({ ...post, dates: toPostEvents(post.events) })),
+    getTodayYmd(),
+  );
+
+  return [...upcoming, ...past].slice(0, take).map((post) => toPublicPostCard(post));
 }
 
 async function findPublicPostCards(query: { where: Prisma.PostWhereInput; take: number }) {
@@ -81,16 +101,34 @@ export async function getProjectPosts(projectId: string) {
       title: true,
       type: true,
       publishedAt: true,
+      events: { select: postEventSelect },
       images: { orderBy: { position: "asc" }, select: { id: true, altText: true } },
     },
   });
 
   return {
-    news: posts.map(({ images, ...post }) => ({ ...post, thumbnailId: images[0]?.id ?? null })),
+    news: posts.map(({ images, events, ...post }) => ({
+      ...post,
+      event: cardEvent({ type: post.type, events }),
+      thumbnailId: images[0]?.id ?? null,
+    })),
     photos: posts.flatMap(({ title, images }) =>
       images.map((image) => ({ ...image, postTitle: title })),
     ),
   };
+}
+
+/** Only an event is found by its day. A smrtovnica stays with the day it was published. */
+function cardEvent({
+  type,
+  events,
+}: Pick<PublicPostCardRecord, "type" | "events">): PostCardData["event"] {
+  if (type !== "dogadjaj") return null;
+
+  const today = getTodayYmd();
+  const day = currentEvent(toPostEvents(events), today)?.day;
+
+  return day ? { day, passed: day < today } : null;
 }
 
 function toPublicPostCard(post: PublicPostCardRecord): PostCardData {
@@ -102,6 +140,7 @@ function toPublicPostCard(post: PublicPostCardRecord): PostCardData {
     excerpt: plainExcerpt(post.body),
     type: post.type,
     publishedAt: post.publishedAt,
+    event: cardEvent(post),
     pinned: runningHighlight(post.pinned, post.pinnedUntil) !== null,
     thumbnailId: thumbnail?.id ?? null,
     thumbnailIsPortrait: (thumbnail?.height ?? 0) > (thumbnail?.width ?? 0),

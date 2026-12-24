@@ -12,7 +12,7 @@ type CountForms = {
    "osoba" for 11. Written out because browsers may lack the Bosnian plural data
    that `Intl.PluralRules` needs, and the page must match the server's.
  */
-function nounFor(count: number, { one, few, other }: CountForms): string {
+export function nounFor(count: number, { one, few, other }: CountForms): string {
   const lastTwo = count % 100;
   const last = lastTwo >= 11 && lastTwo <= 14 ? 0 : count % 10;
 
