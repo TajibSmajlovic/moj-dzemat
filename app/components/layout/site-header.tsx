@@ -69,7 +69,7 @@ function Navigation({ mobile = false, content }: { mobile?: boolean; content: Na
               "public-mobile-nav bg-card border-border/70 @container fixed z-40 mx-auto gap-0.5 lg:hidden",
               content.showProjects ? "grid-cols-10" : "grid-cols-4",
             )
-          : "border-border/70 bg-card/75 hidden items-center gap-1 rounded-full border p-1 shadow-sm lg:flex"
+          : "border-border/70 bg-card/75 hidden h-10 items-center gap-1 rounded-full border p-[3px] shadow-sm lg:flex"
       }
     >
       {navigationItems(content).map((item) => {
@@ -89,7 +89,7 @@ function Navigation({ mobile = false, content }: { mobile?: boolean; content: Na
               "focus-visible:ring-ring flex min-w-0 items-center justify-center gap-1 rounded-full font-medium transition-colors focus-visible:ring-2",
               mobile
                 ? "min-h-12 flex-col px-0.5 py-1 text-xs @max-[16rem]:min-h-[max(44px,1.75rem)] @max-[16rem]:flex-row @max-[16rem]:py-0 @max-[16rem]:[&_svg]:size-[20px]"
-                : cn("h-9 gap-2 text-sm", content.showProjects ? "px-2.5" : "px-3.5"),
+                : cn("h-full gap-2 text-sm", content.showProjects ? "px-2.5" : "px-3.5"),
               // Enlarged text folds the bar into rows of two. Five links need a third row,
               // so each keeps only the height a finger needs.
               mobile &&
@@ -146,7 +146,7 @@ export function SiteHeader({
           data-tucked={tucked}
           className="public-site-header border-border/50 bg-background/85 relative border-b backdrop-blur-lg"
         >
-          <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-[min(3vw,0.75rem)] py-2.5 sm:px-4 sm:py-3">
+          <div className="mx-auto flex max-w-5xl items-end justify-between gap-2 px-[min(3vw,0.75rem)] pt-2.5 pb-1.5 sm:px-4 sm:pt-3 sm:pb-2">
             <BrandLink />
             <div className="flex shrink-0 items-center gap-1">
               <Navigation content={navigation} />
@@ -179,19 +179,19 @@ function BrandLink() {
   return (
     <PublicTransitionLink
       to={href("/")}
-      className="focus-visible:ring-ring flex min-w-0 items-center gap-[min(2.5vw,0.625rem)] overflow-hidden rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 sm:gap-3"
+      className="focus-visible:ring-ring flex min-w-0 items-baseline-last gap-[min(2.5vw,0.625rem)] rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 sm:gap-3"
     >
-      <SiteLogo className="h-[min(12vw,40px)] sm:h-12" />
-      <span className="flex min-w-0 flex-col leading-none">
+      <SiteLogo className="h-[min(13.75vw,44px)] sm:h-[44px]" />
+      <span className="flex min-w-0 flex-col overflow-hidden leading-none">
         <span className="font-display min-w-0 text-sm leading-tight min-[26rem]:text-base sm:text-lg">
           <span className="text-foreground font-bold">{PRODUCT_NAME}</span>
           <span
-            className="text-muted-foreground mx-1.5 hidden font-medium sm:inline"
+            className="text-muted-foreground mx-1.5 hidden font-medium min-[26rem]:inline"
             aria-hidden="true"
           >
             ·
           </span>
-          <span className="text-primary block text-[0.95em] font-semibold sm:inline">
+          <span className="text-primary block text-[0.95em] font-semibold min-[26rem]:inline">
             {" "}
             {dzemat.name}
           </span>

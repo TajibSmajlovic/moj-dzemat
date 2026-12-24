@@ -1,9 +1,13 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
 import { build } from "esbuild";
 import crypto from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { SiteLogo } from "#app/components/icons/site-logo";
 import {
   buildOfflineShellDocument,
   OFFLINE_SHELL_BACKGROUND_COLOR_MARKER,
@@ -33,7 +37,6 @@ export type BuildPwaArtifactOptions = {
   offlineOutputPath: string;
   serviceWorkerOutputPath: string;
   workerTsconfigPath: string;
-  logoPath: string;
   loraLatinFontPath: string;
   loraLatinExtendedFontPath: string;
 };
@@ -75,16 +78,15 @@ export async function buildPwaArtifacts(
     throw new Error("The offline shell JavaScript bundle was not generated.");
   }
 
-  const [template, logoSvg, loraLatinFont, loraLatinExtendedFont] = await Promise.all([
+  const [template, loraLatinFont, loraLatinExtendedFont] = await Promise.all([
     readFile(options.offlineTemplatePath, "utf8"),
-    readFile(options.logoPath, "utf8"),
     readFile(options.loraLatinFontPath),
     readFile(options.loraLatinExtendedFontPath),
   ]);
   const document = buildOfflineShellDocument(template, javascriptOutput.text, {
     themeColor: PWA_THEME_COLOR,
     backgroundColor: PWA_BACKGROUND_COLOR,
-    logoSvg,
+    logoSvg: renderToStaticMarkup(createElement(SiteLogo)),
     loraLatinFontBase64: loraLatinFont.toString("base64"),
     loraLatinExtendedFontBase64: loraLatinExtendedFont.toString("base64"),
     siteName: SITE_NAME,
@@ -145,7 +147,6 @@ function defaultOptions(workerMode: PwaWorkerMode): BuildPwaArtifactOptions {
     offlineOutputPath: path.resolve(projectRoot, "build/client/offline.html"),
     serviceWorkerOutputPath: path.resolve(projectRoot, "build/client/sw.js"),
     workerTsconfigPath: path.resolve(projectRoot, "tsconfig.worker.json"),
-    logoPath: path.resolve(projectRoot, "public/logo.svg"),
     loraLatinFontPath: path.resolve(
       projectRoot,
       "node_modules/@fontsource-variable/lora/files/lora-latin-wght-normal.woff2",

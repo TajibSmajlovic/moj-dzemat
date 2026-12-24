@@ -62,6 +62,8 @@
         --destructive: hsl(0 72% 44%);
         --destructive-soft: hsl(0 72% 96%);
         --warning: hsl(38 60% 55%);
+        --logo-gold: var(--secondary);
+        --logo-ribbon: var(--primary);
         --warning-soft: hsl(38 78% 94%);
         --shadow-sm: 0 1px 2px hsl(0 0% 0% / 0.06);
         --shadow-md: 0 8px 24px hsl(0 0% 0% / 0.07);
@@ -93,6 +95,7 @@
         --destructive: hsl(2 70% 68%);
         --destructive-soft: hsl(2 45% 15%);
         --warning: hsl(38 67% 61%);
+        --logo-ribbon: var(--foreground);
         --warning-soft: hsl(38 42% 14%);
         --shadow-sm: 0 1px 2px hsl(165 70% 3% / 0.32);
         --shadow-md: 0 10px 28px hsl(165 75% 3% / 0.4);
@@ -164,17 +167,16 @@
 
       .offline-header-inner {
         display: flex;
-        min-height: 4.5rem;
-        align-items: center;
+        align-items: end;
         justify-content: space-between;
         gap: 0.75rem;
-        padding-block: 0.75rem;
+        padding-block: 0.75rem 0.5rem;
       }
 
       .offline-brand {
         display: flex;
         min-width: 0;
-        align-items: center;
+        align-items: last baseline;
         gap: 0.75rem;
         border-radius: 0.375rem;
         text-decoration: none;
@@ -182,14 +184,13 @@
 
       .offline-brand-logo {
         display: block;
-        width: 2.25rem;
-        height: 2.25rem;
+        height: 2.75rem;
         flex: none;
       }
 
       .offline-brand-logo svg {
         display: block;
-        width: 100%;
+        width: auto;
         height: 100%;
       }
 
@@ -211,29 +212,36 @@
       }
 
       .offline-brand-dzemat {
-        display: none;
+        display: block;
         color: var(--primary);
         font-size: 0.92em;
         font-weight: 600;
       }
 
       .offline-brand-separator {
+        display: none;
         margin-inline: 0.375rem;
         color: var(--muted-foreground);
         font-weight: 500;
       }
 
-      @media (min-width: 40rem) {
-        .offline-brand-dzemat {
-          display: inline;
-        }
-      }
-
       .offline-brand-context {
+        display: none;
         margin-top: 0.2rem;
         color: var(--muted-foreground);
         font-size: 0.75rem;
         line-height: 1.2;
+      }
+
+      @media (min-width: 40rem) {
+        .offline-brand-dzemat,
+        .offline-brand-separator {
+          display: inline;
+        }
+
+        .offline-brand-context {
+          display: block;
+        }
       }
 
       .offline-status-badge {
@@ -802,17 +810,8 @@
           width: min(100% - 1.25rem, 64rem);
         }
 
-        .offline-brand-logo {
-          width: 2rem;
-          height: 2rem;
-        }
-
         .offline-brand-name {
           font-size: 0.9rem;
-        }
-
-        .offline-brand-context {
-          display: none;
         }
 
         .offline-status-badge {

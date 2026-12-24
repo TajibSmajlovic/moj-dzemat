@@ -122,7 +122,7 @@ async function createServer(): Promise<{ server: http.Server; viteDevServer?: Vi
       !HEALTH_PATHS.has(req.path) &&
       !req.path.startsWith("/assets/") &&
       !req.path.startsWith("/.well-known/") &&
-      req.path !== "/logo.svg";
+      req.path !== "/favicon.svg";
 
     if (logCompletion) {
       const startedAt = performance.now();
@@ -238,9 +238,9 @@ async function createServer(): Promise<{ server: http.Server; viteDevServer?: Vi
         maxAge: "1y",
       }),
     );
-    app.get("/logo.svg", rateLimitStaticFiles, (_req, res) => {
+    app.get("/favicon.svg", rateLimitStaticFiles, (_req, res) => {
       res.setHeader("Cache-Control", `public, max-age=${7 * DAY_SECONDS}`);
-      res.sendFile("logo.svg", { root: "build/client" });
+      res.sendFile("favicon.svg", { root: "build/client" });
     });
     app.get(PWA_SERVICE_WORKER_PATH, rateLimitStaticFiles, (_req, res) => {
       res.set(pwaAssetHeaders("service-worker"));

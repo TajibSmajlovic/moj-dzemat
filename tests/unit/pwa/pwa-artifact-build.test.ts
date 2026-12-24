@@ -36,7 +36,6 @@ function options(
     offlineOutputPath: path.join(directory, "offline.html"),
     serviceWorkerOutputPath: path.join(directory, "sw.js"),
     workerTsconfigPath: path.resolve(projectRoot, "tsconfig.worker.json"),
-    logoPath: path.resolve(projectRoot, "public/logo.svg"),
     loraLatinFontPath: path.resolve(
       projectRoot,
       "node_modules/@fontsource-variable/lora/files/lora-latin-wght-normal.woff2",

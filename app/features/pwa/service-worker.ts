@@ -111,7 +111,7 @@ async function showPushNotification(event: PushEvent): Promise<void> {
   await serviceWorker.registration.showNotification(payload.title, {
     body: payload.body,
     icon: BRAND_LOGO_PNG_URL,
-    badge: "/notification-badge.png",
+    badge: "/notification-badge.png?v=2",
     tag: payload.tag,
     data: { url: payload.url },
   });

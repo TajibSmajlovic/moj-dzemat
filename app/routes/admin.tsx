@@ -74,7 +74,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
   return (
     <div className="admin-shell bg-background min-h-dvh min-[72rem]:grid min-[72rem]:grid-cols-[15rem_minmax(0,1fr)] print:!block">
       <aside className="bg-card border-border sticky top-0 hidden h-dvh overflow-y-auto border-r px-3 py-6 min-[72rem]:block print:!hidden">
-        <div className="mb-8 flex items-center gap-2 px-2">
+        <div className="mb-8 flex items-baseline gap-2 px-2">
           <SiteLogo />
           <span className="font-display text-lg font-bold">Admin panel</span>
         </div>

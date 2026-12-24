@@ -1,3 +1,5 @@
+import { LOGO_SHAPES } from "#app/components/icons/logo-shapes";
+
 import { PWA_THEME_COLOR } from "./pwa-config";
 
 /**
@@ -24,7 +26,6 @@ export const PWA_LAUNCH_IMAGES = IPHONE_SCREENS.map(([width, height, ratio]) => 
   media: `(device-width: ${width}px) and (device-height: ${height}px) and (-webkit-device-pixel-ratio: ${ratio}) and (orientation: portrait)`,
   width: width * ratio,
   height: height * ratio,
-  ratio,
 }));
 
 const LAUNCHED_KEY = "moj-dzemat-launched";
@@ -36,12 +37,7 @@ const INIT_SCRIPT = `
     if (!installed || sessionStorage.getItem("${LAUNCHED_KEY}")) return;
 
     sessionStorage.setItem("${LAUNCHED_KEY}", "true");
-    const root = document.documentElement;
-    root.dataset.launching = "true";
-    // iOS reports the size of the upright screen even when the device lies on its side.
-    if (screen.width === innerWidth) {
-      root.style.setProperty("--status-bar", screen.height - innerHeight + "px");
-    }
+    document.documentElement.dataset.launching = "true";
   } catch {
   }
 })();
@@ -54,7 +50,7 @@ export function LaunchScreenInitScript() {
 }
 
 /**
-   Continues the still image the phone shows while it opens the installed app.
+   Takes over from the plain green image the phone shows while it opens the app.
    It leaves by CSS alone, so it cannot stay on screen when a script fails.
  */
 export function LaunchScreen() {
@@ -65,39 +61,49 @@ export function LaunchScreen() {
   );
 }
 
-/** The people from `public/logo.svg`, each one apart so that they can move. */
-export function LaunchMark() {
+/** The logo as if a pen drew it: each part shows only where the line in its mask has passed. */
+function LaunchMark() {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="#FBF7EE">
+    <svg viewBox="0 0 512 512">
       <defs>
-        <linearGradient id="launch-gold" x2="0" y2="1">
-          <stop stopColor="#F2CF86" />
-          <stop offset="1" stopColor="#C98E2B" />
+        <linearGradient
+          id="launch-gold"
+          gradientUnits="userSpaceOnUse"
+          x1="0"
+          y1="78"
+          x2="0"
+          y2="428"
+        >
+          <stop stopColor="#F6D893" />
+          <stop offset="1" stopColor="#DBA340" />
         </linearGradient>
-        <radialGradient id="launch-glow">
-          <stop stopColor="#F2CF86" stopOpacity="0.75" />
-          <stop offset="1" stopColor="#F2CF86" stopOpacity="0" />
-        </radialGradient>
+        <mask id="launch-dome">
+          <path
+            className="launch-line launch-dome"
+            d="M72 418C52 330 95 270 165 225C215 192 250 170 257 108"
+          />
+          <path
+            className="launch-line launch-dome"
+            d="M440 418C460 330 417 270 347 225C297 192 262 170 255 108"
+          />
+        </mask>
+        <mask id="launch-back-ribbon">
+          <path className="launch-line launch-back-ribbon" d="M365 418C359 336 303 270 128 207" />
+        </mask>
+        <mask id="launch-front-ribbon">
+          <path className="launch-line launch-front-ribbon" d="M147 418C153 336 209 270 384 207" />
+        </mask>
       </defs>
-      <circle
-        className="launch-glow"
-        fill="url(#launch-glow)"
-        opacity="0"
-        cx="256"
-        cy="157.28"
-        r="150"
-      />
-      <g className="launch-person" style={{ animationDelay: "140ms" }}>
-        <path d="M55.68 389.39V340.85C55.68 301.75 103.73 297.22 130.8 264.19C139.63 274.97 150.7 282.72 161.62 289.62V389.39H55.68Z" />
-        <circle cx="130.8" cy="225.66" r="27.93" />
+      <g fill="url(#launch-gold)">
+        <path mask="url(#launch-dome)" d={LOGO_SHAPES.dome} />
+        <path className="launch-crescent" d={LOGO_SHAPES.crescent} />
       </g>
-      <g className="launch-person" style={{ animationDelay: "250ms" }}>
-        <path d="M173.17 389.39V287.01C173.17 243.96 226.14 238.95 256 202.55C285.86 238.95 338.83 243.96 338.83 287.01V389.39H286.82V321.97C286.81 302.22 274.52 284.55 256 277.67C237.48 284.55 225.19 302.22 225.18 321.97V389.39H173.17Z" />
-        <circle fill="url(#launch-gold)" cx="256" cy="157.28" r="34.67" />
-      </g>
-      <g className="launch-person" style={{ animationDelay: "360ms" }}>
-        <path d="M350.38 389.39V289.62C361.3 282.72 372.37 274.97 381.2 264.19C408.27 297.22 456.32 301.75 456.32 340.85V389.39H350.38Z" />
-        <circle cx="381.2" cy="225.66" r="27.93" />
+      <g fill="#FBF7EE">
+        <g mask="url(#launch-back-ribbon)">
+          <path d={LOGO_SHAPES.backRibbonFoot} />
+          <path d={LOGO_SHAPES.backRibbonEnd} />
+        </g>
+        <path mask="url(#launch-front-ribbon)" d={LOGO_SHAPES.frontRibbon} />
       </g>
     </svg>
   );
