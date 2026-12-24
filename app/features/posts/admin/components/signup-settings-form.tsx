@@ -68,7 +68,7 @@ export function SignupSettingsForm({
           <Button
             type="button"
             variant="remove"
-            className="mr-auto min-h-11"
+            className="mr-auto"
             onClick={() => void submit({ intent: SignupAdminIntents.TurnOff }, { method: "post" })}
           >
             Isključi prijave

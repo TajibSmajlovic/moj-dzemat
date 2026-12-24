@@ -263,10 +263,10 @@ export function PhaseForm({ phase, lastResult, submitting, onCancel }: PhaseForm
 
       <FormActions>
         {phase ? <DeletePhaseButton phase={phase} /> : null}
-        <Button type="button" variant="ghost" className="min-h-11" onClick={onCancel}>
+        <Button type="button" variant="ghost" onClick={onCancel}>
           Odustani
         </Button>
-        <Button type="submit" className="min-h-11" disabled={submitting}>
+        <Button type="submit" disabled={submitting}>
           {submitting ? "Čuvanje…" : phase ? "Sačuvaj izmjene" : "Dodaj fazu"}
         </Button>
       </FormActions>
@@ -298,7 +298,7 @@ function DeletePhaseButton({ phase }: { phase: ProjectPhaseRow }) {
         void submit({ intent: PhaseIntents.Delete, id: phase.id }, { method: "post" })
       }
     >
-      <Button type="button" variant="remove" className="mr-auto min-h-11">
+      <Button type="button" variant="remove" className="mr-auto">
         <Trash2 className="h-4 w-4" aria-hidden="true" />
         Obriši
       </Button>

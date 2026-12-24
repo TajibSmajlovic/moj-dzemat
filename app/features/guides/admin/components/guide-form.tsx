@@ -125,22 +125,15 @@ export function GuideForm({
       </div>
 
       <FormActions>
-        <Button type="button" variant="ghost" className="min-h-11" asChild>
+        <Button type="button" variant="ghost" asChild>
           <Link to={cancelTo}>Odustani</Link>
         </Button>
         {/* First in the form, so pressing Enter never publishes. */}
-        <Button type="submit" className="min-h-11" disabled={submitting}>
+        <Button type="submit" disabled={submitting}>
           {submitting ? "Čuvanje…" : isPublished ? "Sačuvaj izmjene" : "Sačuvaj bez objave"}
         </Button>
         {isPublished ? null : (
-          <Button
-            type="submit"
-            name="publish"
-            value="on"
-            variant="outline"
-            className="min-h-11"
-            disabled={submitting}
-          >
+          <Button type="submit" name="publish" value="on" variant="outline" disabled={submitting}>
             Sačuvaj i objavi
           </Button>
         )}

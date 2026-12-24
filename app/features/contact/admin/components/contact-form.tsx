@@ -153,7 +153,7 @@ export function DeleteContactButton({ contact }: { contact: AdminContact }) {
         void submit({ intent: ContactIntents.DeleteContact, id }, { method: "post" })
       }
     >
-      <Button type="button" variant="remove" className="mr-auto min-h-11">
+      <Button type="button" variant="remove" className="mr-auto">
         <Trash2 className="h-4 w-4" aria-hidden="true" />
         Obriši
       </Button>
