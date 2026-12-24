@@ -5,7 +5,7 @@ import Placeholder from "@tiptap/extension-placeholder";
 import TextAlign from "@tiptap/extension-text-align";
 import Typography from "@tiptap/extension-typography";
 import Underline from "@tiptap/extension-underline";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import {
   AlignCenter,
@@ -60,6 +60,8 @@ export function RichEditor({
 }: RichEditorProps) {
   const editor = useEditor({
     immediatelyRender: false,
+    // The toolbar shows the formatting at the cursor, so it must follow every move of it.
+    shouldRerenderOnTransaction: true,
     extensions: [
       StarterKit.configure({
         heading: { levels: [2, 3] },
@@ -78,7 +80,7 @@ export function RichEditor({
     content: value,
     editable: !disabled,
     onUpdate({ editor: e }) {
-      onChange(e.isEmpty ? "" : e.getHTML());
+      onChange(submittedHtml(e));
     },
     editorProps: {
       transformPastedHTML(html) {
@@ -100,9 +102,10 @@ export function RichEditor({
   });
 
   // Apply external resets before the next keystroke can make this value stale.
+  // "Poništi" only takes back what the person did, so a reset stays out of the history.
   useLayoutEffect(() => {
-    if (editor && value !== editor.getHTML()) {
-      editor.commands.setContent(value, { emitUpdate: false });
+    if (editor && value !== submittedHtml(editor)) {
+      editor.chain().setMeta("addToHistory", false).setContent(value, { emitUpdate: false }).run();
     }
   }, [editor, value]);
 
@@ -110,14 +113,28 @@ export function RichEditor({
     if (!editor) return;
 
     const previousUrl = (editor.getAttributes("link") as { href?: string }).href ?? "";
-    const url = prompt("Adresa linka:", previousUrl);
+    const address = prompt("Adresa linka:", previousUrl)?.trim();
 
-    if (url === null) return; // cancelled
+    if (address === undefined) return; // cancelled
 
-    if (url === "") {
+    if (address === "") {
       editor.chain().focus().extendMarkRange("link").unsetLink().run();
+
+      return;
+    }
+
+    const link = { href: linkHref(address) };
+
+    if (previousUrl || !editor.state.selection.empty) {
+      editor.chain().focus().extendMarkRange("link").setLink(link).run();
     } else {
-      editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
+      // Nothing is selected, so the address itself becomes the text of the link.
+      editor
+        .chain()
+        .focus()
+        .insertContent({ type: "text", text: address, marks: [{ type: "link", attrs: link }] })
+        .unsetMark("link")
+        .run();
     }
   }, [editor]);
 
@@ -142,6 +159,18 @@ export function RichEditor({
   );
 }
 
+/** Tiptap holds an empty paragraph where a form without text submits nothing. */
+function submittedHtml(editor: Editor): string {
+  return editor.isEmpty ? "" : editor.getHTML();
+}
+
+/** Without a scheme, a browser looks for "www.example.ba" among the pages of this site. */
+function linkHref(address: string): string {
+  if (/^([a-z][a-z\d+.-]*:|\/|#)/i.test(address)) return address;
+
+  return /^[^\s/@]+@[^\s/@]+$/.test(address) ? `mailto:${address}` : `https://${address}`;
+}
+
 /* ---------- Toolbar ---------- */
 
 type ToolbarProps = {
@@ -154,6 +183,8 @@ function Toolbar({ editor, onSetLink }: ToolbarProps) {
     <div
       role="toolbar"
       aria-label="Formatiranje teksta"
+      // A click here must not take the focus: letters typed before it returns would be lost.
+      onMouseDown={(event) => event.preventDefault()}
       className="border-border bg-muted/40 flex flex-wrap items-center gap-0.5 border-b px-2 py-1.5"
     >
       {/* Inline formatting */}

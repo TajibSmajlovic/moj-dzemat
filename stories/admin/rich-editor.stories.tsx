@@ -1,12 +1,18 @@
 import { useState } from "react";
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, fn, spyOn, userEvent, within } from "storybook/test";
 
 import { RichEditor } from "#app/components/forms/rich-editor";
 
-function EditorDemo({ disabled = false }: { disabled?: boolean }) {
-  const [value, setValue] = useState("<p>Dobro došli u našu zajednicu.</p>");
+function EditorDemo({
+  disabled = false,
+  text = "<p>Dobro došli u našu zajednicu.</p>",
+}: {
+  disabled?: boolean;
+  text?: string;
+}) {
+  const [value, setValue] = useState(text);
 
   return (
     <div className="max-w-3xl">
@@ -39,6 +45,52 @@ export const Editable: Story = {
     await expect(editor).toHaveTextContent("Pozivamo vas na druženje.");
     await expect(within(canvasElement).getByRole("status", { name: "Sadržaj" })).toHaveTextContent(
       "Pozivamo vas na druženje.",
+    );
+  },
+};
+
+export const Formatting: Story = {
+  args: { text: "" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const editor = await canvas.findByRole("textbox", { name: "Tekst" });
+    const bold = canvas.getByRole("button", { name: "Podebljano" });
+    const list = canvas.getByRole("button", { name: "Nabrajanje" });
+    const editorLostFocus = fn();
+
+    await userEvent.click(editor);
+    editor.addEventListener("blur", editorLostFocus);
+
+    await userEvent.click(bold);
+    await expect(bold).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(bold);
+    await expect(bold).toHaveAttribute("aria-pressed", "false");
+
+    // A list stays a list while its text is being rewritten.
+    await userEvent.click(list);
+    await userEvent.keyboard("D");
+    await expect(editor).toHaveTextContent("D");
+    await userEvent.keyboard("{Backspace}");
+    await expect(editor).not.toHaveTextContent("D");
+    await expect(list).toHaveAttribute("aria-pressed", "true");
+
+    // Letters typed right after a click on the toolbar would otherwise be lost.
+    await expect(editorLostFocus).not.toHaveBeenCalled();
+  },
+};
+
+export const LinkFromAddress: Story = {
+  args: { text: "" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    spyOn(globalThis, "prompt").mockReturnValue("www.example.ba");
+
+    await userEvent.click(await canvas.findByRole("button", { name: "Link" }));
+
+    await expect(canvas.getByRole("link", { name: "www.example.ba" })).toHaveAttribute(
+      "href",
+      "https://www.example.ba",
     );
   },
 };
