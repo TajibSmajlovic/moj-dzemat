@@ -8,7 +8,7 @@ import type { DzematConfig } from "#app/lib/dzemat-config";
 export const dzematConfig = {
   name: "Primjer",
   tagline: "Islamska zajednica u Bosni i Hercegovini",
-  logoAlt: "Logo Islamske zajednice",
+  organizationEmblemAlt: "Logo Islamske zajednice",
   organizations: [
     {
       name: "Medžlis Islamske zajednice Primjer",

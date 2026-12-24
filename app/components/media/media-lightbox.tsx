@@ -113,7 +113,8 @@ function MediaLightbox({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={motionTransitions.lightbox}
-            className="text-lightbox-foreground fixed inset-0 z-10000 overflow-hidden overscroll-none p-3 sm:p-6"
+            // The transparent borders keep the buttons out of the notch when a phone lies on its side.
+            className="text-lightbox-foreground fixed inset-0 z-10000 overflow-hidden overscroll-none border-r-[length:env(safe-area-inset-right)] border-l-[length:env(safe-area-inset-left)] border-transparent p-3 sm:p-6"
             onClick={(event) => {
               if (event.target === event.currentTarget) onClose();
             }}

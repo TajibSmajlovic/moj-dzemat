@@ -1,5 +1,7 @@
 /// <reference lib="webworker" />
 
+import { BRAND_LOGO_PNG_URL } from "#app/lib/brand-assets";
+
 import { isSafePushPath, parsePushPayload } from "./push-payload";
 import { PWA_OFFLINE_SHELL_PATH } from "./pwa-config";
 import {
@@ -108,8 +110,8 @@ async function showPushNotification(event: PushEvent): Promise<void> {
 
   await serviceWorker.registration.showNotification(payload.title, {
     body: payload.body,
-    icon: "/logo.png?v=1",
-    badge: "/favicon-32x32.png?v=1",
+    icon: BRAND_LOGO_PNG_URL,
+    badge: "/notification-badge.png",
     tag: payload.tag,
     data: { url: payload.url },
   });

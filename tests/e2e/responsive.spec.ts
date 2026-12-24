@@ -1,3 +1,5 @@
+import { href } from "react-router";
+
 import { expect, type Locator } from "@playwright/test";
 
 import { prisma } from "../../app/server/db.server";
@@ -274,6 +276,106 @@ test("public links stay accessible from a narrow phone to landscape tablet and d
   }
 });
 
+test("phone pages leave room for the system buttons and the notch", async ({ page }) => {
+  const phone = await page.context().newCDPSession(page);
+
+  await phone.send("Emulation.setSafeAreaInsetsOverride", { insets: { bottom: 48 } });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/vodic");
+  const navigation = page.getByRole("navigation", { name: "Mobilna navigacija" });
+
+  await expect(navigation).toBeVisible();
+  expect(bottomOf(await navigation.boundingBox())).toBe(790);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect
+    .poll(async () => bottomOf(await page.getByRole("contentinfo").boundingBox()))
+    .toBeLessThan(790 - 58);
+
+  await phone.send("Emulation.setSafeAreaInsetsOverride", {
+    insets: { left: 62, right: 62, bottom: 21 },
+  });
+  await page.setViewportSize({ width: 874, height: 402 });
+  await page.getByRole("button", { name: "Postavi pitanje", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+
+  await expect
+    .poll(async () =>
+      bottomOf(await dialog.getByRole("button", { name: "Pošalji pitanje" }).boundingBox()),
+    )
+    .toBeLessThanOrEqual(402 - 21);
+
+  for (const control of [
+    page.getByRole("heading", { level: 1, includeHidden: true }),
+    dialog.getByRole("button", { name: "Zatvori" }),
+    dialog.getByLabel("Vaše pitanje"),
+  ]) {
+    const box = await control.boundingBox();
+
+    expect(box?.x).toBeGreaterThanOrEqual(62);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(812);
+  }
+});
+
+test("an editor reaches every action above the system buttons", async ({ page }) => {
+  const systemButtonsTop = 844 - 48;
+  const phone = await page.context().newCDPSession(page);
+
+  await phone.send("Emulation.setSafeAreaInsetsOverride", { insets: { bottom: 48 } });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await loginAsAdmin(page);
+  await page.getByRole("button", { name: /^Admin meni/ }).click();
+  const publicSite = page.getByRole("dialog").getByRole("link", { name: "Javna stranica" });
+
+  await expect(publicSite).toBeVisible();
+  expect(bottomOf(await publicSite.boundingBox())).toBeLessThanOrEqual(systemButtonsTop);
+
+  const { id } = await prisma.post.findFirstOrThrow({ select: { id: true } });
+
+  await page.goto(href("/admin/objave/:id", { id }));
+  const save = page.getByRole("button", { name: /izmjene$/ });
+
+  await expect(save).toBeVisible();
+  expect(bottomOf(await save.boundingBox())).toBeLessThanOrEqual(systemButtonsTop);
+  await save.click();
+  const toast = page.locator("[data-sonner-toast]");
+
+  await expect(toast).toBeVisible();
+  await expect
+    .poll(async () => bottomOf(await toast.boundingBox()))
+    .toBeLessThanOrEqual(systemButtonsTop);
+
+  await page.goto("/admin/namazi");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  // The page is longer than the screen, so its end only gets this high by leaving room.
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await expect
+    .poll(async () => bottomOf(await page.getByRole("main").boundingBox()))
+    .toBeLessThanOrEqual(systemButtonsTop);
+});
+
+test("the installed app opens with the logo once and then shows the page", async ({ page }) => {
+  await page.addInitScript(() => {
+    const matchMedia = globalThis.matchMedia.bind(globalThis);
+
+    // The browser under test cannot install the app, so report that it runs installed.
+    Object.defineProperty(globalThis, "matchMedia", {
+      value: (query: string) => matchMedia(query === "(display-mode: standalone)" ? "all" : query),
+    });
+  });
+  const logo = page.locator(".launch-screen");
+
+  await page.goto("/", { waitUntil: "commit" });
+  await expect(logo).toBeVisible();
+  await expect(logo).toBeHidden();
+  await expect(page.getByRole("navigation", { name: "Mobilna navigacija" })).toBeVisible();
+
+  await page.reload({ waitUntil: "commit" });
+  await expect(page.getByRole("navigation", { name: "Mobilna navigacija" })).toBeVisible();
+  // The logo leaves by itself within seconds, so waiting for it to hide would prove nothing.
+  await expect(page.locator("html")).not.toHaveAttribute("data-launching");
+});
+
 test("an editor can reach an obituary from the lock and upload before typing", async ({ page }) => {
   await loginAsAdmin(page);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -357,4 +459,8 @@ function cardDate(card: Locator) {
 
 function deleteButton(card: Locator) {
   return card.getByRole("button", { name: /^Obriši/ });
+}
+
+function bottomOf(box: { y: number; height: number } | null) {
+  return box ? box.y + box.height : NaN;
 }

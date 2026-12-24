@@ -1,7 +1,6 @@
 import { PRODUCT_NAME, SITE_DESCRIPTION, SITE_NAME } from "#app/lib/branding";
 
 import {
-  PWA_BACKGROUND_COLOR,
   PWA_ICON_PATHS,
   PWA_MANIFEST_ID,
   PWA_SCOPE,
@@ -26,7 +25,7 @@ export type PwaManifest = {
   scope: typeof PWA_SCOPE;
   display: "standalone";
   theme_color: typeof PWA_THEME_COLOR;
-  background_color: typeof PWA_BACKGROUND_COLOR;
+  background_color: typeof PWA_THEME_COLOR;
   icons: PwaManifestIcon[];
 };
 
@@ -40,7 +39,7 @@ export const PWA_MANIFEST: PwaManifest = {
   scope: PWA_SCOPE,
   display: "standalone",
   theme_color: PWA_THEME_COLOR,
-  background_color: PWA_BACKGROUND_COLOR,
+  background_color: PWA_THEME_COLOR,
   icons: [
     {
       src: PWA_ICON_PATHS.standard192,

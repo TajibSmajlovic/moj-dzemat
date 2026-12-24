@@ -2,9 +2,9 @@ import { Fragment, type ReactNode } from "react";
 
 import { Code2, ContactRound, ExternalLink, GitPullRequest } from "lucide-react";
 
-import { SiteLogo } from "#app/components/icons/site-logo";
 import { SocialLinks } from "#app/components/layout/social-links";
 import { Button } from "#app/components/ui/button";
+import { ORGANIZATION_EMBLEM_URL } from "#app/lib/brand-assets";
 import { dzemat, PRODUCT_NAME } from "#app/lib/branding";
 
 const GITHUB_REPOSITORY_URL = "https://github.com/TajibSmajlovic/moj-dzemat";
@@ -37,7 +37,14 @@ export function SiteFooter({
 
         <SocialLinks />
         <div className="mt-4 flex flex-col items-center justify-center gap-3 sm:flex-row sm:justify-start">
-          <SiteLogo className="h-14 sm:h-12" />
+          <img
+            src={ORGANIZATION_EMBLEM_URL}
+            alt={dzemat.organizationEmblemAlt}
+            width={58}
+            height={56}
+            loading="lazy"
+            className="h-14 w-auto shrink-0 sm:h-12"
+          />
 
           <div className="min-w-0 space-y-1.5 text-center sm:text-left">
             <p className="font-display text-foreground text-sm leading-tight sm:text-base">

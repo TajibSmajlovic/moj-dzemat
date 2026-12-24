@@ -327,8 +327,12 @@ function QuestionSheet({ form }: { form: ComponentProps<typeof QaQuestionForm> }
       <div className="flex grow flex-col px-5 py-4">
         <QaQuestionForm formId="qa-submit-form-mobile" {...form} />
       </div>
-      {/* Keeps the send button above the keyboard. A wider screen has the panel at the bottom, where the browser moves it. */}
-      <div className="shrink-0 sm:hidden" style={{ height: keyboardHeight }} />
+      {/* Keeps the send button above the keyboard. The panel already leaves room for the system buttons.
+          A wider screen has the panel at the bottom, where the browser moves it. */}
+      <div
+        className="shrink-0 sm:hidden"
+        style={{ height: `calc(${keyboardHeight}px - env(safe-area-inset-bottom))` }}
+      />
     </SheetContent>
   );
 }

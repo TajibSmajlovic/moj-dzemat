@@ -1,0 +1,68 @@
+/* The first second of the installed app: the people from the logo greet one after
+   another, the gold head lights up, and the page appears behind them. */
+.launch-screen {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-launching] .launch-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 10001;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    animation: launch-leave 320ms 980ms ease-in forwards;
+  }
+
+  .launch-screen svg {
+    width: 15rem;
+    overflow: visible;
+  }
+
+  /* An iPhone centers its still image on the whole screen, but the page starts
+     below the status bar. */
+  @supports (-webkit-touch-callout: none) {
+    .launch-screen svg {
+      margin-top: calc(var(--status-bar, 0px) * -1);
+    }
+  }
+
+  .launch-person {
+    animation: launch-greet 560ms ease-in-out;
+  }
+
+  .launch-glow {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: launch-glow 760ms 260ms ease-out forwards;
+  }
+}
+
+@keyframes launch-greet {
+  40% {
+    transform: translateY(-26px);
+  }
+  75% {
+    transform: translateY(4px);
+  }
+}
+
+@keyframes launch-glow {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes launch-leave {
+  to {
+    opacity: 0;
+    transform: scale(1.12);
+    visibility: hidden;
+  }
+}

@@ -33,12 +33,11 @@ describe("seo helpers", () => {
 
   it("describes the default social image dimensions", () => {
     expect(DEFAULT_SOCIAL_IMAGE).toMatchObject({
-      path: "/social-card-default.jpg",
       width: 1200,
       height: 630,
     });
-    expect(getDefaultSocialImageUrl("https://example.test")).toBe(
-      "https://example.test/social-card-default.jpg",
+    expect(getDefaultSocialImageUrl("https://example.test")).toMatch(
+      /^https:\/\/example\.test\/social-card-default\.jpg\?v=\d+$/,
     );
   });
 

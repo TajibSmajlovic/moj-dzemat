@@ -22,14 +22,14 @@ A džemat outside this scope needs code changes, not just configuration.
 Edit [app/dzemat.config.ts](../app/dzemat.config.ts). It is the only source of
 the džemat's identity:
 
-| Field           | Where it appears                                                                                                                                                                                                                                             |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `name`          | After the product name everywhere: "Moj Džemat - {name}". Also used in the page descriptions, the install name, and emails.                                                                                                                                  |
-| `tagline`       | The short line under the name in the header and on the offline page, for example "Rijaset Islamske zajednice u BiH".                                                                                                                                         |
-| `logoAlt`       | The screen-reader description of the logo.                                                                                                                                                                                                                   |
-| `organizations` | The organizations the džemat operates within, from the broadest to the closest. Each needs the `name` (nominative, used for search engines) and the `nameGenitive` that completes the footer sentence "Džemat {name} djeluje u okviru …". `url` is optional. |
-| `location`      | Optional. `address` is displayed with the map on the homepage and contact page; `mapQuery` is what Google Maps searches and defaults to `address`. Remove the entry to hide the map.                                                                         |
-| `socialLinks`   | Optional official `facebook` and `youtube` URLs. Remove a key to hide its links.                                                                                                                                                                             |
+| Field                   | Where it appears                                                                                                                                                                                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`                  | After the product name everywhere: "Moj Džemat - {name}". Also used in the page descriptions, the install name, and emails.                                                                                                                                  |
+| `tagline`               | The short line under the name in the header and on the offline page, for example "Rijaset Islamske zajednice u BiH".                                                                                                                                         |
+| `organizationEmblemAlt` | The screen-reader description of the emblem in the footer.                                                                                                                                                                                                   |
+| `organizations`         | The organizations the džemat operates within, from the broadest to the closest. Each needs the `name` (nominative, used for search engines) and the `nameGenitive` that completes the footer sentence "Džemat {name} djeluje u okviru …". `url` is optional. |
+| `location`              | Optional. `address` is displayed with the map on the homepage and contact page; `mapQuery` is what Google Maps searches and defaults to `address`. Remove the entry to hide the map.                                                                         |
+| `socialLinks`           | Optional official `facebook` and `youtube` URLs. Remove a key to hide its links.                                                                                                                                                                             |
 
 `npm run build` refuses to build an invalid config and names each invalid
 field: empty text, text with surrounding spaces, URLs that are not absolute
@@ -41,11 +41,11 @@ file. Editors manage them after deployment in the admin area under
 
 ## 2. Replace the images
 
-| File                             | Purpose                                                                                                               | When to replace                                                                                                                   |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `public/social-card-default.jpg` | The preview shown when a page without its own image is shared on Facebook, WhatsApp, and similar apps. 1200×630 JPEG. | Always. The upstream card shows Donje Moštre's name, domain, and QR code.                                                         |
-| `public/logo.svg`                | The logo in the header, footer, admin area, error pages, and offline page. It must be an SVG without scripts.         | Only for a different mark. The default emblem of the Islamic Community in Bosnia and Herzegovina fits every džemat in scope.      |
-| `public/logo.png`                | The 512×512 logo for search engines and push notifications, and the source of every app icon.                         | Together with `public/logo.svg`, then run `npm run pwa:icons` to regenerate the favicon, the Apple touch icon, and the PWA icons. |
+| File                             | Purpose                                                                                                               | When to replace                                                                                                                                                                                                                                                                                         |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `public/social-card-default.jpg` | The preview shown when a page without its own image is shared on Facebook, WhatsApp, and similar apps. 1200×630 JPEG. | Always. The upstream card shows Donje Moštre's name, domain, and homepage. After replacing it, raise the version in `DEFAULT_SOCIAL_IMAGE` ([app/lib/seo.ts](../app/lib/seo.ts)), because those apps remember an image by its address.                                                                  |
+| `public/organization-emblem.svg` | The emblem in the footer, beside the organizations the džemat operates within.                                        | Only for a different organization. The default emblem of the Islamic Community in Bosnia and Herzegovina fits every džemat in scope.                                                                                                                                                                    |
+| `public/logo.svg`                | The Moj Džemat logo in the header, admin area, error pages, and offline page. It must be an SVG without scripts.      | Only for a different logo. Change `app-icon.svg` and `notification-badge.svg` in [scripts/pwa](../scripts/pwa) and `LaunchMark` in [pwa-launch-screen.tsx](../app/features/pwa/pwa-launch-screen.tsx) to match, then run `npm run pwa:icons` to regenerate every PNG icon and the iPhone launch images. |
 
 ## 3. Prepare Fly.io
 
@@ -89,8 +89,9 @@ contact page under `/admin/kontakt` and start publishing.
 ## Stay up to date
 
 Merge upstream changes into the fork regularly. Because the fork changes only
-`app/dzemat.config.ts`, the images, and `fly.toml`, upstream updates rarely
-conflict with it.
+`app/dzemat.config.ts`, the images, the image version in `app/lib/seo.ts`, and
+`fly.toml`, upstream updates rarely conflict with it. When an update renames a
+field of the config, the build stops and names the field to change.
 
 The footer's "Open Source" section links to the upstream project and its
 maintainers in every fork, so improvements can flow back to all džemats.
