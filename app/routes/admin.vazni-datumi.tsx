@@ -28,12 +28,17 @@ import {
   useSubmittingRowId,
 } from "#app/lib/intent";
 import { planReminder, REMINDER_ERRORS } from "#app/lib/reminder";
+import { ROBOTS_NOINDEX_NOFOLLOW, buildNoindexMeta } from "#app/lib/seo";
 import { createActionToast, toastResult } from "#app/lib/toast";
 import { prisma } from "#app/server/db.server";
 import { logger } from "#app/server/logger.server";
 import { redirectWithToast } from "#app/server/toast.server";
 
 import type { Route } from "./+types/admin.vazni-datumi";
+
+export function meta() {
+  return buildNoindexMeta("Važni datumi · Admin", ROBOTS_NOINDEX_NOFOLLOW);
+}
 
 async function decidedReminderDays(id: string | null) {
   if (!id) return [];

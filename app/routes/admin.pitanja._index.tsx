@@ -20,8 +20,13 @@ import { cn } from "#app/lib/cn";
 import { requireId } from "#app/lib/id";
 import { assertUnreachable, parseIntent, useSubmittingRowId } from "#app/lib/intent";
 import { parsePageParam } from "#app/lib/pagination";
+import { ROBOTS_NOINDEX_NOFOLLOW, buildNoindexMeta } from "#app/lib/seo";
 
 import type { Route } from "./+types/admin.pitanja._index";
+
+export function meta() {
+  return buildNoindexMeta("Pitanja i odgovori · Admin", ROBOTS_NOINDEX_NOFOLLOW);
+}
 
 export async function loader({ context, url }: Route.LoaderArgs) {
   context.get(adminUserContext);

@@ -36,6 +36,7 @@ import {
   parseIntent,
   useSubmittingRowId,
 } from "#app/lib/intent";
+import { ROBOTS_NOINDEX_NOFOLLOW, buildNoindexMeta } from "#app/lib/seo";
 import { createActionToast, toastResult } from "#app/lib/toast";
 import { prisma } from "#app/server/db.server";
 import { env } from "#app/server/env.server";
@@ -43,6 +44,10 @@ import { logger } from "#app/server/logger.server";
 import { redirectWithToast } from "#app/server/toast.server";
 
 import type { Route } from "./+types/admin.obavijesna-traka";
+
+export function meta() {
+  return buildNoindexMeta("Obavijesna traka · Admin", ROBOTS_NOINDEX_NOFOLLOW);
+}
 
 export async function loader({ context }: Route.LoaderArgs) {
   context.get(adminUserContext);
