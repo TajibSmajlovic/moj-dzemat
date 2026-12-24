@@ -22,11 +22,16 @@ import { HighlightFormSchema } from "#app/features/posts/post-schema";
 import { requireId } from "#app/lib/id";
 import { assertUnreachable, parseIntent, useSubmittingRowId } from "#app/lib/intent";
 import { parsePageParam } from "#app/lib/pagination";
+import { ROBOTS_NOINDEX_NOFOLLOW, buildNoindexMeta } from "#app/lib/seo";
 import { toastResult } from "#app/lib/toast";
 import { prisma } from "#app/server/db.server";
 import { logger } from "#app/server/logger.server";
 
 import type { Route } from "./+types/admin.objave._index";
+
+export function meta() {
+  return buildNoindexMeta("Objave · Admin", ROBOTS_NOINDEX_NOFOLLOW);
+}
 
 export async function loader({ context, url }: Route.LoaderArgs) {
   context.get(adminUserContext);

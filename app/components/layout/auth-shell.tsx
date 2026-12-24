@@ -51,7 +51,7 @@ export function PublicAuthShell({
 
       <main className="flex flex-1 flex-col">
         <section className="from-cream-dark/45 via-background to-background sm:from-cream-dark/55 flex flex-1 bg-linear-to-b">
-          <div className="mx-auto grid w-full max-w-5xl content-start gap-4 px-4 py-5 sm:gap-8 sm:py-14 lg:grid-cols-[minmax(0,0.92fr)_minmax(360px,440px)] lg:items-center lg:py-16">
+          <div className="mx-auto grid w-full max-w-5xl content-start gap-4 px-4 py-5 sm:gap-8 sm:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(360px,440px)] lg:items-center lg:py-16">
             <motion.div {...headingMotion} className="space-y-4 self-start sm:space-y-6">
               <div className="max-w-2xl space-y-2.5 sm:space-y-4">
                 <p className="text-gold-foreground text-[0.68rem] font-semibold tracking-[0.14em] uppercase sm:text-xs">
@@ -89,7 +89,7 @@ export function PublicAuthShell({
 
             <motion.div
               {...formMotion}
-              className="border-border/70 bg-card self-start rounded-lg border p-4 shadow-lg sm:p-6"
+              className="border-border/70 bg-card max-w-2xl self-start rounded-lg border p-4 shadow-lg sm:p-6"
             >
               <div className="mb-4 space-y-1.5 sm:mb-6 sm:space-y-2">
                 <h2 className="font-display text-foreground text-xl leading-tight font-semibold sm:text-2xl">

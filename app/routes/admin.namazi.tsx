@@ -16,10 +16,15 @@ import {
   savePrayerTimes,
 } from "#app/features/prayer-times/prayer-times.server";
 import { formatYmdLong, getTodayYmd } from "#app/lib/date";
+import { ROBOTS_NOINDEX_NOFOLLOW, buildNoindexMeta } from "#app/lib/seo";
 import { createActionToast } from "#app/lib/toast";
 import { redirectWithToast } from "#app/server/toast.server";
 
 import type { Route } from "./+types/admin.namazi";
+
+export function meta() {
+  return buildNoindexMeta("Namazi u džamiji · Admin", ROBOTS_NOINDEX_NOFOLLOW);
+}
 
 export async function loader({ context }: Route.LoaderArgs) {
   context.get(adminUserContext);

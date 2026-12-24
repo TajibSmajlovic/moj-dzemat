@@ -11,8 +11,13 @@ import { GuideListIntents } from "#app/features/guides/admin/guide-intents";
 import { getAdminGuides } from "#app/features/guides/guides.server";
 import { requireId } from "#app/lib/id";
 import { parseIntent } from "#app/lib/intent";
+import { ROBOTS_NOINDEX_NOFOLLOW, buildNoindexMeta } from "#app/lib/seo";
 
 import type { Route } from "./+types/admin.vodic._index";
+
+export function meta() {
+  return buildNoindexMeta("Vodič · Admin", ROBOTS_NOINDEX_NOFOLLOW);
+}
 
 export async function loader({ context }: Route.LoaderArgs) {
   context.get(adminUserContext);

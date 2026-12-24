@@ -91,7 +91,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
                 </Link>
               </Button>
               <div className="min-w-0">
-                <p className="font-display text-sm font-bold sm:text-lg">Admin panel</p>
+                <p className="font-display truncate text-sm font-bold sm:text-lg">Admin panel</p>
                 <p className="text-muted-foreground hidden truncate text-xs md:block">
                   Upravljanje za {SITE_NAME}
                 </p>

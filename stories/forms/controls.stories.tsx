@@ -94,3 +94,26 @@ export const StickyActions: StoryObj = {
     </div>
   ),
 };
+
+export const StickyActionsOnPhone: StoryObj = {
+  globals: { viewport: { value: "mobile", isRotated: false } },
+  render: () => (
+    <FormActions>
+      <Button variant="ghost">Odustani</Button>
+      <Button>Sačuvaj bez objave</Button>
+      <Button variant="outline">Sačuvaj i objavi</Button>
+    </FormActions>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = (name: string) => canvas.getByRole("button", { name }).getBoundingClientRect();
+    const cancel = box("Odustani");
+    const save = box("Sačuvaj bez objave");
+    const publish = box("Sačuvaj i objavi");
+
+    // The second row starts and ends where the first one does.
+    await expect(publish.top).toBeGreaterThan(save.bottom);
+    await expect(publish.left).toBeCloseTo(cancel.left);
+    await expect(publish.right).toBeCloseTo(save.right);
+  },
+};

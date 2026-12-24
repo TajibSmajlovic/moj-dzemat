@@ -27,10 +27,15 @@ import { HOME_PROJECT_LIMIT } from "#app/features/projects/public-projects.serve
 import { requireId } from "#app/lib/id";
 import { assertUnreachable, isSubmittingIntent, parseIntent } from "#app/lib/intent";
 import { invariantResponse } from "#app/lib/invariant";
+import { ROBOTS_NOINDEX_NOFOLLOW, buildNoindexMeta } from "#app/lib/seo";
 import { createActionToast, toastResult } from "#app/lib/toast";
 import { redirectWithToast } from "#app/server/toast.server";
 
 import type { Route } from "./+types/admin.projekti._index";
+
+export function meta() {
+  return buildNoindexMeta("Projekti · Admin", ROBOTS_NOINDEX_NOFOLLOW);
+}
 
 export async function loader({ context }: Route.LoaderArgs) {
   context.get(adminUserContext);

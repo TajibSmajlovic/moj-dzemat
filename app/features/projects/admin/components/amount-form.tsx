@@ -167,10 +167,10 @@ export function AmountForm({ projectId, current, lastResult, stale, submitting, 
       </div>
 
       <FormActions>
-        <Button type="button" variant="ghost" className="min-h-11" onClick={onCancel}>
+        <Button type="button" variant="ghost" onClick={onCancel}>
           Odustani
         </Button>
-        <Button type="submit" className="min-h-11" disabled={submitting}>
+        <Button type="submit" disabled={submitting}>
           {submitting ? "Čuvanje…" : "Potvrdi stanje"}
         </Button>
       </FormActions>

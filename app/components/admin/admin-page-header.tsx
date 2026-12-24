@@ -33,7 +33,7 @@ export function AdminPageHeader({
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0 grow basis-80">
           <h1 className="font-display text-foreground text-2xl font-semibold">{title}</h1>
           {description ? <p className="text-muted-foreground mt-1 text-sm">{description}</p> : null}
         </div>

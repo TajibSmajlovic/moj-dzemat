@@ -107,6 +107,10 @@ test("loads stories under an existing app worker without changing app preference
   const failures: string[] = [];
   const forbidden: string[] = [];
   const queue = Object.values(catalogue.entries).filter(({ type }) => type === "story");
+  const phoneStories = new Set([
+    "layout--mobile-header",
+    "forms-controls--sticky-actions-on-phone",
+  ]);
 
   const openStories = async (storyPage: Page) => {
     storyPage.on("pageerror", (error) => {
@@ -130,9 +134,7 @@ test("loads stories under an existing app worker without changing app preference
 
     for (let story = queue.shift(); story; story = queue.shift()) {
       await storyPage.setViewportSize(
-        story.id === "layout--mobile-header"
-          ? { width: 390, height: 844 }
-          : { width: 1280, height: 900 },
+        phoneStories.has(story.id) ? { width: 390, height: 844 } : { width: 1280, height: 900 },
       );
       await storyPage.goto(`/storybook/iframe.html?id=${story.id}&viewMode=story`);
       await expect(storyPage.locator("html")).toHaveAttribute("data-story-ready", story.id);

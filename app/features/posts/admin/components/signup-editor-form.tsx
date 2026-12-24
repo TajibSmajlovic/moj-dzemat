@@ -140,7 +140,7 @@ function DeleteSignupButton({ signup: { id, name, people } }: { signup: AdminSig
       confirmLabel="Obriši prijavu"
       onConfirm={() => void submit({ intent: SignupAdminIntents.Delete, id }, { method: "post" })}
     >
-      <Button type="button" variant="remove" className="mr-auto min-h-11">
+      <Button type="button" variant="remove" className="mr-auto">
         <Trash2 aria-hidden="true" />
         Obriši
       </Button>

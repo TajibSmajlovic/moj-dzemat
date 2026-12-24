@@ -20,8 +20,13 @@ import { cn } from "#app/lib/cn";
 import { requireId } from "#app/lib/id";
 import { assertUnreachable, parseIntent, useSubmittingRowId } from "#app/lib/intent";
 import { parsePageParam } from "#app/lib/pagination";
+import { ROBOTS_NOINDEX_NOFOLLOW, buildNoindexMeta } from "#app/lib/seo";
 
 import type { Route } from "./+types/admin.pitanja._index";
+
+export function meta() {
+  return buildNoindexMeta("Pitanja i odgovori · Admin", ROBOTS_NOINDEX_NOFOLLOW);
+}
 
 export async function loader({ context, url }: Route.LoaderArgs) {
   context.get(adminUserContext);
@@ -76,7 +81,7 @@ export default function AdminQaIndex({ actionData, loaderData }: Route.Component
         description="Pregledajte pristigla pitanja i objavite odgovore kada su spremni."
       />
 
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-2 sm:justify-start">
+      <div className="mb-5 flex flex-wrap gap-2 max-sm:*:grow">
         <TabPill
           to={adminQaHref({ tab: "neodgovorena" })}
           active={tab === "neodgovorena"}
@@ -119,12 +124,12 @@ function TabPill({
       variant={active ? "secondary" : "outline"}
       size="sm"
       className={cn(
-        "gap-2 rounded-full px-3",
+        "gap-2 rounded-full px-3 max-sm:h-11",
         active && "bg-primary/10 text-primary hover:bg-primary/15",
       )}
     >
       <Link to={to} prefetch="intent">
-        <HelpCircle className="h-4 w-4" aria-hidden="true" />
+        <HelpCircle className="hidden h-4 w-4 sm:block" aria-hidden="true" />
         {label}
         <span className="bg-background/80 text-foreground inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold">
           {count}

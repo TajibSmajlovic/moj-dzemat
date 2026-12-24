@@ -41,10 +41,10 @@ export function PanelForm({
       ) : null}
       <FormActions>
         {removal}
-        <Button type="button" variant="ghost" className="min-h-11" onClick={onCancel}>
+        <Button type="button" variant="ghost" onClick={onCancel}>
           Odustani
         </Button>
-        <Button type="submit" className="min-h-11" disabled={submitting}>
+        <Button type="submit" disabled={submitting}>
           {submitting ? "Čuvanje…" : submitLabel}
         </Button>
       </FormActions>

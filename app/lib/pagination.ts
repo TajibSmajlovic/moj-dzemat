@@ -29,7 +29,8 @@ export type LoadMorePaginationState = {
 
 export const ADMIN_POSTS_PAGE_SIZE = 20;
 export const ADMIN_QUESTIONS_PAGE_SIZE = 20;
-export const PUBLIC_POSTS_PAGE_SIZE = 10;
+/** Divisible by two and three, so every row of cards is full on tablets and computers. */
+export const PUBLIC_POSTS_PAGE_SIZE = 12;
 
 export function parsePageParam(value: string | null) {
   if (!value) return 1;

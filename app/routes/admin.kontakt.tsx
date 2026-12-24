@@ -28,11 +28,16 @@ import { contactSectionSchema } from "#app/features/contact/contact-schema";
 import { getCommunityInfo, saveContactSection } from "#app/features/contact/contact.server";
 import { requireId } from "#app/lib/id";
 import { assertUnreachable, isSubmittingIntent, parseIntent } from "#app/lib/intent";
+import { ROBOTS_NOINDEX_NOFOLLOW, buildNoindexMeta } from "#app/lib/seo";
 import { createActionToast, toastResult } from "#app/lib/toast";
 import { logger } from "#app/server/logger.server";
 import { redirectWithToast } from "#app/server/toast.server";
 
 import type { Route } from "./+types/admin.kontakt";
+
+export function meta() {
+  return buildNoindexMeta("Kontakt · Admin", ROBOTS_NOINDEX_NOFOLLOW);
+}
 
 export async function loader({ context }: Route.LoaderArgs) {
   context.get(adminUserContext);

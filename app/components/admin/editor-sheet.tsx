@@ -47,7 +47,7 @@ export function EditorSheet({ open, onClose, ...content }: EditorSheetProps) {
         // Radix warns about a missing description unless this is left out on purpose.
         {...(description ? null : { "aria-describedby": undefined })}
       >
-        <SheetHeader className="border-border border-b pr-14">
+        <SheetHeader className="border-border border-b pr-14 pl-5">
           <SheetTitle className="font-display text-lg">{title}</SheetTitle>
           {description ? (
             <SheetDescription className="wrap-anywhere">{description}</SheetDescription>

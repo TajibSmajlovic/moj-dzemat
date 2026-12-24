@@ -138,7 +138,7 @@ export default function AdminPostPreview({ loaderData }: Route.ComponentProps) {
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex flex-wrap gap-2">
             <PostVisibility post={{ ...post, notifiesOnPublish }}>
               <Button
                 type="button"

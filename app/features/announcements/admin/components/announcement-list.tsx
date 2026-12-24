@@ -76,7 +76,7 @@ export function AnnouncementList({ announcements, deletingId, onEdit }: Props) {
                 key={announcement.id}
                 className={deletingId === announcement.id ? "opacity-50" : undefined}
               >
-                <TableCell>
+                <TableCell className="whitespace-normal">
                   <button
                     type="button"
                     onClick={() => onEdit(announcement.id)}
