@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
 
-import { ProgressBar } from "#app/features/projects/components/funding-summary";
+import { ProgressBar } from "#app/components/ui/progress-bar";
 import { ProjectCover } from "#app/features/projects/components/project-cover";
 import { ProjectStatusBadge } from "#app/features/projects/components/project-status-badge";
 import { formatAmount, formatKm, goalProgress } from "#app/features/projects/project-money";

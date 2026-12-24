@@ -1,6 +1,7 @@
 import { useId, type AriaAttributes, type ReactNode } from "react";
 
 import { Label } from "#app/components/ui/label";
+import { cn } from "#app/lib/cn";
 
 type ControlDescription = Pick<AriaAttributes, "aria-describedby" | "aria-invalid"> & {
   id: string;
@@ -13,6 +14,8 @@ type FieldFrameProps = {
   errors?: string[];
   describedBy?: string;
   invalid?: AriaAttributes["aria-invalid"];
+  /** For a control that is centred itself, such as a counter. */
+  centered?: boolean;
   children: (description: ControlDescription) => ReactNode;
 };
 
@@ -23,6 +26,7 @@ export function FieldFrame({
   errors,
   describedBy,
   invalid,
+  centered = false,
   children,
 }: FieldFrameProps) {
   const generatedId = useId();
@@ -36,8 +40,10 @@ export function FieldFrame({
   ];
 
   return (
-    <div className="space-y-1.5">
-      <Label htmlFor={controlId}>{label}</Label>
+    <div className={cn("space-y-1.5", centered && "text-center")}>
+      <Label htmlFor={controlId} className={cn(centered && "justify-center")}>
+        {label}
+      </Label>
       {children({
         id: controlId,
         "aria-invalid": errorId ? true : invalid,

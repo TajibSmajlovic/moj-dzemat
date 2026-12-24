@@ -5,6 +5,7 @@ import { Banknote } from "lucide-react";
 
 import { AdminPanel } from "#app/components/admin/admin-panel";
 import { Button } from "#app/components/ui/button";
+import { ProgressBar } from "#app/components/ui/progress-bar";
 import {
   Table,
   TableBody,
@@ -14,7 +15,6 @@ import {
   TableRow,
 } from "#app/components/ui/table";
 import type { FundingHistoryEntry } from "#app/features/projects/admin/project-funding.server";
-import { ProgressBar } from "#app/features/projects/components/funding-summary";
 import { formatKm, formatKmDifference, goalProgress } from "#app/features/projects/project-money";
 import { dateToYmd, formatDateShort, formatDateTimeLong, formatYmdLong } from "#app/lib/date";
 

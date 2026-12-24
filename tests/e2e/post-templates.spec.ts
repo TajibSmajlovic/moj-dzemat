@@ -39,6 +39,7 @@ test.describe("new post templates", () => {
     await page.goto(href("/admin/objave/nova"));
     await expect(page.getByRole("heading", { name: "Šta objavljujete?" })).toBeVisible();
     await expect(page.getByRole("main").getByRole("listitem")).toHaveText([
+      /^Događaj/,
       /^Obavijest/,
       /^Hutba/,
       /^Sergija/,

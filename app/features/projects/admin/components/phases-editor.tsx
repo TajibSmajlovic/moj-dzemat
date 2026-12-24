@@ -267,7 +267,7 @@ export function PhaseForm({ phase, lastResult, submitting, onCancel }: PhaseForm
           Odustani
         </Button>
         <Button type="submit" className="min-h-11" disabled={submitting}>
-          {submitting ? "Spremanje…" : phase ? "Spremi izmjene" : "Dodaj fazu"}
+          {submitting ? "Čuvanje…" : phase ? "Sačuvaj izmjene" : "Dodaj fazu"}
         </Button>
       </FormActions>
     </EditorForm>

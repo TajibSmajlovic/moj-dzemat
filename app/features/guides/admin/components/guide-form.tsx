@@ -130,7 +130,7 @@ export function GuideForm({
         </Button>
         {/* First in the form, so pressing Enter never publishes. */}
         <Button type="submit" className="min-h-11" disabled={submitting}>
-          {submitting ? "Spremanje…" : isPublished ? "Spremi izmjene" : "Sačuvaj bez objave"}
+          {submitting ? "Čuvanje…" : isPublished ? "Sačuvaj izmjene" : "Sačuvaj bez objave"}
         </Button>
         {isPublished ? null : (
           <Button

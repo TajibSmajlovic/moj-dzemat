@@ -85,6 +85,13 @@ export const qaQuestionLimiter = createRateLimiter({
   max: 5,
 });
 
+// After a Friday prayer many people sign up from the mosque's one address.
+export const eventSignupLimiter = createRateLimiter({
+  name: "event-signup",
+  windowMs: HOUR_MS,
+  max: 60,
+});
+
 export const reminderLimiter = createRateLimiter({
   name: "reminders",
   windowMs: MINUTE_MS,

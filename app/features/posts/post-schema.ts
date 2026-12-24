@@ -1,11 +1,11 @@
 import { z } from "zod";
 
 import { isBareTitleStart } from "#app/features/posts/admin/post-templates";
-import { MAX_EVENTS_PER_POST } from "#app/features/posts/post-event";
 import { PostEventSchema } from "#app/features/posts/post-event-schema";
 import { HIGHLIGHT_KINDS } from "#app/features/posts/post-highlight";
 import { SLUG_SOURCES } from "#app/features/posts/post-slug";
-import { POST_TYPES } from "#app/features/posts/post-type";
+import { POST_TYPE_DATES, POST_TYPES, type PostTypeValue } from "#app/features/posts/post-type";
+import { NewSignupsSchema } from "#app/features/posts/signups/signup-settings-schema";
 import { EndDateSchema } from "#app/lib/end-date";
 import { checkbox, optionalText, requiredString } from "#app/lib/form-schema";
 import { MAX_SLUG_LENGTH } from "#app/lib/slugify";
@@ -44,10 +44,9 @@ export const PostFormSchema = z
     body: requiredString("Tekst je obavezan.")
       .min(1, "Tekst je obavezan.")
       .max(50_000, "Tekst može imati najviše 50.000 znakova."),
-    events: z
-      .array(PostEventSchema)
-      .max(MAX_EVENTS_PER_POST, `Možete dodati najviše ${MAX_EVENTS_PER_POST} termina.`)
-      .default([]),
+    events: z.array(PostEventSchema).default([]),
+    /** Only a new event submits it. Later the event page changes the sign-ups. */
+    signups: NewSignupsSchema.nullable().default(null),
     publish: checkbox,
     notifyOnPublish: checkbox,
     featured: checkbox,
@@ -57,7 +56,11 @@ export const PostFormSchema = z
     /** Empty when the post does not belong to a project. */
     projectId: optionalText(PROJECT_ID_MAX, "Odabrani projekat nije ispravan."),
   })
-  .superRefine(({ type, title, ...highlights }, context) => {
+  .superRefine(({ type, title, events, publish, ...highlights }, context) => {
+    const dates = datesRefusal({ type, count: events.length, publish });
+
+    if (dates) context.addIssue({ code: "custom", path: ["events"], message: dates });
+
     if (isBareTitleStart(type, title)) {
       context.addIssue({ code: "custom", path: ["title"], message: "Dopunite naslov." });
     }
@@ -78,6 +81,32 @@ export const PostFormSchema = z
     featuredUntil: post.featured ? featuredUntil : null,
     pinnedUntil: post.pinned ? pinnedUntil : null,
   }));
+
+/**
+   Why a post of this type cannot have this many dates. A date that the type
+   does not allow is never dropped quietly: the editor removes it or changes the type.
+ */
+function datesRefusal({
+  type,
+  count,
+  publish,
+}: {
+  type: PostTypeValue;
+  count: number;
+  publish: boolean;
+}): string | null {
+  const { most, required } = POST_TYPE_DATES[type];
+
+  if (count === 0) return required && publish ? UNDATED_EVENT_MESSAGE : null;
+  if (count <= most) return null;
+  if (most === 0) return "Uklonite termin ili odaberite vrstu „Događaj“.";
+
+  return most === 1
+    ? "Smrtovnica može imati samo termin dženaze."
+    : `Možete dodati najviše ${most} termina.`;
+}
+
+export const UNDATED_EVENT_MESSAGE = "Događaj bez datuma ne može biti objavljen. Upišite datum.";
 
 export type PostFormInput = z.input<typeof PostFormSchema>;
 export type PostFormOutput = z.output<typeof PostFormSchema>;

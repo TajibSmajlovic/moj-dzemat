@@ -68,8 +68,8 @@ in [docs/architecture/boundaries.md](docs/architecture/boundaries.md). Run
 
 ## Product domains
 
-- `posts` owns post authoring, publication state, media, event times, URLs, and
-  public display.
+- `posts` owns post authoring, publication state, media, events and their sign-ups,
+  URLs, and public display.
 - `projects` owns project pages, confirmed amounts and their history, payment
   details, phases, and project photos. Its news are linked posts.
 - `guides` owns short instructions, the prepared texts, and which contacts each one shows.

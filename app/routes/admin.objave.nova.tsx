@@ -16,7 +16,9 @@ import {
 import { PostAdminIntents } from "#app/features/posts/admin/post-intents";
 import { POST_TEMPLATES } from "#app/features/posts/admin/post-templates";
 import {
+  adminEventsHref,
   adminNewPostHref,
+  adminPostsPageHref,
   POST_PROJECT_PARAM,
   POST_TYPE_PARAM,
 } from "#app/features/posts/post-routes";
@@ -82,7 +84,7 @@ export default function AdminNewPost({ actionData, loaderData }: Route.Component
           backTo={href("/admin/objave")}
           backLabel="Nazad na listu"
           title="Nova objava"
-          description="Odaberite vrstu. Forma počinje od njenog šablona, a sve možete promijeniti prije spremanja."
+          description="Odaberite vrstu. Forma počinje od njenog šablona, a sve možete promijeniti prije nego što sačuvate."
         />
         <PostTypePicker
           typeHref={(type) => adminNewPostHref({ type, projectId: loaderData.projectId })}
@@ -115,20 +117,26 @@ function NewPostForm({
   const submitting = isSubmittingIntent(navigation, PostAdminIntents.Create);
   const [currentType, setCurrentType] = useState(type);
   const template = POST_TEMPLATES[currentType];
+  const isEvent = currentType === "dogadjaj";
+  const listHref = isEvent ? adminEventsHref() : adminPostsPageHref(1);
 
   return (
     <main className="mx-auto max-w-5xl px-3 py-6 sm:px-4 sm:py-8">
       <AdminPageHeader
         className="mb-6"
-        backTo={href("/admin/objave")}
-        backLabel="Nazad na listu"
+        backTo={listHref}
+        backLabel={isEvent ? "Događaji" : "Nazad na listu"}
         title={template.heading}
         backAction={
           <Button variant="outline" size="sm" asChild>
             <Link to={adminNewPostHref({ projectId })}>Promijeni vrstu</Link>
           </Button>
         }
-        description="Polja su popunjena po šablonu ove vrste. Sve možete promijeniti prije spremanja."
+        description={
+          isEvent
+            ? "Prvo kada i gdje, pa sve ostalo."
+            : "Polja su popunjena po šablonu ove vrste. Sve možete promijeniti prije nego što sačuvate."
+        }
       />
 
       <AdminPanel>
@@ -138,7 +146,7 @@ function NewPostForm({
           onTypeChange={setCurrentType}
           lastResult={lastResult}
           submitting={submitting}
-          cancelTo={href("/admin/objave")}
+          cancelTo={listHref}
           webPushEnabled={templateContext.webPushEnabled}
           canScheduleReminders={canScheduleReminders}
         />

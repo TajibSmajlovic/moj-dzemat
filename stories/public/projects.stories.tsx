@@ -22,6 +22,7 @@ const newsRow = {
   title: post.title,
   type: post.type,
   publishedAt: new Date("2026-09-01T10:00:00Z"),
+  event: null,
   thumbnailId: null,
 };
 

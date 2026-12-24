@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 import { COMMUNITY_INFO_ID } from "#app/features/contact/contact.server";
 import type { PostStatusValue } from "#app/features/posts/post-status";
 import type { PostTypeValue } from "#app/features/posts/post-type";
-import { ymdToUtcDate } from "#app/lib/date";
+import { addDaysToYmd, getTodayYmd, storedDay } from "#app/lib/date";
 import { prisma } from "#app/server/db.server";
 
 let seq = 0;
@@ -92,11 +92,48 @@ type CreatePostEventOptions = {
 };
 
 export async function createPostEvent({ day, ...options }: CreatePostEventOptions) {
-  const date = ymdToUtcDate(day);
+  return prisma.postEvent.create({ data: { ...options, day: storedDay(day) } });
+}
 
-  if (!date) throw new Error(`Invalid factory day: ${day}`);
+type CreatePostSignupsOptions = {
+  postId: string;
+  lastDay: string; // "YYYY-MM-DD"
+  capacity?: number;
+  namesPublic?: boolean;
+  closedAt?: Date;
+};
 
-  return prisma.postEvent.create({ data: { ...options, day: date } });
+export async function createPostSignups({ lastDay, ...options }: CreatePostSignupsOptions) {
+  return prisma.postSignups.create({ data: { ...options, lastDay: storedDay(lastDay) } });
+}
+
+type CreateOpenEventOptions = Partial<Omit<CreatePostSignupsOptions, "postId">> & {
+  post?: Omit<CreatePostOptions, "type">;
+  days?: string[];
+};
+
+/** An event tomorrow that takes sign-ups through today. Returns its post. */
+export async function createOpenEvent({
+  post: values,
+  days = [addDaysToYmd(getTodayYmd(), 1)],
+  ...signups
+}: CreateOpenEventOptions = {}) {
+  const post = await createPost({ title: "Iftar u džematu", ...values, type: "dogadjaj" });
+
+  for (const day of days) await createPostEvent({ postId: post.id, day });
+
+  await createPostSignups({ postId: post.id, lastDay: getTodayYmd(), ...signups });
+
+  return post;
+}
+
+export async function createEventSignup({
+  name = "Ahmed Hodžić",
+  people = 1,
+  token = unique("token"),
+  ...options
+}: Partial<Prisma.EventSignupUncheckedCreateInput> & { postId: string }) {
+  return prisma.eventSignup.create({ data: { name, people, token, ...options } });
 }
 
 type CreateSiteAnnouncementOptions = {
@@ -121,14 +158,10 @@ type CreateImportantDateOptions = {
 };
 
 export async function createImportantDate(options: CreateImportantDateOptions = {}) {
-  const date = ymdToUtcDate(options.date ?? "2026-06-16");
-
-  if (!date) throw new Error(`Invalid factory date: ${options.date}`);
-
   return prisma.importantDate.create({
     data: {
       title: options.title ?? "Bajram namaz",
-      date,
+      date: storedDay(options.date ?? "2026-06-16"),
       description: options.description === undefined ? "Test opis." : options.description,
       recursYearly: options.recursYearly,
     },

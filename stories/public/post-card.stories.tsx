@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
 
 import { PostCard } from "#app/features/posts/components/post-card";
 
@@ -40,6 +41,39 @@ export const Obituary: Story = {
       excerpt: "Mi smo svi Allahovi i mi ćemo se Njemu vratiti. (El-Bekare; 156.)",
       type: "smrtovnica",
       thumbnailId: "fictional-obituary-poster",
+    },
+  },
+};
+export const UpcomingEvent: Story = {
+  args: {
+    post: {
+      ...meta.args.post,
+      type: "dogadjaj",
+      thumbnailId: null,
+      event: { day: "2026-09-19", passed: false },
+    },
+  },
+};
+export const PastEvent: Story = {
+  args: {
+    post: {
+      ...meta.args.post,
+      type: "dogadjaj",
+      event: { day: "2026-08-19", passed: true },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText("Završeno")).toBeVisible();
+  },
+};
+export const PinnedPastEvent: Story = {
+  args: {
+    post: {
+      ...meta.args.post,
+      type: "dogadjaj",
+      thumbnailId: null,
+      pinned: true,
+      event: { day: "2026-08-19", passed: true },
     },
   },
 };

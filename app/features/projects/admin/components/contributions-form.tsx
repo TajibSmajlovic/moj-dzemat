@@ -102,7 +102,7 @@ export function ContributionsForm(props: Props) {
 
         <div className="flex justify-end">
           <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={submitting}>
-            {submitting ? "Spremanje…" : "Spremi način uplate"}
+            {submitting ? "Čuvanje…" : "Sačuvaj način uplate"}
           </Button>
         </div>
       </FormProvider>

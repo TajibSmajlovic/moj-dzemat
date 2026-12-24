@@ -102,6 +102,22 @@ describe("honeypot.server", () => {
     expectInvalidSubmission(() => assertHoneypot(formData));
   });
 
+  it("tells a page that is only too old from a bot", async () => {
+    const { assertHoneypot, hasExpiredHoneypot, honeypotToken } = await importHoneypotModule();
+
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW.getTime() - 16 * 60_000);
+    const formData = formDataFromToken(honeypotToken());
+
+    vi.setSystemTime(NOW);
+
+    expect(hasExpiredHoneypot(formData)).toBe(true);
+    expectInvalidSubmission(() => assertHoneypot(formData));
+
+    formData.set(HONEYPOT_FIELD, "https://spam.example");
+    expectInvalidSubmission(() => hasExpiredHoneypot(formData));
+  });
+
   it("rejects a missing timestamp token", async () => {
     const { assertHoneypot } = await importHoneypotModule();
     const formData = new FormData();

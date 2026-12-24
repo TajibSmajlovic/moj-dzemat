@@ -90,7 +90,7 @@ test.describe("admin / važni datumi", () => {
     await expect(editSheet.getByLabel("Poruka podsjetnika")).toHaveValue("Okupljanje u 10 sati.");
 
     await editSheet.getByLabel("Naslov").fill(editedTitle);
-    await editSheet.getByRole("button", { name: "Spremi izmjene" }).click();
+    await editSheet.getByRole("button", { name: "Sačuvaj izmjene" }).click();
 
     await expect(page).toHaveURL(new RegExp(`${href("/admin/vazni-datumi")}$`));
     await expect(page.getByRole("row").filter({ hasText: editedTitle })).toBeVisible();

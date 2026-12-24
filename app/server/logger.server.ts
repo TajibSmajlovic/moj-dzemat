@@ -57,20 +57,33 @@ export const logger = environment.AGENT_LOG_PATH
     )
   : pino(loggerOptions);
 
+/** Addresses that hold a secret, matched like the router does: decoded and in any case. */
+const SECRET_PATHS = [
+  { pattern: /^\/*nova-lozinka(?:\/|$)/i, logged: "/nova-lozinka/:token" },
+  { pattern: /^\/*dolazim\/+link(?:\/|$)/i, logged: "/dolazim/link/:token" },
+];
+
 function redactLogPath(value: unknown): string {
   if (typeof value !== "string") return "[REDACTED]";
 
   const pathname = value.split(/[?#]/, 1)[0] ?? "";
-  const firstSegment = pathname.split("/").find(Boolean) ?? "";
+  // Route parameters can hold credentials even when their log key is just "path".
+  const [first = "", second = ""] = pathname
+    .split("/")
+    .filter(Boolean)
+    .map((segment) => decodeSegment(segment));
 
+  if (first === null) return "[REDACTED]";
+
+  const secret = SECRET_PATHS.find(({ pattern }) => pattern.test(`${first}/${second ?? ""}`));
+
+  return secret?.logged ?? pathname;
+}
+
+function decodeSegment(segment: string): string | null {
   try {
-    // Route parameters can hold credentials even when their log key is just "path".
-    const decoded = decodeURIComponent(firstSegment);
-
-    if (/^\/*nova-lozinka(?:\/|$)/i.test(decoded)) return "/nova-lozinka/:token";
+    return decodeURIComponent(segment);
   } catch {
-    return "[REDACTED]";
+    return null;
   }
-
-  return pathname;
 }

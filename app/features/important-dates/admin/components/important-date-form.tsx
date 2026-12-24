@@ -151,7 +151,7 @@ export function ImportantDateForm({
           Odustani
         </Button>
         <Button type="submit" disabled={submitting}>
-          {submitting ? "Spremanje…" : importantDate ? "Spremi izmjene" : "Sačuvaj"}
+          {submitting ? "Čuvanje…" : importantDate ? "Sačuvaj izmjene" : "Sačuvaj"}
         </Button>
       </FormActions>
     </EditorForm>

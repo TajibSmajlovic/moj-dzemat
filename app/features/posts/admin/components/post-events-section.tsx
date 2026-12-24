@@ -7,186 +7,185 @@ import { ReminderTimingField } from "#app/components/forms/reminder-timing-field
 import { SelectField } from "#app/components/forms/select-field";
 import { useOwnField } from "#app/components/forms/use-own-field";
 import { Button } from "#app/components/ui/button";
-import { EVENT_PRAYERS, MAX_EVENTS_PER_POST, prayerLabel } from "#app/features/posts/post-event";
+import {
+  MovedEventNote,
+  type SavedEvent,
+} from "#app/features/posts/admin/components/moved-event-note";
+import {
+  dayAfter,
+  FIRST_EVENT,
+  type EventRowField,
+} from "#app/features/posts/admin/post-event-form";
+import { EVENT_PRAYERS, prayerLabel, sentenceStart } from "#app/features/posts/post-event";
 import { MAX_EVENT_LOCATION_LENGTH } from "#app/features/posts/post-event-schema";
-import type { AdminPostEvent } from "#app/features/posts/post-events.server";
 import type { PostFormInput } from "#app/features/posts/post-schema";
-import { addDaysToYmd, clockLabel } from "#app/lib/date";
-import { DZEMAT_LOCATION } from "#app/lib/maps";
+import { POST_TYPE_DATES, type PostTypeValue } from "#app/features/posts/post-type";
 
-/** One row as the browser's form fields hold it, before the schema reads it. */
-type EventFormValue = Record<"day" | "time", string> &
-  Partial<Record<"id" | "start" | "end" | "location", string>> &
-  Pick<AdminPostEvent, "reminder">;
-
-const FIRST_EVENT: EventFormValue = {
-  day: "",
-  time: "clock",
-  location: DZEMAT_LOCATION?.address ?? "",
-  reminder: "none",
+type PostEventsSectionProps = {
+  form: FormMetadata<PostFormInput>;
+  field: FieldMetadata<PostFormInput["events"], PostFormInput>;
+  type: PostTypeValue;
+  saved?: SavedEvent;
+  /** Whether reminders can be sent; without that, the stored choices stay as they are. */
+  canSchedule: boolean;
+  /** Whether saving publishes the post, so an event cannot lose its only date. */
+  publishes: boolean;
 };
 
-export function toEventFormValue({
-  id,
-  day,
-  time,
-  location,
-  reminder,
-}: AdminPostEvent): EventFormValue {
-  return {
-    id,
-    day,
-    time: time.kind === "prayer" ? time.prayer : time.kind,
-    start: time.kind === "clock" ? clockLabel(time.start) : undefined,
-    end: time.kind === "clock" && time.end !== null ? clockLabel(time.end) : undefined,
-    location: location ?? undefined,
-    reminder,
-  };
-}
-
 /**
-   The post's event times. The buttons are not submit buttons: pressing Enter
-   in a text field activates a form's first submit button, which must stay the
-   one that saves the post.
+   When and where people come. The buttons are not submit buttons: pressing
+   Enter in a text field activates a form's first submit button, which must
+   stay the one that saves the post.
  */
 export function PostEventsSection({
   form,
   field: formField,
+  type,
+  saved,
   canSchedule,
-  published,
-}: {
-  form: FormMetadata<PostFormInput>;
-  field: FieldMetadata<PostFormInput["events"], PostFormInput>;
-  /** Whether reminders can be sent; without that, the stored choices stay as they are. */
-  canSchedule: boolean;
-  published: boolean;
-}) {
+  publishes,
+}: PostEventsSectionProps) {
   const field = useOwnField(formField);
   const rows = field.getFieldList();
   const last = rows.at(-1);
-  const savedEventChanged = rows.some((row) => isSavedEventChanged(row.getFieldset()));
+  const text = SECTION_TEXT[type === "dogadjaj" || type === "smrtovnica" ? type : "other"];
+  const { most, required } = POST_TYPE_DATES[type];
+  const add = () =>
+    form.insert({
+      name: field.name,
+      defaultValue: last ? dayAfter(last.getFieldset()) : FIRST_EVENT,
+    });
 
   return (
-    <section aria-label="Termini" className="border-border space-y-4 rounded-md border p-4">
-      <header className="flex items-center justify-between gap-3">
-        <h3 className="font-display flex items-center gap-2 text-sm font-semibold">
-          <CalendarDays className="text-primary h-4 w-4" aria-hidden="true" />
-          Termini
-        </h3>
-        <span className="text-muted-foreground text-xs">nije obavezno</span>
-      </header>
+    <section
+      aria-label={text.heading}
+      className="bg-muted/40 @container min-w-0 space-y-4 rounded-xl border p-3.5 sm:p-4"
+    >
+      <h2 className="font-display flex items-center gap-2 text-base font-semibold">
+        <CalendarDays className="text-primary size-5" aria-hidden="true" />
+        {text.heading}
+      </h2>
+
+      {most === 0 ? (
+        <p className="text-sm">
+          Ova vrsta objave nema termin. Uklonite ga ili odaberite vrstu „Događaj“.
+        </p>
+      ) : null}
 
       {rows.length > 0 ? (
-        <ol className="space-y-4">
+        <ol className="divide-border space-y-4 divide-y">
           {rows.map((row, index) => (
             <EventRow
               key={row.key}
               row={row}
-              number={index + 1}
+              label={rows.length > 1 ? `Termin ${index + 1}` : null}
               canSchedule={canSchedule}
-              published={published}
+              publishes={publishes}
               onRemove={() => form.remove({ name: field.name, index })}
             />
           ))}
         </ol>
-      ) : null}
+      ) : (
+        <p className="text-muted-foreground text-sm">{text.empty}</p>
+      )}
 
-      {savedEventChanged ? (
-        <p role="status" className="text-primary text-sm font-medium">
-          Promijenili ste termin. Provjerite i tekst i sliku objave.
-        </p>
-      ) : null}
+      {saved ? <MovedEventNote rows={rows} saved={saved} /> : null}
 
-      {rows.length < MAX_EVENTS_PER_POST ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="gap-2"
-          onClick={() =>
-            form.insert({
-              name: field.name,
-              defaultValue: last ? dayAfter(last.getFieldset()) : FIRST_EVENT,
-            })
-          }
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          {last ? "Dodaj još jedan termin" : "Dodaj termin"}
-        </Button>
-      ) : null}
+      {field.errors?.length ? <p className="text-destructive text-sm">{field.errors[0]}</p> : null}
 
-      {field.errors?.length ? <p className="text-destructive text-xs">{field.errors[0]}</p> : null}
-
-      <p className="text-muted-foreground text-xs">
-        {last
-          ? "Prikazuje se na vrhu objave i na početnoj. Ne morate ga ponavljati u tekstu."
-          : "Dodajte termin ako objava najavljuje događaj. Prikazuje se u objavi i na početnoj."}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 empty:hidden">
+        {rows.length < most ? (
+          <Button
+            type="button"
+            variant="link"
+            className="min-h-11 px-0 has-[>svg]:px-0"
+            onClick={add}
+          >
+            <Plus aria-hidden="true" />
+            {last ? "Još jedan termin" : text.add}
+          </Button>
+        ) : null}
+        {rows.length === 1 && !(required && publishes) ? (
+          <Button
+            type="button"
+            variant="remove"
+            className="-mx-3 min-h-11 px-3"
+            onClick={() => form.remove({ name: field.name, index: 0 })}
+          >
+            {text.remove}
+          </Button>
+        ) : null}
+      </div>
     </section>
   );
 }
 
-type EventRowField = ReturnType<
-  FieldMetadata<PostFormInput["events"], PostFormInput>["getFieldList"]
->[number];
-type EventRowFields = ReturnType<EventRowField["getFieldset"]>;
-
-function isSavedEventChanged({ id, day, time, start, end, location }: EventRowFields): boolean {
-  return Boolean(id.value) && [day, time, start, end, location].some((field) => field.dirty);
-}
-
-/**
-   Another day of the same event: everything stays, the day moves by one. The
-   reminder does not, because one is usually enough for the whole event.
- */
-function dayAfter({ day, time, start, end, location }: EventRowFields): EventFormValue {
-  return {
-    day: addDaysToYmd(day.value ?? "", 1),
-    time: time.value ?? "clock",
-    start: start.value,
-    end: end.value,
-    location: location.value,
-    reminder: "none",
-  };
-}
+const SECTION_TEXT = {
+  dogadjaj: {
+    heading: "Kada i gdje",
+    empty: "Događaj bez datuma ostaje neobjavljen. Upišite datum kad ga budete znali.",
+    add: "Upiši datum",
+    remove: "Datum još ne znam",
+  },
+  smrtovnica: {
+    heading: "Dženaza",
+    empty: "Ako upišete dženazu, prikazuje se u objavi i na početnoj. Nije obavezno.",
+    add: "Upiši dženazu",
+    remove: "Ukloni dženazu",
+  },
+  other: {
+    heading: "Termin",
+    empty: "",
+    add: "",
+    remove: "Ukloni termin",
+  },
+} as const;
 
 function EventRow({
-  row: formRow,
-  number,
+  row,
+  label,
   canSchedule,
-  published,
+  publishes,
   onRemove,
 }: {
   row: EventRowField;
-  number: number;
+  /** Tells several dates apart. */
+  label: string | null;
   canSchedule: boolean;
-  published: boolean;
-  onRemove: () => void;
+  publishes: boolean;
+  onRemove: VoidFunction;
 }) {
-  const fields = useOwnField(formRow).getFieldset();
+  const fields = useOwnField(row).getFieldset();
   const { key: idKey, ...idProps } = getInputProps(fields.id, { type: "hidden" });
   const { key: timeKey, ...timeProps } = getSelectProps(fields.time);
 
   return (
-    <li>
-      <fieldset className="bg-muted/40 min-w-0 space-y-4 rounded-xl border p-3.5 sm:p-4">
-        <legend className="sr-only">{`Termin ${number}`}</legend>
+    <li className="pb-4 last:pb-0">
+      <fieldset className="min-w-0 space-y-4">
         {fields.id.value ? <input key={idKey} {...idProps} /> : null}
 
-        <div className="flex items-center justify-between gap-3">
-          <p aria-hidden="true" className="text-sm font-medium">{`Termin ${number}`}</p>
-          <Button
-            type="button"
-            variant="remove"
-            size="icon"
-            aria-label={`Ukloni termin ${number}`}
-            onClick={onRemove}
-          >
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
-          </Button>
-        </div>
+        {label ? (
+          <>
+            <legend className="sr-only">{label}</legend>
+            <div className="flex min-h-11 items-center justify-between gap-3">
+              <p aria-hidden="true" className="text-sm font-medium">
+                {label}
+              </p>
+              <Button
+                type="button"
+                variant="remove"
+                size="icon"
+                className="size-11"
+                aria-label={`Ukloni: ${label}`}
+                onClick={onRemove}
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </div>
+          </>
+        ) : null}
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid items-start gap-4 @md:grid-cols-2">
           <InputField label="Datum" field={fields.day} type="date" />
           <SelectField
             key={timeKey}
@@ -226,15 +225,11 @@ function EventRow({
             field={fields.reminder}
             event={{
               date: fields.day.value,
-              condition: published ? undefined : "Do tada objava mora biti objavljena.",
+              condition: publishes ? undefined : "Do tada objava mora biti objavljena.",
             }}
           />
         ) : null}
       </fieldset>
     </li>
   );
-}
-
-function sentenceStart(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
 }

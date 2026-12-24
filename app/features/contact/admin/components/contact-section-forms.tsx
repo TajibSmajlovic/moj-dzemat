@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import {
   FormProvider,
@@ -12,11 +12,9 @@ import { parseWithZod } from "@conform-to/zod/v4";
 
 import { ConfirmCheckbox } from "#app/components/forms/confirm-checkbox";
 import { Field } from "#app/components/forms/field";
+import { PanelForm, type PanelFormProps } from "#app/components/forms/panel-form";
 import { TextareaField } from "#app/components/forms/textarea-field";
-import {
-  ContactPanelForm,
-  ShowOnContactPage,
-} from "#app/features/contact/admin/components/contact-panel-form";
+import { ShowOnContactPage } from "#app/features/contact/admin/components/show-on-contact-page";
 import {
   ContactIntents,
   ContactSections,
@@ -255,12 +253,12 @@ function SectionFrame({
   section,
   children,
   ...panel
-}: ComponentProps<typeof ContactPanelForm> & { section: ContactSection }) {
+}: PanelFormProps & { section: ContactSection }) {
   return (
-    <ContactPanelForm {...panel}>
+    <PanelForm {...panel}>
       <IntentInput intent={ContactIntents.SaveSection} />
       <IntentInput field="section" intent={section} />
       {children}
-    </ContactPanelForm>
+    </PanelForm>
   );
 }

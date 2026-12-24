@@ -18,6 +18,20 @@ declare global {
   var __prisma: PrismaClient | undefined;
 }
 
+/**
+   SQLite keeps deleted rows readable in the file's free pages. Names of people
+   who signed up for an event must really go, so every connection overwrites them.
+ */
+class ErasingSqliteAdapter extends PrismaBetterSqlite3 {
+  override async connect() {
+    const connection = await super.connect();
+
+    await connection.executeScript("PRAGMA secure_delete = ON");
+
+    return connection;
+  }
+}
+
 function createPrismaClient() {
   const databaseUrl = process.env.DATABASE_URL;
 
@@ -26,7 +40,7 @@ function createPrismaClient() {
   }
 
   const schemaDirectory = path.resolve(process.cwd(), "prisma");
-  const adapter = new PrismaBetterSqlite3(
+  const adapter = new ErasingSqliteAdapter(
     { url: resolveSqliteUrl(databaseUrl, schemaDirectory) },
     { timestampFormat: "unixepoch-ms" },
   );

@@ -106,7 +106,7 @@ export function QaAnswerForm({ question, lastResult, submitting, cancelTo }: QaA
         </Button>
         <Button type="submit" className="gap-2" disabled={submitting}>
           <Save className="h-4 w-4" aria-hidden="true" />
-          {submitting ? "Spremanje…" : "Spremi odgovor"}
+          {submitting ? "Čuvanje…" : "Sačuvaj odgovor"}
         </Button>
       </FormActions>
     </EditorForm>

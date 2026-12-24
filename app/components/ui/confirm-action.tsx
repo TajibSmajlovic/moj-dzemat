@@ -16,7 +16,7 @@ import {
 import { Button } from "#app/components/ui/button";
 import { cn } from "#app/lib/cn";
 
-type ConfirmContentProps = {
+export type ConfirmContentProps = {
   title: string;
   description: ReactNode;
   confirmLabel: string;

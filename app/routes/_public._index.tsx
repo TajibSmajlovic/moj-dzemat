@@ -21,9 +21,10 @@ import { PostFilter } from "#app/features/posts/components/post-filter";
 import { eventDayPosition, eventTimeLabel } from "#app/features/posts/post-event";
 import { eventCalendarLinks } from "#app/features/posts/post-event-calendar";
 import { getUpcomingPosts, type UpcomingPost } from "#app/features/posts/post-events.server";
-import { postHref } from "#app/features/posts/post-routes";
+import { postHref, postsArchiveHref } from "#app/features/posts/post-routes";
 import { formatLatestPostsTitle } from "#app/features/posts/post-type";
 import {
+  countPublicPosts,
   getActivePostType,
   getFeaturedPostCards,
   getPublicPostCards,
@@ -84,6 +85,7 @@ export async function loader({ url }: Route.LoaderArgs) {
   const nextYear = upcomingWindow(todayYmd);
   const importantDatesPromise = getUpcomingImportantDates(nextYear);
   const upcomingPostsPromise = getUpcomingPosts(nextYear);
+  const eventCountPromise = countPublicPosts({ activeType: "dogadjaj" });
   const selectedId = url.searchParams.get("datum");
   const selectedDay = url.searchParams.get("dan");
   const communityInfoPromise = getPublicCommunityInfo();
@@ -97,6 +99,7 @@ export async function loader({ url }: Route.LoaderArgs) {
     qaPreview,
     importantDates,
     upcomingPosts,
+    eventCount,
     communityInfo,
     projects,
     guides,
@@ -107,6 +110,7 @@ export async function loader({ url }: Route.LoaderArgs) {
     qaPreviewPromise,
     importantDatesPromise,
     upcomingPostsPromise,
+    eventCountPromise,
     communityInfoPromise,
     projectsPromise,
     guidesPromise,
@@ -125,6 +129,7 @@ export async function loader({ url }: Route.LoaderArgs) {
       importantDates,
       upcomingPosts.map((post) => toUpcomingEntry(post, siteUrl)),
     ),
+    hasEvents: eventCount > 0,
     communityInfo,
     projects,
     guides,
@@ -133,7 +138,10 @@ export async function loader({ url }: Route.LoaderArgs) {
   };
 }
 
-function toUpcomingEntry({ next, later, ...post }: UpcomingPost, siteUrl: string): UpcomingEntry {
+function toUpcomingEntry(
+  { next, later, signupHref, ...post }: UpcomingPost,
+  siteUrl: string,
+): UpcomingEntry {
   return {
     key: post.id,
     day: next.day,
@@ -145,6 +153,7 @@ function toUpcomingEntry({ next, later, ...post }: UpcomingPost, siteUrl: string
     laterDays: later.map(({ day }) => day),
     announcement: {
       href: postHref(post.slug),
+      signupHref,
       calendar: eventCalendarLinks({ event: next, post, siteUrl }),
     },
   };
@@ -224,7 +233,21 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
           todayYmd={todayYmd}
           selectedId={loaderData.selectedId}
           selectedDay={loaderData.selectedDay}
-          action={<NotificationOffer category="reminders" label="Podsjeti me" />}
+          action={
+            <div className="flex flex-wrap items-center gap-x-4">
+              {loaderData.hasEvents ? (
+                <PublicTransitionLink
+                  to={postsArchiveHref({ activeType: "dogadjaj" })}
+                  prefetch="intent"
+                  className="text-primary hover:text-primary/80 inline-flex min-h-11 items-center gap-1 text-sm font-medium"
+                >
+                  Svi događaji
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </PublicTransitionLink>
+              ) : null}
+              <NotificationOffer category="reminders" label="Podsjeti me" />
+            </div>
+          }
         />
 
         {guides.length > 0 ? (

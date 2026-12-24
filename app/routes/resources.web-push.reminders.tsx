@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 
+import { cleanUpSignups } from "#app/features/posts/signups/signup-cleanup.server";
 import { remindersEnabled } from "#app/features/web-push/reminder-clock.server";
 import { wakeReminders } from "#app/features/web-push/reminders.server";
 import { env } from "#app/server/env.server";
@@ -42,6 +43,8 @@ export async function action({ request }: Route.ActionArgs) {
       reader.releaseLock();
     }
   }
+
+  cleanUpSignups();
 
   try {
     await wakeReminders();

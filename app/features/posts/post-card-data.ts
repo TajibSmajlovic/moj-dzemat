@@ -6,6 +6,8 @@ export type PostCardData = {
   excerpt: string;
   type: PostTypeValue;
   publishedAt: Date | string;
+  /** When an event takes place, which matters more than when it was announced. */
+  event?: { day: string; passed: boolean } | null;
   pinned?: boolean;
   thumbnailId?: string | null;
   thumbnailIsPortrait?: boolean;

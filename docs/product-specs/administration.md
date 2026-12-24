@@ -28,7 +28,8 @@ Security details and rotation rules live in
 ### Posts
 
 Editors create, preview, update, publish, unpublish, pin, feature, and delete
-posts. The complete editorial and first-publication contract lives in
+posts. [Events](posts.md#events) also have a list and pages of their own, with
+their [sign-ups](posts.md#event-sign-ups). The complete editorial and first-publication contract lives in
 [the posts specification](posts.md#editorial-behavior).
 
 ### Projects
@@ -50,8 +51,9 @@ One singleton record holds the times the mosque decides. See
 ### Questions
 
 Editors work through unanswered and answered queues, save or edit answers, hide
-answered questions, restore hidden questions, and delete records. Counts in the
-admin navigation reflect pending questions. See
+answered questions, restore hidden questions, and delete records. The count beside
+"Pitanja" is the number of pending questions. On a phone the menu button adds the
+names that wait for approval. See
 [the Q&A specification](questions-and-answers.md#moderation).
 
 ### Important dates
@@ -60,8 +62,8 @@ Editors create, edit, and delete dated community items. A date is stored as UTC
 midnight for a calendar day so display does not shift across time zones. Annual
 items show their next occurrence without changing the stored source date. The
 homepage shows occurrences in the 12 months starting today, nearest first, in one
-list with [event times from posts](posts.md#event-times). A date that has its own
-post belongs in that post, not here. A reminder link reveals the matching
+list with [event times from posts](posts.md#event-times). What people come to is an
+[event](posts.md#events), not an important date. A reminder link reveals the matching
 date and full description, including entries beyond the first four. Stale
 links leave the calendar unchanged.
 

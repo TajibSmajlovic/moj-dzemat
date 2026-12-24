@@ -38,9 +38,10 @@ import {
   type Highlight,
   type HighlightKind,
 } from "#app/features/posts/post-highlight";
-import { adminPostHref } from "#app/features/posts/post-routes";
+import { adminPostHref, adminRecordHref } from "#app/features/posts/post-routes";
 import type { PostStatusValue } from "#app/features/posts/post-status";
 import type { PostTypeValue } from "#app/features/posts/post-type";
+import { peopleLabel } from "#app/features/posts/signups/signup";
 import { cn } from "#app/lib/cn";
 import { formatDateShort } from "#app/lib/date";
 import type { PaginationState } from "#app/lib/pagination";
@@ -57,6 +58,8 @@ type PostRow = {
   featured: Highlight | null;
   pinned: Highlight | null;
   images: { id: string }[];
+  /** People coming to the event. */
+  signedUp: number;
 };
 
 const HIGHLIGHT_ICON = {
@@ -80,7 +83,7 @@ export function PostsAdminTable({ posts, pagination, deletingId, getPageHref }: 
       <EmptyState
         icon={Newspaper}
         heading="Još nema objava"
-        description="Obavijesti, hutbe, sergije, priče i smrtovnice prikazuju se na početnoj stranici i u arhivi. Svaka vrsta ima pripremljen početni tekst."
+        description="Događaji, obavijesti, hutbe, sergije, priče i smrtovnice prikazuju se na početnoj stranici i u arhivi. Svaka vrsta ima pripremljen početni tekst."
         action={
           <Button asChild size="lg">
             <Link to={href("/admin/objave/nova")}>
@@ -124,7 +127,7 @@ export function PostsAdminTable({ posts, pagination, deletingId, getPageHref }: 
               >
                 <TableCell className="whitespace-normal">
                   <Link
-                    to={adminPostHref(post.id)}
+                    to={adminRecordHref(post)}
                     title={post.title}
                     className="hover:text-primary line-clamp-2 font-medium text-pretty wrap-anywhere transition-colors"
                   >
@@ -190,7 +193,7 @@ function PostMobileCard({ post, deleting }: { post: PostRow; deleting: boolean }
       </div>
 
       <Link
-        to={adminPostHref(post.id)}
+        to={adminRecordHref(post)}
         className="font-display hover:text-primary mt-3 block min-w-0 text-lg leading-tight font-semibold text-pretty transition-colors"
       >
         <span className="wrap-anywhere">{post.title}</span>
@@ -290,7 +293,9 @@ function PostRowActions({ post, mobile = false }: { post: PostRow; mobile?: bool
         description={
           <>
             Objava <strong className="text-foreground">"{post.title}"</strong> bit će trajno
-            uklonjena s javne stranice i iz admin panela. Ovu radnju nije moguće vratiti.
+            uklonjena s javne stranice i iz admin panela
+            {post.signedUp ? `, zajedno s prijavama (${peopleLabel(post.signedUp)})` : null}. Ovu
+            radnju nije moguće vratiti.
           </>
         }
         confirmLabel="Obriši objavu"

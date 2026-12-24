@@ -22,7 +22,7 @@ const post: ComponentProps<typeof PostForm>["post"] = {
   id: "post",
   title: "Predavanje",
   slug: "predavanje",
-  type: "obavijest",
+  type: "dogadjaj",
   body: "<p>Tekst</p>",
   status: "draft",
   createdAt: new Date("2030-01-01T00:00:00Z"),
@@ -40,6 +40,7 @@ const post: ComponentProps<typeof PostForm>["post"] = {
       reminder: "none",
     },
   ],
+  signups: null,
 };
 
 type Draw = {

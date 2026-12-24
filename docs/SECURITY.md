@@ -6,8 +6,8 @@ reporting instructions.
 
 ## Trust boundaries
 
-- Public visitors may read published content and submit anonymous questions or
-  Web Push subscription changes.
+- Public visitors may read published content and submit anonymous questions,
+  event sign-ups or Web Push subscription changes.
 - Authentication uses database user accounts provisioned by the admin seed.
   There is no public registration or account-management surface.
 - Every route, form, upload, environment variable, database read, email request,
@@ -57,16 +57,18 @@ without revisiting the CSRF model.
 
 ## Public write protection
 
-Login, password reset, anonymous Q&A, and subscription endpoints use the shared
-validation and abuse controls appropriate to each flow:
+Login, password reset, anonymous Q&A, event sign-ups, and subscription endpoints
+use the shared validation and abuse controls appropriate to each flow:
 
 - Zod validates shape, limits, and normalization on the server.
 - Signed honeypot tokens reject filled, forged, instant, and stale submissions.
-- Per-IP rate limiters bound login, password reset, Q&A, Web Push, and page and
-  file requests for the current single-process topology. Files under `/assets/`
-  have their own higher limit, because one first visit loads about 100 of them
-  and visitors on one network can share an address. The server logs a warning
-  without the address when a page or file limit is reached.
+  A stale event sign-up keeps its values and asks the visitor to send it again.
+- Per-IP rate limiters bound login, password reset, Q&A, event sign-ups, Web Push,
+  and page and file requests for the current single-process topology. Sign-ups
+  allow 60 an hour, because a mosque full of people can share one address.
+  Files under `/assets/` have their own higher limit, because one first visit
+  loads about 100 of them and visitors on one network can share an address. The
+  server logs a warning without the address when a page or file limit is reached.
 - Forgot-password responses do not reveal whether an email address exists.
 
 `HONEYPOT_SKIP_MIN_AGE`, `DISABLE_RATE_LIMITING`, and `ENABLE_TEST_ROUTES` are
@@ -95,6 +97,32 @@ test-only flags. Environment validation rejects them when enabled in production.
 - Resource loaders must enforce the same publication and authorization rules as
   the page that references the resource.
 
+## Event sign-ups
+
+A sign-up holds a name and a number of people. It is the only place where
+visitors leave a name.
+
+- Only editors read the whole list. Public loaders return the visitor's own
+  sign-ups and how many places are left, without the number of places, because the
+  two together give the total. With the public list on, they also return
+  the total and the people who asked to be on it. The server shortens a name to
+  initials unless the person chose the full name and an editor approved it.
+- A random 192-bit token is the only permission to change or cancel a sign-up.
+  Neither the page address nor the sign-up id alone grants anything. Sending the
+  same form again returns the saved sign-up with its token, so the public list
+  never carries the ids.
+- The browser keeps its tokens in an `HttpOnly`, `SameSite=Lax` cookie limited to
+  `/dolazim`. `/dolazim/link/:token` moves a token from a shared link into that
+  cookie and redirects. That route stays outside the public layout, because the
+  layout loads page statistics that see every address.
+- Sign-ups become unreachable and are deleted on the seventh day after the last date of the event.
+  Page visits and the reminder clock both start the deletion, at most once an
+  hour. A suspended Machine deletes them when it wakes.
+- Every database connection sets `secure_delete`, so SQLite overwrites deleted
+  rows instead of leaving them in free pages. Copies that Fly makes of the volume
+  expire on their own schedule, so the form promises deletion from the
+  application only.
+
 ## Secrets, personal data, and logs
 
 - Runtime secrets are parsed and validated in
@@ -111,8 +139,8 @@ test-only flags. Environment validation rejects them when enabled in production.
 - Pino redacts credentials, tokens, cookies, email addresses, recipients, IP
   addresses, and common nested forms of those values. Keep operational ids only
   when they are needed to diagnose a request or domain event.
-- Logged request paths omit query strings and replace password-reset tokens
-  with a route placeholder, including route-data requests.
+- Logged request paths omit query strings and replace password-reset and event
+  sign-up tokens with a route placeholder, including route-data requests.
 - Offline post snapshots exclude sessions, admin state, author and media ids,
   announcements, contact information, and payment details that the app adds to a
   page. See

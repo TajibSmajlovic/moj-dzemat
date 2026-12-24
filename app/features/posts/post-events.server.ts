@@ -1,8 +1,16 @@
 import type { Prisma } from "#generated/prisma/client";
 
-import type { PostEventView } from "#app/features/posts/components/post-events";
-import { compareEvents, toPostEvent, type PostEvent } from "#app/features/posts/post-event";
+import type { PostEventView, SignupEntrance } from "#app/features/posts/components/post-events";
+import {
+  compareEvents,
+  splitByToday,
+  toPostEvent,
+  type PostEvent,
+} from "#app/features/posts/post-event";
 import { eventCalendarLinks } from "#app/features/posts/post-event-calendar";
+import { plainExcerpt } from "#app/features/posts/post-excerpt";
+import { signupHref } from "#app/features/posts/post-routes";
+import { postSignupsSelect, toEventSignups } from "#app/features/posts/signups/signup-state.server";
 import { getTodayYmd, ymdToUtcDate, type DayWindow } from "#app/lib/date";
 import { invariant } from "#app/lib/invariant";
 import { prisma } from "#app/server/db.server";
@@ -18,13 +26,13 @@ export const postEventSelect = {
 
 type SelectedEvent = Prisma.PostEventGetPayload<{ select: typeof postEventSelect }>;
 
-/** What the post page shows: the event and whether a reminder is still ahead. */
-export const postEventViewSelect = {
-  ...postEventSelect,
-  nextReminderAt: true,
-} satisfies Prisma.PostEventSelect;
+/** When an event takes place, which reminders are still ahead, and its sign-ups. */
+export const datesAndSignupsSelect = {
+  events: { select: { ...postEventSelect, nextReminderAt: true } },
+  signups: { select: postSignupsSelect },
+} satisfies Prisma.PostSelect;
 
-type SelectedEventView = Prisma.PostEventGetPayload<{ select: typeof postEventViewSelect }>;
+type DatesAndSignups = Prisma.PostGetPayload<{ select: typeof datesAndSignupsSelect }>;
 
 /** What the post form edits: the event and its reminder. */
 export const adminPostEventSelect = {
@@ -36,9 +44,7 @@ type SelectedAdminEvent = Prisma.PostEventGetPayload<{ select: typeof adminPostE
 export type AdminPostEvent = PostEvent & Pick<SelectedAdminEvent, "reminder">;
 
 export function toAdminPostEvents(rows: SelectedAdminEvent[]): AdminPostEvent[] {
-  return rows
-    .map(({ reminder, ...row }) => ({ ...toPostEvent(row), reminder }))
-    .sort(compareEvents);
+  return rows.map((row) => ({ ...toPostEvent(row), reminder: row.reminder })).sort(compareEvents);
 }
 
 /** The events of one post, in the order they take place. */
@@ -52,13 +58,12 @@ export function toPostEventViews({
   isPublic,
   siteUrl,
 }: {
-  post: { id: string; title: string; updatedAt: Date; events: SelectedEventView[] };
+  post: { id: string; title: string; updatedAt: Date } & DatesAndSignups;
   isPublic: boolean;
   siteUrl: string;
-}): PostEventView[] {
+}): { events: PostEventView[]; signup: SignupEntrance | null } {
   const todayYmd = getTodayYmd();
-
-  return post.events
+  const events = post.events
     .map(({ nextReminderAt, ...row }) => {
       const event = toPostEvent(row);
       const past = event.day < todayYmd;
@@ -71,6 +76,29 @@ export function toPostEventViews({
       };
     })
     .sort(compareEvents);
+
+  return { events, signup: toSignupEntrance(post, isPublic) };
+}
+
+function toSignupEntrance(
+  post: { id: string } & DatesAndSignups,
+  isPublic: boolean,
+): SignupEntrance | null {
+  const signups = toEventSignups(post);
+
+  if (!signups || signups.state.kind === "finished") return null;
+
+  return {
+    state: signups.state,
+    lastDay: signups.settings.lastDay,
+    attending: signups.settings.namesPublic ? signups.people : 0,
+    href: isPublic ? signupHref(post.id) : null,
+  };
+}
+
+/** Where to sign up, or `null` when nobody new can right now. */
+function openSignupHref(post: { id: string } & DatesAndSignups): string | null {
+  return toEventSignups(post)?.state.kind === "open" ? signupHref(post.id) : null;
 }
 
 export type UpcomingPost = {
@@ -79,6 +107,8 @@ export type UpcomingPost = {
   slug: string;
   updatedAt: Date;
   next: PostEvent;
+  /** Where to sign up, or `null` when nobody new can right now. */
+  signupHref: string | null;
   later: PostEvent[];
 };
 
@@ -97,13 +127,53 @@ export async function getUpcomingPosts({ fromYmd, untilYmd }: DayWindow): Promis
       title: true,
       slug: true,
       updatedAt: true,
-      events: { where: inWindow, select: postEventSelect },
+      ...datesAndSignupsSelect,
     },
   });
 
-  return posts.flatMap(({ events, ...post }) => {
-    const [next, ...later] = toPostEvents(events);
+  return posts.flatMap((post) => {
+    const { events, signups: _, ...rest } = post;
+    const [next, ...later] = toPostEvents(events).filter(
+      ({ day }) => day >= fromYmd && day < untilYmd,
+    );
 
-    return next ? { ...post, next, later } : [];
+    return next ? { ...rest, next, later, signupHref: openSignupHref(post) } : [];
   });
+}
+
+export type PublicEvent = {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  /** In the order they take place. */
+  dates: PostEvent[];
+  /** Where to sign up, or `null` when nobody new can right now. */
+  signupHref: string | null;
+};
+
+/** Every public event, the soonest first and then what has passed. */
+export async function getPublicEvents(todayYmd: string) {
+  const posts = await prisma.post.findMany({
+    where: { status: "published", type: "dogadjaj" },
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      body: true,
+      ...datesAndSignupsSelect,
+    },
+  });
+
+  return splitByToday(
+    posts.map((post): PublicEvent => ({
+      id: post.id,
+      slug: post.slug,
+      title: post.title,
+      excerpt: plainExcerpt(post.body),
+      dates: toPostEvents(post.events),
+      signupHref: openSignupHref(post),
+    })),
+    todayYmd,
+  );
 }

@@ -11,8 +11,9 @@ import { adminNewPostHref } from "#app/features/posts/post-routes";
 import type { PostTypeValue } from "#app/features/posts/post-type";
 
 import { pagination, post as publicPost } from "../fixtures/content";
+import { signupEvent } from "../fixtures/event-signups";
 
-const post = { ...publicPost, featured: null, pinned: null };
+const post = { ...publicPost, featured: null, pinned: null, signups: null };
 const meta = {
   title: "Admin/Posts",
   parameters: {
@@ -43,10 +44,11 @@ export const List: StoryObj = {
   render: () => (
     <PostsAdminTable
       posts={[
-        { ...post, notifiesOnPublish: false },
+        { ...post, notifiesOnPublish: false, signedUp: 47 },
         {
           ...post,
           notifiesOnPublish: true,
+          signedUp: 0,
           id: "second",
           title: "Radionica za djecu",
           status: "draft",
@@ -222,22 +224,34 @@ export const VideoRows: StoryObj = {
     await expect(remaining).toHaveValue("https://youtu.be/third-video");
   },
 };
-export const EventRows: StoryObj = {
+export const TurnedIntoEvent: StoryObj = {
   ...Create,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    await userEvent.click(canvas.getByRole("button", { name: "Dodaj termin" }));
-    const first = within(await canvas.findByRole("group", { name: "Termin 1" }));
+    const type = canvas.getByLabelText("Vrsta");
 
-    await fireEvent.change(first.getByLabelText("Datum"), { target: { value: "2098-12-31" } });
-    await fireEvent.change(first.getByLabelText("Od"), { target: { value: "09:00" } });
+    await userEvent.click(canvas.getByRole("button", { name: "Pretvori u događaj" }));
+    await expect(type).toHaveValue("dogadjaj");
+    await userEvent.selectOptions(type, "Obavijest");
+    await userEvent.click(canvas.getByRole("button", { name: "Pretvori u događaj" }));
+    const day = canvas.getByLabelText("Datum");
+
+    await waitFor(() => expect(day).toHaveFocus());
+    await fireEvent.change(day, { target: { value: "2098-12-31" } });
+    await fireEvent.change(canvas.getByLabelText("Od"), { target: { value: "09:00" } });
     await userEvent.selectOptions(
-      first.getByLabelText("Podsjetnik pretplatnicima"),
+      canvas.getByLabelText("Podsjetnik pretplatnicima"),
       "Dan ranije u 18:00",
     );
-    await expect(await first.findByText(/^Šalje se 30\. decembar 2098\. u 18:00/)).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Dodaj još jedan termin" }));
+    await expect(await canvas.findByText(/^Šalje se 30\. decembar 2098\. u 18:00/)).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("switch", { name: "Primaj prijave" }));
+    await waitFor(() =>
+      expect(canvas.getByLabelText("Prijave traju do")).toHaveValue("2098-12-30"),
+    );
+
+    await userEvent.click(canvas.getByRole("button", { name: "Još jedan termin" }));
     const second = within(await canvas.findByRole("group", { name: "Termin 2" }));
 
     await expect(second.getByLabelText("Datum")).toHaveValue("2099-01-01");
@@ -245,7 +259,36 @@ export const EventRows: StoryObj = {
     await expect(second.getByLabelText("Podsjetnik pretplatnicima")).toHaveValue("none");
     await userEvent.selectOptions(second.getByLabelText("Vrijeme"), "Poslije jacije");
     await waitFor(() => expect(second.queryByLabelText("Od")).not.toBeInTheDocument());
-    await expect(first.getByLabelText("Od")).toHaveValue("09:00");
+  },
+};
+export const MovedEvent: StoryObj = {
+  render: () => (
+    <PostForm
+      post={{
+        ...post,
+        type: "dogadjaj",
+        events: [{ ...signupEvent, day: "2098-12-20", reminder: "none" }],
+        signups: { people: 16, lastDay: "2098-12-19" },
+      }}
+      projects={[]}
+      webPushEnabled
+      canScheduleReminders
+      cancelTo="/admin/dogadjaji/iftar"
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const day = canvas.getByLabelText("Datum");
+
+    // Typing 2098 passes through this year, and then nothing has moved yet.
+    await fireEvent.change(day, { target: { value: "0209-12-27" } });
+    await expect(await canvas.findByText("Promijenili ste termin")).toBeVisible();
+    await expect(canvas.queryByText(/^Novi rok za prijave/)).not.toBeInTheDocument();
+    await fireEvent.change(day, { target: { value: "2098-12-27" } });
+    await expect(
+      await canvas.findByText("Novi rok za prijave: petak, 26. decembar 2098."),
+    ).toBeVisible();
+    await expect(canvas.getByText(/^Prijavljeno: 16 osoba\./)).toBeVisible();
   },
 };
 export const Edit: StoryObj = {

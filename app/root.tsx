@@ -16,6 +16,7 @@ import { MotionConfig } from "motion/react";
 
 import { RootErrorBoundary } from "#app/components/layout/root-error-boundary";
 import { Toaster, useToast } from "#app/components/ui/sonner";
+import { cleanUpSignups } from "#app/features/posts/signups/signup-cleanup.server";
 import { PWA_MANIFEST_PATH, PWA_THEME_COLOR } from "#app/features/pwa/pwa-config";
 import {
   LaunchScreen,
@@ -81,6 +82,7 @@ export function meta({ error }: Route.MetaArgs) {
 
 export async function loader({ request }: Route.LoaderArgs) {
   resumeNotifications();
+  cleanUpSignups();
 
   const { toast, headers } = await getToast(request);
   const environment = env();

@@ -13,8 +13,11 @@ import {
 import { PostAdminIntents } from "#app/features/posts/admin/post-intents";
 import { adminPostEventSelect, toAdminPostEvents } from "#app/features/posts/post-events.server";
 import { withRunningHighlights } from "#app/features/posts/post-highlight";
+import { adminEventHref } from "#app/features/posts/post-routes";
+import { totalPeople } from "#app/features/posts/signups/signup-state.server";
 import { getProjectOptions } from "#app/features/projects/admin/project-posts.server";
 import { remindersEnabled } from "#app/features/web-push/reminder-clock.server";
+import { dateToYmd } from "#app/lib/date";
 import { requireId } from "#app/lib/id";
 import { assertUnreachable, parseIntent, isSubmittingIntent } from "#app/lib/intent";
 import { invariantResponse } from "#app/lib/invariant";
@@ -49,6 +52,7 @@ const POST_FORM_SELECT = {
     select: { id: true, url: true, providerId: true },
   },
   events: { select: adminPostEventSelect },
+  signups: { select: { lastDay: true, entries: { select: { people: true } } } },
 } as const;
 
 const SUPPORTED_INTENTS = {
@@ -80,7 +84,14 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   invariantResponse(post, "Objava nije pronađena.", { status: 404 });
 
   return {
-    post: { ...withRunningHighlights(post), events: toAdminPostEvents(post.events) },
+    post: {
+      ...withRunningHighlights(post),
+      events: toAdminPostEvents(post.events),
+      signups: post.signups && {
+        lastDay: dateToYmd(post.signups.lastDay),
+        people: totalPeople(post.signups.entries),
+      },
+    },
     projects,
     webPushEnabled: env().WEB_PUSH_ENABLED,
     canScheduleReminders: remindersEnabled(),
@@ -137,15 +148,21 @@ export default function AdminEditPost({ actionData, loaderData }: Route.Componen
   const { post } = loaderData;
   const navigation = useNavigation();
   const submitting = isSubmittingIntent(navigation, PostAdminIntents.Update);
+  const isEvent = post.type === "dogadjaj";
+  const backTo = isEvent ? adminEventHref(post.id) : href("/admin/objave");
 
   return (
     <main className="mx-auto max-w-5xl px-3 py-6 sm:px-4 sm:py-8">
       <AdminPageHeader
         className="mb-6"
-        backTo={href("/admin/objave")}
-        backLabel="Nazad na listu"
-        title="Uredi objavu"
-        description={`Uređujete '${post.title}'. Sačuvajte izmjene, pregledajte objavu ili je objavite kada bude spremna.`}
+        backTo={backTo}
+        backLabel={isEvent ? "Nazad na događaj" : "Nazad na listu"}
+        title={isEvent ? "Uredi događaj" : "Uredi objavu"}
+        description={
+          isEvent
+            ? post.title
+            : `Uređujete '${post.title}'. Sačuvajte izmjene, pregledajte objavu ili je objavite kada bude spremna.`
+        }
       />
 
       <AdminPanel>
@@ -154,7 +171,7 @@ export default function AdminEditPost({ actionData, loaderData }: Route.Componen
           projects={loaderData.projects}
           lastResult={actionData && "result" in actionData ? actionData.result : null}
           submitting={submitting}
-          cancelTo={href("/admin/objave")}
+          cancelTo={backTo}
           webPushEnabled={loaderData.webPushEnabled}
           canScheduleReminders={loaderData.canScheduleReminders}
           notificationDecisionRecorded={loaderData.notificationDecisionRecorded}

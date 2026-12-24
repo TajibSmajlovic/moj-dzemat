@@ -113,14 +113,14 @@ export function PostFilter({ active, destination = "home" }: PostFilterProps) {
       <div
         aria-hidden="true"
         className={cn(
-          "from-background pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-linear-to-r to-transparent transition-opacity duration-200 sm:hidden",
+          "from-background pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-linear-to-r to-transparent transition-opacity duration-200",
           edgeFade.left ? "opacity-100" : "opacity-0",
         )}
       />
       <div
         aria-hidden="true"
         className={cn(
-          "from-background pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-linear-to-l to-transparent transition-opacity duration-200 sm:hidden",
+          "from-background pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-linear-to-l to-transparent transition-opacity duration-200",
           edgeFade.right ? "opacity-100" : "opacity-0",
         )}
       />

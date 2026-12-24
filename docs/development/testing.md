@@ -188,6 +188,9 @@ earn its place.
   shows, such as its heading. Text that both pages share can match the old page.
 - Measure only what has stopped moving. Buttons animate their size, so a page that
   ends up too wide still fits for a moment. `expectNoHorizontalOverflow` waits for that.
+- Linux keeps 20 px beside the page for scrollbars, while macOS and phones keep none, so a
+  page can fit on a Mac and be too wide on GitHub. Check the width only with
+  `expectNoHorizontalOverflow`, which leaves that room out.
 - Do not count on other sites. Both suites hide them from the browser, so Google Maps
   and YouTube never load. Give a test that needs one a stand-in with `page.route`.
 

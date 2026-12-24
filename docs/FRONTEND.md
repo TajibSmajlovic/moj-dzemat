@@ -48,7 +48,8 @@ domain-specific.
   entered before hydration; `defaultValue` keeps it.
 - Use the shared `Checkbox` for every checkbox, and `CheckboxField` for an
   option that needs an explanation or its own errors. Native checkbox inputs
-  do not follow the theme.
+  do not follow the theme. The public sign-up form is the exception: its
+  checkbox works before the page has loaded.
 - A component that gets a Conform field as a prop reads it with `useOwnField()` from
   `app/components/forms/use-own-field.ts`, and its form has a `FormProvider`. Otherwise
   its error may never show after someone types while the page is drawing.

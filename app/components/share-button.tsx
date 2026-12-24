@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 
 import { Check, Copy, MessageCircle, Phone, Share2 } from "lucide-react";
 import { Popover } from "radix-ui";
@@ -18,11 +18,17 @@ import { copyText } from "#app/platform/clipboard";
 type ShareButtonProps = {
   /** Page to share; the current one when left out. */
   path?: string;
-  className?: string;
-};
+  label?: string;
+} & Pick<ComponentProps<typeof Button>, "variant" | "size" | "className">;
 
 /** One button for every way to share: the phone's own menu, or a short list on a computer. */
-export function ShareButton({ path, className }: ShareButtonProps) {
+export function ShareButton({
+  path,
+  label = "Podijeli",
+  variant = "outline",
+  size = "sm",
+  className,
+}: ShareButtonProps) {
   const [open, setOpen] = useState(false);
 
   const handleOpenChange = (next: boolean) => {
@@ -40,9 +46,9 @@ export function ShareButton({ path, className }: ShareButtonProps) {
   return (
     <Popover.Root open={open} onOpenChange={handleOpenChange}>
       <Popover.Trigger asChild>
-        <Button variant="outline" size="sm" type="button" className={cn("gap-2", className)}>
+        <Button variant={variant} size={size} type="button" className={cn("gap-2", className)}>
           <Share2 className="h-4 w-4" aria-hidden="true" />
-          Podijeli
+          {label}
         </Button>
       </Popover.Trigger>
       <Popover.Portal>

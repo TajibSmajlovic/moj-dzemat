@@ -27,10 +27,11 @@ export const VariantsAndSizes: Story = {
       <Button variant="outline" size="sm">
         Pregled
       </Button>
+      <Button variant="soft">Prijavite dolazak</Button>
       <Button variant="ghost">Odustani</Button>
       <Button variant="link">Saznaj više</Button>
       <Button size="lg">Sačuvaj izmjene</Button>
-      <Button disabled>Spremanje…</Button>
+      <Button disabled>Čuvanje…</Button>
     </div>
   ),
 };

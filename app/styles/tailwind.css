@@ -79,6 +79,9 @@
   --emerald-glow: 162 50% 40%;
   --cream: 40 33% 97%;
   --cream-dark: 40 20% 92%;
+  --event-background: 205 45% 91%;
+  --event-foreground: 207 60% 27%;
+  --event-overlay-foreground: 207 60% 27%;
   --story-background: 24 45% 90%;
   --story-foreground: 24 45% 28%;
   --story-overlay-foreground: 24 45% 28%;
@@ -139,6 +142,9 @@
   --emerald-glow: 158 55% 43%;
   --cream: 164 42% 7%;
   --cream-dark: 164 34% 11%;
+  --event-background: 207 36% 22%;
+  --event-foreground: 204 62% 80%;
+  --event-overlay-foreground: 207 60% 27%;
   --story-background: 24 38% 22%;
   --story-foreground: 28 65% 78%;
   --story-overlay-foreground: 24 45% 28%;
@@ -154,6 +160,15 @@
   --gradient-card: linear-gradient(180deg, hsl(164 34% 11%), hsl(164 36% 9%));
 }
 
+/* Paper is white in the dark theme too, so what editors print needs dark ink. */
+@media print {
+  html:has(.admin-shell) {
+    --background: 0 0% 100%;
+    --foreground: 160 30% 12%;
+    --border: 40 20% 70%;
+  }
+}
+
 /* Register the semantic tokens with Tailwind v4 so utility classes such as
    `bg-background`, `text-primary`, `border-border`, `font-display` exist. */
 @theme inline {
@@ -163,6 +178,9 @@
    */
   --container-admin-table: 60rem;
 
+  --color-event-background: hsl(var(--event-background));
+  --color-event-foreground: hsl(var(--event-foreground));
+  --color-event-overlay-foreground: hsl(var(--event-overlay-foreground));
   --color-story-background: hsl(var(--story-background));
   --color-story-foreground: hsl(var(--story-foreground));
   --color-story-overlay-foreground: hsl(var(--story-overlay-foreground));
@@ -375,14 +393,6 @@
   }
   body:has([role="dialog"][data-state="open"]) .public-mobile-nav {
     display: none;
-  }
-  @media print {
-    /* Paper is white in the dark theme too. */
-    .admin-shell,
-    html:has(.admin-shell),
-    html:has(.admin-shell) body {
-      background: white;
-    }
   }
   html:has(.admin-shell) {
     scroll-padding-block: 5rem calc(8rem + env(safe-area-inset-bottom));

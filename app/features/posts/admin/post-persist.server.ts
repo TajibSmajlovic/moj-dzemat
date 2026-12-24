@@ -1,11 +1,18 @@
+import type { Prisma } from "#generated/prisma/client";
+
 import { savePostEvents } from "#app/features/posts/admin/post-event-persist.server";
 import { createImageRows } from "#app/features/posts/admin/post-images.server";
 import { announcePublication } from "#app/features/posts/admin/post-publication.server";
+import {
+  createPostSignups,
+  followSavedPost,
+} from "#app/features/posts/admin/post-signups-persist.server";
 import { reconcilePostVideos } from "#app/features/posts/admin/post-videos.server";
 import type { SubmittedPostEvent } from "#app/features/posts/post-event-schema";
 import type { PostStatusValue } from "#app/features/posts/post-status";
 import type { PostTypeValue } from "#app/features/posts/post-type";
 import type { ParsedVideo } from "#app/features/posts/post-video";
+import type { SignupSettings } from "#app/features/posts/signups/signup";
 import {
   cancelPostNotificationWork,
   kickWebPushDispatcher,
@@ -19,7 +26,7 @@ import type { ImageAltTextUpdate, ProcessedUpload } from "#app/server/image-uplo
 /**
    Single source of truth for "write a post to the DB". Wraps the slug
    uniqueness check, Post create/update, image inserts and alt-text updates,
-   videos, and event times in one `prisma.$transaction` so a failure anywhere
+   videos, event times, and sign-ups in one `prisma.$transaction` so a failure anywhere
    never leaves a partly updated post behind.
  */
 
@@ -27,6 +34,8 @@ export type PersistPostArgs = {
   authorId: string;
   body: string;
   events: SubmittedPostEvent[];
+  /** The sign-ups of a new event. For a saved one they change on the event page. */
+  signups: SignupSettings | null;
   existingId: string | null;
   createId?: string;
   featured: boolean;
@@ -115,12 +124,8 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
     }
 
     const existingPost =
-      intent === "update" && existingId
-        ? await tx.post.findUnique({
-            where: { id: existingId },
-            select: { status: true },
-          })
-        : null;
+      intent === "update" && existingId ? await readSavedPost(tx, existingId) : null;
+
     const shouldStampPublishedAt =
       status === "published" && (!existingPost || existingPost.status === "draft");
     const shouldCancelNotification = status === "draft" && existingPost?.status === "published";
@@ -167,7 +172,13 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
 
     await createImageRows(tx, post.id, processedImages);
     await reconcilePostVideos(tx, post.id, videoInputs);
-    await savePostEvents(tx, post.id, args.events, now);
+    const { from, to } = await savePostEvents(tx, post.id, args.events, now);
+
+    if (intent === "update") {
+      await followSavedPost(tx, { postId: post.id, type, from, to, now });
+    } else if (type === "dogadjaj" && args.signups) {
+      await createPostSignups(tx, { postId: post.id, settings: args.signups, days: to, now });
+    }
 
     if (intent === "update" && existingId && imageAltTextUpdates.length > 0) {
       await Promise.all(
@@ -196,4 +207,16 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
   }
 
   return saved;
+}
+
+async function readSavedPost(tx: Prisma.TransactionClient, id: string) {
+  const post = await tx.post.findUnique({ where: { id }, select: { status: true } });
+
+  if (!post) {
+    throw new FormError(
+      "Neko je u međuvremenu obrisao ovu objavu, pa izmjene nisu sačuvane. Kopirajte tekst ako vam treba.",
+    );
+  }
+
+  return post;
 }

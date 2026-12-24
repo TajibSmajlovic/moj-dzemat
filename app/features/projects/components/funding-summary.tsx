@@ -1,9 +1,9 @@
 import { Target } from "lucide-react";
 
+import { ProgressBar } from "#app/components/ui/progress-bar";
 import { formatApproximateEur, formatKm, goalProgress } from "#app/features/projects/project-money";
 import type { ConfirmedFunding } from "#app/features/projects/project-progress";
 import type { ProjectFundraising } from "#app/features/projects/project-status";
-import { cn } from "#app/lib/cn";
 import { dateToYmd, formatYmdLong } from "#app/lib/date";
 
 const COLLECTION_NOTE: Record<ProjectFundraising, string | null> = {
@@ -62,17 +62,5 @@ export function FundingSummary({
       </p>
       {note ? <p className="text-foreground mt-2 text-sm font-medium">{note}</p> : null}
     </section>
-  );
-}
-
-/** The percentage is always written beside the bar, so the bar itself is decoration. */
-export function ProgressBar({ percent, className }: { percent: number; className?: string }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={cn("bg-muted ring-border/60 h-3 overflow-hidden rounded-full ring-1", className)}
-    >
-      <div className="bg-primary h-full rounded-full" style={{ width: `${percent}%` }} />
-    </div>
   );
 }

@@ -65,6 +65,11 @@ correct content when SQLite is unavailable.
 - The service worker is an optional enhancement. Normal routing remains
   network-first, and the dedicated cleanup-worker procedure lives in
   [the PWA recovery guide](design-docs/pwa-runtime-and-recovery.md).
+- A release from before events became a post type fails on the homepage while the
+  database has one. Before going back to such a release, run
+  `UPDATE Post SET type = 'obavijest' WHERE type = 'dogadjaj';`. Events then show
+  as announcements with their dates. That release has no sign-up page and does not
+  delete old sign-ups.
 - Agent runtimes own separate ports (including Vite WebSocket connections),
   SQLite files, Vite caches, logs, and manifests. E2E runs own separate ports, SQLite files, and test-output
   directories, so neither mutates the normal developer database.

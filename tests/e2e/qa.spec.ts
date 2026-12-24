@@ -72,7 +72,7 @@ test.describe("Q&A", () => {
 
     await expect(page.getByRole("heading", { name: "Odgovori na pitanje" })).toBeVisible();
     await page.getByRole("textbox", { name: "Odgovor" }).fill(answer);
-    await page.getByRole("button", { name: "Spremi odgovor" }).click();
+    await page.getByRole("button", { name: "Sačuvaj odgovor" }).click();
 
     await expect(page).toHaveURL(exactPath(adminQaHref({ tab: "odgovorena" })));
     await expect(page.getByText("Odgovor je sačuvan i objavljen.")).toBeVisible();
@@ -102,7 +102,7 @@ test.describe("Q&A", () => {
     await loadScripts();
     await answer.press("End");
     await answer.pressSequentially(" i nastavak.");
-    await page.getByRole("button", { name: "Spremi odgovor" }).click();
+    await page.getByRole("button", { name: "Sačuvaj odgovor" }).click();
     await expect(page.getByText("Odgovor je sačuvan i objavljen.")).toBeVisible();
 
     expect(await prisma.question.findUniqueOrThrow({ where: { id } })).toMatchObject({

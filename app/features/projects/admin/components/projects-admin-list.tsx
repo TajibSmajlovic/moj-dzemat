@@ -22,10 +22,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "#app/components/ui/dropdown-menu";
+import { ProgressBar } from "#app/components/ui/progress-bar";
 import { useVisibilityChange } from "#app/features/projects/admin/components/visibility-button";
 import type { AdminProjectRow } from "#app/features/projects/admin/project-admin.server";
 import { ProjectListIntents } from "#app/features/projects/admin/project-intents";
-import { ProgressBar } from "#app/features/projects/components/funding-summary";
 import { ProjectCover } from "#app/features/projects/components/project-cover";
 import { ProjectStatusBadge } from "#app/features/projects/components/project-status-badge";
 import { formatKm, goalProgress } from "#app/features/projects/project-money";

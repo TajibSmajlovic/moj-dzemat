@@ -60,9 +60,10 @@ model Session {
   @@index([expirationDate])
 }
 
-// Canonical identifiers for the five post categories shown in the UI.
+// Canonical identifiers for the six post categories shown in the UI.
 enum PostType {
   obavijest
+  dogadjaj
   smrtovnica
   sergija
   hutba
@@ -137,6 +138,9 @@ model Post {
   images PostImage[]
   videos PostVideo[]
   events PostEvent[]
+
+  // Present while the event takes sign-ups. Only a `dogadjaj` with a date can.
+  signups PostSignups?
 
   // The project this post reports on or collects for. A post outlives its
   // project.
@@ -315,6 +319,56 @@ model PostEvent {
   @@index([day])
   @@index([postId, day])
   @@index([nextReminderAt])
+}
+
+// The sign-ups of a whole event, also when it has several days. The rules are in
+// `app/features/posts/signups/signup.ts`.
+model PostSignups {
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  postId String @id
+
+  // Visitors can sign up through the end of this day (UTC midnight, like
+  // `PostEvent.day`). Null capacity means there is room for everyone.
+  lastDay     DateTime
+  capacity    Int?
+  namesPublic Boolean   @default(false)
+  // An editor stopped the sign-ups early.
+  closedAt    DateTime?
+
+  // How many people had signed up when their names were deleted.
+  finalPeople Int?
+
+  entries EventSignup[]
+}
+
+enum SignupNameDisplay {
+  hidden
+  initials
+  full
+}
+
+// Someone who said they are coming, with everyone they bring. Deleted seven days
+// after the last day of the event.
+model EventSignup {
+  id     String  @id @default(cuid())
+  // The visitor's only permission to change this row. Null when an editor
+  // entered it. Never log it.
+  token  String? @unique
+  name   String
+  people Int
+
+  // How the person wants to appear on the public list. A full name shows as
+  // initials until an editor approves it, and changing it removes the approval.
+  nameDisplay    SignupNameDisplay @default(hidden)
+  nameApprovedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  list   PostSignups @relation(fields: [postId], references: [postId], onDelete: Cascade, onUpdate: Cascade)
+  postId String
+
+  @@index([postId])
 }
 
 // Top-of-page announcement strip the admin can toggle active. We support

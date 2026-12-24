@@ -81,7 +81,7 @@ test.describe("editors", () => {
 
     await page.getByRole("button", { name: "Promijeni redoslijed" }).click();
     await expect(names).toHaveText(["Projekat i dozvole", "Temelji", "Priključak na vodu", "Krov"]);
-    await page.getByRole("button", { name: 'Pomjeri "Temelji" dole' }).click();
+    await page.getByRole("button", { name: 'Pomjeri "Temelji" dolje' }).click();
     const moved = ["Projekat i dozvole", "Priključak na vodu", "Temelji", "Krov"];
 
     await expect(names).toHaveText(moved);
@@ -155,7 +155,7 @@ test.describe("editors", () => {
     await expect(summary).toHaveValue("Opis koji još nije sačuvan.");
 
     // Saving starts a fresh form, so nothing is left to warn about.
-    await page.getByRole("button", { name: "Spremi izmjene" }).click();
+    await page.getByRole("button", { name: "Sačuvaj izmjene" }).click();
     await expect(page.getByText("Izmjene su sačuvane.")).toBeVisible();
     await page.getByRole("link", { name: "Faze", exact: true }).click();
     await expect(page.getByRole("button", { name: "Promijeni redoslijed" })).toBeVisible();
@@ -203,7 +203,7 @@ test.describe("editors", () => {
     await page.getByRole("link", { name: 'Uredi "Krov"' }).click();
     await expect(page.getByLabel("Planirani završetak")).toHaveValue("2028-03-01");
     await page.getByLabel("Status", { exact: true }).selectOption("completed");
-    await page.getByRole("button", { name: "Spremi izmjene" }).click();
+    await page.getByRole("button", { name: "Sačuvaj izmjene" }).click();
     await expect(page.getByText("Faza je sačuvana.")).toBeVisible();
   });
 

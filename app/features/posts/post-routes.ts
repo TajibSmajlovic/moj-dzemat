@@ -39,12 +39,41 @@ export function adminPostPreviewHref(id: string): string {
   return href("/admin/objave/:id/pregled", { id });
 }
 
+export function adminEventsHref(): string {
+  return href("/admin/dogadjaji");
+}
+
+/** One event: whether it is public, when it takes place and who signed up. */
+export function adminEventHref(id: string): string {
+  return href("/admin/dogadjaji/:id", { id });
+}
+
+/** A poster with a code that opens the sign-up page of the event. */
+export function adminEventQrHref(id: string): string {
+  return href("/admin/dogadjaji/:id/qr", { id });
+}
+
+/** Where an editor works on the post: an event has a page of its own, the rest open their form. */
+export function adminRecordHref({ id, type }: { id: string; type: PostTypeValue }): string {
+  return type === "dogadjaj" ? adminEventHref(id) : adminPostHref(id);
+}
+
 export function postHref(slug: string): string {
   return href("/objave/:slug", { slug });
 }
 
 export function postNotificationResolverHref(id: string): string {
   return href("/objave/otvori/:id", { id });
+}
+
+/** Where visitors say they are coming to an event. */
+export function signupHref(postId: string): string {
+  return href("/dolazim/:postId", { postId });
+}
+
+/** Opens someone's sign-up in another browser. The token is a secret. */
+export function signupLinkHref(token: string): string {
+  return href("/dolazim/link/:token", { token });
 }
 
 export function postEventFileHref(id: string): string {

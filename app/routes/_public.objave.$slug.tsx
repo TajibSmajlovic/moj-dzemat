@@ -12,9 +12,9 @@ import { publicBankAccount } from "#app/features/contact/contact";
 import { getCommunityInfo } from "#app/features/contact/contact.server";
 import { PostDetailArticle } from "#app/features/posts/components/post-detail-article";
 import { eventLine } from "#app/features/posts/post-event";
-import { postEventViewSelect, toPostEventViews } from "#app/features/posts/post-events.server";
+import { datesAndSignupsSelect, toPostEventViews } from "#app/features/posts/post-events.server";
 import { runningHighlight } from "#app/features/posts/post-highlight";
-import { adminPostHref, postHref } from "#app/features/posts/post-routes";
+import { adminRecordHref, postHref } from "#app/features/posts/post-routes";
 import { buildPostPageMeta } from "#app/features/posts/post-seo";
 import { PostProjectPanel } from "#app/features/projects/components/post-project-panel";
 import { getPostProject } from "#app/features/projects/public-projects.server";
@@ -50,21 +50,23 @@ export async function loader({ params }: Route.LoaderArgs) {
         orderBy: { position: "asc" },
         select: { id: true, providerId: true },
       },
-      events: { select: postEventViewSelect },
+      ...datesAndSignupsSelect,
     },
   });
 
   invariantResponse(record, "Objava nije pronađena.", { status: 404 });
 
-  const { pinned, pinnedUntil, projectId, ...post } = record;
+  // The page must not carry how many people come unless the list is public.
+  const { pinned, pinnedUntil, projectId, signups: _, ...post } = record;
   const siteUrl = env().APP_URL;
-  const events = toPostEventViews({ post, isPublic: true, siteUrl });
+  const { events, signup } = toPostEventViews({ post: record, isPublic: true, siteUrl });
 
   return {
     post: {
       ...post,
       pinned: runningHighlight(pinned, pinnedUntil) !== null,
       events,
+      signup,
       eventLines: events.map((event) => eventLine(event)),
     },
     project: await getPostProject(
@@ -99,7 +101,7 @@ export default function PostDetailPage({ loaderData, matches }: Route.ComponentP
         <div className="flex flex-wrap items-center gap-2">
           {isAdminLoggedIn ? (
             <Button variant="outline" size="sm" className="gap-2" asChild>
-              <Link to={adminPostHref(post.id)}>
+              <Link to={adminRecordHref(post)}>
                 <Pencil className="h-4 w-4" aria-hidden="true" />
                 Uredi
               </Link>

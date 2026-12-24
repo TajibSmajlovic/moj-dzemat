@@ -1,11 +1,11 @@
 import { Star } from "lucide-react";
 import { motion } from "motion/react";
 
+import { PostDay } from "#app/features/posts/components/post-day";
 import { PostTypeBadge } from "#app/features/posts/components/post-type-badge";
 import type { PostCardData } from "#app/features/posts/post-card-data";
 import { postHref } from "#app/features/posts/post-routes";
 import { cn } from "#app/lib/cn";
-import { formatDateLong, toIsoDate } from "#app/lib/date";
 import {
   featuredHeroExcerptReveal,
   featuredHeroEyebrowReveal,
@@ -19,7 +19,7 @@ import { useSuppressPublicRouteMotion } from "#app/platform/view-transitions/pub
 
 type FeaturedHeroCardPost = Pick<
   PostCardData,
-  "slug" | "title" | "excerpt" | "type" | "publishedAt"
+  "slug" | "title" | "excerpt" | "type" | "publishedAt" | "event"
 >;
 
 type FeaturedHeroCardProps = {
@@ -85,12 +85,10 @@ export function FeaturedHeroCard({ post, grouped = false }: FeaturedHeroCardProp
                 variant="overlay"
                 className="px-2.5 py-0.5 text-xs sm:px-3 sm:py-1 sm:text-sm"
               />
-              <time
-                dateTime={toIsoDate(post.publishedAt)}
-                className="text-primary-foreground dark:text-foreground text-xs sm:text-sm"
-              >
-                {formatDateLong(post.publishedAt)}
-              </time>
+              <p className="text-primary-foreground dark:text-foreground text-xs sm:text-sm">
+                <PostDay post={post} />
+                {post.event?.passed ? " · Završeno" : null}
+              </p>
             </motion.div>
           </div>
         </div>
