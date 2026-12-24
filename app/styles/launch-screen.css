@@ -1,5 +1,5 @@
-/* The first second of the installed app: the people from the logo greet one after
-   another, the gold head lights up, and the page appears behind them. */
+/* The first second and a half of the installed app: the logo draws itself, the dome
+   first, then the ribbons and the crescent, and the page appears behind it. */
 .launch-screen {
   display: none;
 }
@@ -12,57 +12,61 @@
     display: grid;
     place-items: center;
     pointer-events: none;
-    animation: launch-leave 320ms 980ms ease-in forwards;
+    animation: launch-leave 300ms 1220ms ease-in forwards;
   }
 
   .launch-screen svg {
     width: 15rem;
-    overflow: visible;
   }
 
-  /* An iPhone centers its still image on the whole screen, but the page starts
-     below the status bar. */
-  @supports (-webkit-touch-callout: none) {
-    .launch-screen svg {
-      margin-top: calc(var(--status-bar, 0px) * -1);
-    }
+  .launch-line {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 64;
+    /* Longer than each line, so one dash covers it. */
+    stroke-dasharray: 400;
   }
 
-  .launch-person {
-    animation: launch-greet 560ms ease-in-out;
+  .launch-dome {
+    stroke-width: 84;
+    animation: launch-draw 560ms cubic-bezier(0.5, 0, 0.4, 1) both;
   }
 
-  .launch-glow {
+  .launch-back-ribbon {
+    animation: launch-draw 380ms 380ms ease-out both;
+  }
+
+  .launch-front-ribbon {
+    animation: launch-draw 380ms 500ms ease-out both;
+  }
+
+  .launch-crescent {
     transform-box: fill-box;
-    transform-origin: center;
-    animation: launch-glow 760ms 260ms ease-out forwards;
+    transform-origin: bottom;
+    animation: launch-rise 320ms 780ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
   }
 }
 
-@keyframes launch-greet {
-  40% {
-    transform: translateY(-26px);
-  }
-  75% {
-    transform: translateY(4px);
+@keyframes launch-draw {
+  from {
+    stroke-dashoffset: 400;
   }
 }
 
-@keyframes launch-glow {
+@keyframes launch-rise {
   from {
     opacity: 0;
-    transform: scale(0.3);
+    transform: translateY(46px) scale(0.3);
   }
-  to {
+  40% {
     opacity: 1;
-    transform: scale(1);
   }
 }
 
 @keyframes launch-leave {
   to {
     opacity: 0;
-    transform: scale(1.12);
+    transform: scale(1.08);
     visibility: hidden;
   }
 }
