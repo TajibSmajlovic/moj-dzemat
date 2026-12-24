@@ -8,10 +8,11 @@ export const ROBOTS_NOINDEX_FOLLOW = "noindex,follow";
 export const ROBOTS_NOINDEX_NOFOLLOW = "noindex,nofollow";
 
 export const DEFAULT_SOCIAL_IMAGE = {
-  path: "/social-card-default.jpg",
+  // Social apps remember an image by its address, so a new image needs a new version.
+  path: "/social-card-default.jpg?v=2",
   width: 1200,
   height: 630,
-  alt: `${SITE_NAME} - nova online platforma za džemat`,
+  alt: `${SITE_NAME} - vaš džemat na svakom ekranu`,
 } as const;
 
 type SocialMetaArgs = {

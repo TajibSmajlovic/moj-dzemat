@@ -74,7 +74,7 @@ test.describe("seo", () => {
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${APP_ORIGIN}/`);
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
       "content",
-      `${APP_ORIGIN}/social-card-default.jpg`,
+      new RegExp(String.raw`^${APP_ORIGIN}/social-card-default\.jpg\?v=\d+$`),
     );
     await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute(
       "content",

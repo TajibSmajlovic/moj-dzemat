@@ -41,11 +41,11 @@ file. Editors manage them after deployment in the admin area under
 
 ## 2. Replace the images
 
-| File                             | Purpose                                                                                                               | When to replace                                                                                                                                                                     |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `public/social-card-default.jpg` | The preview shown when a page without its own image is shared on Facebook, WhatsApp, and similar apps. 1200×630 JPEG. | Always. The upstream card shows Donje Moštre's name, domain, and QR code.                                                                                                           |
-| `public/organization-emblem.svg` | The emblem in the footer, beside the organizations the džemat operates within.                                        | Only for a different organization. The default emblem of the Islamic Community in Bosnia and Herzegovina fits every džemat in scope.                                                |
-| `public/logo.svg`                | The Moj Džemat logo in the header, admin area, error pages, and offline page. It must be an SVG without scripts.      | Only for a different logo. Change `app-icon.svg` and `notification-badge.svg` in [scripts/pwa](../scripts/pwa) to match, then run `npm run pwa:icons` to regenerate every PNG icon. |
+| File                             | Purpose                                                                                                               | When to replace                                                                                                                                                                                                                        |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `public/social-card-default.jpg` | The preview shown when a page without its own image is shared on Facebook, WhatsApp, and similar apps. 1200×630 JPEG. | Always. The upstream card shows Donje Moštre's name, domain, and homepage. After replacing it, raise the version in `DEFAULT_SOCIAL_IMAGE` ([app/lib/seo.ts](../app/lib/seo.ts)), because those apps remember an image by its address. |
+| `public/organization-emblem.svg` | The emblem in the footer, beside the organizations the džemat operates within.                                        | Only for a different organization. The default emblem of the Islamic Community in Bosnia and Herzegovina fits every džemat in scope.                                                                                                   |
+| `public/logo.svg`                | The Moj Džemat logo in the header, admin area, error pages, and offline page. It must be an SVG without scripts.      | Only for a different logo. Change `app-icon.svg` and `notification-badge.svg` in [scripts/pwa](../scripts/pwa) to match, then run `npm run pwa:icons` to regenerate every PNG icon.                                                    |
 
 ## 3. Prepare Fly.io
 
@@ -89,9 +89,9 @@ contact page under `/admin/kontakt` and start publishing.
 ## Stay up to date
 
 Merge upstream changes into the fork regularly. Because the fork changes only
-`app/dzemat.config.ts`, the images, and `fly.toml`, upstream updates rarely
-conflict with it. When an update renames a field of the config, the build stops
-and names the field to change.
+`app/dzemat.config.ts`, the images, the image version in `app/lib/seo.ts`, and
+`fly.toml`, upstream updates rarely conflict with it. When an update renames a
+field of the config, the build stops and names the field to change.
 
 The footer's "Open Source" section links to the upstream project and its
 maintainers in every fork, so improvements can flow back to all džemats.
