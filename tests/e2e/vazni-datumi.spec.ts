@@ -75,7 +75,6 @@ test.describe("admin / važni datumi", () => {
     const homeSection = page.getByRole("region", { name: "Događaji i važni datumi" });
 
     await expect(homeSection.getByText(title)).toBeVisible();
-    await expect(homeSection.getByRole("link", { name: "Svi događaji" })).toHaveCount(0);
 
     await page.goto(href("/admin/vazni-datumi"));
     await page

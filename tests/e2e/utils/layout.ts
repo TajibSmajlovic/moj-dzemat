@@ -1,15 +1,12 @@
 import { expect, type Page } from "@playwright/test";
 
-/** Twice the usual size, as someone with weak eyesight sets it. */
-export async function enlargeText(page: Page) {
-  await page.locator("html").evaluate((element) => (element.style.fontSize = "200%"));
-}
-
 /**
    Buttons animate their size, so a page that ends up too wide still fits for a moment.
-   Measuring only once nothing moves makes the result the same on every computer.
+   Linux also keeps room for scrollbars beside the page, while macOS and phones do not.
+   Measuring once nothing moves, and without that room, gives every computer the same result.
  */
 export async function expectNoHorizontalOverflow(page: Page) {
+  await page.locator("html").evaluate((element) => (element.style.scrollbarWidth = "none"));
   await expect
     .poll(() =>
       page.evaluate(() => {
@@ -24,7 +21,6 @@ export async function expectNoHorizontalOverflow(page: Page) {
 
         const root = document.documentElement;
 
-        // The root box excludes both scrollbar gutters, even when only one has a scrollbar.
         return root.scrollWidth - root.offsetWidth;
       }),
     )

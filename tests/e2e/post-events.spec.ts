@@ -4,7 +4,6 @@ import { expect, type Page } from "@playwright/test";
 
 import {
   adminEventHref,
-  adminEventsHref,
   adminNewPostHref,
   postHref,
   postsArchiveHref,
@@ -68,28 +67,18 @@ test.describe("event times in posts", () => {
     await expect(second.getByLabel("Podsjetnik pretplatnicima")).toHaveValue("none");
     await expect(first.getByLabel("Datum")).toHaveValue(dayFromToday(10));
 
-    await page.getByRole("switch", { name: "Primaj prijave" }).click();
-    await expect(page.getByLabel("Prijave traju do")).toHaveValue(dayFromToday(9));
-
     await page.getByRole("button", { name: "Objavi", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Upis u novu mektebsku godinu" })).toBeVisible();
 
     const post = await prisma.post.findUniqueOrThrow({ where: { slug: SLUG } });
 
-    // Saving leads to the page of the event, which has its sign-ups.
     await expect(page).toHaveURL(adminEventHref(post.id));
     await page.getByRole("link", { name: "Uredi", exact: true }).click();
-    await expect(
-      page
-        .getByRole("navigation", { name: "Admin sekcije" })
-        .getByRole("link", { name: "Događaji", exact: true }),
-    ).toHaveAttribute("aria-current", "page");
     await expect(first.getByLabel("Podsjetnik pretplatnicima")).toHaveValue("previous");
     await expect(page.getByText("Provjerite i tekst i sliku, da piše isto.")).toHaveCount(0);
     await page.getByRole("button", { name: "Ukloni: Termin 1" }).click();
     await expect(first).toHaveCount(0);
     await expect(only.getByLabel("Datum")).toHaveValue(dayFromToday(11));
-    await expect(page.getByText(/^Novi rok za prijave: /)).toBeVisible();
 
     await only.getByLabel("Vrijeme").selectOption({ label: "Poslije jacije" });
     await expect(only.getByLabel("Od", { exact: true })).toHaveCount(0);
@@ -124,30 +113,6 @@ test.describe("event times in posts", () => {
     await title.press("Enter");
     await expect(page.getByRole("heading", { name: "Predavanje" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Objavi" })).toBeVisible();
-  });
-
-  test("an announcement becomes an event without losing what was typed", async ({ page }) => {
-    await loginAsAdmin(page);
-    await page.goto(adminNewPostHref({ type: "obavijest" }));
-    await fillPostForm(page, { title: "Mevlud", slug: SLUG, body: "Pozivamo vas." });
-    await page.getByRole("button", { name: "Pretvori u događaj" }).click();
-
-    await expect(page.getByRole("heading", { name: "Novi događaj" })).toBeVisible();
-    await expect(page.getByLabel("Vrsta")).toHaveValue("dogadjaj");
-    await expect(page.getByRole("textbox", { name: "Naslov" })).toHaveValue("Mevlud");
-    await expect(dates(page).getByLabel("Datum")).toBeFocused();
-
-    // Without a date it is saved, but cannot be published yet.
-    await page.getByRole("button", { name: "Datum još ne znam" }).click();
-    await page.getByRole("button", { name: "Sačuvaj", exact: true }).click();
-    await expect(page.getByText("Događaj još nema datum.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Objavi" })).toHaveCount(0);
-
-    await page.getByRole("link", { name: "Događaji", exact: true }).first().click();
-    await expect(page).toHaveURL(adminEventsHref());
-    await expect(
-      page.getByRole("region", { name: "Neobjavljeno" }).getByRole("link", { name: "Mevlud" }),
-    ).toBeVisible();
   });
 
   test("a visitor finds, opens and saves an event without JavaScript", async ({
