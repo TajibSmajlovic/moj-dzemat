@@ -183,7 +183,9 @@ logs, resource routes, environment variables, or deployment:
 3. Exercise the closest unauthorized, invalid, oversized, expired, and retry
    path supported by the feature.
 4. Confirm logs and test artifacts do not expose secrets or personal data.
-5. Run focused tests and `npm run agent:verify`.
+5. Run focused tests while working and the
+   [full verification](development/testing.md#full-verification) before opening the
+   pull request.
 
 The current in-memory abuse controls assume one application process. Scaling to
 multiple Machines requires shared rate-limit state and a review of every

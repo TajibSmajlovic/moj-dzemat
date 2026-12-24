@@ -170,7 +170,9 @@ cancel any queued or running merge jobs. Keep branch protections enabled.
 
 Before a normal deployment:
 
-1. Run `npm run agent:verify`.
+1. Confirm that CI passed on the `master` commit you deploy. The change had its
+   [full verification](development/testing.md#full-verification) before its pull
+   request opened.
 2. Review schema migrations, environment changes, and rollback implications.
 3. Follow the PWA checklist when service-worker or offline behavior changed.
 4. Follow the Web Push rollout checklist when notification behavior or keys

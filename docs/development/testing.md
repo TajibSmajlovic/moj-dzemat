@@ -28,8 +28,8 @@ npm run check:push
 npm run build
 ```
 
-For an agent-driven change, use `npm run agent:verify` as the authoritative final
-command. It includes the browser suites and a production build.
+An agent runs the [full verification](#full-verification) instead. It includes the
+browser suites and a production build.
 
 CI also runs the unit, integration, and E2E suites with the
 [minimal džemat config](../../tests/fixtures/minimal-dzemat.config.ts), because a
@@ -67,6 +67,22 @@ Useful focused checks:
 ```bash
 npm run agent:verify
 ```
+
+Run it once per pull request, right before opening it, or when the user asks for it.
+It keeps every processor core busy for three to four minutes, which slows down work
+in other worktrees.
+
+- **Markdown only:** skip it when the pull request changes nothing but Markdown files.
+  The pre-push hook checks those.
+- **While working:** run focused checks for what changed, including the affected E2E
+  spec or stories.
+- **After a failure:** fix the cause, then rerun only the failed groups and the
+  focused tests for the fix. Each group has the name of its npm script, such as
+  `npm run test:pwa`.
+- **After the pull request is open:** run focused checks for each follow-up. The
+  pre-push hook and CI cover the rest. Offer a full run when a follow-up adds or
+  reworks a user flow.
+- **When reporting finished work:** say if the full verification has not run.
 
 After preparing temporary source copies, this starts six groups together:
 `check:push`, Storybook interaction/accessibility tests, visual review tool
@@ -188,9 +204,9 @@ earn its place.
   shows, such as its heading. Text that both pages share can match the old page.
 - Measure only what has stopped moving. Buttons animate their size, so a page that
   ends up too wide still fits for a moment. `expectNoHorizontalOverflow` waits for that.
-- Linux keeps 20 px beside the page for scrollbars, while macOS and phones keep none, so a
-  page can fit on a Mac and be too wide on GitHub. Check the width only with
-  `expectNoHorizontalOverflow`, which leaves that room out.
+- Linux keeps about 20 px beside the page for scrollbars, and phones keep none. Both suites
+  keep that room on macOS too, so a page is as wide on a Mac as on GitHub. Check whether a
+  page fits only with `expectNoHorizontalOverflow`, which leaves that room out.
 - Do not count on other sites. Both suites hide them from the browser, so Google Maps
   and YouTube never load. Give a test that needs one a stand-in with `page.route`.
 

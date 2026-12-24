@@ -52,6 +52,10 @@ current status, decisions and reasons, unexpected findings, validation
 evidence, recovery, and remaining work. Use facts and exact commands. Do not
 copy a task transcript.
 
+End each milestone with focused checks. The
+[full verification](development/testing.md#full-verification) runs once, right before
+the pull request opens, so its acceptance criterion stays open until then.
+
 Write acceptance criteria as Markdown task items (`- [ ]`) under an
 `Acceptance criteria` heading. Include only what can be proven before the merge.
 Check an item only when its evidence is in the plan. Task items elsewhere do not

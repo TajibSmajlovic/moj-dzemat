@@ -53,11 +53,17 @@ can race.
 
 ## Verification
 
-Use focused checks while iterating, then run the authoritative command:
+Use focused checks while working. Run the full verification once, right before
+opening a pull request, or when the user asks for it ("puna provjera"):
 
 ```bash
 npm run agent:verify
 ```
+
+Skip it when the pull request changes only Markdown files. When you report
+finished work without it, say that it has not run. The
+[testing guide](docs/development/testing.md#full-verification) covers failures
+and later pushes.
 
 ## Non-negotiable rules
 
