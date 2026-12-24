@@ -335,5 +335,23 @@ describe("admin posts list route", () => {
       expect((afterDelete as Response).status).toBe(302);
       expect((afterDelete as Response).headers.get("Location")).toBe(href("/admin/objave"));
     });
+
+    it("confirms the deletion also when someone else already deleted the post", async () => {
+      const [post] = await createOrderedPosts(userId, 1);
+
+      const deletePost = () => {
+        const formData = new FormData();
+
+        formData.set("intent", "delete");
+        formData.set("id", post!.id);
+
+        return callAction(formData, context);
+      };
+
+      expect(await deletePost()).toMatchObject({
+        toast: { description: 'Objava "Objava 1" obrisana.' },
+      });
+      expect(await deletePost()).toMatchObject({ toast: { description: "Objava je obrisana." } });
+    });
   });
 });

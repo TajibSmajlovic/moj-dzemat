@@ -326,6 +326,22 @@ describe("site announcement route", () => {
       expect(await prisma.siteAnnouncement.findUnique({ where: { id: victim.id } })).toBeNull();
       expect(await prisma.siteAnnouncement.findUnique({ where: { id: keeper.id } })).not.toBeNull();
     });
+
+    it("confirms the deletion also when someone else already deleted the banner", async () => {
+      const banner = await createSiteAnnouncement({ message: "Delete me", isActive: false });
+
+      await prisma.siteAnnouncement.delete({ where: { id: banner.id } });
+
+      const formData = new FormData();
+
+      formData.set("intent", "delete");
+      formData.set("id", banner.id);
+      withHoneypot(formData);
+
+      expect(await callAction(formData, context)).toMatchObject({
+        toast: { description: "Poruka na traci je obrisana." },
+      });
+    });
   });
 
   describe("auth context", () => {

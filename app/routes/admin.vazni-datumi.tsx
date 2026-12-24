@@ -80,7 +80,7 @@ async function handleDelete(formData: FormData, userId: string) {
   const id = requireId(formData.get("id"));
 
   await prisma.$transaction(async (tx) => {
-    await tx.importantDate.delete({ where: { id } });
+    await tx.importantDate.deleteMany({ where: { id } });
     await cancelNotifications(tx, { source: "importantDate", sourceId: id }, new Date());
   });
 

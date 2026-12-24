@@ -95,12 +95,16 @@ async function handleDelete(formData: FormData, userId: string) {
 
   await prisma.$transaction(async (tx) => {
     await cancelPostNotificationWork(tx, id, new Date());
-    await tx.post.delete({ where: { id } });
+    await tx.post.deleteMany({ where: { id } });
   });
 
   logger.info({ postId: id, userId, slug: post?.slug, type: post?.type }, "post deleted");
 
-  return toastResult({ action: "delete", description: `Objava "${post?.title}" obrisana.` });
+  return toastResult({
+    action: "delete",
+    // Another editor can delete the post first, and then its title is gone.
+    description: post ? `Objava "${post.title}" obrisana.` : "Objava je obrisana.",
+  });
 }
 
 const HIGHLIGHT_TOAST = {

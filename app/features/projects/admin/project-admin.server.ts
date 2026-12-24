@@ -212,7 +212,7 @@ export async function deleteProject(
     if (confirmed > 0) return "has-confirmed-amount" as const;
 
     await tx.projectFundingEntry.deleteMany({ where: { projectId: id } });
-    await tx.project.delete({ where: { id } });
+    await tx.project.deleteMany({ where: { id } });
 
     return "deleted" as const;
   });
