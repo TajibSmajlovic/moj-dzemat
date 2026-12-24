@@ -21,7 +21,7 @@ const organization = z.strictObject({
 const dzematConfigSchema = z.strictObject({
   name: text,
   tagline: text,
-  logoAlt: text,
+  organizationEmblemAlt: text,
   organizations: z.tuple([organization], organization),
   location: z
     .strictObject({

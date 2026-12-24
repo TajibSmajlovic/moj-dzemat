@@ -181,7 +181,7 @@ function BrandLink() {
       to={href("/")}
       className="focus-visible:ring-ring flex min-w-0 items-center gap-[min(2.5vw,0.625rem)] overflow-hidden rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 sm:gap-3"
     >
-      <SiteLogo className="h-[min(12vw,40px)] shrink-0 sm:h-12" />
+      <SiteLogo className="h-[min(12vw,40px)] sm:h-12" />
       <span className="flex min-w-0 flex-col leading-none">
         <span className="font-display min-w-0 text-sm leading-tight min-[26rem]:text-base sm:text-lg">
           <span className="text-foreground font-bold">{PRODUCT_NAME}</span>
