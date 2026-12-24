@@ -3,7 +3,7 @@
 import { defineConfig, devices } from "@playwright/test";
 import path from "node:path";
 
-import { LOCAL_ONLY_BROWSER, requiredEnvironment } from "./tests/e2e/utils/environment";
+import { TEST_BROWSER, requiredEnvironment } from "./tests/e2e/utils/environment";
 
 if (process.env.NODE_ENV !== "production") {
   throw new Error("The focused PWA suite must run against NODE_ENV=production.");
@@ -66,7 +66,7 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: "retain-on-failure",
-    launchOptions: LOCAL_ONLY_BROWSER,
+    launchOptions: TEST_BROWSER,
   },
   projects: [
     {

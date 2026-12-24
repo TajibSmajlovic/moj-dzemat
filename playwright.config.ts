@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 import path from "node:path";
 
-import { LOCAL_ONLY_BROWSER } from "./tests/e2e/utils/environment";
+import { TEST_BROWSER } from "./tests/e2e/utils/environment";
 
 const runtimeConfigured = Boolean(
   process.env.E2E_TEST_PORT &&
@@ -34,7 +34,7 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: "retain-on-failure",
-    launchOptions: LOCAL_ONLY_BROWSER,
+    launchOptions: TEST_BROWSER,
     // This suite runs against a production build, which registers the service
     // worker. Blocking it keeps the extra fetch-interception layer out of these
     // tests; the focused suite in `tests/e2e/pwa` owns that behaviour.
