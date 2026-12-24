@@ -75,10 +75,10 @@ function formatObituaryName(name: ObituaryName): string {
 }
 
 function findMaidenName(lines: string[], nameLineIndex: number): string | null {
-  for (let offset = 0; offset <= MAIDEN_LOOKAHEAD_LINES; offset += 1) {
-    const line = lines[nameLineIndex + offset];
+  const nearby = lines.slice(nameLineIndex, nameLineIndex + MAIDEN_LOOKAHEAD_LINES + 1);
 
-    if (line === undefined || (offset > 0 && DEATH_LINE_RE.test(line))) break;
+  for (const [offset, line] of nearby.entries()) {
+    if (offset > 0 && DEATH_LINE_RE.test(line)) break;
 
     const match = MAIDEN_RE.exec(line);
 
@@ -101,11 +101,14 @@ function parseNameLine(line: string): Omit<ObituaryName, "maidenName"> | null {
 
   const surname = nameWords(line.slice(0, parenthesis.index)).at(-1);
   const fatherName = nameWords(parenthesis[1] ?? "").join(" ");
+
+  if (!surname || !fatherName) return null;
+
   const rest = nameWords(line.slice(parenthesis.index + parenthesis[0].length));
-  const hadzi = rest[0] !== undefined && HADZI_RE.test(rest[0]);
+  const hadzi = HADZI_RE.test(rest[0] ?? "");
   const [givenName, dash, nickname] = hadzi ? rest.slice(1) : rest;
 
-  if (!surname || !fatherName || !givenName || givenName === "-") return null;
+  if (!givenName || givenName === "-") return null;
 
   return {
     surname: toNameCase(surname),

@@ -198,6 +198,22 @@ describe("admin important dates route", () => {
     expect(await prisma.importantDate.findUnique({ where: { id: keeper.id } })).not.toBeNull();
   });
 
+  it("confirms the deletion also when someone else already deleted the date", async () => {
+    const importantDate = await createImportantDate({ title: "Briše se", date: "2026-07-01" });
+
+    await prisma.importantDate.delete({ where: { id: importantDate.id } });
+
+    const formData = new FormData();
+
+    formData.set("intent", "delete");
+    formData.set("id", importantDate.id);
+    withHoneypot(formData);
+
+    expect(await callAction(formData, context)).toMatchObject({
+      toast: { description: "Važan datum je obrisan." },
+    });
+  });
+
   describe("reminder schedule", () => {
     const remindersOn = { WEB_PUSH_ENABLED: true, REMINDER_WAKE_SECRET: "x".repeat(32) };
 

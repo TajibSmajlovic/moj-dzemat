@@ -1,4 +1,4 @@
-import { SignJWT, jwtVerify, type JWTPayload } from "jose";
+import { errors, SignJWT, jwtVerify, type JWTPayload } from "jose";
 
 import { PASSWORD_RESET_TOKEN_TTL_SECONDS } from "#app/features/auth/auth-policy";
 import { prisma } from "#app/server/db.server";
@@ -73,14 +73,7 @@ export async function verifyResetToken(token: string): Promise<VerifyResult> {
       payload = result.payload;
       break;
     } catch (error) {
-      if (
-        typeof error === "object" &&
-        error !== null &&
-        "code" in error &&
-        error.code === "ERR_JWT_EXPIRED"
-      ) {
-        expired = true;
-      }
+      if (error instanceof errors.JWTExpired) expired = true;
       // Try the next verifier (rotation case).
     }
   }
@@ -101,11 +94,11 @@ export async function verifyResetToken(token: string): Promise<VerifyResult> {
 
   if (!record) return { ok: false, reason: "unknown-user" };
 
-  const currentVersion = passwordVersion(record.password?.updatedAt ?? null);
+  const passwordUpdatedAt = record.password?.updatedAt ?? null;
 
-  if (payload.pwdv !== currentVersion) {
+  if (payload.pwdv !== passwordVersion(passwordUpdatedAt)) {
     return { ok: false, reason: "superseded" };
   }
 
-  return { ok: true, userId: record.id, passwordUpdatedAt: record.password?.updatedAt ?? null };
+  return { ok: true, userId: record.id, passwordUpdatedAt };
 }

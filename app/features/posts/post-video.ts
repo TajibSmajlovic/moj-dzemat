@@ -21,29 +21,13 @@ const YOUTUBE_HOSTS = new Set([
 function extractYouTubeId(url: URL): string | null {
   const host = url.hostname.replace(/^www\./, "").toLowerCase();
 
-  if (host === "youtu.be") {
-    const id = url.pathname.slice(1).split("/", 1)[0];
+  const [, first = "", second = ""] = url.pathname.split("/", 3);
 
-    if (!id) return null;
+  if (host === "youtu.be") return first;
+  if (!YOUTUBE_HOSTS.has(host)) return null;
+  if (url.pathname === "/watch") return url.searchParams.get("v");
 
-    return id;
-  }
-
-  if (YOUTUBE_HOSTS.has(host)) {
-    if (url.pathname === "/watch") {
-      return url.searchParams.get("v");
-    }
-
-    if (url.pathname.startsWith("/embed/")) {
-      const id = url.pathname.slice("/embed/".length).split("/", 1)[0];
-
-      if (!id) return null;
-
-      return id;
-    }
-  }
-
-  return null;
+  return first === "embed" ? second : null;
 }
 
 export function parseYouTubeUrl(raw: string): ParsedVideo | null {

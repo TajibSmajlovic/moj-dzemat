@@ -19,6 +19,7 @@ import {
 } from "#app/routes/admin.projekti.$id.prikupljanje";
 import { action as createAction } from "#app/routes/admin.projekti.novi";
 import { prisma } from "#app/server/db.server";
+import { getToast } from "#app/server/toast.server";
 
 import {
   createPost,
@@ -208,6 +209,22 @@ describe("project list", () => {
     expect(await prisma.post.findUniqueOrThrow({ where: { id: post.id } })).toMatchObject({
       projectId: null,
     });
+  });
+
+  it("confirms the deletion also when someone else already deleted the project", async () => {
+    const project = await createProject();
+
+    await prisma.project.delete({ where: { id: project.id } });
+
+    const { headers } = (await onList({ intent: "delete", id: project.id })) as Response;
+    const { toast } = await getToast(
+      new Request(testUrl("/admin/projekti"), {
+        headers: { Cookie: headers.get("Set-Cookie") ?? "" },
+      }),
+    );
+
+    expect(headers.get("Location")).toBe("/admin/projekti");
+    expect(toast?.description).toBe("Projekat je obrisan. Povezane objave su ostale.");
   });
 });
 

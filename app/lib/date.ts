@@ -25,74 +25,41 @@ const MONTHS_LONG_BS = [
   "decembar",
 ] as const;
 
-/** Digits-only calendar in the site TZ; locale is fixed for stable parsing. */
-const siteCalendarFormatter = new Intl.DateTimeFormat("en-US", {
+type CalendarDay = { year: number; month: number; day: number };
+
+/** Digits-only calendar and 24-hour clock in the site TZ; en-GB never differs across runtimes. */
+const siteFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: SITE_TIMEZONE,
   year: "numeric",
   month: "numeric",
   day: "numeric",
-});
-
-/** 24-hour clock in the site TZ; en-GB never differs across runtimes. */
-const siteTimeFormatter = new Intl.DateTimeFormat("en-GB", {
-  timeZone: SITE_TIMEZONE,
   hour: "2-digit",
   minute: "2-digit",
   hour12: false,
 });
 
-function getSiteCalendarYmd(value: Date | string | number): {
-  year: number;
-  month: number;
-  day: number;
-} | null {
-  const parts = siteDateParts(value, siteCalendarFormatter);
-
-  const year = Number(parts.find((p) => p.type === "year")?.value);
-  const month = Number(parts.find((p) => p.type === "month")?.value);
-  const day = Number(parts.find((p) => p.type === "day")?.value);
-
-  if (!year || !month || !day) {
-    return null;
-  }
-
-  return { year, month, day };
-}
-
-function getSiteHourMinute(value: Date | string | number): {
-  hour: number;
-  minute: number;
-} | null {
-  const parts = siteDateParts(value, siteTimeFormatter);
-
-  const hour = Number(parts.find((p) => p.type === "hour")?.value);
-  const minute = Number(parts.find((p) => p.type === "minute")?.value);
-
-  if (Number.isNaN(hour) || Number.isNaN(minute)) {
-    return null;
-  }
-
-  return { hour, minute };
-}
-
-function siteDateParts(
+/** The local day and time in the site timezone; null for an invalid date. */
+function siteDateTime(
   value: Date | string | number,
-  formatter: Intl.DateTimeFormat,
-): Intl.DateTimeFormatPart[] {
+): (CalendarDay & { hour: number; minute: number }) | null {
   const instant = new Date(value);
 
-  return Number.isNaN(instant.getTime()) ? [] : formatter.formatToParts(instant);
+  if (Number.isNaN(instant.getTime())) return null;
+
+  const parts = siteFormatter.formatToParts(instant);
+  const read = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((part) => part.type === type)?.value);
+
+  return {
+    year: read("year"),
+    month: read("month"),
+    day: read("day"),
+    hour: read("hour"),
+    minute: read("minute"),
+  };
 }
 
-function longCalendarDate({
-  year,
-  month,
-  day,
-}: {
-  year: number;
-  month: number;
-  day: number;
-}): string {
+function longCalendarDate({ year, month, day }: CalendarDay): string {
   const monthName = MONTHS_LONG_BS[month - 1];
 
   return monthName ? `${day}. ${monthName} ${year}.` : "";
@@ -102,29 +69,25 @@ function pad2(n: number): string {
   return String(n).padStart(2, "0");
 }
 
+function toYmd({ year, month, day }: CalendarDay): string {
+  return `${String(year).padStart(4, "0")}-${pad2(month)}-${pad2(day)}`;
+}
+
 /** Minutes after midnight as a clock time: 545 -> "09:05". */
 export function clockLabel(minute: number): string {
   return `${pad2(Math.floor(minute / 60))}:${pad2(minute % 60)}`;
 }
 
 export function formatDateLong(value: Date | string | number): string {
-  const ymd = getSiteCalendarYmd(value);
+  const local = siteDateTime(value);
 
-  if (!ymd) {
-    return "";
-  }
-
-  return longCalendarDate(ymd);
+  return local ? longCalendarDate(local) : "";
 }
 
 export function formatDateShort(value: Date | string | number): string {
-  const ymd = getSiteCalendarYmd(value);
+  const local = siteDateTime(value);
 
-  if (!ymd) {
-    return "";
-  }
-
-  return `${pad2(ymd.day)}.${pad2(ymd.month)}.${ymd.year}`;
+  return local ? `${pad2(local.day)}.${pad2(local.month)}.${local.year}` : "";
 }
 
 /**
@@ -135,16 +98,9 @@ export function formatDateShort(value: Date | string | number): string {
    placeholders like `M04`).
  */
 export function formatDateTimeLong(value: Date | string | number): string {
-  const ymd = getSiteCalendarYmd(value);
-  const hm = getSiteHourMinute(value);
+  const local = siteDateTime(value);
 
-  if (!ymd || !hm) {
-    return "";
-  }
-
-  const date = longCalendarDate(ymd);
-
-  return date ? `${date} u ${pad2(hm.hour)}:${pad2(hm.minute)}` : "";
+  return local ? `${longCalendarDate(local)} u ${pad2(local.hour)}:${pad2(local.minute)}` : "";
 }
 
 export function toIsoDate(value: Date | string | number): string {
@@ -169,28 +125,17 @@ const WEEKDAYS_ABBR_BS = WEEKDAYS_LONG_BS.map((day) => day.slice(0, 3).toUpperCa
 const YMD_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 // Safely parse a "YYYY-MM-DD" string into numeric parts.
-function parseYmd(value: string): { y: number; m: number; d: number } | null {
+function parseYmd(value: string): CalendarDay | null {
   if (!YMD_RE.test(value)) return null;
 
-  const parts = value.split("-");
-  const y = Number(parts[0]);
-
-  if (y === 0) return null;
-  const m = Number(parts[1]);
-  const d = Number(parts[2]);
+  const [year = 0, month = 0, day = 0] = value.split("-").map(Number);
 
   // Round-trip through a UTC date to reject impossible days (e.g. Feb 30).
-  const dt = new Date(Date.UTC(y, m - 1, d));
-
-  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) {
-    return null;
-  }
-
-  return { y, m, d };
+  return dateToYmd(Date.UTC(year, month - 1, day)) === value ? { year, month, day } : null;
 }
 
-function utcWeekday({ y, m, d }: { y: number; m: number; d: number }): number {
-  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+function utcWeekday({ year, month, day }: CalendarDay): number {
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
 }
 
 // Validates a real "YYYY-MM-DD" calendar day (rejects e.g. 2026-02-30).
@@ -205,20 +150,16 @@ export function getTodayYmd(): string {
 
 /** The calendar day of a moment in the site timezone, as "YYYY-MM-DD". */
 export function siteDayOf(moment: Date): string {
-  const ymd = getSiteCalendarYmd(moment);
+  const local = siteDateTime(moment);
 
-  return ymd ? `${ymd.year}-${pad2(ymd.month)}-${pad2(ymd.day)}` : "";
+  return local ? toYmd(local) : "";
 }
 
 // "2026-06-16" -> "16. jun 2026." (matches formatDateLong output style).
 export function formatYmdLong(ymd: string): string {
   const parts = parseYmd(ymd);
 
-  if (!parts) return "";
-
-  const monthName = MONTHS_LONG_BS[parts.m - 1];
-
-  return monthName ? `${parts.d}. ${monthName} ${parts.y}.` : "";
+  return parts ? longCalendarDate(parts) : "";
 }
 
 // "2026-06-16" -> "utorak, 16. jun 2026."
@@ -234,9 +175,9 @@ export function formatYmdDayMonth(ymd: string): string {
 
   if (!parts) return "";
 
-  const monthName = MONTHS_LONG_BS[parts.m - 1];
+  const monthName = MONTHS_LONG_BS[parts.month - 1];
 
-  return monthName ? `${parts.d}. ${monthName}` : "";
+  return monthName ? `${parts.day}. ${monthName}` : "";
 }
 
 // Reuses a valid YMD month/day in another year. Returns null for missing days,
@@ -248,7 +189,7 @@ export function ymdWithYear(ymd: string, year: number): string | null {
   if (!Number.isSafeInteger(year)) return null;
   if (year < 1 || year > 9999) return null;
 
-  const candidate = `${String(year).padStart(4, "0")}-${pad2(parts.m)}-${pad2(parts.d)}`;
+  const candidate = toYmd({ ...parts, year });
 
   return isValidYmd(candidate) ? candidate : null;
 }
@@ -263,7 +204,11 @@ export function getYmdBadgeParts(
 
   const weekday = WEEKDAYS_ABBR_BS[utcWeekday(parts)];
 
-  return { month: MONTHS_ABBR_BS[parts.m - 1] ?? "", day: pad2(parts.d), weekday: weekday ?? "" };
+  return {
+    month: MONTHS_ABBR_BS[parts.month - 1] ?? "",
+    day: pad2(parts.day),
+    weekday: weekday ?? "",
+  };
 }
 
 // ---- DateTime <-> YMD bridge (for the DateTime column) ------------------
@@ -284,7 +229,11 @@ export function dateToYmd(value: Date | string | number): string {
 
   if (Number.isNaN(dt.getTime())) return "";
 
-  return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
+  return toYmd({
+    year: dt.getUTCFullYear(),
+    month: dt.getUTCMonth() + 1,
+    day: dt.getUTCDate(),
+  });
 }
 
 // Whether a stored calendar day is after today in the site timezone.
@@ -347,10 +296,9 @@ export function fridayFrom(ymd: string): string {
 }
 
 function siteOffsetMs(instant: number): number {
-  const ymd = getSiteCalendarYmd(instant);
-  const hm = getSiteHourMinute(instant);
+  const local = siteDateTime(instant);
 
-  invariant(ymd && hm, "The instant must be a valid date");
+  invariant(local, "The instant must be a valid date");
 
-  return Date.UTC(ymd.year, ymd.month - 1, ymd.day, hm.hour, hm.minute) - instant;
+  return Date.UTC(local.year, local.month - 1, local.day, local.hour, local.minute) - instant;
 }

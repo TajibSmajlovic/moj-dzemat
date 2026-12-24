@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 
-import { nextReminder } from "#app/lib/reminder";
+import { nextReminder, reminderHint } from "#app/lib/reminder";
 
 import clock from "../../ops/reminder-clock/worker";
 
@@ -49,4 +49,15 @@ it("wakes only during the two local hours with an empty authenticated POST", asy
     new URL("https://example.org/resources/web-push/reminders"),
     { method: "POST", headers: { Authorization: "Bearer test" }, redirect: "error" },
   );
+});
+
+it("answers while the editor is still typing the year", () => {
+  // Typing 2027 into a date field passes through the year 0202.
+  expect(
+    reminderHint({
+      date: "0202-06-06",
+      timing: "same",
+      now: new Date("2026-12-24T10:00:00Z"),
+    }),
+  ).toBe("Za ovaj datum više nema termina za slanje.");
 });

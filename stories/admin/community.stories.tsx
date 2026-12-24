@@ -26,6 +26,23 @@ const remindedDate = {
   nextReminderAt: new Date("2027-10-09T16:00:00Z"),
 };
 
+const announcementPanel = {
+  createId: newId,
+  pushEnabled: true,
+  announcement,
+  lastResult: null,
+  submitting: false,
+  onCancel: fn(),
+};
+const datePanel = {
+  canSchedule: true,
+  createId: newId,
+  importantDate: remindedDate,
+  lastResult: null,
+  submitting: false,
+  onCancel: fn(),
+};
+
 const meta = { title: "Admin/Community", parameters: { demo: { path: "/admin" } } } satisfies Meta;
 
 export default meta;
@@ -42,40 +59,14 @@ export const EmptyAnnouncements: StoryObj = {
   render: () => <AnnouncementList announcements={[]} deletingId={null} onEdit={fn()} />,
 };
 export const NewAnnouncement: StoryObj = {
-  render: () => (
-    <AnnouncementForm
-      createId={newId}
-      pushEnabled={false}
-      announcement={null}
-      lastResult={null}
-      submitting={false}
-      onCancel={fn()}
-    />
-  ),
+  render: () => <AnnouncementForm {...announcementPanel} pushEnabled={false} announcement={null} />,
 };
 export const EditAnnouncement: StoryObj = {
-  render: () => (
-    <AnnouncementForm
-      createId={newId}
-      pushEnabled
-      announcement={announcement}
-      lastResult={null}
-      submitting={false}
-      onCancel={fn()}
-    />
-  ),
+  render: () => <AnnouncementForm {...announcementPanel} />,
 };
 export const ActivateWithAlert: StoryObj = {
   render: () => (
-    <AnnouncementForm
-      activate
-      createId={newId}
-      pushEnabled
-      announcement={inactiveAnnouncement}
-      lastResult={null}
-      submitting={false}
-      onCancel={fn()}
-    />
+    <AnnouncementForm {...announcementPanel} activate announcement={inactiveAnnouncement} />
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -89,21 +80,15 @@ export const ActivateWithAlert: StoryObj = {
 export const AlertAlreadyRequested: StoryObj = {
   render: () => (
     <AnnouncementForm
-      createId={newId}
-      pushEnabled
+      {...announcementPanel}
       announcement={{ ...inactiveAnnouncement, notified: true, canNotify: false }}
-      lastResult={null}
-      submitting={false}
-      onCancel={fn()}
     />
   ),
 };
 export const StaleAnnouncementEdit: StoryObj = {
   render: () => (
     <AnnouncementForm
-      createId={newId}
-      pushEnabled
-      announcement={announcement}
+      {...announcementPanel}
       lastResult={{
         status: "error",
         initialValue: { message: announcement.message },
@@ -111,8 +96,6 @@ export const StaleAnnouncementEdit: StoryObj = {
           "": ["Poruka je u međuvremenu izmijenjena. Osvježite stranicu i pokušajte ponovo."],
         },
       }}
-      submitting={false}
-      onCancel={fn()}
     />
   ),
 };
@@ -145,28 +128,10 @@ export const EmptyDates: StoryObj = {
   ),
 };
 export const NewDate: StoryObj = {
-  render: () => (
-    <ImportantDateForm
-      canSchedule={false}
-      createId={newId}
-      importantDate={null}
-      lastResult={null}
-      submitting={false}
-      onCancel={fn()}
-    />
-  ),
+  render: () => <ImportantDateForm {...datePanel} canSchedule={false} importantDate={null} />,
 };
 export const EditDate: StoryObj = {
-  render: () => (
-    <ImportantDateForm
-      canSchedule
-      createId={newId}
-      importantDate={importantDate}
-      lastResult={null}
-      submitting={false}
-      onCancel={fn()}
-    />
-  ),
+  render: () => <ImportantDateForm {...datePanel} importantDate={importantDate} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
@@ -176,22 +141,12 @@ export const EditDate: StoryObj = {
   },
 };
 export const DateWithReminder: StoryObj = {
-  render: () => (
-    <ImportantDateForm
-      canSchedule
-      createId={newId}
-      importantDate={remindedDate}
-      lastResult={null}
-      submitting={false}
-      onCancel={fn()}
-    />
-  ),
+  render: () => <ImportantDateForm {...datePanel} />,
 };
 export const ReminderSlotPassed: StoryObj = {
   render: () => (
     <ImportantDateForm
-      canSchedule
-      createId={newId}
+      {...datePanel}
       importantDate={{
         ...remindedDate,
         recursYearly: false,
@@ -202,8 +157,6 @@ export const ReminderSlotPassed: StoryObj = {
         initialValue: { reminder: "same", title: remindedDate.title, date: "2026-09-01" },
         error: { reminder: ["Vrijeme podsjetnika je prošlo. Odaberite drugi termin."] },
       }}
-      submitting={false}
-      onCancel={fn()}
     />
   ),
 };

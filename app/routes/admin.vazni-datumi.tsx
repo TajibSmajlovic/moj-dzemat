@@ -21,7 +21,12 @@ import { cancelNotifications } from "#app/features/web-push/notification.server"
 import { remindersEnabled } from "#app/features/web-push/reminder-clock.server";
 import { dateToYmd, ymdToUtcDate } from "#app/lib/date";
 import { createIdFrom, requireId } from "#app/lib/id";
-import { assertUnreachable, parseIntent, useSubmittingRowId } from "#app/lib/intent";
+import {
+  assertUnreachable,
+  isSubmittingIntent,
+  parseIntent,
+  useSubmittingRowId,
+} from "#app/lib/intent";
 import { invariant } from "#app/lib/invariant";
 import { planReminder, REMINDER_ERRORS } from "#app/lib/reminder";
 import { createActionToast, toastResult } from "#app/lib/toast";
@@ -80,7 +85,7 @@ async function handleDelete(formData: FormData, userId: string) {
   const id = requireId(formData.get("id"));
 
   await prisma.$transaction(async (tx) => {
-    await tx.importantDate.delete({ where: { id } });
+    await tx.importantDate.deleteMany({ where: { id } });
     await cancelNotifications(tx, { source: "importantDate", sourceId: id }, new Date());
   });
 
@@ -238,15 +243,12 @@ export default function AdminImportantDates({ actionData, loaderData }: Route.Co
 
   const editId = searchParams.get("edit");
   const creating = searchParams.get("new") === "1";
-  const editingImportantDate = editId
-    ? (importantDates.find((importantDate) => importantDate.id === editId) ?? null)
-    : null;
+  const editingImportantDate = importantDates.find(({ id }) => id === editId) ?? null;
   const sheetOpen = creating || Boolean(editingImportantDate);
 
   const submittingForm =
-    navigation.state === "submitting" &&
-    (navigation.formData?.get("intent") === ImportantDateIntents.Create ||
-      navigation.formData?.get("intent") === ImportantDateIntents.Update);
+    isSubmittingIntent(navigation, ImportantDateIntents.Create) ||
+    isSubmittingIntent(navigation, ImportantDateIntents.Update);
 
   const closeSheet = () => void navigate(href("/admin/vazni-datumi"));
 

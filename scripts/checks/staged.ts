@@ -5,6 +5,8 @@ import * as prettier from "prettier";
 
 import { runTasks } from "./runner";
 
+type Source = { filePath: string; text: string };
+
 /** Check index contents without stashing, formatting, or changing the working tree. */
 export async function checkStaged(root = process.cwd()): Promise<boolean> {
   const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8" });
@@ -19,7 +21,7 @@ export async function checkStaged(root = process.cwd()): Promise<boolean> {
   }
 
   let passed = true;
-  const sources: { filePath: string; text: string }[] = [];
+  const sources: Source[] = [];
 
   for (const file of files) {
     // Symlinks and submodules contain Git metadata, not source text to format or lint.
@@ -46,40 +48,42 @@ export async function checkStaged(root = process.cwd()): Promise<boolean> {
     if (source) sources.push({ filePath, text });
   }
 
-  if (sources.length) {
-    // `check:staged` loads this script with `tsx/esm`, not `tsx`. The CommonJS
-    // hook in `tsx` loads part of eslint-plugin-unicorn a second time, and the
-    // Unicorn rules then fail to load when ESLint runs in this process.
-    const { ESLint } = await import("eslint");
-    const eslint = new ESLint({ cwd: root });
-    const included = [];
-
-    for (const source of sources) {
-      if (!(await eslint.isPathIgnored(source.filePath))) included.push(source);
-    }
-
-    if (included.some(({ filePath }) => /\.[cm]?tsx?$/u.test(filePath))) {
-      await runTasks([
-        { name: "route types", command: "react-router", args: ["typegen"], cwd: root },
-      ]);
-    }
-
-    const results = [];
-
-    for (const source of included) {
-      results.push(...(await eslint.lintText(source.text, { filePath: source.filePath })));
-    }
-
-    const formatter = await eslint.loadFormatter("stylish");
-    const output = formatter.format(results);
-
-    if (output) console.error(output);
-    if (results.some((result) => result.errorCount > 0 || result.warningCount > 0)) passed = false;
-  }
-
+  if (sources.length && !(await lintSources(root, sources))) passed = false;
   if (passed) console.log(`Staged checks passed (${files.length} files).`);
 
   return passed;
+}
+
+async function lintSources(root: string, sources: readonly Source[]): Promise<boolean> {
+  // `check:staged` loads this script with `tsx/esm`, not `tsx`. The CommonJS
+  // hook in `tsx` loads part of eslint-plugin-unicorn a second time, and the
+  // Unicorn rules then fail to load when ESLint runs in this process.
+  const { ESLint } = await import("eslint");
+  const eslint = new ESLint({ cwd: root });
+  const included = [];
+
+  for (const source of sources) {
+    if (!(await eslint.isPathIgnored(source.filePath))) included.push(source);
+  }
+
+  if (included.some(({ filePath }) => /\.[cm]?tsx?$/u.test(filePath))) {
+    await runTasks([
+      { name: "route types", command: "react-router", args: ["typegen"], cwd: root },
+    ]);
+  }
+
+  const results = [];
+
+  for (const source of included) {
+    results.push(...(await eslint.lintText(source.text, { filePath: source.filePath })));
+  }
+
+  const formatter = await eslint.loadFormatter("stylish");
+  const output = formatter.format(results);
+
+  if (output) console.error(output);
+
+  return results.every((result) => result.errorCount === 0 && result.warningCount === 0);
 }
 
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {

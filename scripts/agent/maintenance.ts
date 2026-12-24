@@ -5,26 +5,26 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { checkPlanMetadata } from "../checks/plan-metadata";
-import { loadOwnedManifest } from "./runtime";
+import { loadOwnedManifest, processIsAlive } from "./runtime";
 
 const projectRoot = path.resolve(import.meta.dirname, "../..");
 const ACTIVE_PLAN_MAX_AGE_DAYS = 14;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-type PlanFinding = {
+type Finding = {
   kind: string;
   file: string;
   impact: string;
   fix: string;
 };
 
-export function checkActivePlans(rootDir: string, now = new Date()): PlanFinding[] {
+export function checkActivePlans(rootDir: string, now = new Date()): Finding[] {
   const activeDir = path.join(rootDir, "docs", "exec-plans", "active");
 
   if (!fs.existsSync(activeDir)) return [];
 
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const findings: PlanFinding[] = [];
+  const findings: Finding[] = [];
 
   for (const entry of fs.readdirSync(activeDir, { withFileTypes: true })) {
     if (!entry.isFile() || path.extname(entry.name) !== ".md") continue;
@@ -61,34 +61,8 @@ export function checkActivePlans(rootDir: string, now = new Date()): PlanFinding
   return findings;
 }
 
-function runMaintenance(): void {
-  const checks: readonly (readonly [string, string, readonly string[]])[] = [
-    ["agent documentation", process.execPath, ["--import", "tsx", "scripts/checks/docs.ts"]],
-    ["architecture", process.execPath, ["--import", "tsx", "scripts/checks/architecture.ts"]],
-    ["unused code", "npm", ["run", "knip"]],
-  ];
-  let findings = 0;
-
-  for (const [name, command, args] of checks) {
-    console.log(`[agent-maintenance] ${name}`);
-    const result = spawnSync(command, args, { cwd: projectRoot, stdio: "inherit" });
-
-    if (result.error) {
-      console.error(result.error.message);
-      findings += 1;
-    } else if (result.status !== 0) {
-      findings += 1;
-    }
-  }
-
-  console.log("[agent-maintenance] active execution plans");
-
-  for (const finding of checkActivePlans(projectRoot)) {
-    console.error(
-      `MAINTENANCE ${finding.kind}: ${finding.file}\nImpact: ${finding.impact}\nFix: ${finding.fix}`,
-    );
-    findings += 1;
-  }
+function checkRuntimes(): Finding[] {
+  const findings: Finding[] = [];
 
   for (const entry of fs.readdirSync(os.tmpdir(), { withFileTypes: true })) {
     if (!entry.isDirectory() || !entry.name.startsWith("moj-dzemat-agent-")) continue;
@@ -96,10 +70,12 @@ function runMaintenance(): void {
     const manifestPath = path.join(statePath, "manifest.json");
 
     if (!fs.existsSync(manifestPath)) {
-      console.error(
-        `MAINTENANCE incomplete-runtime: ${statePath}\nImpact: temporary state has no ownership manifest.\nFix: inspect it manually, then remove it only after confirming no process owns it.`,
-      );
-      findings += 1;
+      findings.push({
+        kind: "incomplete-runtime",
+        file: statePath,
+        impact: "temporary state has no ownership manifest.",
+        fix: "inspect it manually, then remove it only after confirming no process owns it.",
+      });
       continue;
     }
 
@@ -107,38 +83,57 @@ function runMaintenance(): void {
       const { manifest } = loadOwnedManifest(manifestPath);
 
       if (!processIsAlive(manifest.pid)) {
-        console.error(
-          `MAINTENANCE stopped-runtime: ${statePath}\nImpact: a completed runtime left temporary state behind.\nFix: npm run agent:stop -- --manifest ${manifestPath}`,
-        );
-        findings += 1;
+        findings.push({
+          kind: "stopped-runtime",
+          file: statePath,
+          impact: "a completed runtime left temporary state behind.",
+          fix: `npm run agent:stop -- --manifest ${manifestPath}`,
+        });
       }
     } catch (error) {
-      console.error(
-        `MAINTENANCE invalid-runtime: ${manifestPath}\nImpact: runtime ownership cannot be established.\nFix: inspect the manifest and state manually.\n${error instanceof Error ? error.message : String(error)}`,
-      );
-      findings += 1;
+      findings.push({
+        kind: "invalid-runtime",
+        file: manifestPath,
+        impact: "runtime ownership cannot be established.",
+        fix: `inspect the manifest and state manually.\n${error instanceof Error ? error.message : String(error)}`,
+      });
     }
   }
 
-  if (findings > 0) {
-    console.error(`\n${findings} maintenance finding(s). No files were changed.`);
+  return findings;
+}
+
+function runMaintenance(): void {
+  const checks: readonly (readonly [string, string, readonly string[]])[] = [
+    ["agent documentation", process.execPath, ["--import", "tsx", "scripts/checks/docs.ts"]],
+    ["architecture", process.execPath, ["--import", "tsx", "scripts/checks/architecture.ts"]],
+    ["unused code", "npm", ["run", "knip"]],
+  ];
+  let failedChecks = 0;
+
+  for (const [name, command, args] of checks) {
+    console.log(`[agent-maintenance] ${name}`);
+    const result = spawnSync(command, args, { cwd: projectRoot, stdio: "inherit" });
+
+    if (result.error) console.error(result.error.message);
+    if (result.status !== 0) failedChecks += 1;
+  }
+
+  console.log("[agent-maintenance] active execution plans");
+
+  const findings = [...checkActivePlans(projectRoot), ...checkRuntimes()];
+
+  for (const { kind, file, impact, fix } of findings) {
+    console.error(`MAINTENANCE ${kind}: ${file}\nImpact: ${impact}\nFix: ${fix}`);
+  }
+
+  const total = failedChecks + findings.length;
+
+  if (total > 0) {
+    console.error(`\n${total} maintenance finding(s). No files were changed.`);
     process.exitCode = 1;
   } else {
     console.log("Agent maintenance check passed. No files were changed.");
-  }
-}
-
-function processIsAlive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-
-    return true;
-  } catch (error) {
-    if (error && typeof error === "object" && "code" in error && error.code === "ESRCH") {
-      return false;
-    }
-
-    throw error;
   }
 }
 
