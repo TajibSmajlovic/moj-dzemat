@@ -98,14 +98,15 @@ a current iPhone or iPad when one is available.
 A phone shows a still image from the tap on the icon until the first paint, and
 neither iPhone nor Android can animate it. Android builds that image from the
 manifest color and icons. An iPhone needs a file for each screen size: the list
-is in `app/features/pwa/pwa-launch-screen.tsx`, and `npm run pwa:icons` draws the
-files into `public/launch/`. Add a line there when a new iPhone size appears;
-until then that phone opens on a plain screen.
+is in `app/features/pwa/pwa-launch-screen.tsx`, and `npm run pwa:icons` writes
+the files into `public/launch/`. They are plain green, so the logo is not there
+before it is drawn. Add a line to the list when a new iPhone size appears; until
+then that phone opens on a blank screen.
 
-The page then draws the same picture and plays a one-second greeting, once per
-launch and only in the installed app. It ends by CSS alone, so a failed script
-cannot leave it on screen. Visitors who prefer reduced motion go straight to the
-page.
+The page continues on the same green, and the logo draws itself in a second and a
+half, once per launch and only in the installed app. It ends by CSS alone, so a
+failed script cannot leave it on screen. Visitors who prefer reduced motion go
+straight to the page.
 
 An iPhone stores the icon and the launch image when the app is added to the home
 screen. People who already have the app see new ones only after they remove it

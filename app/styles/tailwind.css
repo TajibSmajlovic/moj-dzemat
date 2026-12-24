@@ -75,6 +75,8 @@
   --gold: 38 60% 55%;
   --gold-light: 38 60% 75%;
   --gold-foreground: 38 50% 20%;
+  --logo-gold: hsl(var(--gold));
+  --logo-ribbon: hsl(var(--primary));
   --emerald-deep: 162 63% 18%;
   --emerald-glow: 162 50% 40%;
   --cream: 40 33% 97%;
@@ -138,6 +140,7 @@
   --gold: 38 67% 61%;
   --gold-light: 40 75% 74%;
   --gold-foreground: 38 78% 70%;
+  --logo-ribbon: hsl(var(--foreground));
   --emerald-deep: 158 54% 58%;
   --emerald-glow: 158 55% 43%;
   --cream: 164 42% 7%;

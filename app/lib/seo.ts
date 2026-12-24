@@ -9,7 +9,7 @@ export const ROBOTS_NOINDEX_NOFOLLOW = "noindex,nofollow";
 
 export const DEFAULT_SOCIAL_IMAGE = {
   // Social apps remember an image by its address, so a new image needs a new version.
-  path: "/social-card-default.jpg?v=2",
+  path: "/social-card-default.jpg?v=3",
   width: 1200,
   height: 630,
   alt: `${SITE_NAME} - vaš džemat na svakom ekranu`,
