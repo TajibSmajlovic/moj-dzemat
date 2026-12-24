@@ -56,9 +56,9 @@ export default function GuidePage({ loaderData, matches }: Route.ComponentProps)
 
   return (
     <PageMain className="max-w-3xl py-4 sm:py-6">
-      <div className="mb-4 flex items-center justify-between gap-2 sm:mb-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-6">
         <BackLink to={href("/vodic")} label="Vodič" className="min-h-11" />
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           {isAdminLoggedIn ? (
             <Button variant="outline" size="sm" className="gap-2" asChild>
               <Link to={adminGuideHref(guide.id)}>

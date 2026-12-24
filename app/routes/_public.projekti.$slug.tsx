@@ -43,9 +43,9 @@ export default function ProjectDetailPage({ loaderData, matches }: Route.Compone
 
   return (
     <PageMain className="max-w-3xl py-3 sm:py-6">
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <BackButton fallback={projectsHref()} label="Nazad na projekte" />
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           {isAdminLoggedIn ? (
             <Button variant="outline" size="sm" className="gap-2" asChild>
               <Link to={adminProjectHref(project.id)}>

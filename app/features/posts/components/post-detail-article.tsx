@@ -99,7 +99,7 @@ export function PostDetailArticle({
         <div className="bg-border mb-8 h-px" />
 
         <div
-          className="prose prose-stone prose-headings:text-foreground prose-a:text-primary prose-strong:text-foreground prose-blockquote:border-primary/30 prose-blockquote:text-muted-foreground dark:prose-invert dark:prose-a:text-primary text-foreground/90 prose-a:underline-offset-4 prose-blockquote:pl-5 mx-auto max-w-prose min-w-0 leading-[1.8] wrap-anywhere"
+          className="prose prose-stone prose-headings:text-foreground prose-a:text-primary prose-strong:text-foreground prose-blockquote:border-primary/30 prose-blockquote:text-muted-foreground dark:prose-invert dark:prose-a:text-primary text-foreground/90 prose-a:underline-offset-4 prose-blockquote:pl-5 max-w-prose min-w-0 leading-[1.8] wrap-anywhere"
           // eslint-disable-next-line @eslint-react/dom-no-dangerously-set-innerhtml -- sanitized on write
           dangerouslySetInnerHTML={{ __html: bodyHtml }}
         />

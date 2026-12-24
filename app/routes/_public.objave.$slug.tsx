@@ -95,10 +95,10 @@ export default function PostDetailPage({ loaderData, matches }: Route.ComponentP
     <PageMain className="max-w-3xl py-3 sm:py-6">
       <PostSnapshotCapture post={post} />
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <BackButton fallback={href("/")} label="Nazad na listu" />
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           {isAdminLoggedIn ? (
             <Button variant="outline" size="sm" className="gap-2" asChild>
               <Link to={adminRecordHref(post)}>
