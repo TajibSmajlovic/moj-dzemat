@@ -156,8 +156,8 @@ fully proven, because a separate test program with the same priority never waite
 than half a second during that run.
 
 To recognize it, open the trace. Requests wait without a response and nothing else
-happens for several seconds. Run the failed test alone. If it passes, repeat the full
-verification while no other checkout runs one.
+happens for several seconds. Run the failed test alone. If it passes, rerun its group
+while no other checkout runs a full verification.
 
 **Exit condition:** Review this if it fails CI or fails more than about one in ten local
 runs. The first thing to try is starting fewer groups of `agent:verify` at once. Longer

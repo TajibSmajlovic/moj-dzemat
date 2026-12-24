@@ -117,7 +117,7 @@ and identity manifest. `npm run agent:stop` verifies that identity before cleanu
 The regular E2E runner also uses a temporary database and dynamic port, and never
 reuses an existing server.
 
-`npm run agent:verify` is the authoritative local completion check. CI reuses its
+`npm run agent:verify` is the full local check before a pull request. CI reuses its
 constituent repository commands rather than implementing separate architecture or
 documentation policies.
 

@@ -1,6 +1,6 @@
 ---
 name: moj-dzemat-verification
-description: Use when choosing focused checks, verifying user flows in a browser, running final verification, or reviewing garbage-collection reports for Moj Džemat.
+description: Use when choosing focused checks, verifying user flows in a browser, running the full verification before a pull request, or reviewing garbage-collection reports for Moj Džemat.
 user-invocable: false
 metadata:
   internal: true
@@ -21,13 +21,14 @@ what state they need and what they should see afterward. Check which outcomes
 the existing tests assert. If a spec is missing or stale, trace the routes and
 tests and report the gap.
 
-Run focused checks while iterating. Replace the Q&A paths with the affected tests.
+Run focused checks while iterating. Replace the example paths with the affected tests.
 
 - For business rules and database effects, run `npm run test:run -- tests/unit/qa tests/integration/qa`.
 - For public and admin workflows, run `npm run test:e2e -- tests/e2e/qa.spec.ts`.
   The main suite blocks service workers. Use `npm run test:pwa` for production
   PWA behavior.
-- For shared UI and stories, run `npm run test:storybook`. For cold starts,
+- For shared UI and stories, run
+  `npm run test:storybook -- stories/ui/button.stories.tsx`. For cold starts,
   isolation and cleanup, run `npm run agent:smoke`.
 - For static checks, Git hooks and unused code, use the
   [testing guide](../../../docs/development/testing.md#static-checks-and-git-hooks).
@@ -61,8 +62,12 @@ evidence still exists after cleanup.
 [Complete the active plan](../../../docs/PLANS.md#completing-a-plan) before its
 pull request merges. CI fails a pull request that leaves a plan in `active/`.
 
-Run [`npm run agent:verify`](../../../docs/development/testing.md#full-verification)
-as the authoritative final check. Report the focused and full results, user flows checked,
+Finish with the focused checks. Run the
+[full verification](../../../docs/development/testing.md#full-verification) once,
+right before opening the pull request, or when the user asks for it. After a failure,
+rerun only the failed groups.
+
+Report the focused results, the full result or that it has not run, user flows checked,
 evidence paths and any unverified paths with the missing prerequisite or failure.
 Distinguish a product failure from a stale spec or a broken test setup. Keep
 unexplained failures visible even if a retry passes.

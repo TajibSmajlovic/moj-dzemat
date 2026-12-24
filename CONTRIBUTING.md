@@ -100,11 +100,11 @@ Important details:
 
 ## Verification
 
-| When                     | Command                | Coverage                                                                                       |
-| ------------------------ | ---------------------- | ---------------------------------------------------------------------------------------------- |
-| Pre-commit               | `npm run check:staged` | Staged formatting and lint, plus repository documentation and architecture.                    |
-| Pre-push                 | `npm run check:push`   | Full static checks, Knip, and unit/integration tests.                                          |
-| Final agent verification | `npm run agent:verify` | Pre-push checks, Storybook, runtime smoke, E2E, and production PWA tests, running in parallel. |
+| When                       | Command                | Coverage                                                                                       |
+| -------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------- |
+| Pre-commit                 | `npm run check:staged` | Staged formatting and lint, plus repository documentation and architecture.                    |
+| Pre-push                   | `npm run check:push`   | Full static checks, Knip, and unit/integration tests.                                          |
+| Before an agent opens a PR | `npm run agent:verify` | Pre-push checks, Storybook, runtime smoke, E2E, and production PWA tests, running in parallel. |
 
 Use focused checks while iterating. Run one verification workflow at a time per
 checkout; use separate worktrees for simultaneous workflows. The
@@ -175,9 +175,9 @@ Before opening a PR:
 - explain skipped checks or known caveats
 - verify production-only safety for auth, email, test routes, rate limiting, and secrets
 
-Use the [verification workflow](#verification) before declaring an agent-driven
-change complete. If a check cannot run, record the exact skipped command and
-reason in the pull request. CI does not replace missing local verification evidence.
+An agent runs the [full verification](docs/development/testing.md#full-verification)
+before opening the pull request. If a check cannot run, record the exact skipped
+command and reason in the pull request. CI does not replace missing local verification evidence.
 
 ## Commit Hygiene
 

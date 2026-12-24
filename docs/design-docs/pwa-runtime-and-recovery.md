@@ -60,7 +60,7 @@ an email-triggering form and must never use production credentials.
 
 Before deploying:
 
-1. Run the authoritative `npm run agent:verify` command.
+1. Confirm that CI, which includes the PWA suite, passed on the `master` commit you deploy.
 2. Run `npm run build`, then confirm `build/client/sw.js` is the normal worker
    and does not contain `skipWaiting`. Verification builds in temporary source
    copies and does not refresh the checkout's `build/` directory.

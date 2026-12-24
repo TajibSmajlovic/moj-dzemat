@@ -28,8 +28,8 @@ npm run check:push
 npm run build
 ```
 
-For an agent-driven change, use `npm run agent:verify` as the authoritative final
-command. It includes the browser suites and a production build.
+An agent runs the [full verification](#full-verification) instead. It includes the
+browser suites and a production build.
 
 CI also runs the unit, integration, and E2E suites with the
 [minimal džemat config](../../tests/fixtures/minimal-dzemat.config.ts), because a
@@ -67,6 +67,22 @@ Useful focused checks:
 ```bash
 npm run agent:verify
 ```
+
+Run it once per pull request, right before opening it, or when the user asks for it.
+It keeps every processor core busy for three to four minutes, which slows down work
+in other worktrees.
+
+- **Markdown only:** skip it when the pull request changes nothing but Markdown files.
+  The pre-push hook checks those.
+- **While working:** run focused checks for what changed, including the affected E2E
+  spec or stories.
+- **After a failure:** fix the cause, then rerun only the failed groups and the
+  focused tests for the fix. Each group has the name of its npm script, such as
+  `npm run test:pwa`.
+- **After the pull request is open:** run focused checks for each follow-up. The
+  pre-push hook and CI cover the rest. Offer a full run when a follow-up adds or
+  reworks a user flow.
+- **When reporting finished work:** say if the full verification has not run.
 
 After preparing temporary source copies, this starts six groups together:
 `check:push`, Storybook interaction/accessibility tests, visual review tool

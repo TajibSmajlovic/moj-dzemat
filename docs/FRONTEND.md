@@ -131,8 +131,8 @@ The visual intent and review checklist live in [DESIGN.md](DESIGN.md).
 
 Use unit tests for pure presentation and state helpers, integration tests for
 loader/action contracts, and Playwright for rendered behavior. Run
-`npm run architecture:check` after dependency changes and
-`npm run agent:verify` before declaring an agent-driven change complete.
+`npm run architecture:check` after dependency changes. The testing guide says when
+to run the [full verification](development/testing.md#full-verification).
 
 `tests/e2e/server-rendering.spec.ts` checks mobile and desktop reading with
 JavaScript disabled and scripts delayed, including preservation of an opened Q&A
