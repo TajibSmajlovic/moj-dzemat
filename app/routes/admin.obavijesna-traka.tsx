@@ -30,7 +30,12 @@ import {
   type PublicationDecision,
 } from "#app/features/web-push/notification.server";
 import { createIdFrom, requireId } from "#app/lib/id";
-import { assertUnreachable, parseIntent, useSubmittingRowId } from "#app/lib/intent";
+import {
+  assertUnreachable,
+  isSubmittingIntent,
+  parseIntent,
+  useSubmittingRowId,
+} from "#app/lib/intent";
 import { createActionToast, toastResult } from "#app/lib/toast";
 import { prisma } from "#app/server/db.server";
 import { env } from "#app/server/env.server";
@@ -351,15 +356,12 @@ export default function AdminAnnouncementBar({ actionData, loaderData }: Route.C
 
   const editId = searchParams.get("edit");
   const creating = searchParams.get("new") === "1";
-  const editingAnnouncement = editId
-    ? (announcements.find((announcement) => announcement.id === editId) ?? null)
-    : null;
+  const editingAnnouncement = announcements.find(({ id }) => id === editId) ?? null;
   const sheetOpen = creating || Boolean(editingAnnouncement);
 
   const submittingForm =
-    navigation.state === "submitting" &&
-    (navigation.formData?.get("intent") === AnnouncementIntents.Create ||
-      navigation.formData?.get("intent") === AnnouncementIntents.Update);
+    isSubmittingIntent(navigation, AnnouncementIntents.Create) ||
+    isSubmittingIntent(navigation, AnnouncementIntents.Update);
 
   const closeSheet = () => void navigate(href("/admin/obavijesna-traka"));
   const openNew = () => void navigate(`${href("/admin/obavijesna-traka")}?new=1`);

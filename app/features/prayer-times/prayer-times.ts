@@ -20,8 +20,7 @@ export type ShownPrayer = { name: string; when: string };
 export const BAJRAM_NOTICE_DAYS = 7;
 
 export function shownPrayers(times: PrayerTimes, todayYmd: string): ShownPrayer[] {
-  const { sabahMinute, teravijaMinute, teravijaFrom, teravijaUntil, bajramMinute, bajramOn } =
-    times;
+  const { sabahMinute, teravijaMinute, bajramMinute, bajramOn } = times;
   // The next džuma decides, because the clocks change between two Fridays.
   const dzumaMinute = isSummerTime(fridayFrom(todayYmd))
     ? times.dzumaSummerMinute
@@ -31,13 +30,7 @@ export function shownPrayers(times: PrayerTimes, todayYmd: string): ShownPrayer[
   if (sabahMinute !== null) prayers.push({ name: "Sabah", when: clockLabel(sabahMinute) });
   if (dzumaMinute !== null) prayers.push({ name: "Džuma", when: clockLabel(dzumaMinute) });
 
-  if (
-    teravijaMinute !== null &&
-    teravijaFrom &&
-    teravijaUntil &&
-    dateToYmd(teravijaFrom) <= todayYmd &&
-    todayYmd <= dateToYmd(teravijaUntil)
-  ) {
+  if (teravijaMinute !== null && isTeravijaSeason(times, todayYmd)) {
     prayers.push({ name: "Teravija", when: clockLabel(teravijaMinute) });
   }
 
@@ -53,4 +46,10 @@ export function shownPrayers(times: PrayerTimes, todayYmd: string): ShownPrayer[
   }
 
   return prayers;
+}
+
+function isTeravijaSeason({ teravijaFrom, teravijaUntil }: PrayerTimes, todayYmd: string): boolean {
+  if (!teravijaFrom || !teravijaUntil) return false;
+
+  return dateToYmd(teravijaFrom) <= todayYmd && todayYmd <= dateToYmd(teravijaUntil);
 }

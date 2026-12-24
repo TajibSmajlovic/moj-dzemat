@@ -107,39 +107,27 @@ export function fundingSchema(currentRaised: number | null) {
       confirmDecrease: checkbox,
     })
     .superRefine(({ raised, asOf, goal, confirmDecrease }, context) => {
-      if (raised !== null && !asOf) {
-        context.addIssue({
-          code: "custom",
-          path: ["asOf"],
-          message: "Unesite dan na koji je iznos potvrđen.",
-        });
-      }
+      const reject = (field: string, message: string) =>
+        context.addIssue({ code: "custom", path: [field], message });
 
-      if (raised !== null && asOf && isFutureDay(asOf)) {
-        context.addIssue({
-          code: "custom",
-          path: ["asOf"],
-          message: "Datum stanja ne može biti u budućnosti.",
-        });
+      if (raised !== null) {
+        if (!asOf) reject("asOf", "Unesite dan na koji je iznos potvrđen.");
+        else if (isFutureDay(asOf)) reject("asOf", "Datum stanja ne može biti u budućnosti.");
       }
 
       if (goal === 0) {
-        context.addIssue({
-          code: "custom",
-          path: ["goal"],
-          message: "Cilj mora biti veći od nule. Ostavite prazno ako nema cilja.",
-        });
+        reject("goal", "Cilj mora biti veći od nule. Ostavite prazno ako nema cilja.");
       }
 
       // A refused total is still the typed text here, so it cannot be compared.
       const raisedRefused = context.issues.some(({ path }) => path?.[0] === "raised");
+      const lowersTotal = !raisedRefused && isDecrease(currentRaised, raised);
 
-      if (!raisedRefused && !confirmDecrease && isDecrease(currentRaised, raised)) {
-        context.addIssue({
-          code: "custom",
-          path: ["confirmDecrease"],
-          message: `Novi iznos je manji od trenutnog (${formatKm(currentRaised ?? 0)}). Potvrdite da je ispravan.`,
-        });
+      if (lowersTotal && !confirmDecrease) {
+        reject(
+          "confirmDecrease",
+          `Novi iznos je manji od trenutnog (${formatKm(currentRaised ?? 0)}). Potvrdite da je ispravan.`,
+        );
       }
     })
     .transform(({ raised, asOf, goal }) => ({
@@ -263,9 +251,10 @@ export function contributionsSchema(saved: ContributionSettings | null) {
     confirmAccountChange: checkbox,
   }).superRefine((values, context) => {
     for (const { method, field, message, ofAccount } of REQUIRED_FIELDS) {
-      const typedHere = !ofAccount || values.accountSource === "dedicated";
+      if (!values[method]) continue;
+      if (ofAccount && values.accountSource !== "dedicated") continue;
 
-      if (typedHere && values[method] && values[field] === null) {
+      if (values[field] === null) {
         context.addIssue({ code: "custom", path: [field], message });
       }
     }

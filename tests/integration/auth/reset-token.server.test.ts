@@ -1,12 +1,25 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PASSWORD_RESET_TOKEN_TTL_SECONDS } from "#app/features/auth/auth-policy";
 import { hashPassword } from "#app/features/auth/auth.server";
 import { signResetToken, verifyResetToken } from "#app/features/auth/reset-token.server";
 import { SECOND_MS } from "#app/lib/time";
 import { prisma } from "#app/server/db.server";
+import type * as EnvModule from "#app/server/env.server";
 
 import { createUser } from "../../factories";
+
+const environment = vi.hoisted(() => ({ overrides: {} }));
+
+vi.mock("#app/server/env.server", async (importOriginal) => {
+  const actual = await importOriginal<typeof EnvModule>();
+
+  return { ...actual, env: () => ({ ...actual.env(), ...environment.overrides }) };
+});
+
+afterEach(() => {
+  environment.overrides = {};
+});
 
 describe("reset-token.server", () => {
   it("verifies a fresh token", async () => {
@@ -96,6 +109,19 @@ describe("reset-token.server", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("accepts a link signed before the secret was rotated until the old secret is removed", async () => {
+    const { user } = await createUser({ password: null });
+
+    environment.overrides = { PASSWORD_RESET_SECRET: ["old-secret-1234567"] };
+    const token = await signResetToken({ userId: user.id, passwordUpdatedAt: null });
+
+    environment.overrides = { PASSWORD_RESET_SECRET: ["new-secret-1234567", "old-secret-1234567"] };
+    expect(await verifyResetToken(token)).toMatchObject({ ok: true, userId: user.id });
+
+    environment.overrides = { PASSWORD_RESET_SECRET: ["new-secret-1234567"] };
+    expect(await verifyResetToken(token)).toEqual({ ok: false, reason: "invalid" });
   });
 
   it("rejects a token for a deleted user", async () => {

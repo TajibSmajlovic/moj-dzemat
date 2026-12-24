@@ -148,6 +148,16 @@ describe("contributionsSchema", () => {
     );
   });
 
+  it("asks only for what the džemat's own account does not supply", () => {
+    const result = contributionsSchema(null).safeParse({
+      accountSource: "community",
+      domesticEnabled: "on",
+      foreignEnabled: "on",
+    });
+
+    expect(errorPaths(result)).toEqual(["foreignRecipientAddress"]);
+  });
+
   it("stores the domestic number and the IBAN each method shows", () => {
     const result = contributionsSchema(null).parse({
       ...form,
