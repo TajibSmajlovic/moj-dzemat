@@ -10,9 +10,9 @@ export const PWA_BACKGROUND_COLOR = "#faf8f5";
 
 // Installed apps pick up new artwork only when these addresses change.
 export const PWA_ICON_PATHS = {
-  standard192: "/pwa-icon-192.png?v=2",
-  standard512: "/pwa-icon-512.png?v=2",
-  maskable512: "/pwa-icon-maskable-512.png?v=2",
+  standard192: "/pwa-icon-192.png?v=3",
+  standard512: "/pwa-icon-512.png?v=3",
+  maskable512: "/pwa-icon-maskable-512.png?v=3",
 } as const;
 
 export const PWA_DATABASE_NAME = "moj-dzemat-pwa";
