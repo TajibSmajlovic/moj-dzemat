@@ -96,7 +96,7 @@ Important details:
 | `npm run storybook`   | Starts the component catalogue on port 6006.                     |
 | `npm run check`       | Checks documentation, architecture, types, lint, and formatting. |
 | `npm run test:run`    | Runs unit and integration tests once.                            |
-| `npm run pwa:icons`   | Regenerates committed PWA icons from `public/logo.png`.          |
+| `npm run pwa:icons`   | Regenerates the committed icons from the logo artwork.           |
 
 ## Verification
 

@@ -1,3 +1,4 @@
+import { BRAND_LOGO_PNG_URL } from "#app/lib/brand-assets";
 import { dzemat, SITE_DESCRIPTION, SITE_NAME } from "#app/lib/branding";
 import { DZEMAT_LOCATION } from "#app/lib/maps";
 import { DEFAULT_SOCIAL_IMAGE, getDefaultSocialImageUrl } from "#app/lib/seo";
@@ -52,7 +53,7 @@ export function HomeStructuredData({ siteUrl }: { siteUrl: string }) {
             description: SITE_DESCRIPTION,
             logo: {
               "@type": "ImageObject",
-              url: `${siteUrl}/logo.png`,
+              url: `${siteUrl}${BRAND_LOGO_PNG_URL}`,
             },
             image: {
               "@type": "ImageObject",

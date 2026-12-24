@@ -26,6 +26,7 @@ import {
 import { getThemePreference } from "#app/features/theme/theme.server";
 import { remindersEnabled } from "#app/features/web-push/reminder-clock.server";
 import { resumeNotifications } from "#app/features/web-push/reminders.server";
+import { BRAND_LOGO_PNG_URL, BRAND_LOGO_URL } from "#app/lib/brand-assets";
 import { formatPageTitle } from "#app/lib/branding";
 import { env } from "#app/server/env.server";
 import { getToast } from "#app/server/toast.server";
@@ -36,10 +37,10 @@ import "./styles/view-transitions.css";
 
 export const links: Route.LinksFunction = () => [
   { rel: "manifest", href: PWA_MANIFEST_PATH },
-  { rel: "icon", href: "/favicon-32x32.png?v=1", type: "image/png", sizes: "32x32" },
-  { rel: "icon", href: "/logo.png?v=1", type: "image/png", sizes: "512x512" },
-  { rel: "icon", href: "/logo.svg?v=7", type: "image/svg+xml" },
-  { rel: "apple-touch-icon", href: "/apple-touch-icon.png?v=1" },
+  { rel: "icon", href: "/favicon-32x32.png?v=2", type: "image/png", sizes: "32x32" },
+  { rel: "icon", href: BRAND_LOGO_PNG_URL, type: "image/png", sizes: "512x512" },
+  { rel: "icon", href: BRAND_LOGO_URL, type: "image/svg+xml" },
+  { rel: "apple-touch-icon", href: "/apple-touch-icon.png?v=2" },
   {
     rel: "preload",
     href: interLatinWghtNormal,
