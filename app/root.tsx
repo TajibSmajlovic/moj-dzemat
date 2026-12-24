@@ -18,6 +18,11 @@ import { RootErrorBoundary } from "#app/components/layout/root-error-boundary";
 import { Toaster, useToast } from "#app/components/ui/sonner";
 import { cleanUpSignups } from "#app/features/posts/signups/signup-cleanup.server";
 import { PWA_MANIFEST_PATH, PWA_THEME_COLOR } from "#app/features/pwa/pwa-config";
+import {
+  LaunchScreen,
+  LaunchScreenInitScript,
+  PWA_LAUNCH_IMAGES,
+} from "#app/features/pwa/pwa-launch-screen";
 import { ServiceWorkerRegistration } from "#app/features/pwa/register-service-worker";
 import {
   DEFAULT_THEME_PREFERENCE,
@@ -27,20 +32,27 @@ import {
 import { getThemePreference } from "#app/features/theme/theme.server";
 import { remindersEnabled } from "#app/features/web-push/reminder-clock.server";
 import { resumeNotifications } from "#app/features/web-push/reminders.server";
+import { BRAND_LOGO_PNG_URL, BRAND_LOGO_URL } from "#app/lib/brand-assets";
 import { formatPageTitle } from "#app/lib/branding";
 import { env } from "#app/server/env.server";
 import { getToast } from "#app/server/toast.server";
 
 import type { Route } from "./+types/root";
+import "./styles/launch-screen.css";
 import "./styles/tailwind.css";
 import "./styles/view-transitions.css";
 
 export const links: Route.LinksFunction = () => [
   { rel: "manifest", href: PWA_MANIFEST_PATH },
-  { rel: "icon", href: "/favicon-32x32.png?v=1", type: "image/png", sizes: "32x32" },
-  { rel: "icon", href: "/logo.png?v=1", type: "image/png", sizes: "512x512" },
-  { rel: "icon", href: "/logo.svg?v=7", type: "image/svg+xml" },
-  { rel: "apple-touch-icon", href: "/apple-touch-icon.png?v=1" },
+  { rel: "icon", href: "/favicon-32x32.png?v=2", type: "image/png", sizes: "32x32" },
+  { rel: "icon", href: BRAND_LOGO_PNG_URL, type: "image/png", sizes: "512x512" },
+  { rel: "icon", href: BRAND_LOGO_URL, type: "image/svg+xml" },
+  { rel: "apple-touch-icon", href: "/apple-touch-icon.png?v=2" },
+  ...PWA_LAUNCH_IMAGES.map(({ href, media }) => ({
+    rel: "apple-touch-startup-image",
+    href,
+    media,
+  })),
   {
     rel: "preload",
     href: interLatinWghtNormal,
@@ -117,14 +129,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
     >
       <head>
         <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="color-scheme" content="light dark" />
         <meta name="theme-color" content={PWA_THEME_COLOR} />
+        {/* An iPhone shows the launch image only with this older tag. */}
+        <meta name="apple-mobile-web-app-capable" content="yes" />
         <ThemeInitScript />
+        <LaunchScreenInitScript />
         <Meta />
         <Links />
       </head>
       <body className="bg-background text-foreground">
+        <LaunchScreen />
         {children}
         <ServiceWorkerRegistration />
         <Toaster />

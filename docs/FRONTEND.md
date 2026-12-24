@@ -110,11 +110,14 @@ media lightbox, can still define their own initial state.
 - Keep the active announcement above the public header while scrolling. On
   narrow screens keep four links in the bottom bar, five while a project is
   published, and the admin link beside the theme control. Hide the bar when a dialog is open.
+  On an iPhone the bar touches the bottom edge, because Safari floats its address there.
 - Capture editor defaults after Radix form controls attach. Check both client
   navigation and direct entry when testing unsaved changes.
 - Start with the narrow viewport, then add `sm` and `lg` adaptations when the
   content benefits.
 - Avoid fixed widths for primary content and avoid page-level horizontal scroll.
+- The page reaches every edge of a phone screen. Keep anything fixed to an edge
+  clear of the notch and the system buttons with `env(safe-area-inset-*)`.
 - Use semantic HTML and existing accessible primitives for dialogs, sheets,
   accordions, tables, and alerts.
 - Keep visible focus, readable line lengths, text zoom, touch targets, and light

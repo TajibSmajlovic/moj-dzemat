@@ -32,4 +32,24 @@ describe("PWA install icons", () => {
     });
     expect(statistics.isOpaque).toBe(true);
   });
+
+  it("provides an opaque Apple icon, because iOS paints transparency black", async () => {
+    const image = sharp(path.join(PUBLIC_DIRECTORY, "apple-touch-icon.png"));
+    const [metadata, statistics] = await Promise.all([image.metadata(), image.stats()]);
+
+    expect(metadata).toMatchObject({ format: "png", width: 180, height: 180 });
+    expect(statistics.isOpaque).toBe(true);
+  });
+
+  it("provides a notification badge with a clear background, because Android draws only its shape", async () => {
+    const { data, info } = await sharp(path.join(PUBLIC_DIRECTORY, "notification-badge.png"))
+      .extractChannel("alpha")
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const visibleShare = data.filter((alpha) => alpha > 0).length / data.length;
+
+    expect(info).toMatchObject({ width: 96, height: 96 });
+    expect(visibleShare).toBeGreaterThan(0.2);
+    expect(visibleShare).toBeLessThan(0.7);
+  });
 });

@@ -12,8 +12,8 @@ export const dzematConfig = {
   // Short line under the name in the header and on the offline page.
   tagline: "Rijaset Islamske zajednice u BiH",
 
-  // Screen-reader description of `public/logo.svg`.
-  logoAlt: "Logo Islamske zajednice",
+  // Screen-reader description of `public/organization-emblem.svg`.
+  organizationEmblemAlt: "Logo Islamske zajednice",
 
   // Organizations the džemat operates within, from the broadest to the
   // closest. `nameGenitive` completes the footer sentence "Džemat Donje

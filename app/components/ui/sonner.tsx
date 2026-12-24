@@ -39,6 +39,17 @@ const TOAST_ICON_CLASSES: Record<ToastTone, string> = {
   destructive: "text-destructive",
 };
 
+// Sonner's own distances, measured from the notch and the system buttons.
+const TOAST_OFFSET = {
+  right: "calc(24px + env(safe-area-inset-right))",
+  bottom: "calc(24px + env(safe-area-inset-bottom))",
+};
+const MOBILE_TOAST_OFFSET = {
+  right: "calc(16px + env(safe-area-inset-right))",
+  bottom: "calc(16px + env(safe-area-inset-bottom))",
+  left: "calc(16px + env(safe-area-inset-left))",
+};
+
 /**
  * Thin wrapper around sonner's Toaster. The app owns theme state instead of
  * using next-themes, so rich colors stay disabled and toast surfaces use the
@@ -64,6 +75,8 @@ function Toaster({ ...props }: ToasterProps) {
           "--border-radius": "var(--radius)",
         } as React.CSSProperties
       }
+      offset={TOAST_OFFSET}
+      mobileOffset={MOBILE_TOAST_OFFSET}
       {...props}
     />
   );
