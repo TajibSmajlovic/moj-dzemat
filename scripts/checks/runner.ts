@@ -54,8 +54,40 @@ export async function runTasks(
     }, 5000);
   }
 
+  function runTask(task: Task, log: string | undefined): Promise<void> {
+    const writeLine = (line: string) => {
+      if (log) fs.appendFileSync(log, `${stripVTControlCharacters(line)}\n`);
+      else console.log(`[${task.name}] ${line}`);
+    };
+
+    return new Promise((resolve, reject) => {
+      const child = spawn(task.command, task.args, {
+        cwd: task.cwd,
+        env: task.env,
+        stdio: ["ignore", "pipe", "pipe"],
+        detached: process.platform !== "win32",
+        shell: process.platform === "win32" && task.command !== process.execPath,
+      });
+
+      active.set(child, task);
+
+      for (const stream of [child.stdout, child.stderr]) {
+        if (stream) createInterface({ input: stream }).on("line", writeLine);
+      }
+
+      child.once("error", reject);
+      child.once("close", (code, signal) => {
+        // A shell can exit before its children. Cancellation must also stop those children.
+        if (cancelledBy && !task.graceful) stop(child, "SIGKILL");
+        active.delete(child);
+        if (code === 0) resolve();
+        else reject(new Error(`${task.name} failed (${signal ?? code ?? "spawn error"}).`));
+      });
+    });
+  }
+
   async function worker(): Promise<void> {
-    while (!cancelledBy && failures.length === 0 && next < tasks.length) {
+    while (!cancelledBy && failures.length === 0) {
       const task = tasks[next++];
 
       if (!task) return;
@@ -66,35 +98,7 @@ export async function runTasks(
       console.log(`[verify] ${task.name} started`);
 
       try {
-        await new Promise<void>((resolve, reject) => {
-          const child = spawn(task.command, task.args, {
-            cwd: task.cwd,
-            env: task.env,
-            stdio: ["ignore", "pipe", "pipe"],
-            detached: process.platform !== "win32",
-            shell: process.platform === "win32" && task.command !== process.execPath,
-          });
-
-          active.set(child, task);
-
-          for (const stream of [child.stdout, child.stderr]) {
-            if (stream) {
-              createInterface({ input: stream }).on("line", (line: string) => {
-                if (log) fs.appendFileSync(log, `${stripVTControlCharacters(line)}\n`);
-                else console.log(`[${task.name}] ${line}`);
-              });
-            }
-          }
-
-          child.once("error", reject);
-          child.once("close", (code, signal) => {
-            // A shell can exit before its children. Cancellation must also stop those children.
-            if (cancelledBy && !task.graceful) stop(child, "SIGKILL");
-            active.delete(child);
-            if (code === 0) resolve();
-            else reject(new Error(`${task.name} failed (${signal ?? code ?? "spawn error"}).`));
-          });
-        });
+        await runTask(task, log);
         console.log(
           `[verify] ${task.name} passed in ${((performance.now() - started) / 1000).toFixed(1)}s`,
         );

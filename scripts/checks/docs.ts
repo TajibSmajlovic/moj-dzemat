@@ -43,33 +43,23 @@ type Link = { target: string; index: number };
 type NpmCommand = { name: string; index: number };
 
 export function findAgentDocumentPaths(rootDir: string): string[] {
-  const documents = new Set(requiredDocuments);
+  const nested = ["docs", ".github", "stories"].flatMap((name) =>
+    markdownFiles(path.join(rootDir, name), { recursive: true }),
+  );
+  const found = [...markdownFiles(rootDir), ...nested].map((file) =>
+    toPosix(path.relative(rootDir, file)),
+  );
 
-  function walk(directory: string): void {
-    if (!fs.existsSync(directory)) return;
+  return [...new Set([...requiredDocuments, ...found])];
+}
 
-    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-      const absolute = path.join(directory, entry.name);
+function markdownFiles(directory: string, { recursive = false } = {}): string[] {
+  if (!fs.existsSync(directory)) return [];
 
-      if (entry.isDirectory()) {
-        walk(absolute);
-      } else if (entry.isFile() && path.extname(entry.name).toLocaleLowerCase() === ".md") {
-        documents.add(toPosix(path.relative(rootDir, absolute)));
-      }
-    }
-  }
-
-  for (const entry of fs.readdirSync(rootDir, { withFileTypes: true })) {
-    if (entry.isFile() && path.extname(entry.name).toLocaleLowerCase() === ".md") {
-      documents.add(entry.name);
-    }
-  }
-
-  walk(path.join(rootDir, "docs"));
-  walk(path.join(rootDir, ".github"));
-  walk(path.join(rootDir, "stories"));
-
-  return [...documents];
+  return fs
+    .readdirSync(directory, { withFileTypes: true, recursive })
+    .filter((entry) => entry.isFile() && path.extname(entry.name).toLocaleLowerCase() === ".md")
+    .map((entry) => path.join(entry.parentPath, entry.name));
 }
 
 export function checkAgentDocs(
