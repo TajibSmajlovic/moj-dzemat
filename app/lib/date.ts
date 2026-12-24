@@ -284,7 +284,9 @@ export function dateToYmd(value: Date | string | number): string {
 
   if (Number.isNaN(dt.getTime())) return "";
 
-  return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
+  const year = String(dt.getUTCFullYear()).padStart(4, "0");
+
+  return `${year}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
 }
 
 // Whether a stored calendar day is after today in the site timezone.
