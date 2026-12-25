@@ -74,7 +74,7 @@ one better-sqlite3 copy and no prebuild-install, verified with a clean `npm ci`,
 
 ## TD-007: Upstream tooling security findings
 
-**Status:** Accepted pending stable upstream fixes, reviewed on 2026-12-23.
+**Status:** Accepted pending stable upstream fixes, reviewed on 2026-12-25.
 
 **Evidence and impact:** Besides the Prisma entries in TD-009, `npm audit --json`
 reports four moderate entries from development-tool advisories, including
@@ -82,10 +82,9 @@ affected parent packages:
 
 - `postcss-selector-parser` ([GHSA-rj75-hqrm-r3gf](https://github.com/advisories/GHSA-rj75-hqrm-r3gf)
   and [GHSA-67xj-gfww-g738](https://github.com/advisories/GHSA-67xj-gfww-g738)) through Typography.
-- minimatch ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249),
-  [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4), and
-  [GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w)) through
-  Router fs-routes and ESLint.
+- minimatch ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249)
+  and [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4)) through
+  Router fs-routes.
 
 None of them reaches `npm audit --omit=dev --json`; Typography is a build-only
 development dependency. The reviewed callers process repository-controlled files
