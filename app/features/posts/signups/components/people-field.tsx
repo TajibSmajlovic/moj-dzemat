@@ -44,7 +44,7 @@ export function PeopleField({ form, field: formField, most }: PeopleFieldProps) 
       centered
     >
       {(description) => (
-        <div className="border-input dark:bg-input/30 has-[input:focus-visible]:border-ring has-[input:focus-visible]:ring-ring/50 has-aria-invalid:border-destructive flex overflow-hidden rounded-md border shadow-xs has-[input:focus-visible]:ring-[3px]">
+        <div className="border-input dark:bg-input/30 has-[input:focus-visible]:not-has-aria-invalid:border-ring ring-ring has-aria-invalid:border-destructive has-aria-invalid:ring-destructive flex overflow-hidden rounded-md border shadow-xs has-[input:focus-visible]:ring-1">
           <StepButton label="Jedna osoba manje" disabled={count <= 1} onClick={() => change(-1)}>
             <Minus className="size-5" aria-hidden="true" />
           </StepButton>

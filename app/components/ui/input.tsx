@@ -12,8 +12,8 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
         // Only iPhones and iPads support this property. Their own look makes a date or time
         // field wider than its form.
         "supports-[-webkit-touch-callout:none]:appearance-none",
-        "focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]",
-        "aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40",
+        "focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-1 focus-visible:ring-offset-0",
+        "aria-invalid:border-destructive aria-invalid:ring-destructive",
         className,
       )}
       {...props}

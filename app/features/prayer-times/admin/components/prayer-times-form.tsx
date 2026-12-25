@@ -95,7 +95,7 @@ function Prayer({ title, hint, children }: { title: string; hint: string; childr
         {title}
       </legend>
       <p className="text-muted-foreground mb-4 text-sm">{hint}</p>
-      <div className="grid gap-4 sm:grid-cols-3">{children}</div>
+      <div className="grid gap-5 sm:grid-cols-3">{children}</div>
     </fieldset>
   );
 }

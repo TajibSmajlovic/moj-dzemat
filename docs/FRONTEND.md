@@ -43,9 +43,20 @@ domain-specific.
   server.
 - Use the existing field, password, select, form-action, honeypot, intent, and
   toast patterns before creating another form abstraction.
+- Show a field's error through `FieldFrame`, and leave 20px (`space-y-5` or `gap-5`)
+  between fields. The error uses that space, so nothing moves and no click misses its
+  button. A field with no label of its own uses `FieldError`. A hint made from the value
+  also has a text for an empty one. Set `shouldRevalidate: "onInput"`, so the error goes
+  away once the value is right.
+- Conform focuses only native inputs after a refused save. A form with a rich editor or
+  event dates calls `focusFirstError()` from `app/components/forms/focus-first-error.ts`,
+  and the element that takes the focus has the field's `id`.
+- On focus, a field thickens its own border to 2px. The ring with a gap is for buttons
+  and links, because below a field it would cover the error.
 - Give every text field or select with a `value` prop the ref from `useEarlyEdit()`
   in `app/components/forms/use-early-edit.ts`, or React discards what a person
-  entered before hydration; `defaultValue` keeps it.
+  entered before hydration; `defaultValue` keeps it. A select with a `value` prop takes
+  the choice in `onInput`. Before `onChange`, Conform may redraw the old value over it.
 - Use the shared `Checkbox` for every checkbox, and `CheckboxField` for an
   option that needs an explanation or its own errors. Native checkbox inputs
   do not follow the theme. The public sign-up form is the exception: its

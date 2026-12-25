@@ -363,7 +363,7 @@ function ForeignFields({
         <TextField field={fields.foreignRecipientAddress} label="Adresa primaoca" />
         {dedicated ? (
           <>
-            <div className="space-y-2">
+            <div className="space-y-4">
               <TextField field={fields.foreignIban} label="IBAN" maxLength={BANK_ACCOUNT_MAX} />
               {suggestedIban ? (
                 <Button

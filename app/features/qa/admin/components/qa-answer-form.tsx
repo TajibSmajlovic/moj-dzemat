@@ -7,14 +7,12 @@ import { Save } from "lucide-react";
 
 import { EditorForm } from "#app/components/forms/editor-form";
 import { FormActions } from "#app/components/forms/form-actions";
+import { TextareaField } from "#app/components/forms/textarea-field";
 import { useEarlyEdit } from "#app/components/forms/use-early-edit";
 import { Button } from "#app/components/ui/button";
-import { Label } from "#app/components/ui/label";
-import { Textarea } from "#app/components/ui/textarea";
 import { QaQuestionStatusBadge } from "#app/features/qa/admin/components/qa-question-status-badge";
 import { QA_ANSWER_MAX_LENGTH, QaAnswerSchema } from "#app/features/qa/qa-schema";
 import type { AdminQuestionRow } from "#app/features/qa/qa.server";
-import { cn } from "#app/lib/cn";
 import { formatDateShort } from "#app/lib/date";
 
 type QaAnswerFormProps = {
@@ -37,10 +35,6 @@ export function QaAnswerForm({ question, lastResult, submitting, cancelTo }: QaA
       return parseWithZod(formData, { schema: QaAnswerSchema });
     },
   });
-
-  const answerErrors = fields.answer.errors;
-  const answerErrorId = answerErrors?.length ? `${fields.answer.id}-error` : undefined;
-  const answerHintId = `${fields.answer.id}-hint`;
 
   const { defaultValue: _defaultValue, ...answerTextareaProps } = useMemo(
     () => getTextareaProps(fields.answer),
@@ -66,38 +60,27 @@ export function QaAnswerForm({ question, lastResult, submitting, cancelTo }: QaA
           </div>
         </section>
 
-        <div className="space-y-1.5">
-          <Label htmlFor={fields.answer.id}>Odgovor</Label>
-          <Textarea
-            {...answerTextareaProps}
-            ref={answerRef}
-            value={answer}
-            maxLength={QA_ANSWER_MAX_LENGTH}
-            placeholder="Upišite odgovor koji će biti prikazan javno."
-            aria-describedby={[answerHintId, answerErrorId].filter(Boolean).join(" ")}
-            onChange={(event) => setAnswer(event.currentTarget.value)}
-            className={cn(
-              "min-h-64 resize-y text-sm leading-6",
-              answerErrorId && "border-destructive",
-            )}
-          />
-
-          <div
-            id={answerHintId}
-            className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs leading-5"
-          >
-            <span>Odgovor se prikazuje kao običan tekst, s očuvanim prelomima redova.</span>
-            <span className="font-medium tabular-nums">
-              {answer.length}/{QA_ANSWER_MAX_LENGTH}
+        <TextareaField
+          label="Odgovor"
+          hint={
+            <span className="flex flex-wrap items-center justify-between gap-2 leading-5">
+              <span>Odgovor se prikazuje kao običan tekst, s očuvanim prelomima redova.</span>
+              <span className="font-medium tabular-nums">
+                {answer.length}/{QA_ANSWER_MAX_LENGTH}
+              </span>
             </span>
-          </div>
-
-          {answerErrorId ? (
-            <p id={answerErrorId} className="text-destructive text-xs">
-              {answerErrors?.[0]}
-            </p>
-          ) : null}
-        </div>
+          }
+          errors={fields.answer.errors}
+          textareaProps={{
+            ...answerTextareaProps,
+            ref: answerRef,
+            value: answer,
+            maxLength: QA_ANSWER_MAX_LENGTH,
+            placeholder: "Upišite odgovor koji će biti prikazan javno.",
+            onChange: (event) => setAnswer(event.currentTarget.value),
+            className: "min-h-64 resize-y text-sm leading-6",
+          }}
+        />
       </div>
 
       <FormActions>

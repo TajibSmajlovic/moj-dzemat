@@ -43,7 +43,7 @@ export function EndDateField({ id, name, label, choice, onChange, errors }: EndD
   const optionRef = useEarlyEdit<HTMLSelectElement>(choice.option, changeOption);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-5">
       <SelectField
         label={label}
         selectProps={{
@@ -52,7 +52,7 @@ export function EndDateField({ id, name, label, choice, onChange, errors }: EndD
           // The longest option must fit the narrow settings panel.
           className: "pr-8",
           value: choice.option,
-          onChange: (event) => changeOption(event.currentTarget.value),
+          onInput: (event) => changeOption(event.currentTarget.value),
         }}
       >
         {END_DATE_OPTIONS.map((option) => (
@@ -82,7 +82,7 @@ export function EndDateField({ id, name, label, choice, onChange, errors }: EndD
 
       <p role="status" className="text-muted-foreground text-xs text-pretty">
         {choice.option === "none" ? "Ostaje dok je sami ne uklonite." : null}
-        {choice.option === "date" ? lastDay : null}
+        {choice.option === "date" ? lastDay || "Ostaje do kraja tog dana." : null}
         {choice.option === "7" || choice.option === "30" ? `Posljednji dan: ${lastDay}` : null}
       </p>
     </div>

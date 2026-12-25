@@ -14,8 +14,9 @@ import { Eye, ScanText, Trash2 } from "lucide-react";
 
 import { EditorForm } from "#app/components/forms/editor-form";
 import { FieldFrame } from "#app/components/forms/field-frame";
+import { focusFirstError } from "#app/components/forms/focus-first-error";
 import { FormActions } from "#app/components/forms/form-actions";
-import { focusRichTextError, RichTextField } from "#app/components/forms/rich-text-field";
+import { RichTextField } from "#app/components/forms/rich-text-field";
 import { SelectField } from "#app/components/forms/select-field";
 import { useEarlyEdit } from "#app/components/forms/use-early-edit";
 import { useOwnField } from "#app/components/forms/use-own-field";
@@ -372,7 +373,7 @@ function usePostForm({
     onValidate({ form, formData }) {
       const submission = parseWithZod(formData, { schema: PostFormSchema });
 
-      focusRichTextError(form, "body", submission);
+      focusFirstError(form, submission);
 
       return submission;
     },
@@ -707,7 +708,7 @@ function ProjectField({
           ...selectProps,
           ref: projectRef,
           value,
-          onChange: (event) => changeProject(event.currentTarget.value),
+          onInput: (event) => changeProject(event.currentTarget.value),
         }}
       >
         <option value="">Nije dio projekta</option>

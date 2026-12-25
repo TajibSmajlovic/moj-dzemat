@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { AnnouncementForm } from "#app/features/announcements/admin/components/announcement-form";
 import { AnnouncementList } from "#app/features/announcements/admin/components/announcement-list";
@@ -205,5 +205,19 @@ export const DifferentAccount: StoryObj = {
     await userEvent.clear(account);
     await userEvent.type(account, "1290079401028591");
     await expect(canvas.getByLabelText(question)).toBeVisible();
+
+    const problem = "Mijenjate račun za uplate. Provjerite broj i potvrdite izmjenu.";
+
+    const next = canvas.getByLabelText("Primalac");
+    const space = () => next.getBoundingClientRect().top - account.getBoundingClientRect().top;
+    const before = space();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Sačuvaj" }));
+    await expect(await canvas.findByText(problem)).toBeVisible();
+    await expect(space()).toBe(before);
+    await expect(canvas.getByLabelText(question)).toHaveFocus();
+    await userEvent.keyboard(" ");
+    await expect(canvas.getByLabelText(question)).toBeChecked();
+    await waitFor(() => expect(canvas.queryByText(problem)).not.toBeInTheDocument());
   },
 };

@@ -12,8 +12,9 @@ import { parseWithZod } from "@conform-to/zod/v4";
 
 import { EditorForm } from "#app/components/forms/editor-form";
 import { Field } from "#app/components/forms/field";
+import { focusFirstError } from "#app/components/forms/focus-first-error";
 import { FormActions } from "#app/components/forms/form-actions";
-import { focusRichTextError, RichTextField } from "#app/components/forms/rich-text-field";
+import { RichTextField } from "#app/components/forms/rich-text-field";
 import { TextareaField } from "#app/components/forms/textarea-field";
 import { usePublishAttempt } from "#app/components/forms/use-publish-attempt";
 import { Button } from "#app/components/ui/button";
@@ -65,7 +66,7 @@ export function ProjectForm({ project, lastResult, submitting, cancelTo }: Props
           projectBasicsSchema({ complete: attemptsPublish(intent, formData) || !isDraft }),
       });
 
-      focusRichTextError(element, "body", submission);
+      focusFirstError(element, submission);
 
       return submission;
     },
