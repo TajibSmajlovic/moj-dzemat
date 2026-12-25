@@ -113,9 +113,9 @@ exclusions still apply. Version updates open once a release is seven days old;
 security fixes do not wait. Feature PRs, GitHub Actions updates, human edits,
 conflicts and unresolved reviews need manual review.
 
-The [decision rules](../scripts/dependabot/decision.jq) need the four required CI
-jobs to succeed on the current commit. Optional checks, including the CI job that
-tests a fork config, must succeed or report neutral.
+The [decision rules](../scripts/dependabot/decision.jq) need the required check
+`CI passed`, which succeeds only when every CI job did, on the current commit.
+Optional checks must succeed or report neutral.
 The only allowed skip is the optional **Update the PR comment** job in the
 visual review workflow, which excludes Dependabot. Failed, pending and
 rule-blocked PRs stay open while the workflow looks for another eligible PR.
@@ -136,9 +136,9 @@ Automatic merging is on, and a merge can lead to a production deployment after
   workflow permissions stay read-only, with **Allow GitHub Actions to create and
   approve pull requests** enabled.
 - **[Master ruleset](https://github.com/TajibSmajlovic/moj-dzemat/settings/rules/15467089):**
-  one approval, latest-push approval, strict required checks and an empty bypass
-  list. Merge commits stay enabled. The workflow calls the merge API directly, so
-  it needs no per-PR auto-merge setting.
+  one approval, latest-push approval, `CI passed` as the strict required check and
+  an empty bypass list. Merge commits stay enabled. The workflow calls the merge API
+  directly, so it needs no per-PR auto-merge setting.
 - **[GitHub App](https://github.com/settings/apps):** private and installed only on
   this repository, with read and write access to **Contents** and **Pull requests**.
 - **[`dependabot` environment](https://github.com/TajibSmajlovic/moj-dzemat/settings/environments):**

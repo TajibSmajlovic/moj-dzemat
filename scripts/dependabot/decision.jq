@@ -35,9 +35,7 @@ def green:
     (.status == "COMPLETED" and
       (.conclusion == "SUCCESS" or
        (.isRequired == false and (.conclusion == "NEUTRAL" or skipped_visual_comment))))) and
-  (["Lint · Typecheck · Format · Build", "Unit · Integration",
-    "Storybook · Playwright e2e", "Playwright PWA production"] -
-   [.nodes[] | select(.isRequired and .checkSuite.app.slug == "github-actions") | .name] == []);
+  any(.nodes[]; .name == "CI passed" and .isRequired and .checkSuite.app.slug == "github-actions");
 
 .data.repository.pullRequest |
 if . == null or (npm_update | not) then "manual"

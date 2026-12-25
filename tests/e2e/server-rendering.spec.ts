@@ -36,7 +36,7 @@ for (const viewport of [
   { width: 390, height: 844 },
   { width: 1440, height: 1000 },
 ]) {
-  test.describe(`server rendering at ${viewport.width}px`, () => {
+  test.describe(`server rendering at ${viewport.width}px`, { tag: "@dzemat-config" }, () => {
     test.use({ viewport });
 
     test("public reading and authentication forms work without JavaScript", async ({

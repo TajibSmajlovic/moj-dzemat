@@ -63,7 +63,7 @@ function findJsonLdObject(objects: JsonLdObject[], type: string): JsonLdObject |
   return objects.find((object) => object["@type"] === type);
 }
 
-test.describe("seo", () => {
+test.describe("seo", { tag: "@dzemat-config" }, () => {
   test("homepage exposes canonical metadata, social image and structured data", async ({
     page,
   }) => {
