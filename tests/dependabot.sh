@@ -9,9 +9,6 @@ pr=$(jq -n '
     {commit: {oid: $oid, author: {user: {login: $author}},
       signature: {isValid: true, wasSignedByGitHub: true},
       parents: {totalCount: ($parents | length), nodes: ($parents | map({oid: .}))}}};
-  def check:
-    {name: ., status: "COMPLETED", conclusion: "SUCCESS", isRequired: true,
-     checkSuite: {app: {slug: "github-actions"}}};
   {state: "OPEN", isDraft: false, author: {__typename: "Bot", login: "dependabot"},
    baseRefName: "master", baseRefOid: "base", headRefName: "dependabot/npm_and_yarn/motion-15",
    headRefOid: "tested", headRepository: {nameWithOwner: "TajibSmajlovic/moj-dzemat"},
@@ -22,9 +19,10 @@ pr=$(jq -n '
    commits: {totalCount: 1, nodes: [commit("tested"; "dependabot[bot]"; ["base"])]},
    headRef: {target: {oid: "tested", statusCheckRollup: {contexts: {
      pageInfo: {hasNextPage: false},
-     nodes: (["Lint · Typecheck · Format · Build", "Unit · Integration",
-              "Playwright PWA production", "Storybook · Playwright e2e"] | map(check)) +
-            [{name: "CodeQL", status: "COMPLETED", conclusion: "NEUTRAL", isRequired: false}]
+     nodes: [
+       {name: "CI passed", status: "COMPLETED", conclusion: "SUCCESS", isRequired: true,
+        checkSuite: {app: {slug: "github-actions"}}},
+       {name: "CodeQL", status: "COMPLETED", conclusion: "NEUTRAL", isRequired: false}]
    }}}}}
 ')
 updated=$(jq '
@@ -114,9 +112,10 @@ for change in '.author.__typename = "User"' '.headRepository.nameWithOwner = "so
   '.headRef.target.statusCheckRollup.contexts.nodes[0].conclusion = "FAILURE"' \
   '.headRef.target.statusCheckRollup.contexts.nodes[0].conclusion = "NEUTRAL"' \
   '.headRef.target.statusCheckRollup.contexts.nodes[0].status = "IN_PROGRESS"' \
-  'del(.headRef.target.statusCheckRollup.contexts.nodes[1])' \
-  '.headRef.target.statusCheckRollup.contexts.nodes[4].conclusion = "CANCELLED"' \
-  '.headRef.target.statusCheckRollup.contexts.nodes[4].conclusion = "FAILURE"' \
+  '.headRef.target.statusCheckRollup.contexts.nodes[0].isRequired = false' \
+  'del(.headRef.target.statusCheckRollup.contexts.nodes[0])' \
+  '.headRef.target.statusCheckRollup.contexts.nodes[1].conclusion = "CANCELLED"' \
+  '.headRef.target.statusCheckRollup.contexts.nodes[1].conclusion = "FAILURE"' \
   '.headRef.target.statusCheckRollup.contexts.nodes[0].checkSuite.app.slug = "other"'; do
   expect "$(run_queue "$(jq "$change" <<< "$updated")" "$pr")" \
     "reviewer POST 2/reviews -f event=APPROVE -f commit_id=tested

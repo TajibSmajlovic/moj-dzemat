@@ -99,7 +99,7 @@ jobs:
           path: test-results/agent
           retention-days: 7
 
-  e2e-part:
+  e2e:
     name: Playwright e2e ${{ matrix.part }}/${{ strategy.job-total }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -136,25 +136,6 @@ jobs:
             playwright-report
             test-results
           retention-days: 7
-
-  # The ruleset for `master` and scripts/dependabot/decision.jq require this name.
-  # GitHub counts a skipped required job as passed, so this one always runs and
-  # passes only when every job it needs succeeded.
-  e2e:
-    name: Storybook · Playwright e2e
-    needs: [storybook, e2e-part]
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Check that every part succeeded
-        env:
-          STORYBOOK: ${{ needs.storybook.result }}
-          E2E: ${{ needs.e2e-part.result }}
-        run: |
-          echo "Storybook and runtime smoke: $STORYBOOK"
-          echo "Playwright e2e parts: $E2E"
-          [[ "$STORYBOOK" == success && "$E2E" == success ]]
 
   pwa:
     name: Playwright PWA production
@@ -224,3 +205,20 @@ jobs:
             playwright-report
             test-results
           retention-days: 7
+
+  # The only check that the ruleset for `master` and scripts/dependabot/decision.jq
+  # require, so every other job belongs in `needs`. GitHub counts a skipped required
+  # job as passed, so this one always runs.
+  passed:
+    name: CI passed
+    needs: [check, test, storybook, e2e, pwa, fork]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that every job succeeded
+        env:
+          JOBS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$JOBS"
+          jq -e 'all(.[]; .result == "success")' <<< "$JOBS"

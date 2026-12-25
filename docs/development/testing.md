@@ -33,6 +33,10 @@ npm run build
 An agent runs the [full verification](#full-verification) instead. It includes the
 browser suites and a production build.
 
+The last CI job, `CI passed`, succeeds only when every other CI job did. It is the
+only check that a merge into `master` requires, so add each new job in
+[ci.yml](../../.github/workflows/ci.yml) to its `needs`.
+
 CI splits the E2E suite into three parts that run at the same time, each with its own
 server and database, so a test must not count on data from another spec file. To repeat
 one part locally, run `npm run test:e2e -- --shard=2/3`.
