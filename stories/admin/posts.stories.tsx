@@ -290,6 +290,32 @@ export const TurnedIntoEvent: StoryObj = {
     await waitFor(() => expect(second.queryByLabelText("Od")).not.toBeInTheDocument());
   },
 };
+export const DateLeftBehind: StoryObj = {
+  render: () => <CreateDemo type="dogadjaj" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const day = canvas.getByLabelText("Datum");
+
+    await userEvent.type(canvas.getByLabelText("Naslov"), "Druženje");
+    await userEvent.type(canvas.getByRole("textbox", { name: "Tekst" }), "Dobro došli.");
+    await fireEvent.change(day, { target: { value: "2098-12-31" } });
+    await fireEvent.change(canvas.getByLabelText("Od"), { target: { value: "09:00" } });
+    await userEvent.selectOptions(canvas.getByLabelText("Vrsta"), "Obavijest");
+
+    const remove = canvas.getByRole("button", { name: "Ukloni termin" });
+    const space = () => remove.getBoundingClientRect().top - day.getBoundingClientRect().top;
+    const before = space();
+
+    const problem = "Uklonite termin ili odaberite vrstu „Događaj“.";
+
+    await userEvent.click(canvas.getByRole("button", { name: "Sačuvaj" }));
+    await expect(await canvas.findByText(problem)).toHaveFocus();
+    await expect(space()).toBe(before);
+
+    await userEvent.click(remove);
+    await expect(canvas.queryByText(problem)).not.toBeInTheDocument();
+  },
+};
 export const MovedEvent: StoryObj = {
   render: () => (
     <PostForm

@@ -48,6 +48,9 @@ domain-specific.
   button. A field with no label of its own uses `FieldError`. A hint made from the value
   also has a text for an empty one. Set `shouldRevalidate: "onInput"`, so the error goes
   away once the value is right.
+- Conform focuses only native inputs after a refused save. A form with a rich editor or
+  event dates calls `focusFirstError()` from `app/components/forms/focus-first-error.ts`,
+  and the element that takes the focus has the field's `id`.
 - On focus, a field thickens its own border to 2px. The ring with a gap is for buttons
   and links, because below a field it would cover the error.
 - Give every text field or select with a `value` prop the ref from `useEarlyEdit()`

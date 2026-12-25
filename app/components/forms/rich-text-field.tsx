@@ -1,7 +1,5 @@
 import { useEffect, useRef } from "react";
 
-import type { Submission } from "@conform-to/react";
-
 import { FieldError } from "#app/components/forms/field-frame";
 import { RichEditor } from "#app/components/forms/rich-editor";
 import { Label } from "#app/components/ui/label";
@@ -17,17 +15,6 @@ type RichTextFieldProps = {
   onEdit: (html: string) => void;
   placeholder: string;
 };
-
-/** Conform can focus native inputs, but the value of a rich text field sits in a hidden one. */
-export function focusRichTextError(
-  form: HTMLFormElement,
-  name: string,
-  submission: Submission<unknown>,
-) {
-  if (submission.status === "error" && Object.keys(submission.error ?? {})[0] === name) {
-    form.querySelector<HTMLElement>('[contenteditable="true"]')?.focus();
-  }
-}
 
 /**
    The rich editor as a form field. Tiptap reports an update when it loads,

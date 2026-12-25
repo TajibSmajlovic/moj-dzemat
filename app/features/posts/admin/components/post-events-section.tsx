@@ -2,6 +2,7 @@ import type { FieldMetadata, FormMetadata } from "@conform-to/react";
 import { getInputProps, getSelectProps } from "@conform-to/react";
 import { CalendarDays, Plus, Trash2 } from "lucide-react";
 
+import { FieldError } from "#app/components/forms/field-frame";
 import { InputField } from "#app/components/forms/input-field";
 import { ReminderTimingField } from "#app/components/forms/reminder-timing-field";
 import { SelectField } from "#app/components/forms/select-field";
@@ -91,7 +92,15 @@ export function PostEventsSection({
 
       {saved ? <MovedEventNote rows={rows} saved={saved} /> : null}
 
-      {field.errors?.length ? <p className="text-destructive text-sm">{field.errors[0]}</p> : null}
+      {/* Always there, because a refused save moves the focus here before the text shows. */}
+      <FieldError
+        id={field.id}
+        tabIndex={-1}
+        aria-live="polite"
+        className="-mt-3 -mb-1 transition-none outline-none empty:m-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+      >
+        {field.errors?.[0]}
+      </FieldError>
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 empty:hidden">
         {rows.length < most ? (
