@@ -40,11 +40,9 @@ one part locally, run `npm run test:e2e -- --shard=2/3`.
 CI also runs the unit and integration suites with the
 [minimal džemat config](../../tests/fixtures/minimal-dzemat.config.ts), because a
 [fork](../deploy-your-dzemat.md) deploys only after its own CI passes. Of the browser
-tests, only those that depend on the config run with it. The `fork` job in
-[ci.yml](../../.github/workflows/ci.yml) lists them by spec file or test title, and
-fails when a listed name no longer exists. Add a test to that list when it starts to
-depend on the config. Read the name, map, and social links from `app/lib/` in tests
-instead of assuming this repository's džemat.
+tests, only those tagged `@dzemat-config` run with it. Add the tag to a test or a
+`test.describe` when the page it opens depends on the config. Read the name, map, and
+social links from `app/lib/` in tests instead of assuming this repository's džemat.
 
 ## Static checks and Git hooks
 

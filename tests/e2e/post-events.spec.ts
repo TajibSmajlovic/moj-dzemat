@@ -30,7 +30,7 @@ function eventRow(page: Page, number: number) {
   return dates(page).getByRole("group", { name: `Termin ${number}` });
 }
 
-test.describe("event times in posts", () => {
+test.describe("event times in posts", { tag: "@dzemat-config" }, () => {
   test.afterEach(async () => {
     await prisma.post.deleteMany({ where: { slug: { startsWith: SLUG } } });
   });

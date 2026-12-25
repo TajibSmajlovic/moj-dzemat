@@ -94,38 +94,40 @@ test("the floating question action leaves a keyboard-focused question accessible
     .toBe(true);
 });
 
-test("mobile home keeps community information within reach and links to older posts", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+test(
+  "mobile home keeps community information within reach and links to older posts",
+  { tag: "@dzemat-config" },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
 
-  const cards = page.getByRole("region", { name: "Lista objava" }).locator("article");
+    const cards = page.getByRole("region", { name: "Lista objava" }).locator("article");
 
-  await expect(cards).toHaveCount(6);
-  const firstCard = await cards.first().boundingBox();
+    await expect(cards).toHaveCount(6);
+    const firstCard = await cards.first().boundingBox();
 
-  expect(firstCard?.height).toBeLessThan(300);
+    expect(firstCard?.height).toBeLessThan(300);
 
-  const feed = await page
-    .getByRole("heading", { name: "Najnovije objave", exact: true })
-    .boundingBox();
-  const dates = await page
-    .getByRole("heading", { name: "Događaji i važni datumi", exact: true })
-    .boundingBox();
-  const questions = await page
-    .getByRole("heading", { name: "Pitanja i odgovori", exact: true })
-    .boundingBox();
+    const feed = await page
+      .getByRole("heading", { name: "Najnovije objave", exact: true })
+      .boundingBox();
+    const dates = await page
+      .getByRole("heading", { name: "Događaji i važni datumi", exact: true })
+      .boundingBox();
+    const questions = await page
+      .getByRole("heading", { name: "Pitanja i odgovori", exact: true })
+      .boundingBox();
 
-  expect(feed?.y).toBeLessThan(dates!.y);
-  expect(dates?.y).toBeLessThan(questions!.y);
-  expect(questions?.y).toBeLessThan(3 * 844);
-  await expectNoHorizontalOverflow(page);
+    expect(feed?.y).toBeLessThan(dates!.y);
+    expect(dates?.y).toBeLessThan(questions!.y);
+    expect(questions?.y).toBeLessThan(3 * 844);
+    await expectNoHorizontalOverflow(page);
 
-  await page.getByRole("link", { name: "Pogledaj sve objave" }).click();
-  await expect(page).toHaveURL("/objave");
-  await expect(page.getByRole("heading", { name: POSTS_TITLES[6], exact: true })).toBeVisible();
-});
+    await page.getByRole("link", { name: "Pogledaj sve objave" }).click();
+    await expect(page).toHaveURL("/objave");
+    await expect(page.getByRole("heading", { name: POSTS_TITLES[6], exact: true })).toBeVisible();
+  },
+);
 
 test("the obituary filter and the reader's place survive a round trip", async ({ page }) => {
   await ensurePosts();
@@ -244,37 +246,39 @@ test.describe("featured and pinned posts", () => {
   });
 });
 
-test("public links stay accessible from a narrow phone to landscape tablet and desktop", async ({
-  page,
-}) => {
-  await page.goto("/");
+test(
+  "public links stay accessible from a narrow phone to landscape tablet and desktop",
+  { tag: "@dzemat-config" },
+  async ({ page }) => {
+    await page.goto("/");
 
-  for (const [width, height] of [
-    [320, 640],
-    [390, 844],
-    [768, 1024],
-    [820, 1180],
-    [1024, 768],
-    [1180, 820],
-    [1440, 900],
-    [1920, 1080],
-  ] as const) {
-    await page.setViewportSize({ width, height });
-    const navigation = page.getByRole("navigation", {
-      name: width < 1024 ? "Mobilna navigacija" : "Glavna navigacija",
-    });
+    for (const [width, height] of [
+      [320, 640],
+      [390, 844],
+      [768, 1024],
+      [820, 1180],
+      [1024, 768],
+      [1180, 820],
+      [1440, 900],
+      [1920, 1080],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      const navigation = page.getByRole("navigation", {
+        name: width < 1024 ? "Mobilna navigacija" : "Glavna navigacija",
+      });
 
-    await expect(navigation.getByRole("link")).toHaveCount(4);
+      await expect(navigation.getByRole("link")).toHaveCount(4);
 
-    for (const link of await navigation.getByRole("link").all()) {
-      await expect(link).toBeInViewport({ ratio: 1 });
+      for (const link of await navigation.getByRole("link").all()) {
+        await expect(link).toBeInViewport({ ratio: 1 });
+      }
+
+      await expect(page.getByRole("link", { name: "Prijava za administratore" })).toBeInViewport({
+        ratio: 1,
+      });
     }
-
-    await expect(page.getByRole("link", { name: "Prijava za administratore" })).toBeInViewport({
-      ratio: 1,
-    });
-  }
-});
+  },
+);
 
 test("phone pages leave room for the system buttons and the notch", async ({ page }) => {
   const phone = await page.context().newCDPSession(page);

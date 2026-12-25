@@ -446,7 +446,7 @@ test.describe("visitors", () => {
     await expect(page.getByRole("region", { name: "Projekti" })).toHaveCount(0);
   });
 
-  test("reach all five links at every width", async ({ page }) => {
+  test("reach all five links at every width", { tag: "@dzemat-config" }, async ({ page }) => {
     await page.goto(href("/kontakt"));
 
     for (const width of [320, 360, 390, 820, 1024, 1280, 1920]) {

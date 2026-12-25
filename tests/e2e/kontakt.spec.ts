@@ -7,7 +7,7 @@ import { removeContacts } from "./fixtures/seed-guides";
 import { loginAsAdmin } from "./utils/admin";
 import { test } from "./utils/test";
 
-test.describe("kontakt", () => {
+test.describe("kontakt", { tag: "@dzemat-config" }, () => {
   test.afterEach(async ({ page }) => {
     await removeContacts();
 

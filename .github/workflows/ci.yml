@@ -212,29 +212,9 @@ jobs:
       - run: npm ci
       - run: npx playwright install chromium
       - run: npm run test:run
-
-      # Listed by spec file or test title, because a line number points to another
-      # test after an edit.
-      - name: Run the browser tests that depend on the config
+      - run: npm run test:e2e -- --grep @dzemat-config
         env:
           CI: "true"
-          TESTS: |-
-            seo.spec.ts
-            server-rendering.spec.ts
-            kontakt.spec.ts
-            maps.spec.ts
-            post-events.spec.ts
-            reach all five links at every width
-            mobile home keeps community information within reach and links to older posts
-            public links stay accessible from a narrow phone to landscape tablet and desktop
-        run: |
-          # Playwright fails only when nothing matches, so look for each name first.
-          specs=$(grep -H . tests/e2e/*.spec.ts)
-          while read -r name; do
-            grep -qF "$name" <<< "$specs" || { echo "::error::No browser test matches: $name"; exit 1; }
-          done <<< "$TESTS"
-
-          npm run test:e2e -- --grep "$(paste -sd '|' - <<< "$TESTS")"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
