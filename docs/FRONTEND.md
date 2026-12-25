@@ -45,7 +45,8 @@ domain-specific.
   toast patterns before creating another form abstraction.
 - Give every text field or select with a `value` prop the ref from `useEarlyEdit()`
   in `app/components/forms/use-early-edit.ts`, or React discards what a person
-  entered before hydration; `defaultValue` keeps it.
+  entered before hydration; `defaultValue` keeps it. A select with a `value` prop takes
+  the choice in `onInput`. Before `onChange`, Conform may redraw the old value over it.
 - Use the shared `Checkbox` for every checkbox, and `CheckboxField` for an
   option that needs an explanation or its own errors. Native checkbox inputs
   do not follow the theme. The public sign-up form is the exception: its

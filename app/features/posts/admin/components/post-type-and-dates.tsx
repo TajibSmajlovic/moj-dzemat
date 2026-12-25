@@ -149,7 +149,7 @@ function TypeField({
         ...selectProps,
         ref: typeRef,
         value: type,
-        onChange: (event) => changeType(event.currentTarget.value),
+        onInput: (event) => changeType(event.currentTarget.value),
       }}
     >
       {POST_TYPES.map((value) => (

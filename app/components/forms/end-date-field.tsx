@@ -52,7 +52,7 @@ export function EndDateField({ id, name, label, choice, onChange, errors }: EndD
           // The longest option must fit the narrow settings panel.
           className: "pr-8",
           value: choice.option,
-          onChange: (event) => changeOption(event.currentTarget.value),
+          onInput: (event) => changeOption(event.currentTarget.value),
         }}
       >
         {END_DATE_OPTIONS.map((option) => (

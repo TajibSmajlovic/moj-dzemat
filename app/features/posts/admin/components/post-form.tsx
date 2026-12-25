@@ -707,7 +707,7 @@ function ProjectField({
           ...selectProps,
           ref: projectRef,
           value,
-          onChange: (event) => changeProject(event.currentTarget.value),
+          onInput: (event) => changeProject(event.currentTarget.value),
         }}
       >
         <option value="">Nije dio projekta</option>
