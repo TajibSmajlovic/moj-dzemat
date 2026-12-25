@@ -24,14 +24,14 @@ export function SignupSettingsFields({
   const namesPublic = useOwnField(fields.namesPublic);
 
   return (
-    <div className="@container space-y-4">
-      <div className="grid items-start gap-4 @md:grid-cols-2">
+    <div className="@container space-y-5">
+      <div className="grid items-start gap-5 @md:grid-cols-2">
         <InputField
           label="Prijave traju do"
           field={fields.lastDay}
           type="date"
           max={endsOn}
-          hint={formatYmdWithWeekday(lastDay.value ?? "") || undefined}
+          hint={formatYmdWithWeekday(lastDay.value ?? "") || "Otvorene su do kraja tog dana."}
         />
         <InputField
           label="Broj mjesta (nije obavezno)"

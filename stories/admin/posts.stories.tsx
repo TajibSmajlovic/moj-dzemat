@@ -93,9 +93,19 @@ export const HighlightFromList: StoryObj = {
     await expect(dialog.getByText(/^Posljednji dan: /)).toBeVisible();
 
     await userEvent.selectOptions(duration, "Do određenog datuma");
-    await userEvent.clear(dialog.getByLabelText("Posljednji dan"));
-    await userEvent.click(dialog.getByRole("button", { name: "Istakni" }));
+    const lastDay = dialog.getByLabelText("Posljednji dan");
+    const turnOn = dialog.getByRole("button", { name: "Istakni" });
+
+    await userEvent.clear(lastDay);
+    await userEvent.click(turnOn);
     await expect(await dialog.findByText("Odaberite posljednji dan.")).toBeVisible();
+    // The dialog may still be growing into place, and `offsetTop` leaves that out.
+    const place = turnOn.offsetTop;
+
+    await userEvent.type(lastDay, "2030-09-13");
+    await expect(dialog.getByText("petak, 13. septembar 2030.")).toBeVisible();
+    await expect(dialog.queryByText("Odaberite posljednji dan.")).not.toBeInTheDocument();
+    await expect(turnOn.offsetTop).toBe(place);
   },
 };
 export const Empty: StoryObj = {
@@ -110,6 +120,14 @@ export const Empty: StoryObj = {
 };
 
 const templateContext: TemplateContext = { bankDetails: null, webPushEnabled: true };
+const contextWithAccount: TemplateContext = {
+  ...templateContext,
+  bankDetails: {
+    account: "1234567890123456",
+    recipient: "Medžlis Islamske zajednice",
+    bank: "Primjer banka d.d.",
+  },
+};
 
 export const TypePicker: StoryObj = {
   render: () => <PostTypePicker typeHref={(type) => adminNewPostHref({ type })} />,
@@ -179,28 +197,39 @@ export const NotificationsDisabled: StoryObj = {
 };
 // The obituary form preloads the photo reader from the admin server, so it has no story.
 export const CreateSergija: StoryObj = {
-  render: () => (
-    <CreateDemo
-      type="sergija"
-      context={{
-        ...templateContext,
-        bankDetails: {
-          account: "1234567890123456",
-          recipient: "Medžlis Islamske zajednice",
-          bank: "Primjer banka d.d.",
-        },
-      }}
-    />
-  ),
+  render: () => <CreateDemo type="sergija" context={contextWithAccount} />,
+};
+export const TextFromAnotherType: StoryObj = {
+  render: () => <CreateDemo context={contextWithAccount} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const text = canvas.getByRole("textbox", { name: "Tekst" });
+
+    await userEvent.click(canvas.getByRole("button", { name: "Sačuvaj" }));
+    await expect(text).toHaveAttribute("aria-invalid", "true");
+
+    await userEvent.selectOptions(canvas.getByLabelText("Vrsta"), "Sergija");
+    await expect(text).toHaveTextContent("Primalac: Medžlis Islamske zajednice");
+    await waitFor(() => expect(text).not.toHaveAttribute("aria-invalid"));
+    await expect(canvas.queryByText("Tekst je obavezan.")).not.toBeInTheDocument();
+  },
 };
 export const VideoRows: StoryObj = {
   ...Create,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const add = canvas.getByRole("button", { name: "Dodaj video" });
+    const first = canvas.getByRole("textbox", { name: "YouTube link 1" });
+    const spaceBelow = () => add.getBoundingClientRect().top - first.getBoundingClientRect().top;
+    const space = spaceBelow();
 
     // Editors paste links, and typing them here redraws the whole form for every character.
-    await userEvent.click(canvas.getByRole("textbox", { name: "YouTube link 1" }));
+    await userEvent.click(first);
+    await userEvent.paste("nije link");
+    await expect(canvas.getByText("Unesite ispravan YouTube link.")).toBeVisible();
+    await expect(spaceBelow()).toBe(space);
+
+    await userEvent.clear(first);
     await userEvent.paste("https://youtu.be/first-video");
     await userEvent.click(add);
     await userEvent.click(canvas.getByRole("textbox", { name: "YouTube link 2" }));
@@ -330,5 +359,13 @@ export const Validation: StoryObj = {
       "aria-invalid",
       "true",
     );
+
+    const text = canvas.getByRole("textbox", { name: "Tekst" });
+
+    await expect(text).toHaveAttribute("aria-invalid", "true");
+    await userEvent.click(text);
+    await userEvent.type(text, "Pozivamo vas na druženje.");
+    await expect(text).not.toHaveAttribute("aria-invalid");
+    await expect(canvas.queryByText("Tekst je obavezan.")).not.toBeInTheDocument();
   },
 };

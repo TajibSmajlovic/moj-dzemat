@@ -106,6 +106,7 @@ export default function ForgotPasswordPage({ actionData, loaderData }: Route.Com
     id: "forgot-form",
     lastResult: actionData?.result ?? null,
     shouldValidate: "onBlur",
+    shouldRevalidate: "onInput",
     onValidate({ formData }) {
       return parseWithZod(formData, { schema: ForgotSchema });
     },
@@ -175,13 +176,7 @@ export default function ForgotPasswordPage({ actionData, loaderData }: Route.Com
         },
       ]}
     >
-      {form.errors?.length ? (
-        <Alert variant="destructive" className="mb-4">
-          <AlertDescription>{form.errors[0]}</AlertDescription>
-        </Alert>
-      ) : null}
-
-      <Form method="post" {...getFormProps(form)} className="space-y-4">
+      <Form method="post" {...getFormProps(form)} className="space-y-5">
         <HoneypotInputs token={loaderData.honeypot} />
 
         <Field
@@ -193,6 +188,12 @@ export default function ForgotPasswordPage({ actionData, loaderData }: Route.Com
             placeholder: "admin@dzemat.ba",
           }}
         />
+
+        {form.errors?.length ? (
+          <Alert variant="destructive">
+            <AlertDescription>{form.errors[0]}</AlertDescription>
+          </Alert>
+        ) : null}
 
         <Button type="submit" className="w-full">
           Pošalji link

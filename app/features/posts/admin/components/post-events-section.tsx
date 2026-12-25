@@ -161,7 +161,7 @@ function EventRow({
 
   return (
     <li className="pb-4 last:pb-0">
-      <fieldset className="min-w-0 space-y-4">
+      <fieldset className="min-w-0 space-y-5">
         {fields.id.value ? <input key={idKey} {...idProps} /> : null}
 
         {label ? (
@@ -185,7 +185,7 @@ function EventRow({
           </>
         ) : null}
 
-        <div className="grid items-start gap-4 @md:grid-cols-2">
+        <div className="grid items-start gap-5 @md:grid-cols-2">
           <InputField label="Datum" field={fields.day} type="date" />
           <SelectField
             key={timeKey}

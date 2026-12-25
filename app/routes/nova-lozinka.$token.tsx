@@ -133,6 +133,7 @@ export default function NewPasswordPage({ actionData, loaderData }: Route.Compon
     id: "new-password-form",
     lastResult: actionData && "result" in actionData ? actionData.result : null,
     shouldValidate: "onBlur",
+    shouldRevalidate: "onInput",
     onValidate({ formData }) {
       return parseWithZod(formData, { schema: NewPasswordSchema });
     },
@@ -198,13 +199,7 @@ export default function NewPasswordPage({ actionData, loaderData }: Route.Compon
         },
       ]}
     >
-      {form.errors?.length ? (
-        <Alert variant="destructive" className="mb-4">
-          <AlertDescription>{form.errors[0]}</AlertDescription>
-        </Alert>
-      ) : null}
-
-      <Form method="post" {...getFormProps(form)} className="space-y-4">
+      <Form method="post" {...getFormProps(form)} className="space-y-5">
         <HoneypotInputs token={loaderData.honeypot} />
 
         <PasswordField
@@ -225,6 +220,12 @@ export default function NewPasswordPage({ actionData, loaderData }: Route.Compon
             autoComplete: "new-password",
           }}
         />
+
+        {form.errors?.length ? (
+          <Alert variant="destructive">
+            <AlertDescription>{form.errors[0]}</AlertDescription>
+          </Alert>
+        ) : null}
 
         <Button type="submit" className="w-full">
           Sačuvaj i prijavi se

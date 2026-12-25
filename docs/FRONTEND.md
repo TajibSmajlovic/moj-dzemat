@@ -43,6 +43,11 @@ domain-specific.
   server.
 - Use the existing field, password, select, form-action, honeypot, intent, and
   toast patterns before creating another form abstraction.
+- Show a field's error through `FieldFrame`, and leave 20px (`space-y-5` or `gap-5`)
+  between fields. The error uses that space, so nothing moves and no click misses its
+  button. A field with no label of its own uses `FieldError`. A hint made from the value
+  also has a text for an empty one. Set `shouldRevalidate: "onInput"`, so the error goes
+  away once the value is right.
 - On focus, a field thickens its own border to 2px. The ring with a gap is for buttons
   and links, because below a field it would cover the error.
 - Give every text field or select with a `value` prop the ref from `useEarlyEdit()`

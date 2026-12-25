@@ -156,10 +156,18 @@ test.describe("new post templates", () => {
       "Smrtovnica – rahmetli Bećirević (Salih) hadži Adem",
     );
     await expect(title).toHaveAccessibleDescription(/Sa slike – provjeri/);
-    await expect(page.getByText("Sa slike – provjeri")).toHaveCount(3);
+    const notes = page.getByText("Sa slike – provjeri");
+
+    await expect(notes).toHaveCount(3);
+
+    for (const note of await notes.all()) {
+      const box = await note.boundingBox();
+
+      expect(box?.width).toBeLessThan(200);
+    }
 
     await title.fill("Rahmetli Bećirević (Salih) hadži Adem - Ado");
-    await expect(page.getByText("Sa slike – provjeri")).toHaveCount(1);
+    await expect(notes).toHaveCount(1);
 
     await page.getByRole("button", { name: "Objavi", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${postHref(obituarySlug)}$`));

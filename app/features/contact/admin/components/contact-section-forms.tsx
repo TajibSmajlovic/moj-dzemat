@@ -70,6 +70,7 @@ function AboutForm({ info, lastResult, ...panel }: SectionFormProps) {
     lastResult,
     defaultValue: { showAbout: checked(info.showAbout), aboutText: info.aboutText },
     shouldValidate: "onBlur",
+    shouldRevalidate: "onInput",
     onValidate({ formData }) {
       return parseWithZod(formData, { schema: AboutSchema });
     },
@@ -103,6 +104,7 @@ function ReachForm({ info, lastResult, ...panel }: SectionFormProps) {
       officeHours: info.officeHours,
     },
     shouldValidate: "onBlur",
+    shouldRevalidate: "onInput",
     onValidate({ formData }) {
       return parseWithZod(formData, { schema: ReachSchema });
     },
@@ -148,6 +150,7 @@ function BankForm({ info, lastResult, ...panel }: SectionFormProps) {
       bankNote: info.bankNote,
     },
     shouldValidate: "onBlur",
+    shouldRevalidate: "onInput",
     onValidate({ formData }) {
       return parseWithZod(formData, { schema: bankSchema(info.bankAccount) });
     },

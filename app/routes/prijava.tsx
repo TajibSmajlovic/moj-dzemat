@@ -110,6 +110,8 @@ export default function LoginPage({ actionData, loaderData }: Route.ComponentPro
     },
   });
 
+  const notice = actionData?.formError ?? form.errors?.[0];
+
   return (
     <PublicAuthShell
       announcement={loaderData.announcement}
@@ -132,19 +134,7 @@ export default function LoginPage({ actionData, loaderData }: Route.ComponentPro
         },
       ]}
     >
-      {actionData?.formError ? (
-        <Alert variant="destructive" className="mb-4">
-          <AlertDescription>{actionData.formError}</AlertDescription>
-        </Alert>
-      ) : null}
-
-      {form.errors?.length ? (
-        <Alert variant="destructive" className="mb-4">
-          <AlertDescription>{form.errors[0]}</AlertDescription>
-        </Alert>
-      ) : null}
-
-      <Form method="post" {...getFormProps(form)} className="space-y-4">
+      <Form method="post" {...getFormProps(form)} className="space-y-5">
         <HoneypotInputs token={loaderData.honeypot} />
 
         <Field
@@ -172,6 +162,12 @@ export default function LoginPage({ actionData, loaderData }: Route.ComponentPro
           name="redirectTo"
           defaultValue={fields.redirectTo.initialValue ?? loaderData.redirectTo}
         />
+
+        {notice ? (
+          <Alert variant="destructive">
+            <AlertDescription>{notice}</AlertDescription>
+          </Alert>
+        ) : null}
 
         <Button type="submit" className="w-full">
           <LogIn className="size-4" />

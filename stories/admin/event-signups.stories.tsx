@@ -184,6 +184,26 @@ export const TurnOn: StoryObj = {
     );
   },
 };
+export const LastDayCleared: StoryObj = {
+  render: () => (
+    <div className="max-w-sm">
+      <SignupSettingsForm {...form} days={days} signups={null} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const lastDay = canvas.getByLabelText("Prijave traju do");
+    const places = canvas.getByLabelText("Broj mjesta (nije obavezno)");
+
+    await userEvent.click(lastDay);
+    await userEvent.tab();
+    const { top } = places.getBoundingClientRect();
+
+    await userEvent.clear(lastDay);
+    await expect(await canvas.findByText("Upišite do kada traju prijave.")).toBeVisible();
+    await expect(places.getBoundingClientRect().top).toBe(top);
+  },
+};
 export const Settings: StoryObj = {
   render: () => <SignupSettingsForm {...form} days={days} signups={adminSignups} />,
 };

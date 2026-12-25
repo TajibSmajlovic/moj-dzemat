@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { Play, Plus, Trash2 } from "lucide-react";
 
+import { FieldError } from "#app/components/forms/field-frame";
 import { useEarlyEdit } from "#app/components/forms/use-early-edit";
 import { Button } from "#app/components/ui/button";
 import { Input } from "#app/components/ui/input";
@@ -95,7 +96,7 @@ function VideoRow({
   const errorId = invalid ? `video-url-${index}-error` : undefined;
 
   return (
-    <li className="space-y-2">
+    <li className="flex flex-col gap-1.5 pb-3">
       <div className="flex items-start gap-2">
         <Input
           ref={inputRef}
@@ -121,11 +122,7 @@ function VideoRow({
         </Button>
       </div>
 
-      {invalid ? (
-        <p id={errorId} className="text-destructive text-xs">
-          Unesite ispravan YouTube link.
-        </p>
-      ) : null}
+      {invalid ? <FieldError id={errorId}>Unesite ispravan YouTube link.</FieldError> : null}
 
       {parsed ? (
         <div className="bg-muted relative aspect-video w-full max-w-xs overflow-hidden rounded-xl">
