@@ -11,8 +11,10 @@ Choose tests based on the risk of the change:
 - Unit tests for pure helpers, formatting, validation, security checks, and small business rules.
 - Integration tests for Prisma, server actions, auth behavior, post visibility,
   and database-backed flows.
-- Playwright e2e tests for public browsing, admin publishing, auth, routing, SEO,
-  uploads, editor flows, and visible UI behavior.
+- Storybook tests for a component's states, and for its layout and sizes when they matter.
+- Playwright e2e tests only for what needs a browser and a running site, such as publishing
+  a post or reading without JavaScript. Each one must
+  [earn its place](#write-a-test-that-passes-every-time).
 
 Run `npm run test:e2e` for UI, routing, auth, editor, upload, or admin workflow changes.
 Run `npm run test:pwa` for changes to the manifest, service worker, offline
@@ -204,7 +206,7 @@ earn its place.
 - Test here only what needs a browser: a complete user journey, focus, gestures,
   animation, or behavior without JavaScript. Test validation, permissions,
   filters, and pagination through the loader or action in `tests/integration`,
-  and a component's states in Storybook.
+  and a component's states, layout, and sizes in Storybook.
 - Import `test` from `tests/e2e/utils/test`. Its `goto` and `reload` finish once
   the page responds to clicks. ESLint rejects Playwright's own `test` in specs.
 - After a click that opens another page, wait for something that only the new page
