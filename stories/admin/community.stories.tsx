@@ -208,9 +208,16 @@ export const DifferentAccount: StoryObj = {
 
     const problem = "Mijenjate račun za uplate. Provjerite broj i potvrdite izmjenu.";
 
+    const next = canvas.getByLabelText("Primalac");
+    const space = () => next.getBoundingClientRect().top - account.getBoundingClientRect().top;
+    const before = space();
+
     await userEvent.click(canvas.getByRole("button", { name: "Sačuvaj" }));
     await expect(await canvas.findByText(problem)).toBeVisible();
-    await userEvent.click(canvas.getByLabelText(question));
+    await expect(space()).toBe(before);
+    await expect(canvas.getByLabelText(question)).toHaveFocus();
+    await userEvent.keyboard(" ");
+    await expect(canvas.getByLabelText(question)).toBeChecked();
     await waitFor(() => expect(canvas.queryByText(problem)).not.toBeInTheDocument());
   },
 };

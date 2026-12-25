@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import type { FieldMetadata } from "@conform-to/react";
 
+import { FieldError } from "#app/components/forms/field-frame";
 import { useOwnField } from "#app/components/forms/use-own-field";
 import { Checkbox } from "#app/components/ui/checkbox";
 
@@ -30,11 +31,17 @@ export function ConfirmCheckbox({
   return (
     <div
       ref={frameRef}
-      className="border-destructive/40 bg-destructive/5 space-y-1.5 rounded-xl border p-3.5"
+      className="flex flex-col gap-1.5 pb-1"
+      onFocus={(event) => {
+        // After a refused save Conform focuses the hidden input, where Space would confirm unseen.
+        if (event.target instanceof HTMLInputElement) {
+          event.currentTarget.querySelector("button")?.focus();
+        }
+      }}
     >
       <label
         htmlFor={field.id}
-        className="flex min-h-10 cursor-pointer items-center gap-3 text-sm font-medium"
+        className="border-destructive/40 bg-destructive/5 flex min-h-17.5 cursor-pointer items-center gap-3 rounded-xl border p-3.5 text-sm font-medium"
       >
         <Checkbox
           id={field.id}
@@ -46,11 +53,7 @@ export function ConfirmCheckbox({
         />
         {label}
       </label>
-      {hasError ? (
-        <p id={field.errorId} className="text-destructive text-xs">
-          {field.errors?.[0]}
-        </p>
-      ) : null}
+      {hasError ? <FieldError id={field.errorId}>{field.errors?.[0]}</FieldError> : null}
     </div>
   );
 }
