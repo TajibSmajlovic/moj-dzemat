@@ -50,9 +50,10 @@ Open Lightbox shows the gallery across the viewport.
 Loading Storybook takes much longer than showing a story, so stories with the
 same viewport and theme take turns in one open page. When a story differs, is
 new, is gone or cannot be captured, the workflow repeats it once in fresh pages,
-and only that result counts. An exact match on the second pass is logged in
-Actions and stays out of the comment. Any other difference counts, even a single
-pixel. Capture failures still fail the check.
+and only that result counts. A match on the second pass is logged in Actions and
+stays out of the comment. Even a single changed pixel counts, but not a colour
+that is off by at most 2 of 255 levels: Chrome sometimes rounds see-through parts
+differently. Capture failures still fail the check.
 
 The PR comment counts changed, added and removed stories once each. It lists
 only affected stories, with extra rows folded after the first ten. A dash

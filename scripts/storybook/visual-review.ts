@@ -136,7 +136,7 @@ async function reviewStories(browser: Browser, origin: string) {
     if (!(await compareView(cameras, id, view))) return;
 
     // An earlier story can affect an open page, and Chrome can rasterize the same edge
-    // differently. Only fresh pages decide, without a pixel tolerance.
+    // differently. Only fresh pages decide.
     const fresh = openCameras();
     const confirmed = await compareView(fresh, id, view);
 

@@ -88,6 +88,27 @@ test("ignores a repaint that ends with the same page", async ({ page }, info) =>
   await expect(page.getByText(/No visual changes · 2 views checked across 1 story/)).toBeVisible();
 });
 
+test("ignores colours Chrome rounded differently but reports a slightly larger change", async ({
+  page,
+}, info) => {
+  const stories = ["admin-rich-editor--formatting"];
+
+  catalogue(info.outputPath("base"), stories, "article { background: rgb(100 100 100) }");
+  catalogue(
+    info.outputPath("candidate"),
+    stories,
+    `article { background: rgb(102 98 102) }
+     @media (min-width: 501px) { article { background: rgb(100 100 103) } }`,
+  );
+  const { report, outputs } = review(info);
+
+  expect(outputs).toContain(
+    "| Examples / admin-rich-editor--formatting | Unchanged | — | 🟡 Changed |",
+  );
+  await page.goto(report);
+  await expect(page.getByRole("heading", { level: 3 })).toHaveText("Desktop, light Changed");
+});
+
 // More stories than pages the tool opens at once, so most are shown in a page already in use.
 const manyStories = Array.from({ length: 8 }, (_, i) => `any-component--${i + 1}`);
 

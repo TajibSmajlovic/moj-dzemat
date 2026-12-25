@@ -5,6 +5,9 @@ import type { Figure, Finding } from "./visual-report";
 
 type Captures = { before: Capture; after: Capture };
 
+// Chrome sometimes rounds the colours of see-through parts differently, by up to 2 of 255 levels.
+const roundingError = 2;
+
 export async function compare({ before, after }: Captures): Promise<Finding | undefined> {
   const figures = figuresOf({ before, after });
   const reasons = failureReasons({ before, after });
@@ -53,8 +56,10 @@ async function compareImages(
     };
   }
 
-  if (old.data.equals(current.data)) return;
-  const diff = await sharp(highlightChanges(old.data, current.data), {
+  const changes = changedPixels(old.data, current.data);
+
+  if (!changes.size) return;
+  const diff = await sharp(highlight(current.data, changes), {
     raw: { width, height, channels: 4 },
   })
     .png()
@@ -63,15 +68,28 @@ async function compareImages(
   return { kind: "Changed", figures: [...figures, { label: "Pixel diff", png: diff }] };
 }
 
+/** Returns where each changed pixel starts in the image data. */
+function changedPixels(before: Buffer, after: Buffer): Set<number> {
+  const changes = new Set<number>();
+
+  for (let i = 0; i < after.length; i++) {
+    if (Math.abs(before.readUInt8(i) - after.readUInt8(i)) > roundingError) {
+      changes.add(i - (i % 4));
+    }
+  }
+
+  return changes;
+}
+
 /** Fades unchanged pixels and paints changed ones red. */
-function highlightChanges(before: Buffer, after: Buffer): Buffer {
-  const diff = Buffer.from(after);
+function highlight(image: Buffer, changes: Set<number>): Buffer {
+  const diff = Buffer.from(image);
 
   for (let i = 0; i < diff.length; i += 4) {
-    if (before.readUInt32BE(i) === after.readUInt32BE(i)) {
-      diff[i + 3] = 64;
-    } else {
+    if (changes.has(i)) {
       diff.writeUInt32BE(0xe3_1b_65_ff, i);
+    } else {
+      diff[i + 3] = 64;
     }
   }
 
