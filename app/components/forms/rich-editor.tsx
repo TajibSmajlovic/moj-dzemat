@@ -37,6 +37,7 @@ type RichEditorProps = {
   onChange: (html: string) => void;
   label: string;
   describedBy?: string;
+  invalid?: boolean;
   /** Maps to Tiptap's `editable`. */
   disabled?: boolean;
   /** Placeholder shown when the editor is empty. */
@@ -54,6 +55,7 @@ export function RichEditor({
   onChange,
   label,
   describedBy,
+  invalid = false,
   disabled = false,
   placeholder = "Počnite pisati…",
   id = "",
@@ -90,9 +92,10 @@ export function RichEditor({
         id,
         "aria-label": label,
         ...(describedBy && { "aria-describedby": describedBy }),
+        ...(invalid && { "aria-invalid": "true" }),
         "aria-multiline": "true",
         class:
-          "prose prose-stone prose-headings:text-foreground prose-a:text-primary prose-strong:text-foreground prose-blockquote:border-primary/30 dark:prose-invert dark:prose-a:text-primary max-w-none min-h-[240px] px-4 py-3 focus:outline-none " +
+          "prose prose-stone prose-headings:text-foreground prose-a:text-primary prose-strong:text-foreground prose-blockquote:border-primary/30 dark:prose-invert dark:prose-a:text-primary max-w-none min-h-[240px] px-4 py-3 focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 " +
           "[&_p.is-editor-empty:first-child]:before:content-[attr(data-placeholder)] " +
           "[&_p.is-editor-empty:first-child]:before:text-muted-foreground " +
           "[&_p.is-editor-empty:first-child]:before:pointer-events-none " +
@@ -147,7 +150,7 @@ export function RichEditor({
   return (
     <div
       className={cn(
-        "border-input bg-background focus-within:ring-ring overflow-hidden rounded-lg border shadow-sm transition-shadow focus-within:ring-2 focus-within:ring-offset-2",
+        "border-input bg-background focus-within:border-ring focus-within:ring-ring has-aria-invalid:border-destructive has-aria-invalid:ring-destructive overflow-hidden rounded-lg border shadow-sm transition-shadow focus-within:ring-1",
         disabled && "bg-muted/30",
       )}
     >

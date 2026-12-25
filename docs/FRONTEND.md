@@ -43,6 +43,8 @@ domain-specific.
   server.
 - Use the existing field, password, select, form-action, honeypot, intent, and
   toast patterns before creating another form abstraction.
+- On focus, a field thickens its own border to 2px. The ring with a gap is for buttons
+  and links, because below a field it would cover the error.
 - Give every text field or select with a `value` prop the ref from `useEarlyEdit()`
   in `app/components/forms/use-early-edit.ts`, or React discards what a person
   entered before hydration; `defaultValue` keeps it. A select with a `value` prop takes
