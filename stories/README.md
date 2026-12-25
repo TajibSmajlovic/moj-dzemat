@@ -39,12 +39,21 @@ and post forms at 820 px. The post forms include creation, editing, sergija,
 publication feedback and validation. The admin post list uses 912 px. All
 tablet checks use the light theme.
 
-The workflow captures the final state after any play function. Sticky bars and
+The workflow builds both versions first. If the two catalogues are the same, it
+takes no screenshots and reports no visual changes. A PR that changes the
+comparison tool or `package-lock.json` always gets the full comparison.
+
+Screenshots show the final state after any play function. Sticky bars and
 panels appear at their place in the page, not where scrolling would hold them.
-Open Lightbox shows the gallery across the viewport. If screenshots differ, it
-repeats the comparison once in fresh pages. An exact match on the second pass is
-logged in Actions and stays out of the comment. Any persistent difference
-counts, even a single pixel. Capture failures still fail the check.
+Open Lightbox shows the gallery across the viewport.
+
+Loading Storybook takes much longer than showing a story, so stories with the
+same viewport and theme take turns in one open page. When a story differs, is
+new, is gone or cannot be captured, the workflow repeats it once in fresh pages,
+and only that result counts. A match on the second pass is logged in Actions and
+stays out of the comment. Even a single changed pixel counts, but not a colour
+that is off by at most 2 of 255 levels: Chrome sometimes rounds see-through parts
+differently. Capture failures still fail the check.
 
 The PR comment counts changed, added and removed stories once each. It lists
 only affected stories, with extra rows folded after the first ten. A dash
@@ -76,7 +85,8 @@ Set `STORYBOOK_BROWSER_CHANNEL=chrome` to run the comparison in Google Chrome.
 Open `test-results/visual-review.html`. The report uses the existing catalogue's
 fictional data and needs no app server or credentials. Run
 `npm run test:visual-review` to check the comparison and reporting behavior
-against small fixture catalogues. The workflow runs it before each comparison.
+against small fixture catalogues. The workflow runs it when the tool, its tests
+or `package-lock.json` change.
 
 ## Add a story
 
