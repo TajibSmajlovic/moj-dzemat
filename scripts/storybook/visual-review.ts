@@ -5,7 +5,7 @@ import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 
-import { capture, openLightbox } from "./capture";
+import { createCamera, openLightbox, type Camera } from "./capture";
 import { compare } from "./compare";
 import { visualReport, type StoryReview, type View } from "./visual-report";
 
@@ -98,56 +98,72 @@ try {
 }
 
 async function reviewStories(browser: Browser, origin: string) {
-  const entries = [...stories];
-  const reviews: StoryReview[] = [];
+  const shots = [...stories].flatMap(([id]) => storyViews(id).map((view) => ({ id, view })));
+  const findings = new Map<(typeof shots)[number], StoryReview["findings"][number]>();
 
-  // Limit the browser to two pairs of isolated pages at a time.
-  for (let i = 0; i < entries.length; i += 2) {
-    const batch = entries.slice(i, i + 2).map((entry) => review(entry));
+  // A page stays open between stories with the same view, so take those one after another.
+  const queue = [...shots]
+    .sort((one, other) => String(one.view).localeCompare(String(other.view)))
+    .entries();
 
-    reviews.push(...(await Promise.all(batch)));
+  // Limit the browser to three pairs of open pages at a time.
+  await Promise.all(Array.from({ length: 3 }, takeShots));
 
-    if (reviews.length % 20 === 0) {
-      console.log(`Compared ${reviews.length} of ${entries.length} stories`);
+  return [...stories].map(([id, name]): StoryReview => {
+    const own = shots.filter((shot) => shot.id === id);
+
+    return {
+      name,
+      views: own.map(({ view }) => view),
+      findings: own.map((shot) => findings.get(shot)).filter((finding) => finding !== undefined),
+    };
+  });
+
+  async function takeShots() {
+    const cameras = openCameras();
+
+    for (const [i, shot] of queue) {
+      const finding = await confirmedFinding(cameras, shot.id, shot.view);
+
+      if (finding) findings.set(shot, { ...finding, view: shot.view });
+      if ((i + 1) % 50 === 0) console.log(`Compared ${i + 1} of ${shots.length} views`);
     }
+
+    await closeCameras(cameras);
   }
 
-  return reviews;
+  async function confirmedFinding(cameras: Cameras, id: string, view: View) {
+    if (!(await compareView(cameras, id, view))) return;
 
-  async function review([id, name]: [string, string]): Promise<StoryReview> {
-    const views = storyViews(id);
-    const findings = [];
+    // An earlier story can affect an open page, and Chrome can rasterize the same edge
+    // differently. Only fresh pages decide, without a pixel tolerance.
+    const fresh = openCameras();
+    const confirmed = await compareView(fresh, id, view);
 
-    for (const view of views) {
-      const finding = await confirmedFinding(id, view);
-
-      if (finding) findings.push({ ...finding, view });
-    }
-
-    return { name, views, findings };
-  }
-
-  async function confirmedFinding(id: string, view: View) {
-    const finding = await compareView(id, view);
-
-    if (finding?.kind !== "Changed") return finding;
-
-    // Chrome can rasterize the same edge differently. Confirm with fresh pages, without a pixel tolerance.
-    const confirmed = await compareView(id, view);
-
+    await closeCameras(fresh);
     if (!confirmed) console.log(`Identical on recapture: ${id} (${view.join(", ")})`);
 
     return confirmed;
   }
 
-  async function compareView(id: string, view: View) {
-    const [before, after] = await Promise.all([
-      capture({ browser, catalogueUrl: `${origin}/base/`, stories: base, id, view }),
-      capture({ browser, catalogueUrl: `${origin}/candidate/`, stories: candidate, id, view }),
-    ]);
-
-    return compare({ before, after });
+  function openCameras() {
+    return {
+      before: createCamera({ browser, url: `${origin}/base/`, stories: base }),
+      after: createCamera({ browser, url: `${origin}/candidate/`, stories: candidate }),
+    };
   }
+}
+
+type Cameras = { before: Camera; after: Camera };
+
+async function compareView({ before, after }: Cameras, id: string, view: View) {
+  const [old, current] = await Promise.all([before.capture(id, view), after.capture(id, view)]);
+
+  return compare({ before: old, after: current });
+}
+
+async function closeCameras({ before, after }: Cameras) {
+  await Promise.all([before.close(), after.close()]);
 }
 
 async function catalogue(folder: string) {

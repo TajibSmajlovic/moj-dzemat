@@ -22,10 +22,17 @@ function catalogue(folder: string, ids: string[], css = "", portal = "") {
     <script>
       const params = new URLSearchParams(location.search);
       const root = document.documentElement;
+      let shown = 0;
+      function show(id) {
+        shown++;
+        root.dataset.shown = shown;
+        Promise.all(document.getAnimations().map(({ finished }) => finished)).then(() => {
+          root.dataset.storyReady = id;
+        });
+      }
       root.classList.toggle("dark", params.get("globals") === "theme:dark");
-      Promise.all(document.getAnimations().map(({ finished }) => finished)).then(() => {
-        root.dataset.storyReady = params.get("id");
-      });
+      globalThis.__STORYBOOK_ADDONS_CHANNEL__ = { emit: (_event, { storyId }) => show(storyId) };
+      show(params.get("id"));
     </script>`,
   );
 }
@@ -79,6 +86,42 @@ test("ignores a repaint that ends with the same page", async ({ page }, info) =>
 
   await page.goto(report);
   await expect(page.getByText(/No visual changes · 2 views checked across 1 story/)).toBeVisible();
+});
+
+// More stories than pages the tool opens at once, so most are shown in a page already in use.
+const manyStories = Array.from({ length: 8 }, (_, i) => `any-component--${i + 1}`);
+
+test("finds the one story that changed among many", async ({ page }, info) => {
+  catalogue(info.outputPath("base"), manyStories);
+  catalogue(
+    info.outputPath("candidate"),
+    manyStories,
+    '[data-story-ready="any-component--8"] article { color: blue }',
+  );
+  const { report, outputs } = review(info);
+
+  expect(outputs).toContain("1 changed · 0 added · 0 removed · 16 views checked across 8 stories");
+  expect(outputs).toContain("| Examples / any-component--8 | 🟡 Changed | — | 🟡 Changed |");
+  await page.goto(report);
+  await expect(page.getByRole("heading", { level: 3 })).toHaveText([
+    "Mobile, light Changed",
+    "Desktop, light Changed",
+  ]);
+});
+
+test("ignores what an earlier story left on the page", async ({ page }, info) => {
+  catalogue(info.outputPath("base"), manyStories);
+  catalogue(
+    info.outputPath("candidate"),
+    manyStories,
+    'html:not([data-shown="1"]) article { color: blue }',
+  );
+  const { report } = review(info);
+
+  await page.goto(report);
+  await expect(
+    page.getByText(/No visual changes · 16 views checked across 8 stories/),
+  ).toBeVisible();
 });
 
 test("shows a shadow outside the header and leaves the untouched desktop views clear", async ({

@@ -37,25 +37,42 @@ jobs:
 
       - run: npm install --global npm@11.18.0
 
-      - name: Build the base catalogue
-        working-directory: base
+      - name: Build both catalogues
+        shell: bash
         run: |
-          npm ci
-          npm run build:storybook
+          build() { (cd "$1" && npm ci && npm run build:storybook) 2>&1 | sed "s/^/[$1] /"; }
 
-      - name: Build the merge candidate catalogue
-        working-directory: candidate
+          build base & base=$!
+          build candidate & candidate=$!
+          wait "$base"
+          wait "$candidate"
+
+      # The same source always builds the same files, except for the build time in project.json.
+      - name: Find what changed
+        id: changed
         run: |
-          npm ci
-          npm run build:storybook
-          npx playwright install --with-deps chromium
+          differs() { ! diff -rq -x project.json "base/$1" "candidate/$1"; }
+
+          if differs scripts/storybook || differs tests/e2e/visual-review ||
+            differs playwright.visual-review.config.ts || differs package-lock.json; then
+            echo "tool=true" >> "$GITHUB_OUTPUT"
+          elif ! differs build/storybook; then
+            echo "summary=**No visual changes · both versions build the same Storybook**" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Chromium
+        if: ${{ !steps.changed.outputs.summary }}
+        working-directory: candidate
+        run: npx playwright install --with-deps chromium
 
       - name: Check the comparison tool
+        if: ${{ steps.changed.outputs.tool }}
         working-directory: candidate
         run: npm run test:visual-review
 
       - name: Compare the catalogues
         id: review
+        if: ${{ !steps.changed.outputs.summary }}
         working-directory: candidate
         run: npm run review:storybook -- ../base/build/storybook build/storybook
 
@@ -76,7 +93,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
-          RESULT: ${{ steps.review.outputs.summary }}
+          RESULT: ${{ steps.changed.outputs.summary || steps.review.outputs.summary }}
           REPORT_URL: ${{ steps.report.outputs.artifact-url }}
         with:
           script: |

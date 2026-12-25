@@ -1,7 +1,14 @@
 import { expect, type Browser, type Locator, type Page } from "@playwright/test";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
+import type { Channel } from "storybook/internal/channels";
+import { SET_CURRENT_STORY } from "storybook/internal/core-events";
 
 import type { View } from "./visual-report";
+
+declare global {
+  var __STORYBOOK_ADDONS_CHANNEL__: Channel;
+}
 
 const viewports = {
   Mobile: { width: 390, height: 844 },
@@ -13,13 +20,94 @@ export const openLightbox = "public-posts--open-lightbox";
 export type Capture =
   { kind: "missing" } | { kind: "failed"; reason: string } | { kind: "image"; png: Buffer };
 
-type StoryRequest = {
-  browser: Browser;
-  catalogueUrl: string;
-  stories: ReadonlyMap<string, string>;
-  id: string;
-  view: View;
-};
+type Catalogue = { browser: Browser; url: string; stories: ReadonlyMap<string, string> };
+export type Camera = ReturnType<typeof createCamera>;
+
+/**
+ * Takes screenshots of one catalogue, one at a time. Loading Storybook takes far longer than
+ * showing a story, so the page stays open while the next story needs the same settings.
+ */
+export function createCamera({ browser, url, stories }: Catalogue) {
+  let open: { page: Page; settings: ReturnType<typeof pageSettings> } | undefined;
+  let pageErrors: Error[] = [];
+
+  return { capture, close };
+
+  async function capture(id: string, view: View): Promise<Capture> {
+    if (!stories.has(id)) return { kind: "missing" };
+    pageErrors = [];
+
+    try {
+      const page = await showStory(id, view);
+      const result = await captureStory(page, id, view);
+
+      if (result.kind === "image" && pageErrors.length) {
+        throw new AggregateError(pageErrors, "Storybook preview raised an error");
+      }
+
+      return result;
+    } catch (error) {
+      console.error(`Could not capture ${id} (${view.join(", ")}) from ${url}`, error);
+      await close();
+
+      if (pageErrors.length) return { kind: "failed", reason: "Browser error in the story" };
+
+      return { kind: "failed", reason: error instanceof Error ? error.message : String(error) };
+    }
+  }
+
+  async function showStory(id: string, view: View): Promise<Page> {
+    const settings = pageSettings(id, view);
+
+    if (open && isDeepStrictEqual(open.settings, settings)) {
+      const { page } = open;
+
+      await step("Storybook did not switch stories", () => switchStory(page, id));
+
+      return page;
+    }
+
+    await close();
+    const page = await browser.newPage({ ...pageOptions, ...settings.options });
+
+    open = { page, settings };
+    page.on("pageerror", (error) => {
+      pageErrors.push(error);
+    });
+    await step("Storybook preview did not load", () => loadStory(page, url, id, settings.theme));
+
+    return page;
+  }
+
+  async function close() {
+    await open?.page.close();
+    open = undefined;
+  }
+}
+
+const pageOptions = {
+  deviceScaleFactor: 1,
+  reducedMotion: "reduce",
+  locale: "bs-BA",
+  timezoneId: "Europe/Sarajevo",
+  serviceWorkers: "block",
+} as const;
+
+function pageSettings(id: string, [size, theme]: View) {
+  const oppositeTheme = theme === "light" ? "dark" : "light";
+
+  return {
+    options: {
+      viewport:
+        size === "Tablet" && id === "admin-posts--list"
+          ? { width: 912, height: 1024 }
+          : viewports[size],
+      colorScheme: theme,
+    },
+    // Theme Control clicks the toggle before capture. Start in the opposite theme.
+    theme: id === "layout--theme-control" ? oppositeTheme : theme,
+  };
+}
 
 /** Names the step that threw, so the report explains more than a Playwright timeout. */
 async function step<T>(failure: string, run: () => Promise<T>): Promise<T> {
@@ -30,60 +118,40 @@ async function step<T>(failure: string, run: () => Promise<T>): Promise<T> {
   }
 }
 
-export async function capture(request: StoryRequest): Promise<Capture> {
-  const { catalogueUrl, stories, id, view } = request;
+async function loadStory(page: Page, catalogueUrl: string, id: string, theme: View[1]) {
+  const { origin } = new URL(catalogueUrl);
 
-  if (!stories.has(id)) return { kind: "missing" };
-  const page = await openPage(request);
-  const pageErrors: Error[] = [];
+  await page.route("**/*", (route) =>
+    new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
+  );
+  const url = new URL("iframe.html", catalogueUrl);
 
-  page.on("pageerror", (error) => {
-    pageErrors.push(error);
-  });
+  url.search = new URLSearchParams({
+    id,
+    viewMode: "story",
+    globals: `theme:${theme}`,
+  }).toString();
+  const response = await page.goto(url.href);
 
-  try {
-    const result = await captureStory(page, request);
-
-    if (result.kind === "image" && pageErrors.length) {
-      throw new AggregateError(pageErrors, "Storybook preview raised an error");
-    }
-
-    return result;
-  } catch (error) {
-    console.error(`Could not capture ${id} (${view.join(", ")}) from ${catalogueUrl}`, error);
-
-    if (pageErrors.length) return { kind: "failed", reason: "Browser error in the story" };
-
-    return { kind: "failed", reason: error instanceof Error ? error.message : String(error) };
-  } finally {
-    await page.close();
-  }
+  if (!response?.ok()) throw new Error(`${url.href} answered ${response?.status()}`);
 }
 
-function openPage({ browser, id, view }: StoryRequest): Promise<Page> {
-  const [size, theme] = view;
-
-  return browser.newPage({
-    viewport:
-      size === "Tablet" && id === "admin-posts--list"
-        ? { width: 912, height: 1024 }
-        : viewports[size],
-    deviceScaleFactor: 1,
-    colorScheme: theme,
-    reducedMotion: "reduce",
-    locale: "bs-BA",
-    timezoneId: "Europe/Sarajevo",
-    serviceWorkers: "block",
-  });
+/** Does what choosing a story in the Storybook sidebar does. */
+async function switchStory(page: Page, storyId: string) {
+  await page.locator("html").evaluate(
+    (html, [event, storyId]) => {
+      delete html.dataset.storyReady;
+      globalThis.__STORYBOOK_ADDONS_CHANNEL__.emit(event, { storyId, viewMode: "story" });
+    },
+    [SET_CURRENT_STORY, storyId] as const,
+  );
 }
 
-async function captureStory(page: Page, request: StoryRequest): Promise<Capture> {
-  const { id, view } = request;
+async function captureStory(page: Page, id: string, view: View): Promise<Capture> {
   const [size, theme] = view;
   const html = page.locator("html");
   const subject = captureSubject(page, id);
 
-  await step("Storybook preview did not load", () => openStory(page, request));
   const dark = await step("Story did not finish rendering", async () => {
     await expect(html).toHaveAttribute("data-story-ready", id, { timeout: 10_000 });
 
@@ -110,29 +178,6 @@ async function captureStory(page: Page, request: StoryRequest): Promise<Capture>
   const png = await step("Could not take a screenshot", () => screenshot(page, subject, id, size));
 
   return { kind: "image", png };
-}
-
-async function openStory(page: Page, { catalogueUrl, id, view }: StoryRequest) {
-  const [, theme] = view;
-  const { origin } = new URL(catalogueUrl);
-
-  await page.route("**/*", (route) =>
-    new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
-  );
-  const url = new URL("iframe.html", catalogueUrl);
-  const oppositeTheme = theme === "light" ? "dark" : "light";
-
-  // Theme Control clicks the toggle before capture. Start in the opposite theme.
-  const initialTheme = id === "layout--theme-control" ? oppositeTheme : theme;
-
-  url.search = new URLSearchParams({
-    id,
-    viewMode: "story",
-    globals: `theme:${initialTheme}`,
-  }).toString();
-  const response = await page.goto(url.href);
-
-  if (!response?.ok()) throw new Error(`${url.href} answered ${response?.status()}`);
 }
 
 /** Loads lazy images too, then returns the path of the first one that cannot be decoded. */
