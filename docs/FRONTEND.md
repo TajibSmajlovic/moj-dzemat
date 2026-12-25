@@ -140,9 +140,8 @@ The visual intent and review checklist live in [DESIGN.md](DESIGN.md).
 
 ## Verification
 
-Use unit tests for pure presentation and state helpers, integration tests for
-loader/action contracts, and Playwright for rendered behavior. Run
-`npm run architecture:check` after dependency changes. The testing guide says when
+[Choose tests](development/testing.md#choosing-tests) by what the change can break. Run
+`npm run architecture:check` after dependency changes. The testing guide also says when
 to run the [full verification](development/testing.md#full-verification).
 
 `tests/e2e/server-rendering.spec.ts` checks mobile and desktop reading with
