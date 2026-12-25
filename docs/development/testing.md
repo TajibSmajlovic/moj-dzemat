@@ -31,11 +31,18 @@ npm run build
 An agent runs the [full verification](#full-verification) instead. It includes the
 browser suites and a production build.
 
-CI also runs the unit, integration, and E2E suites with the
+CI splits the E2E suite into three parts that run at the same time, each with its own
+server and database, so a test must not count on data from another spec file. To repeat
+one part locally, run `npm run test:e2e -- --shard=2/3`.
+
+CI also runs the unit and integration suites with the
 [minimal džemat config](../../tests/fixtures/minimal-dzemat.config.ts), because a
-[fork](../deploy-your-dzemat.md) deploys only after its own CI passes. Read the
-name, map, and social links from `app/lib/` in tests instead of assuming this
-repository's džemat.
+[fork](../deploy-your-dzemat.md) deploys only after its own CI passes. Of the browser
+tests, only those that depend on the config run with it. The `fork` job in
+[ci.yml](../../.github/workflows/ci.yml) lists them by spec file or test title, and
+fails when a listed name no longer exists. Add a test to that list when it starts to
+depend on the config. Read the name, map, and social links from `app/lib/` in tests
+instead of assuming this repository's džemat.
 
 ## Static checks and Git hooks
 

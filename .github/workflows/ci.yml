@@ -64,10 +64,10 @@ jobs:
       - run: npm ci
       - run: npm run test:run
 
-  e2e:
-    name: Storybook · Playwright e2e
+  storybook:
+    name: Storybook · Runtime smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -91,18 +91,70 @@ jobs:
       - run: npm run agent:smoke
         env:
           CI: "true"
-      - run: npm run test:e2e
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: runtime-smoke-artifacts
+          path: test-results/agent
+          retention-days: 7
+
+  e2e-part:
+    name: Playwright e2e ${{ matrix.part }}/${{ strategy.job-total }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # Playwright keeps each spec file in one part. Split four ways, the slowest
+        # files land together and the longest part takes longer.
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - run: cp .env.example .env
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm install --global npm@11.18.0
+      - run: npm ci
+      - run: npx playwright install chromium
+      - run: npm run test:e2e -- --shard=${{ matrix.part }}/${{ strategy.job-total }}
         env:
           CI: "true"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-e2e-artifacts
+          name: playwright-e2e-artifacts-${{ matrix.part }}
           path: |
             playwright-report
             test-results
           retention-days: 7
+
+  # The ruleset for `master` and scripts/dependabot/decision.jq require this name.
+  # GitHub counts a skipped required job as passed, so this one always runs and
+  # passes only when every job it needs succeeded.
+  e2e:
+    name: Storybook · Playwright e2e
+    needs: [storybook, e2e-part]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that every part succeeded
+        env:
+          STORYBOOK: ${{ needs.storybook.result }}
+          E2E: ${{ needs.e2e-part.result }}
+        run: |
+          echo "Storybook and runtime smoke: $STORYBOOK"
+          echo "Playwright e2e parts: $E2E"
+          [[ "$STORYBOOK" == success && "$E2E" == success ]]
 
   pwa:
     name: Playwright PWA production
@@ -160,9 +212,29 @@ jobs:
       - run: npm ci
       - run: npx playwright install chromium
       - run: npm run test:run
-      - run: npm run test:e2e
+
+      # Listed by spec file or test title, because a line number points to another
+      # test after an edit.
+      - name: Run the browser tests that depend on the config
         env:
           CI: "true"
+          TESTS: |-
+            seo.spec.ts
+            server-rendering.spec.ts
+            kontakt.spec.ts
+            maps.spec.ts
+            post-events.spec.ts
+            reach all five links at every width
+            mobile home keeps community information within reach and links to older posts
+            public links stay accessible from a narrow phone to landscape tablet and desktop
+        run: |
+          # Playwright fails only when nothing matches, so look for each name first.
+          specs=$(grep -H . tests/e2e/*.spec.ts)
+          while read -r name; do
+            grep -qF "$name" <<< "$specs" || { echo "::error::No browser test matches: $name"; exit 1; }
+          done <<< "$TESTS"
+
+          npm run test:e2e -- --grep "$(paste -sd '|' - <<< "$TESTS")"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
