@@ -76,7 +76,7 @@ function EventCard({ event, todayYmd }: { event: PublicEvent; todayYmd: string }
             <PublicTransitionLink
               id={`post-card-${slug}`}
               to={postHref(slug)}
-              prefetch="intent"
+              prefetch="viewport"
               state={{ fromList: true }}
               className="focus-visible:after:ring-ring after:absolute after:inset-0 after:rounded-xl focus:outline-none focus-visible:after:ring-2"
             >

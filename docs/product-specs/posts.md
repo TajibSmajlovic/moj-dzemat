@@ -318,7 +318,8 @@ a saved copy. The full privacy and eviction rules live in
 - `tests/e2e/event-signups.spec.ts` owns signing up without JavaScript, changing
   devices, approving a name and printing the list.
 - `tests/e2e/responsive.spec.ts` owns the homepage preview and mobile content order.
-- `tests/e2e/public-objave.spec.ts` owns public pagination and filtering.
+- `tests/e2e/public-objave.spec.ts` covers pagination, prefetching visible
+  cards, repeated taps and retrying a post after losing the connection.
 - `tests/e2e/post-media.spec.ts` owns image lightbox focus and keyboard
   navigation.
 - `tests/e2e/server-rendering.spec.ts` owns initial reading and navigation without

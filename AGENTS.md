@@ -51,6 +51,11 @@ runtime per worktree. Builds share `build/`, and React Router dev servers rewrit
 `.react-router/types/` during startup, so simultaneous startup in one checkout
 can race.
 
+When `npm run agent:start` prints `Agent runtime ready at`, immediately share
+the exact URL, including the port, as a clickable link in the chat so the user
+can follow changes live. Share the new link after each restart and tell the
+user when you stop the server.
+
 ## Verification
 
 Use focused checks while working. Run the full verification once, right before

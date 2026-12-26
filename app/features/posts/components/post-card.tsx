@@ -62,7 +62,7 @@ export function PostCard({ post, priority }: PostCardProps) {
           <PublicTransitionLink
             id={`post-card-${post.slug}`}
             to={href}
-            prefetch="intent"
+            prefetch="viewport"
             state={{ fromList: true }}
             className="focus-visible:after:ring-ring after:absolute after:inset-0 after:z-10 after:rounded-xl focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:after:ring-2 focus-visible:after:ring-offset-2"
           >

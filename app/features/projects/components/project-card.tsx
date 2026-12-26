@@ -72,7 +72,7 @@ export function ProjectCard({
         <h3 className="font-display group-hover:text-primary text-foreground text-lg leading-snug font-semibold text-balance wrap-anywhere transition-colors">
           <PublicTransitionLink
             to={href}
-            prefetch="intent"
+            prefetch="viewport"
             state={{ fromList: true }}
             className="focus-visible:after:ring-ring after:absolute after:inset-0 after:z-10 after:rounded-xl focus:outline-none focus-visible:after:ring-2"
           >

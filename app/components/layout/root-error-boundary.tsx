@@ -1,9 +1,19 @@
-import { href, isRouteErrorResponse, Link } from "react-router";
+import { href, isRouteErrorResponse, Link, useLocation } from "react-router";
+
+import { House, RefreshCw } from "lucide-react";
 
 import { SiteLogo } from "#app/components/icons/site-logo";
 import { SITE_NAME } from "#app/lib/branding";
+import { isPublicPathname } from "#app/platform/view-transitions/view-transition-model";
 
 export function RootErrorBoundary({ error }: { error: unknown }) {
+  const location = useLocation();
+  const offline =
+    !isRouteErrorResponse(error) &&
+    isPublicPathname(location.pathname) &&
+    typeof document !== "undefined" &&
+    !navigator.onLine;
+  const ActionIcon = offline ? RefreshCw : House;
   let status = 500;
   let title = "Došlo je do greške";
   let message = "Dogodila se neočekivana greška. Pokušajte ponovo za koji trenutak.";
@@ -32,6 +42,9 @@ export function RootErrorBoundary({ error }: { error: unknown }) {
         break;
       }
     }
+  } else if (offline) {
+    title = "Nema internet veze";
+    message = "Provjerite vezu i pokušajte ponovo otvoriti ovu stranicu.";
   } else if (import.meta.env.DEV && error instanceof Error) {
     message = error.message;
     stack = error.stack;
@@ -49,9 +62,7 @@ export function RootErrorBoundary({ error }: { error: unknown }) {
       <div className="relative mx-auto flex max-w-md flex-col items-center gap-6 text-center">
         <span className="bg-primary/10 text-foreground inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium">
           <SiteLogo />
-          <span>
-            {SITE_NAME} · {status}
-          </span>
+          <span>{offline ? SITE_NAME : `${SITE_NAME} · ${status}`}</span>
         </span>
 
         {is404 ? (
@@ -68,25 +79,12 @@ export function RootErrorBoundary({ error }: { error: unknown }) {
         <p className="text-muted-foreground max-w-sm leading-relaxed text-balance">{message}</p>
 
         <Link
-          to={href("/")}
+          to={offline ? location : href("/")}
+          reloadDocument={offline}
           className="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring mt-2 inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-medium shadow-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m12 19-7-7 7-7" />
-            <path d="M19 12H5" />
-          </svg>
-          Povratak na početnu
+          <ActionIcon className="size-4" aria-hidden="true" />
+          {offline ? "Pokušaj ponovo" : "Povratak na početnu"}
         </Link>
       </div>
 

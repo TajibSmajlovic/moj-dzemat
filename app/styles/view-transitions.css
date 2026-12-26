@@ -109,6 +109,15 @@ html:not([data-theme-transition]) .public-site-header {
   z-index: 1;
 }
 
+[data-public-link]:is(:active, [aria-busy="true"]) {
+  opacity: 0.72;
+}
+
+/* Stretched links use their pseudo-element as the card's touch target. */
+[data-public-link]:is(:active, [aria-busy="true"])::after {
+  background-color: hsl(var(--primary) / 0.12);
+}
+
 [data-navigation-progress] {
   opacity: 0;
   transition: opacity 170ms ease-out;
@@ -116,14 +125,15 @@ html:not([data-theme-transition]) .public-site-header {
 
 [data-navigation-progress][data-visible="true"] {
   opacity: 1;
+  transition-duration: 70ms;
 }
 
 [data-navigation-progress] > span {
-  transform: translateX(-45%) scaleX(0.65);
+  animation: navigation-progress-sweep 1s ease-in-out infinite alternate paused;
 }
 
 [data-navigation-progress][data-visible="true"] > span {
-  animation: navigation-progress-sweep 1.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation-play-state: running;
 }
 
 @keyframes view-transition-fade-in {
@@ -153,11 +163,8 @@ html:not([data-theme-transition]) .public-site-header {
 }
 
 @keyframes navigation-progress-sweep {
-  0% {
-    transform: translateX(-45%) scaleX(0.65);
-  }
-  100% {
-    transform: translateX(210%) scaleX(0.9);
+  to {
+    transform: translateX(200%);
   }
 }
 
@@ -168,10 +175,9 @@ html:not([data-theme-transition]) .public-site-header {
     animation: none !important;
   }
 
-  [data-navigation-progress][data-visible="true"] > span {
+  [data-navigation-progress] > span {
     animation: none;
     width: 100%;
-    transform: none;
   }
 }
 
