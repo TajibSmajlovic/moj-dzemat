@@ -37,7 +37,7 @@ export function PostRow({ post }: { post: PostRowData }) {
           <PublicTransitionLink
             id={`post-card-${post.slug}`}
             to={postHref(post.slug)}
-            prefetch="intent"
+            prefetch="viewport"
             state={{ fromList: true }}
             className="focus-visible:after:ring-ring after:absolute after:inset-0 focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset"
           >

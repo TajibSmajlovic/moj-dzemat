@@ -3,7 +3,7 @@ import { useNavigation } from "react-router";
 
 import { isPublicPathname } from "#app/platform/view-transitions/view-transition-model";
 
-const NAVIGATION_PROGRESS_DELAY_MS = 1000;
+const NAVIGATION_PROGRESS_DELAY_MS = 180;
 const NAVIGATION_PROGRESS_MIN_VISIBLE_MS = 400;
 
 export function NavigationProgress() {
@@ -42,9 +42,9 @@ export function NavigationProgress() {
       aria-hidden={visible ? undefined : true}
       aria-label={visible ? "Učitavanje stranice" : undefined}
       role={visible ? "progressbar" : undefined}
-      className="pointer-events-none absolute inset-x-0 bottom-0 z-50 h-0.5 overflow-hidden"
+      className="bg-primary/10 pointer-events-none absolute inset-x-0 bottom-0 z-50 h-0.75 overflow-hidden"
     >
-      <span className="bg-primary block h-full w-1/2 origin-center" />
+      <span className="bg-primary block h-full w-1/3" />
     </div>
   );
 }

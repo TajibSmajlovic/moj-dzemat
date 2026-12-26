@@ -36,7 +36,7 @@ export function FeaturedHeroCard({ post, grouped = false }: FeaturedHeroCardProp
     <motion.div {...entrance} className="relative h-full">
       <PublicTransitionLink
         to={targetUrl}
-        prefetch="intent"
+        prefetch="viewport"
         state={{ fromList: true }}
         className="focus-visible:ring-ring block h-full rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-inset"
       >

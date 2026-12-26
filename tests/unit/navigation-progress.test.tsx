@@ -40,26 +40,26 @@ describe("navigation progress", () => {
     act(() => {
       firstNavigation = router.navigate("/objave");
     });
-    advance(999);
+    advance(179);
     await act(async () => {
       await first.finish();
       await firstNavigation;
     });
-    advance(1000);
+    advance(180);
     expect(progress()).toBeNull();
 
     act(() => {
       void router.navigate("/pitanja-i-odgovori");
     });
-    advance(999);
+    advance(179);
     await act(async () => router.navigate("/kontakt"));
-    advance(1000);
+    advance(180);
     expect(progress()).toBeNull();
 
     act(() => {
       void router.navigate("/pitanja-i-odgovori");
     });
-    advance(1000);
+    advance(180);
     expect(progress()?.getAttribute("aria-label")).toBe("Učitavanje stranice");
     await act(async () => second.finish());
     advance(400);
@@ -73,7 +73,7 @@ describe("navigation progress", () => {
     act(() => {
       void router.navigate("/objave");
     });
-    advance(999);
+    advance(179);
     expect(progress()).toBeNull();
     advance(1);
     expect(progress()?.getAttribute("aria-label")).toBe("Učitavanje stranice");
@@ -93,7 +93,7 @@ describe("navigation progress", () => {
     act(() => {
       void router.navigate("/objave");
     });
-    advance(1000);
+    advance(180);
     expect(progress()?.getAttribute("aria-label")).toBe("Učitavanje stranice");
     await act(async () => first.finish());
     advance(70);

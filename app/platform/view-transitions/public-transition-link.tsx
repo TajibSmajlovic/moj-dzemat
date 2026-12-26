@@ -1,5 +1,12 @@
 import type { MouseEvent, Ref } from "react";
-import { createPath, Link, type LinkProps, useLocation, useResolvedPath } from "react-router";
+import {
+  createPath,
+  Link,
+  type LinkProps,
+  useLocation,
+  useNavigation,
+  useResolvedPath,
+} from "react-router";
 
 import { useOptionalPublicViewTransition } from "#app/platform/view-transitions/public-view-transition-provider";
 
@@ -18,22 +25,43 @@ export function PublicTransitionLink({
   ...props
 }: PublicTransitionLinkProps) {
   const location = useLocation();
+  const navigation = useNavigation();
   const resolved = useResolvedPath(to, { relative });
   const transition = useOptionalPublicViewTransition();
   const currentUrl = createPath(location);
   const targetUrl = createPath(resolved);
   const alreadyAtDestination = currentUrl === targetUrl;
+  const pending =
+    navigation.state === "loading" &&
+    !navigation.formMethod &&
+    createPath(navigation.location) === targetUrl;
 
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(event);
     if (!shouldHandleTransitionClick(event, target)) return;
+
+    if (pending) {
+      event.preventDefault();
+
+      return;
+    }
 
     if (alreadyAtDestination) return;
 
     transition?.beginSection(targetUrl, event.currentTarget.id);
   };
 
-  return <Link {...props} to={to} relative={relative} target={target} onClick={handleClick} />;
+  return (
+    <Link
+      {...props}
+      data-public-link=""
+      aria-busy={pending || undefined}
+      to={to}
+      relative={relative}
+      target={target}
+      onClick={handleClick}
+    />
+  );
 }
 
 function shouldHandleTransitionClick(

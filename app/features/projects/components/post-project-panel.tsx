@@ -22,7 +22,7 @@ export function PostProjectPanel({
       ) : null}
       <PublicTransitionLink
         to={projectHref(project.slug)}
-        prefetch="intent"
+        prefetch="viewport"
         className="border-border bg-card hover:bg-accent/60 focus-visible:ring-ring flex min-h-14 items-center justify-between gap-4 rounded-2xl border px-5 py-4 shadow-sm transition-colors focus:outline-none focus-visible:ring-2"
       >
         <span className="min-w-0">

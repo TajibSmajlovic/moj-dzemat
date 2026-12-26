@@ -84,6 +84,16 @@ API and do not reach into another feature to coordinate a transition. Section
 navigation animates through React's `<ViewTransition>`; React Router's
 deprecated `viewTransition` options and `useViewTransitionState()` are not used.
 
+Post and project cards use React Router's `prefetch="viewport"` to prepare
+visible destinations. The route loader still supplies the current content.
+Keep the main photo eager so React can decode it within its transition time
+limit. Other gallery photos stay lazy.
+
+Public links show press feedback and mark the pending destination busy.
+Tapping the same link again keeps the request in flight. A different link
+lets the router interrupt it. The header shows progress after 180 ms and
+keeps it visible for at least 400 ms without delaying the destination.
+
 `MovingPhoto` moves the photo of a post or a project between its card and the top
 of its page. Two lists that show the same photo change as whole pages. So does a
 card that shows only a narrow photo, as a portrait obituary or a low project row
