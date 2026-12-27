@@ -4,7 +4,7 @@ import { DzematLocationSection } from "#app/components/layout/dzemat-location-se
 import { PageMain } from "#app/components/layout/page-main";
 import { ContactPageContent } from "#app/features/contact/components/contact-page-content";
 import { getPublicCommunityInfo } from "#app/features/contact/contact.server";
-import { formatPageTitle, SITE_NAME } from "#app/lib/branding";
+import { dzemat, formatPageTitle } from "#app/lib/branding";
 import { DZEMAT_LOCATION } from "#app/lib/maps";
 import { getRootSiteUrl } from "#app/lib/root-loader-data";
 import {
@@ -17,11 +17,14 @@ import { absoluteUrl } from "#app/lib/url";
 
 import type { Route } from "./+types/_public.kontakt";
 
-export function meta({ matches }: Route.MetaArgs) {
+export function meta({ loaderData, matches }: Route.MetaArgs) {
   const siteUrl = getRootSiteUrl(matches);
-  const title = formatPageTitle("Kontakt");
-  const description = `Informacije o ${SITE_NAME}, kontakt, imam, lokacija i podaci za uplatu.`;
-  const canonical = siteUrl ? absoluteUrl(siteUrl, href("/kontakt")) : href("/kontakt");
+  const location = loaderData?.info.showLocation ? DZEMAT_LOCATION : null;
+  const title = formatPageTitle(location ? "Kontakt i lokacija džamije" : "Kontakt");
+  const description = location
+    ? `${location.address}. Otvorite upute za dolazak i saznajte kome se možete obratiti u džematu.`
+    : `Saznajte kome se možete obratiti u džematu ${dzemat.name}.`;
+  const canonical = absoluteUrl(siteUrl, href("/kontakt"));
 
   return buildPublicPageMeta({
     title,

@@ -117,9 +117,7 @@ const PostMediaCarousel = ({
   media: MediaItem[];
   fallbackAlt: string;
 }) => {
-  const { open, lightbox } = useLightbox(
-    media.map((item, index) => toLightboxItem(item, index, fallbackAlt)),
-  );
+  const { open, lightbox } = useLightbox(media.map((item) => toLightboxItem(item, fallbackAlt)));
 
   const renderItem = (item: MediaItem, index: number) =>
     item.kind === "image" ? (
@@ -191,7 +189,7 @@ function ExpandableImage({
       <MovingPhoto src={postImageHref(image.id)}>
         <img
           src={postImageHref(image.id)}
-          alt={formatImageAlt(image, index, fallbackAlt)}
+          alt={formatImageAlt(image, fallbackAlt)}
           width={image.width ?? undefined}
           height={image.height ?? undefined}
           loading={priority ? "eager" : "lazy"}

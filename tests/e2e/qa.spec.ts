@@ -25,6 +25,24 @@ test.describe("Q&A", () => {
     await prisma.$disconnect();
   });
 
+  test("a second page of public answers has its own clean search and sharing URL", async ({
+    page,
+  }) => {
+    await prisma.question.createMany({
+      data: Array.from({ length: 11 }, (_, index) => ({
+        question: `${ADMIN_ANSWER_PREFIX} ${index}?`,
+        answer: `Odgovor ${index}.`,
+        answeredAt: new Date(),
+      })),
+    });
+
+    await page.goto(`${href("/vodic")}?page=2&utm_source=test`);
+    const canonical = new URL("/vodic?page=2", page.url()).href;
+
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", canonical);
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", canonical);
+  });
+
   test("public visitor can submit a question and return to an empty form", async ({ page }) => {
     const question = `${PUBLIC_SUBMISSION_PREFIX} ${Date.now()}?`;
 

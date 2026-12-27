@@ -20,7 +20,7 @@ import {
   getPublicPostCards,
 } from "#app/features/posts/public-posts.server";
 import { NotificationOffer } from "#app/features/web-push/components/notification-offer";
-import { formatPageTitle } from "#app/lib/branding";
+import { dzemat, PRODUCT_NAME } from "#app/lib/branding";
 import { getTodayYmd } from "#app/lib/date";
 import { softFade, useEntranceMotion } from "#app/lib/motion";
 import {
@@ -44,9 +44,13 @@ import type { Route } from "./+types/_public.objave._index";
 
 export function meta({ loaderData, matches }: Route.MetaArgs) {
   const siteUrl = getRootSiteUrl(matches);
-  const title = formatPageTitle("Objave");
-  const description = "Sve javne objave džemata na jednom mjestu.";
-  const canonical = siteUrl ? absoluteUrl(siteUrl, href("/objave")) : href("/objave");
+  const title = `Objave džemata ${dzemat.name} — ${PRODUCT_NAME}`;
+  const description = `Pregledajte obavijesti, događaje, hutbe i smrtovnice džemata ${dzemat.name}. Objave možete filtrirati po vrsti.`;
+  const page =
+    loaderData?.activeType === "all" && loaderData.pagination.totalPages > 0
+      ? loaderData.pagination.page
+      : 1;
+  const canonical = absoluteUrl(siteUrl, postsArchiveHref({ page }));
   const isFiltered = loaderData?.activeType && loaderData.activeType !== "all";
 
   return buildPublicPageMeta({

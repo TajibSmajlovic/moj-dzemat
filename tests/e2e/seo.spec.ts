@@ -3,7 +3,7 @@ import { href } from "react-router";
 import { expect, type Page } from "@playwright/test";
 
 import { postHref } from "../../app/features/posts/post-routes";
-import { dzemat, SITE_DESCRIPTION, SITE_NAME } from "../../app/lib/branding";
+import { dzemat, PRODUCT_NAME, SITE_DESCRIPTION, SITE_NAME } from "../../app/lib/branding";
 import { DZEMAT_LOCATION } from "../../app/lib/maps";
 import { SOCIAL_LINKS } from "../../app/lib/social-links";
 import { POSTS_TITLES } from "./fixtures/seed-posts";
@@ -154,6 +154,7 @@ test.describe("seo", { tag: "@dzemat-config" }, () => {
   test("archive exposes canonical metadata without duplicate shared tags", async ({ page }) => {
     await page.goto(href("/objave"));
 
+    await expect(page).toHaveTitle(`Objave džemata ${dzemat.name} — ${PRODUCT_NAME}`);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
       `${APP_ORIGIN}/objave`,
@@ -183,6 +184,57 @@ test.describe("seo", { tag: "@dzemat-config" }, () => {
     ]);
   });
 
+  test.describe("server-rendered archive", () => {
+    test.use({ javaScriptEnabled: false, serviceWorkers: "block" });
+
+    test("load-more links and direct visits identify each unfiltered page", async ({ page }) => {
+      const next = page.getByRole("link", { name: "Učitaj više" });
+      const archive = href("/objave");
+
+      const checkPage = async (path: string) => {
+        await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+          "href",
+          APP_ORIGIN + path,
+        );
+        await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+          "content",
+          APP_ORIGIN + path,
+        );
+      };
+
+      await page.goto(`${archive}?page=invalid`, { waitUntil: "domcontentloaded" });
+      await checkPage(archive);
+      await expect(next).toHaveAttribute("href", `${archive}?page=2`);
+      await next.click();
+      await checkPage(`${archive}?page=2`);
+      await expect(next).toHaveAttribute("href", `${archive}?page=3`);
+      await next.click();
+      await checkPage(`${archive}?page=3`);
+      await page.goto(`${archive}?utm_source=test&page=2`, { waitUntil: "domcontentloaded" });
+      await checkPage(`${archive}?page=2`);
+      await page.goto(`${archive}?page=999`, { waitUntil: "domcontentloaded" });
+      await expect(next).toHaveCount(0);
+      const last = new URL(page.url());
+
+      expect(last.search).toMatch(/^\?page=\d+$/);
+      expect(last.search).not.toBe("?page=999");
+      await checkPage(last.pathname + last.search);
+    });
+  });
+
+  test("contact previews only advertise directions when a map is available", async ({ page }) => {
+    await page.goto(href("/kontakt"), { waitUntil: "domcontentloaded" });
+    const description = page.locator('meta[name="description"]');
+
+    if (DZEMAT_LOCATION) {
+      await expect(page).toHaveTitle(/Kontakt i lokacija džamije/);
+      expect(await description.getAttribute("content")).toContain(DZEMAT_LOCATION.address);
+    } else {
+      await expect(page).toHaveTitle(`Kontakt — ${SITE_NAME}`);
+      await expect(description).not.toHaveAttribute("content", /upute za dolazak/);
+    }
+  });
+
   test("filtered archive is noindexed and canonicalizes to the archive", async ({ page }) => {
     await page.goto(`${href("/objave")}?vrsta=hutba`);
 
@@ -195,6 +247,26 @@ test.describe("seo", { tag: "@dzemat-config" }, () => {
       "href",
       `${APP_ORIGIN}/objave`,
     );
+  });
+
+  test("obituary previews describe the same post in search, sharing and Article markup", async ({
+    page,
+  }) => {
+    await page.goto(postHref("e2e-objava-5"));
+    const description = `Smrtovnica – ${POSTS_TITLES[4]} · Objavljeno 22. april 2026.`;
+
+    for (const selector of [
+      'meta[name="description"]',
+      'meta[property="og:description"]',
+      'meta[name="twitter:description"]',
+    ]) {
+      await expect(page.locator(selector)).toHaveAttribute("content", description);
+    }
+
+    expect(findJsonLdObject(await getJsonLdObjects(page), "Article")?.description).toBe(
+      description,
+    );
+    await expect(page.getByText("Drugi paragraf.", { exact: false })).toBeVisible();
   });
 
   test("post detail shows the article and JSON-LD schema", async ({ page }) => {

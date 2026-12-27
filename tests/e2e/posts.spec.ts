@@ -224,6 +224,12 @@ test.describe("posts", () => {
     await page.getByRole("button", { name: "Dodaj video" }).click();
     await page.getByRole("button", { name: "Sačuvaj izmjene" }).click();
     await expect(page).toHaveURL(postHref("nova-adresa"));
+    await expect(page.getByRole("button", { name: "Reprodukuj video: Novi naslov" })).toBeVisible();
+
+    const markup = await page.locator('script[type="application/ld+json"]').allTextContents();
+
+    expect(markup.join("")).toContain('"Article"');
+    expect(markup.join("")).not.toContain('"VideoObject"');
 
     expect(
       await prisma.post.findUniqueOrThrow({ where: { id }, include: { videos: true } }),
@@ -350,11 +356,14 @@ test.describe("posts", () => {
 
     await expect(page).toHaveURL(new RegExp(`${postHref(slug)}$`));
     await expect(page.locator('img[src^="/slike/"]')).toHaveCount(1);
+    await expect(page.locator('img[src^="/slike/"]')).toHaveAttribute("alt", title);
+    await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute("content", title);
     await page.getByRole("button", { name: "Otvori sliku 1 preko cijelog ekrana" }).click();
     const lightbox = page.getByRole("dialog", { name: "Pregled slike preko cijelog ekrana" });
 
     await expect(lightbox).toBeVisible();
     await expect(lightbox.locator('img[src^="/slike/"]')).toBeVisible();
+    await expect(lightbox.locator('img[src^="/slike/"]')).toHaveAttribute("alt", title);
     await lightbox.getByRole("button", { name: "Zatvori prikaz slike" }).click();
     await expect(lightbox).toBeHidden();
     await page.getByRole("link", { name: "Uredi" }).click();
