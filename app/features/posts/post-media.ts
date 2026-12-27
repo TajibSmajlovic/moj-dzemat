@@ -29,13 +29,13 @@ export function buildMedia(post: { images: PostImage[]; videos: PostVideo[] }): 
   ];
 }
 
-export function toLightboxItem(item: MediaItem, index: number, fallbackAlt: string): LightboxItem {
+export function toLightboxItem(item: MediaItem, fallbackAlt: string): LightboxItem {
   return item.kind === "image"
     ? {
         kind: "image",
         key: item.key,
         src: postImageHref(item.image.id),
-        alt: formatImageAlt(item.image, index, fallbackAlt),
+        alt: formatImageAlt(item.image, fallbackAlt),
         caption: item.image.altText,
       }
     : {
@@ -46,12 +46,10 @@ export function toLightboxItem(item: MediaItem, index: number, fallbackAlt: stri
       };
 }
 
-export function formatImageAlt(image: PostImage, index: number, fallbackAlt: string) {
-  const normalizedAlt = image.altText?.trim();
+export function formatImageAlt(image: PostImage, fallbackAlt: string) {
+  const description = image.altText?.trim();
 
-  if (normalizedAlt) return normalizedAlt;
+  if (description) return description;
 
-  const normalizedFallback = fallbackAlt.trim();
-
-  return normalizedFallback ? `${normalizedFallback} - slika ${index + 1}` : "";
+  return fallbackAlt.trim();
 }

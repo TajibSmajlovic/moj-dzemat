@@ -63,7 +63,8 @@ export function meta({ loaderData, matches }: Route.MetaArgs) {
   const siteUrl = getRootSiteUrl(matches);
   // Without a published guide the page holds only questions, so it carries their name.
   const { title, description } = loaderData?.guides.length ? GUIDES : QUESTIONS;
-  const canonical = siteUrl ? absoluteUrl(siteUrl, href("/vodic")) : href("/vodic");
+  const page = loaderData?.pagination.totalPages ? loaderData.pagination.page : 1;
+  const canonical = absoluteUrl(siteUrl, qaListHref({ page }));
 
   return buildPublicPageMeta({
     title: formatPageTitle(title),

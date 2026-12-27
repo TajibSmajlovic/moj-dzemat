@@ -16,6 +16,7 @@ test.describe("kontakt", { tag: "@dzemat-config" }, () => {
       ["about", "showAbout"],
       ["reach", "showContact"],
       ["bank", "showBank"],
+      ["location", "showLocation"],
     ] as const) {
       const response = await page.context().request.post(href("/admin/kontakt"), {
         form: { intent: "save-section", section, [shown]: "on" },
@@ -27,6 +28,24 @@ test.describe("kontakt", { tag: "@dzemat-config" }, () => {
       expect(response.ok()).toBe(true);
       expect(new URL(response.url()).pathname).toBe(href("/admin/kontakt"));
     }
+  });
+
+  test("hiding the map removes the address and directions from search previews", async ({
+    page,
+  }) => {
+    await loginAsAdmin(page);
+    const response = await page.request.post(href("/admin/kontakt"), {
+      form: { intent: "save-section", section: "location" },
+    });
+
+    expect(response.ok()).toBe(true);
+    await page.goto(href("/kontakt"));
+    await expect(page.getByRole("link", { name: "Upute do džamije" })).toHaveCount(0);
+    await expect(page).not.toHaveTitle(/lokacija džamije/);
+    const description = await page.locator('meta[name="description"]').getAttribute("content");
+
+    expect(description).not.toContain("upute za dolazak");
+    if (DZEMAT_LOCATION) expect(description).not.toContain(DZEMAT_LOCATION.address);
   });
 
   test("admin can save contact info and it appears on the public page", async ({

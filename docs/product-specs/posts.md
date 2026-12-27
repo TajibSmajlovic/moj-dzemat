@@ -35,16 +35,20 @@ them; everyone can read published posts without an account.
   above the announcement bar, and close with Escape or the close control.
   Zoomed photos scroll within the viewer. At normal scale, swipe horizontally
   between photos or down to dismiss.
-- Archive pagination uses progressive "Učitaj više" links, revealing ten more
+- Archive pagination uses progressive "Učitaj više" links, revealing twelve more
   posts at a time. Invalid page values are treated as page one without a
   redirect. A page beyond the end of a nonempty archive redirects to its last
-  page; an empty archive stays on the requested URL.
+  page. An empty archive stays on the requested URL. Each real unfiltered page
+  has its own canonical and sharing URL. The first page omits the page number.
+  Filtered views stay out of the index and point to the base archive.
 - A missing, draft, or unpublished slug returns a not-found response.
 - An authenticated editor viewing a public detail page may see an edit action
   and editorial pinned status. Those controls never grant authorization by
   themselves.
 - Public detail pages provide canonical, social, article, and breadcrumb
-  metadata. Shared links use the stable public slug.
+  metadata. Search, sharing and Article descriptions use the same text. Obituaries
+  identify the post and show the recorded dženaza or a labeled publication date.
+  Embedded videos have no video metadata without a verified upload date.
 
 ## Editorial behavior
 

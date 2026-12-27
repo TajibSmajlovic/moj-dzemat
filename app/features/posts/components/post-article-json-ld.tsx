@@ -1,36 +1,13 @@
 import { JsonLdScript } from "#app/components/seo/json-ld-script";
-import { plainExcerpt } from "#app/features/posts/post-excerpt";
 import { postHref, postImageHref } from "#app/features/posts/post-routes";
-import { POST_TYPE_LABEL, type PostTypeValue } from "#app/features/posts/post-type";
-import {
-  youtubeEmbedUrl,
-  youtubeThumbnailUrl,
-  youtubeWatchUrl,
-} from "#app/features/posts/post-video";
+import { postDescription, type PostMetadata } from "#app/features/posts/post-seo";
+import { POST_TYPE_LABEL } from "#app/features/posts/post-type";
 import { SITE_NAME } from "#app/lib/branding";
 import { toIsoDate } from "#app/lib/date";
 import { absoluteUrl } from "#app/lib/url";
 
-type PostArticleJsonLdImage = {
-  id: string;
-  altText: string | null;
-  width: number | null;
-  height: number | null;
-};
-
-type PostArticleJsonLdPost = {
-  slug: string;
-  title: string;
-  body: string;
-  type: PostTypeValue;
-  publishedAt: Date | string;
-  updatedAt: Date | string;
-  images: PostArticleJsonLdImage[];
-  videos: { providerId: string }[];
-};
-
 type PostArticleJsonLdProps = {
-  post: PostArticleJsonLdPost;
+  post: PostMetadata & { updatedAt: Date | string };
   siteUrl?: string;
 };
 
@@ -39,7 +16,6 @@ export function PostArticleJsonLd({ post, siteUrl }: PostArticleJsonLdProps) {
 
   const canonical = absoluteUrl(siteUrl, postHref(post.slug));
   const organizationId = `${siteUrl}/#organization`;
-  const description = plainExcerpt(post.body);
   const imageObjects = post.images.map((image) => ({
     "@type": "ImageObject",
     url: absoluteUrl(siteUrl, postImageHref(image.id)),
@@ -56,7 +32,7 @@ export function PostArticleJsonLd({ post, siteUrl }: PostArticleJsonLdProps) {
         "@id": `${canonical}#article`,
         url: canonical,
         headline: post.title,
-        description,
+        description: postDescription(post),
         datePublished: toIsoDate(post.publishedAt),
         dateModified: toIsoDate(post.updatedAt),
         inLanguage: "bs-BA",
@@ -66,17 +42,6 @@ export function PostArticleJsonLd({ post, siteUrl }: PostArticleJsonLdProps) {
         },
         articleSection: POST_TYPE_LABEL[post.type],
         image: imageObjects.length > 0 ? imageObjects : undefined,
-        video: post.videos.length
-          ? post.videos.map((video) => ({
-              "@type": "VideoObject",
-              name: post.title,
-              description,
-              thumbnailUrl: youtubeThumbnailUrl(video.providerId),
-              uploadDate: toIsoDate(post.publishedAt),
-              embedUrl: youtubeEmbedUrl(video.providerId),
-              contentUrl: youtubeWatchUrl(video.providerId),
-            }))
-          : undefined,
         author: {
           "@type": "Organization",
           "@id": organizationId,
