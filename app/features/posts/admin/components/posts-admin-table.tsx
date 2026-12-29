@@ -182,7 +182,7 @@ function PostMobileCard({ post, deleting }: { post: PostRow; deleting: boolean }
   return (
     <article
       className={cn(
-        "border-border/70 bg-card flex min-w-0 flex-col rounded-xl border p-4 shadow-sm",
+        "border-border/70 bg-card flex min-w-0 flex-col rounded-2xl border p-4 shadow-sm",
         post.pinned && "ring-primary/10 ring-1",
         deleting && "opacity-50",
       )}

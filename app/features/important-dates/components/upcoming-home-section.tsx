@@ -4,6 +4,7 @@ import { CircleCheck, Clock, MapPin } from "lucide-react";
 
 import { CalendarMenu } from "#app/components/calendar-menu";
 import { DateTile } from "#app/components/date-tile";
+import { SectionHeader } from "#app/components/section-header";
 import { Button } from "#app/components/ui/button";
 import { ShowMore } from "#app/components/ui/show-more";
 import type { UpcomingEntry } from "#app/features/important-dates/upcoming";
@@ -35,27 +36,12 @@ export function UpcomingHomeSection({ entries, todayYmd, selectedId, selectedDay
   const rest = entries.slice(VISIBLE_ENTRIES);
 
   return (
-    <section
-      aria-labelledby="upcoming-home-heading"
-      className="border-border/60 mt-8 grid grid-cols-1 gap-6 border-t pt-8 wrap-anywhere sm:mt-10 sm:pt-10 lg:grid-cols-[0.9fr_2fr] lg:gap-8"
-    >
-      <div className="space-y-3">
-        <p className="text-gold-foreground text-xs font-semibold tracking-[0.14em] uppercase">
-          Naredni datumi
-        </p>
-        <h2
-          id="upcoming-home-heading"
-          className="font-display text-foreground text-2xl leading-tight font-semibold text-balance sm:text-3xl"
-        >
-          Događaji i važni datumi
-        </h2>
-        <p className="text-muted-foreground text-sm leading-6 sm:text-base sm:leading-7">
-          Pogledajte šta nas očekuje u narednih 12 mjeseci.
-        </p>
+    <section aria-labelledby="upcoming-home-heading" className="mt-10 wrap-anywhere sm:mt-14">
+      <SectionHeader id="upcoming-home-heading" title="Događaji i važni datumi">
         {action}
-      </div>
+      </SectionHeader>
 
-      <div className="border-border/60 bg-card @container self-start rounded-xl border shadow-xs">
+      <div className="border-border bg-card @container rounded-2xl border shadow-sm">
         <EntryList entries={visible} todayYmd={todayYmd} selected={selected} />
 
         {rest.length > 0 ? (

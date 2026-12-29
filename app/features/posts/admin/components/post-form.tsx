@@ -287,7 +287,7 @@ function PostFormLayout({
       </div>
       <section
         className={cn(
-          "bg-muted/40 rounded-xl border p-4",
+          "bg-muted/40 rounded-lg border p-4",
           photosFirst ? "@3xl:col-start-2" : "@3xl:sticky @3xl:top-24",
         )}
       >

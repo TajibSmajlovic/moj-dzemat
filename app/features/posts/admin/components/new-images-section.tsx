@@ -193,7 +193,7 @@ function NewImageCard({
   const fromImage = image.description.origin === "image";
 
   return (
-    <li className="border-border bg-card overflow-hidden rounded-xl border shadow-sm">
+    <li className="border-border bg-card overflow-hidden rounded-lg border shadow-sm">
       <div
         className={cn(
           "bg-muted relative overflow-hidden",

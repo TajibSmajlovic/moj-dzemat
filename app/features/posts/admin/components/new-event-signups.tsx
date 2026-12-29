@@ -34,7 +34,7 @@ export function NewEventSignups({ form, field, events }: NewEventSignupsProps) {
   return (
     <section
       aria-label="Prijave"
-      className="bg-muted/40 min-w-0 space-y-4 rounded-xl border p-3.5 sm:p-4"
+      className="bg-muted/40 min-w-0 space-y-4 rounded-lg border p-3.5 sm:p-4"
     >
       <div className="flex items-center justify-between gap-3">
         <label

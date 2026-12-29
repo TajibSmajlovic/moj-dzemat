@@ -2,7 +2,7 @@ import { Form, href, Link, data, redirect } from "react-router";
 
 import { getFormProps, getInputProps, useForm } from "@conform-to/react";
 import { parseWithZod } from "@conform-to/zod/v4";
-import { FileText, LogIn, ShieldCheck } from "lucide-react";
+import { LogIn } from "lucide-react";
 import { z } from "zod";
 
 import { Field } from "#app/components/forms/field";
@@ -116,23 +116,8 @@ export default function LoginPage({ actionData, loaderData }: Route.ComponentPro
     <PublicAuthShell
       announcement={loaderData.announcement}
       navigation={loaderData.navigation}
-      eyebrow="Admin panel"
       title="Prijava za uredništvo"
       description="Upravljajte objavama i sadržajem džematske stranice."
-      panelTitle="Prijavite se"
-      panelDescription="Unesite e-mail adresu i lozinku za admin nalog."
-      details={[
-        {
-          icon: <FileText className="size-4" />,
-          title: "Objave i obavijesti",
-          description: "Admin panel je namijenjen urednicima stranice.",
-        },
-        {
-          icon: <ShieldCheck className="size-4" />,
-          title: "Zaštićen pristup",
-          description: "Nalozi se aktiviraju kroz sigurni tok za postavljanje lozinke.",
-        },
-      ]}
     >
       <Form method="post" {...getFormProps(form)} className="space-y-5">
         <HoneypotInputs token={loaderData.honeypot} />

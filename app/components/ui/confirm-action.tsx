@@ -82,7 +82,7 @@ function ConfirmContent({
       <AlertDialogHeader>
         <div
           className={cn(
-            "mb-1 inline-flex h-11 w-11 items-center justify-center rounded-2xl ring-1",
+            "mb-1 inline-flex h-11 w-11 items-center justify-center rounded-xl ring-1",
             tone === "destructive"
               ? "bg-destructive/10 text-destructive ring-destructive/10"
               : "bg-primary/10 text-primary ring-primary/10",

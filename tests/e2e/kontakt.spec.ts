@@ -66,7 +66,7 @@ test.describe("kontakt", { tag: "@dzemat-config" }, () => {
     await page.getByLabel(/^Telefon/).fill(uniquePhone);
     await save(page, "Kontakt je sačuvan.");
     await expect(page.getByRole("listitem").filter({ hasText: "E2E imam" })).toContainText(
-      "Na stranici Kontakt",
+      uniquePhone,
     );
 
     await page.getByRole("link", { name: "O džematu", exact: true }).click();

@@ -23,7 +23,7 @@ export function NotificationOffer({ category, label }: { category: Category; lab
   if (!available || !(missing || SUBSCRIBABLE_STATES.has(state))) return null;
 
   return (
-    <Button asChild variant="outline" className="min-h-11 rounded-full px-4">
+    <Button asChild variant="outline" className="min-h-11 px-4">
       <PublicTransitionLink
         to={notificationSettingsHref(category)}
         state={{ fromList: true }}

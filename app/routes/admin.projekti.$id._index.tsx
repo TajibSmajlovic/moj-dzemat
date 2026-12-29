@@ -78,22 +78,22 @@ export default function AdminProjectBasics({
   const navigation = useNavigation();
 
   return (
-    <div className="space-y-4">
-      <AdminPanel>
-        <ProjectForm
-          // A save starts a fresh form. The status and visibility change beside it, and must not
-          // take away text that is not saved yet.
-          key={JSON.stringify([name, summary, body, startsOn, plannedEndOn])}
-          project={project}
-          lastResult={actionData?.result ?? null}
-          submitting={navigation.state === "submitting"}
-          cancelTo={href("/admin/projekti")}
-        />
-      </AdminPanel>
-      <DeleteProject
-        project={{ id: params.id, name: project.name }}
-        hasConfirmedAmount={project._count.fundingEntries > 0}
+    <AdminPanel>
+      <ProjectForm
+        // A save starts a fresh form. The status and visibility change beside it, and must not
+        // take away text that is not saved yet.
+        key={JSON.stringify([name, summary, body, startsOn, plannedEndOn])}
+        project={project}
+        lastResult={actionData?.result ?? null}
+        submitting={navigation.state === "submitting"}
+        cancelTo={href("/admin/projekti")}
+        removal={
+          <DeleteProject
+            project={{ id: params.id, name }}
+            hasConfirmedAmount={project._count.fundingEntries > 0}
+          />
+        }
       />
-    </div>
+    </AdminPanel>
   );
 }

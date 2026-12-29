@@ -223,7 +223,7 @@ function ChoiceList({
 
 function IosInstallHelp() {
   return (
-    <div className="bg-muted/60 text-foreground mt-3 rounded-xl p-3 text-sm leading-relaxed">
+    <div className="bg-muted/60 text-foreground mt-3 rounded-lg p-3 text-sm leading-relaxed">
       U Safariju dodirnite <strong>Dijeli</strong>, zatim <strong>Dodaj na početni ekran</strong>.
       Otvorite Moj Džemat s početnog ekrana i na dnu stranice dodirnite{" "}
       <strong>Postavke obavijesti</strong>.
@@ -245,7 +245,7 @@ function CardActions({ push, choices }: { push: PushControls; choices: Choices }
           type="button"
           onClick={() => void primaryAction.run()}
           disabled={choices.visible && !choices.anySelected}
-          className="min-h-11 rounded-full px-5"
+          className="min-h-11 px-5"
         >
           {primaryAction.label}
         </Button>
@@ -260,19 +260,10 @@ function SubscriptionButtons({ push, choices }: { push: PushControls; choices: C
   if (choices.editing) {
     return (
       <>
-        <Button
-          type="button"
-          className="min-h-11 rounded-full px-5"
-          onClick={() => void choices.save()}
-        >
+        <Button type="button" className="min-h-11 px-5" onClick={() => void choices.save()}>
           {choices.anySelected ? "Sačuvaj izmjene" : "Isključi sve"}
         </Button>
-        <Button
-          type="button"
-          variant="outline"
-          className="min-h-11 rounded-full px-5"
-          onClick={choices.close}
-        >
+        <Button type="button" variant="outline" className="min-h-11 px-5" onClick={choices.close}>
           Odustani
         </Button>
       </>
@@ -284,7 +275,7 @@ function SubscriptionButtons({ push, choices }: { push: PushControls; choices: C
       {push.state === "enabled" && push.categoriesEnabled ? (
         <Button
           type="button"
-          className="min-h-11 rounded-full px-5"
+          className="min-h-11 px-5"
           onClick={() => {
             choices.open();
             // Re-synchronize first so the editor starts from the server's choices.
@@ -302,7 +293,7 @@ function SubscriptionButtons({ push, choices }: { push: PushControls; choices: C
             choices.close();
             void push.disable();
           }}
-          className="min-h-11 rounded-full px-5"
+          className="min-h-11 px-5"
         >
           Isključi
         </Button>

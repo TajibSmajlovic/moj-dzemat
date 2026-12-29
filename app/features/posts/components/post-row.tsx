@@ -21,10 +21,10 @@ export function PostRow({ post }: { post: PostRowData }) {
           alt=""
           loading="lazy"
           decoding="async"
-          className="bg-muted size-19 shrink-0 rounded-xl object-cover"
+          className="bg-muted size-19 shrink-0 rounded-md object-cover"
         />
       ) : (
-        <span className="bg-primary/10 text-primary flex size-19 shrink-0 items-center justify-center rounded-xl">
+        <span className="bg-primary/10 text-primary flex size-19 shrink-0 items-center justify-center rounded-md">
           <Icon className="h-6 w-6" aria-hidden="true" />
         </span>
       )}

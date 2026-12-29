@@ -18,7 +18,7 @@ type CalendarMenuProps = {
 };
 
 const LINK_CLASS_NAME =
-  "hover:bg-accent focus-visible:ring-ring flex min-h-11 items-center rounded-lg px-3 text-sm font-medium focus:outline-none focus-visible:ring-2";
+  "hover:bg-accent focus-visible:ring-ring flex min-h-11 items-center rounded-sm px-3 text-sm font-medium focus:outline-none focus-visible:ring-2";
 
 /**
    Opens over the page, so what stands beside it stays in place. The browser

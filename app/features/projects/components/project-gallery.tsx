@@ -41,7 +41,7 @@ function PhotoGrid({ images, firstIndex, onOpen }: ProjectGalleryProps) {
               type="button"
               aria-label={`Otvori sliku ${index + 1}: ${image.altText ?? image.title}`}
               onClick={(event) => onOpen(index, event.currentTarget)}
-              className="focus-visible:ring-ring block w-full cursor-zoom-in overflow-hidden rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+              className="focus-visible:ring-ring block w-full cursor-zoom-in overflow-hidden rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
             >
               <img
                 src={image.src}

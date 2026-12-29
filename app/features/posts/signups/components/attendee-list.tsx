@@ -17,7 +17,7 @@ export function AttendeeList({ listed, people }: { listed: Attendee[]; people: n
     <section
       id={ATTENDEES_SECTION_ID}
       aria-labelledby="attendees-heading"
-      className="border-border/70 bg-card scroll-mt-32 space-y-3 rounded-xl border p-4 wrap-anywhere shadow-sm sm:p-6"
+      className="border-border/70 bg-card scroll-mt-32 space-y-3 rounded-2xl border p-4 wrap-anywhere shadow-sm sm:p-6"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 id="attendees-heading" className="font-display text-xl font-semibold">
@@ -29,7 +29,7 @@ export function AttendeeList({ listed, people }: { listed: Attendee[]; people: n
         <ul className="flex flex-wrap gap-2 text-sm">
           {listed.map(({ name, people: coming }, index) => (
             // eslint-disable-next-line @eslint-react/no-array-index-key -- two people can look the same
-            <li key={index} className="bg-primary/10 rounded-2xl px-3 py-1.5">
+            <li key={index} className="bg-primary/10 rounded-md px-3 py-1.5">
               {name}
               {coming > 1 ? (
                 <span className="text-primary font-semibold"> + {coming - 1}</span>

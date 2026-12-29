@@ -59,7 +59,7 @@ export function SignupSection(props: SignupSectionProps) {
     <section
       id={SIGNUP_SECTION_ID}
       aria-labelledby="signup-heading"
-      className="border-border/70 bg-card scroll-mt-32 space-y-5 rounded-xl border p-4 wrap-anywhere shadow-sm sm:p-6"
+      className="border-border/70 bg-card scroll-mt-32 space-y-5 rounded-2xl border p-4 wrap-anywhere shadow-sm sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h2

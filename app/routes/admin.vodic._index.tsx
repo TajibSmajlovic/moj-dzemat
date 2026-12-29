@@ -46,9 +46,9 @@ export default function AdminGuides({ loaderData }: Route.ComponentProps) {
         description="Kratke upute za pitanja koja ljudi najčešće postavljaju džematu."
         actions={
           guides.length > 0 ? (
-            <Button asChild size="lg" className="gap-2 rounded-xl shadow-lg">
+            <Button asChild className="min-h-11">
               <Link to={href("/admin/vodic/novi")}>
-                <Plus className="h-5 w-5" aria-hidden="true" />
+                <Plus className="h-4 w-4" aria-hidden="true" />
                 Nova uputa
               </Link>
             </Button>

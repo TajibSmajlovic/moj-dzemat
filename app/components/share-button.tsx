@@ -67,7 +67,7 @@ export function ShareButton({
 }
 
 const OPTION_CLASS =
-  "hover:bg-accent focus-visible:bg-accent focus-visible:ring-ring flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium focus:outline-none focus-visible:ring-2";
+  "hover:bg-accent focus-visible:bg-accent focus-visible:ring-ring flex min-h-11 w-full items-center gap-3 rounded-sm px-3 text-left text-sm font-medium focus:outline-none focus-visible:ring-2";
 
 function ShareOptions({ path, onDone }: { path?: string; onDone: VoidFunction }) {
   const url = pageUrl(path);

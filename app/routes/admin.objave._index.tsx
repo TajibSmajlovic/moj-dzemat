@@ -160,9 +160,9 @@ export default function AdminPostsList({ actionData, loaderData }: Route.Compone
         actions={
           // Without posts the empty list offers the same step.
           posts.length > 0 ? (
-            <Button type="button" size="lg" className="gap-2 rounded-xl shadow-lg" asChild>
+            <Button type="button" className="min-h-11" asChild>
               <Link to={href("/admin/objave/nova")}>
-                <Plus className="h-5 w-5" aria-hidden="true" />
+                <Plus className="h-4 w-4" aria-hidden="true" />
                 Nova objava
               </Link>
             </Button>

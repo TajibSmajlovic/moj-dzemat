@@ -74,7 +74,7 @@ export function PostDetailArticle({
           {showPinnedBadge && post.pinned ? (
             <span className="text-gold-foreground inline-flex items-center gap-1">
               <Pin className="fill-secondary h-4 w-4" aria-hidden="true" />
-              <span className="text-xs font-semibold tracking-wide uppercase">Na vrhu</span>
+              <span className="text-xs font-semibold">Na vrhu</span>
             </span>
           ) : null}
 
@@ -184,7 +184,7 @@ function ExpandableImage({
       type="button"
       aria-label={label}
       onClick={(event) => onOpen(index, event.currentTarget)}
-      className="focus-visible:ring-ring group relative block w-full cursor-zoom-in overflow-hidden rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+      className="focus-visible:ring-ring group relative block w-full cursor-zoom-in overflow-hidden rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
     >
       <MovingPhoto src={postImageHref(image.id)}>
         <img
@@ -197,8 +197,8 @@ function ExpandableImage({
           fetchPriority={priority ? "high" : undefined}
           className={
             poster
-              ? "h-auto w-full rounded-xl object-contain"
-              : "aspect-video h-full w-full rounded-xl object-cover transition-transform duration-300 ease-out group-hover:scale-[1.015] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+              ? "h-auto w-full rounded-2xl object-contain"
+              : "aspect-video h-full w-full rounded-2xl object-cover transition-transform duration-300 ease-out group-hover:scale-[1.015] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           }
         />
       </MovingPhoto>

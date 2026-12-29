@@ -115,7 +115,7 @@ function AnnouncementMobileCard({
   return (
     <article
       className={cn(
-        "border-border/70 bg-card min-w-0 rounded-xl border p-4 shadow-sm",
+        "border-border/70 bg-card min-w-0 rounded-2xl border p-4 shadow-sm",
         announcement.isActive && "ring-primary/10 ring-1",
         deleting && "opacity-50",
       )}

@@ -1,12 +1,13 @@
-import type { ComponentType } from "react";
+import type { ReactNode } from "react";
 
-import { Clock3, ContactRound, Landmark, Mail, Navigation, Phone } from "lucide-react";
+import { Mail, Navigation, Phone } from "lucide-react";
 import { motion } from "motion/react";
 
 import { CopyButton } from "#app/components/copy-button";
 import { Button } from "#app/components/ui/button";
 import type { CommunityInfoRecord, ContactRecord } from "#app/features/contact/contact";
 import { bankAccountLabel, formatBankAccount } from "#app/lib/bank-account";
+import { cn } from "#app/lib/cn";
 import { DZEMAT_LOCATION } from "#app/lib/maps";
 import { sectionReveal, softFade, useEntranceMotion } from "#app/lib/motion";
 import { telHref } from "#app/lib/phone";
@@ -28,54 +29,50 @@ export function ContactPageContent({ info }: ContactPageContentProps) {
     hasValue(info.bankAccount, info.bankBeneficiary, info.bankName, info.bankSwift, info.bankNote);
 
   return (
-    <div className="space-y-6 sm:space-y-8">
-      <motion.header
-        {...softFadeMotion}
-        className="border-border bg-card relative overflow-hidden rounded-3xl border px-5 py-7 shadow-sm sm:px-8 sm:py-10"
-      >
-        <div
-          aria-hidden="true"
-          className="bg-primary/8 absolute -top-16 -right-8 h-48 w-48 rounded-full blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="bg-secondary/10 absolute -bottom-20 left-1/3 h-48 w-48 rounded-full blur-3xl"
-        />
-
-        <div className="relative max-w-3xl min-w-0">
-          <p className="text-gold-foreground text-xs font-semibold tracking-[0.14em] uppercase">
-            O džematu
+    <div className="space-y-10 sm:space-y-12">
+      <motion.header {...softFadeMotion}>
+        <h1 className="font-display text-foreground text-2xl font-semibold text-balance sm:text-3xl">
+          O džematu i kontakt
+        </h1>
+        {info.showAbout && info.aboutText ? (
+          <p className="text-foreground/85 mt-3 max-w-3xl text-base leading-7 text-pretty wrap-anywhere whitespace-pre-line">
+            {info.aboutText}
           </p>
-          <h1 className="font-display text-foreground mt-2 text-3xl font-semibold text-balance sm:text-4xl">
-            O džematu i kontakt
-          </h1>
-          <p className="text-muted-foreground mt-3 max-w-2xl text-base leading-7 text-pretty sm:text-lg">
-            Saznajte više o našem džematu i pronađite najvažnije kontakt podatke na jednom mjestu.
-          </p>
-
-          <ContactShortcuts info={info} />
-          {info.showAbout && info.aboutText ? (
-            <p className="border-border/70 text-foreground/85 mt-6 max-w-3xl border-t pt-5 text-base leading-7 text-pretty wrap-anywhere whitespace-pre-line">
-              {info.aboutText}
-            </p>
-          ) : null}
-        </div>
+        ) : null}
+        <ContactShortcuts info={info} />
       </motion.header>
 
       {hasContact || hasPeople ? (
-        <div className="grid min-w-0 gap-6 lg:grid-cols-2">
-          {hasContact ? <ContactDetails info={info} motionProps={sectionRevealMotion} /> : null}
-          {hasPeople ? <People info={info} motionProps={sectionRevealMotion} /> : null}
-        </div>
+        <DetailsSection
+          id="contact-details-heading"
+          title="Kontaktirajte nas"
+          motionProps={sectionRevealMotion}
+        >
+          {info.contacts.map((contact) => (
+            <Person key={contact.id} contact={contact} />
+          ))}
+          {info.showContact && info.contactEmail ? (
+            <Detail label="E-mail">
+              <a href={`mailto:${info.contactEmail}`} className={contactLinkClass}>
+                {info.contactEmail}
+              </a>
+            </Detail>
+          ) : null}
+          {info.showContact && info.officeHours ? (
+            <Detail label="Prijemno vrijeme">
+              <p className="font-medium whitespace-pre-line">{info.officeHours}</p>
+            </Detail>
+          ) : null}
+        </DetailsSection>
       ) : null}
 
-      {hasBank ? <BankDetails info={info} suppressRouteMotion={suppressRouteMotion} /> : null}
+      {hasBank ? <BankDetails info={info} motionProps={sectionRevealMotion} /> : null}
     </div>
   );
 }
 
 const shortcutClass =
-  "group/shortcut min-h-11 rounded-full max-sm:h-auto max-sm:whitespace-normal max-sm:wrap-anywhere max-sm:not-only:min-h-16 max-sm:not-only:flex-col max-sm:not-only:gap-1 max-sm:not-only:rounded-2xl max-sm:has-[>svg]:px-1";
+  "group/shortcut min-h-11 max-sm:h-auto max-sm:whitespace-normal max-sm:wrap-anywhere max-sm:not-only:min-h-16 max-sm:not-only:flex-col max-sm:not-only:gap-1 max-sm:has-[>svg]:px-1";
 
 function ContactShortcuts({ info }: ContactPageContentProps) {
   const firstWithPhone = info.contacts.find(({ phone }) => phone);
@@ -133,253 +130,127 @@ function DirectionsShortcut({ url }: { url: string }) {
   );
 }
 
-type ContactSectionProps = ContactPageContentProps & {
-  motionProps: ReturnType<typeof useEntranceMotion>;
-};
-
 function hasValue(...values: (string | null)[]): boolean {
   return values.some(Boolean);
 }
 
-function ContactDetails({ info, motionProps }: ContactSectionProps) {
-  return (
-    <motion.section
-      aria-labelledby="contact-details-heading"
-      {...motionProps}
-      className="border-border bg-card min-w-0 rounded-2xl border p-5 shadow-sm sm:p-6"
-    >
-      <SectionHeading
-        id="contact-details-heading"
-        eyebrow="Brzi kontakt"
-        title="Kontaktirajte nas"
-        description="Pošaljite e-mail ili provjerite prijemno vrijeme."
-      />
+type EntranceMotion = ReturnType<typeof useEntranceMotion>;
 
-      <address className="border-border/60 mt-5 min-w-0 divide-y overflow-hidden rounded-xl border not-italic">
-        {info.contactEmail ? (
-          <ContactRow
-            icon={Mail}
-            label="E-mail"
-            value={info.contactEmail}
-            href={`mailto:${info.contactEmail}`}
-          />
-        ) : null}
-        {info.officeHours ? (
-          <ContactRow icon={Clock3} label="Prijemno vrijeme" value={info.officeHours} />
-        ) : null}
-      </address>
-    </motion.section>
-  );
-}
-
-function People({ info, motionProps }: ContactSectionProps) {
-  return (
-    <motion.section
-      aria-labelledby="contact-people-heading"
-      {...motionProps}
-      className="border-border bg-card min-w-0 rounded-2xl border p-5 shadow-sm sm:p-6"
-    >
-      <SectionHeading
-        id="contact-people-heading"
-        eyebrow="Džematska zajednica"
-        title="Kome se možete obratiti"
-        description="Javno dostupni kontakti našeg džemata."
-      />
-
-      <ul className="mt-5 space-y-4">
-        {info.contacts.map((contact) => (
-          <PersonCard key={contact.id} contact={contact} />
-        ))}
-      </ul>
-    </motion.section>
-  );
-}
-
-function SectionHeading({
-  description,
-  eyebrow,
-  id,
-  title,
-}: {
-  description: string;
-  eyebrow: string;
+type DetailsSectionProps = {
   id: string;
   title: string;
-}) {
+  motionProps: EntranceMotion;
+  children: ReactNode;
+};
+
+/** People, times and bank details share one list, so it stays even however little is filled in. */
+function DetailsSection({ id, title, motionProps, children }: DetailsSectionProps) {
   return (
-    <div className="min-w-0">
-      <p className="text-gold-foreground text-xs font-semibold tracking-[0.12em] uppercase">
-        {eyebrow}
-      </p>
-      <h2 id={id} className="font-display text-foreground mt-1 text-xl font-semibold sm:text-2xl">
+    <motion.section aria-labelledby={id} {...motionProps}>
+      <h2 id={id} className="font-display text-foreground mb-4 text-xl font-semibold sm:text-2xl">
         {title}
       </h2>
-      <p className="text-muted-foreground mt-2 text-sm leading-6 text-pretty">{description}</p>
+      <dl className="border-border bg-card divide-border divide-y rounded-2xl border shadow-sm">
+        {children}
+      </dl>
+    </motion.section>
+  );
+}
+
+function Detail({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid min-w-0 gap-x-6 gap-y-1 p-4 wrap-anywhere sm:grid-cols-[12rem_minmax(0,1fr)] sm:px-6">
+      <dt className="text-muted-foreground text-sm leading-6">{label}</dt>
+      <dd className="text-foreground min-w-0 leading-6">{children}</dd>
     </div>
   );
 }
 
-function ContactRow({
-  href,
-  icon: Icon,
-  label,
-  value,
-}: {
-  href?: string;
-  icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
-  label: string;
-  value: string;
-}) {
-  const content = (
-    <>
-      <span className="bg-primary/10 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
-        <Icon className="h-4 w-4" aria-hidden />
-      </span>
-      <span className="min-w-0">
-        <span className="text-muted-foreground block text-xs font-medium">{label}</span>
-        <span className="text-foreground mt-0.5 block text-sm leading-5 font-medium wrap-anywhere whitespace-pre-line">
-          {value}
-        </span>
-      </span>
-    </>
-  );
-  const className =
-    "focus-visible:ring-ring flex min-w-0 items-start gap-3 px-4 py-3.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset";
+const contactLinkClass =
+  "text-primary hover:text-primary/80 focus-visible:ring-ring inline-flex min-h-11 max-w-full items-center gap-2 rounded-sm font-medium focus:outline-none focus-visible:ring-2 max-sm:-my-1.5 sm:min-h-0";
 
-  if (!href) {
-    return <div className={className}>{content}</div>;
-  }
+const LONG_NOTE_LINES = 4;
 
-  return (
-    <a href={href} className={`${className} hover:bg-accent/60`}>
-      {content}
-    </a>
-  );
-}
-
-function PersonCard({ contact }: { contact: ContactRecord }) {
+function Person({ contact }: { contact: ContactRecord }) {
   const { role, name, phone, email, note } = contact;
+  // The members of a board are one name per line, which would leave most of a wide row empty.
+  const isLongNote = note !== null && note.split("\n").length >= LONG_NOTE_LINES;
 
   return (
-    <li className="bg-primary/4 border-primary/15 flex min-w-0 items-start gap-3 rounded-xl border p-4">
-      <div className="bg-primary/10 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-full">
-        <ContactRound className="h-5 w-5" aria-hidden="true" />
-      </div>
-      <div className="min-w-0 flex-1 wrap-anywhere">
-        {name ? <p className="text-muted-foreground text-xs font-medium">{role}</p> : null}
-        <p className="font-display text-foreground mt-0.5 text-lg font-semibold">{name ?? role}</p>
-        <div className="mt-1 flex min-w-0 flex-col">
-          {phone ? (
-            <a href={telHref(phone)} className={personLinkClass}>
-              <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              {phone}
-            </a>
-          ) : null}
-          {email ? (
-            <a href={`mailto:${email}`} className={personLinkClass}>
-              <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              {email}
-            </a>
-          ) : null}
-        </div>
+    <Detail label={role}>
+      <div className="grid gap-x-6 sm:grid-cols-2">
+        {name ? <p className="font-medium">{name}</p> : null}
+        {phone || email ? (
+          <div className="flex min-w-0 flex-col items-start sm:gap-1">
+            {phone ? (
+              <a href={telHref(phone)} className={cn(contactLinkClass, "tabular-nums")}>
+                <Phone className="size-4 shrink-0" aria-hidden="true" />
+                {phone}
+              </a>
+            ) : null}
+            {email ? (
+              <a href={`mailto:${email}`} className={contactLinkClass}>
+                <Mail className="size-4 shrink-0" aria-hidden="true" />
+                {email}
+              </a>
+            ) : null}
+          </div>
+        ) : null}
         {note ? (
-          <p className="text-muted-foreground mt-1 text-sm leading-6 text-pretty whitespace-pre-line">
+          <p
+            className={cn(
+              "text-pretty whitespace-pre-line sm:col-span-2",
+              isLongNote && "sm:columns-2 sm:gap-6",
+            )}
+          >
             {note}
           </p>
         ) : null}
       </div>
-    </li>
+    </Detail>
   );
 }
-
-const personLinkClass =
-  "text-primary hover:text-primary/80 inline-flex min-h-7 max-w-full items-center gap-2 text-sm font-medium";
 
 function BankDetails({
   info,
-  suppressRouteMotion,
-}: {
-  info: CommunityInfoRecord;
-  suppressRouteMotion: boolean;
-}) {
-  const sectionRevealMotion = useEntranceMotion(sectionReveal, suppressRouteMotion);
-
+  motionProps,
+}: ContactPageContentProps & { motionProps: EntranceMotion }) {
   return (
-    <motion.section
-      aria-labelledby="contact-bank-heading"
-      {...sectionRevealMotion}
-      className="border-border bg-card min-w-0 overflow-hidden rounded-2xl border shadow-sm"
-    >
-      <div className="grid min-w-0 lg:grid-cols-[0.8fr_1.2fr]">
-        <div className="border-border/60 bg-accent/25 border-b p-5 sm:p-6 lg:border-r lg:border-b-0">
-          <span className="bg-background/80 text-primary inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold tracking-wide uppercase shadow-xs">
-            <Landmark className="h-3.5 w-3.5" aria-hidden="true" />
-            Uplate
-          </span>
-          <h2
-            id="contact-bank-heading"
-            className="font-display text-foreground mt-4 text-2xl font-semibold"
-          >
-            Podaci za uplatu
-          </h2>
-          <p className="text-muted-foreground mt-2 text-sm leading-6 text-pretty">
-            Podaci za članarinu, sadaku i druge uplate džematu.
-          </p>
-        </div>
-
-        <dl className="divide-border/60 min-w-0 divide-y p-5 sm:p-6">
-          {info.bankBeneficiary ? (
-            <BankDetail label="Primalac" value={info.bankBeneficiary} />
-          ) : null}
-          {info.bankName ? <BankDetail label="Banka" value={info.bankName} /> : null}
-          {info.bankAccount ? <BankAccountCopy account={info.bankAccount} /> : null}
-          {info.bankSwift ? <BankDetail label="SWIFT / BIC" value={info.bankSwift} mono /> : null}
-          {info.bankNote ? <BankDetail label="Napomena" value={info.bankNote} multiline /> : null}
-        </dl>
-      </div>
-    </motion.section>
+    <DetailsSection id="contact-bank-heading" title="Podaci za uplatu" motionProps={motionProps}>
+      {info.bankBeneficiary ? (
+        <Detail label="Primalac">
+          <p className="font-medium">{info.bankBeneficiary}</p>
+        </Detail>
+      ) : null}
+      {info.bankName ? (
+        <Detail label="Banka">
+          <p className="font-medium">{info.bankName}</p>
+        </Detail>
+      ) : null}
+      {info.bankAccount ? <BankAccount account={info.bankAccount} /> : null}
+      {info.bankSwift ? (
+        <Detail label="SWIFT / BIC">
+          <p className="font-medium tabular-nums">{info.bankSwift}</p>
+        </Detail>
+      ) : null}
+      {info.bankNote ? (
+        <Detail label="Napomena">
+          <p className="whitespace-pre-line">{info.bankNote}</p>
+        </Detail>
+      ) : null}
+    </DetailsSection>
   );
 }
 
-function BankDetail({
-  label,
-  mono = false,
-  multiline = false,
-  value,
-}: {
-  label: string;
-  mono?: boolean;
-  multiline?: boolean;
-  value: string;
-}) {
-  return (
-    <div className="grid min-w-0 gap-1 py-3 first:pt-0 last:pb-0 sm:grid-cols-[8rem_1fr] sm:gap-4">
-      <dt className="text-muted-foreground text-xs font-medium sm:pt-0.5">{label}</dt>
-      <dd
-        className={[
-          "text-foreground min-w-0 text-sm font-medium wrap-anywhere",
-          mono ? "font-mono tracking-wide tabular-nums" : "",
-          multiline ? "leading-6 whitespace-pre-line" : "",
-        ].join(" ")}
-      >
-        {value}
-      </dd>
-    </div>
-  );
-}
-
-function BankAccountCopy({ account }: { account: string }) {
+function BankAccount({ account }: { account: string }) {
   const label = bankAccountLabel(account);
 
   return (
-    <div className="grid min-w-0 gap-2 py-3 first:pt-0 last:pb-0 sm:grid-cols-[8rem_1fr] sm:gap-4">
-      <dt className="text-muted-foreground text-xs font-medium sm:pt-2">{label}</dt>
-      <dd className="flex min-w-0 items-center justify-between gap-2">
-        <span className="text-foreground min-w-0 overflow-x-auto font-mono text-sm font-medium tracking-wide whitespace-nowrap tabular-nums sm:text-base">
-          {formatBankAccount(account)}
-        </span>
+    <Detail label={label}>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+        <span className="min-w-0 font-medium tabular-nums">{formatBankAccount(account)}</span>
         <CopyButton value={account} what={label === "IBAN" ? label : "broj računa"} />
-      </dd>
-    </div>
+      </div>
+    </Detail>
   );
 }

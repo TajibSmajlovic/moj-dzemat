@@ -176,10 +176,10 @@ function PostRow({
           src={post.thumbnailSrc}
           alt=""
           loading="lazy"
-          className="bg-muted h-12 w-16 shrink-0 rounded-lg object-cover"
+          className="bg-muted h-12 w-16 shrink-0 rounded-md object-cover"
         />
       ) : (
-        <span className="bg-muted text-muted-foreground flex h-12 w-16 shrink-0 items-center justify-center rounded-lg">
+        <span className="bg-muted text-muted-foreground flex h-12 w-16 shrink-0 items-center justify-center rounded-md">
           <Newspaper className="h-5 w-5" aria-hidden="true" />
         </span>
       )}

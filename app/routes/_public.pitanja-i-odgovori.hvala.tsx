@@ -16,8 +16,8 @@ export function meta() {
 export default function QaThankYouPage() {
   return (
     <PageMain className="min-h-page-centered flex items-center py-8 sm:py-12">
-      <section className="border-border/70 bg-card mx-auto w-full max-w-xl rounded-lg border p-5 text-center shadow-sm sm:p-7">
-        <div className="bg-primary/10 text-primary mx-auto flex size-12 items-center justify-center rounded-lg">
+      <section className="border-border/70 bg-card mx-auto w-full max-w-xl rounded-2xl border p-5 text-center shadow-sm sm:p-7">
+        <div className="bg-primary/10 text-primary mx-auto flex size-12 items-center justify-center rounded-full">
           <CheckCircle2 className="size-6" aria-hidden="true" />
         </div>
 

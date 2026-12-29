@@ -94,5 +94,4 @@ Merge upstream changes into the fork regularly. Because the fork changes only
 `fly.toml`, upstream updates rarely conflict with it. When an update renames a
 field of the config, the build stops and names the field to change.
 
-The footer's "Open Source" section links to the upstream project and its
-maintainers in every fork, so improvements can flow back to all džemats.
+The last line of the footer links to the upstream project and its maintainers in every fork, so improvements can flow back to all džemats.

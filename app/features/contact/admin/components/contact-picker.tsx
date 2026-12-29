@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { href, Link, useFetcher } from "react-router";
 
 import type { SubmissionResult } from "@conform-to/react";
-import { Phone, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 
 import { EditorSheet } from "#app/components/admin/editor-sheet";
 import { Button } from "#app/components/ui/button";
@@ -42,14 +42,10 @@ export function ContactPicker({
   const close = () => setEdited(null);
 
   return (
-    <section aria-label="Koga nazvati" className="border-border space-y-4 rounded-md border p-4">
-      <header className="flex items-center justify-between gap-3">
-        <h2 className="font-display flex items-center gap-2 text-sm font-semibold">
-          <Phone className="text-primary h-4 w-4" aria-hidden="true" />
-          Koga nazvati
-        </h2>
-        <span className="text-muted-foreground text-xs">nije obavezno</span>
-      </header>
+    <section aria-label="Koga nazvati" className="space-y-3">
+      <h2 className="text-foreground font-sans text-sm font-medium">
+        Koga nazvati (nije obavezno)
+      </h2>
       <p className="text-muted-foreground text-xs leading-5">
         Označite koga posjetilac treba nazvati. Brojevi stoje iznad upute i pozivaju se dodirom.
         Mijenjate ih na stranici{" "}
@@ -60,7 +56,7 @@ export function ContactPicker({
       </p>
 
       {contacts.length > 0 || missingRoles.length > 0 ? (
-        <ul className="divide-border divide-y rounded-xl border">
+        <ul className="divide-border divide-y overflow-clip rounded-md border">
           {contacts.map((contact) =>
             contact.phone ? (
               <li key={contact.id}>

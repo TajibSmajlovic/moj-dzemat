@@ -38,10 +38,8 @@ export const Auth: StoryObj = {
     <PublicAuthShell
       announcement={null}
       navigation={nothingPublished}
-      eyebrow="Administracija"
       title="Dobro došli nazad"
       description="Pristup upravljanju sadržajem."
-      panelTitle="Prijava"
     >
       <form onSubmit={(event) => event.preventDefault()} className="space-y-4">
         <Field label="Email" inputProps={{ type: "email", autoComplete: "email" }} />

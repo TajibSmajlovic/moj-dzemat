@@ -185,7 +185,7 @@ export default function GuidesAndQuestionsPage({ actionData, loaderData }: Route
             <motion.aside
               {...sectionRevealMotion}
               id={ASK_QUESTION_HASH}
-              className="border-border/70 bg-card hidden max-h-[calc(100svh-9rem)] scroll-mt-32 overflow-y-auto rounded-lg border p-4 shadow-sm sm:p-5 lg:sticky lg:top-32 lg:block"
+              className="border-border/70 bg-card hidden max-h-[calc(100svh-9rem)] scroll-mt-32 overflow-y-auto rounded-2xl border p-4 shadow-sm sm:p-5 lg:sticky lg:top-32 lg:block"
             >
               <div className="mb-4 space-y-1.5">
                 <h2 className="font-display text-foreground text-xl leading-tight font-semibold">
@@ -257,7 +257,7 @@ function AnsweredQuestions({
 
       {pagination.hasNextPage ? (
         <div className="flex justify-center pt-1">
-          <Button asChild size="lg" className="rounded-full px-6 shadow-sm">
+          <Button asChild size="lg" className="px-6 shadow-sm">
             <Link
               to={qaListHref({ page: pagination.page + 1 })}
               preventScrollReset
@@ -293,7 +293,7 @@ function AskButton() {
       <Button
         type="button"
         size="lg"
-        className="mt-4 h-auto min-h-12 w-full max-w-md rounded-full whitespace-normal shadow-sm lg:hidden"
+        className="mt-4 h-auto min-h-12 w-full max-w-md whitespace-normal shadow-sm lg:hidden"
       >
         <MessageCircleQuestion className="size-4" aria-hidden="true" />
         Postavi pitanje

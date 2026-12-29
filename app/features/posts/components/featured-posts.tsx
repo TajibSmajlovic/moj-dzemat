@@ -113,7 +113,7 @@ function FeaturedControls({ total, autoStart }: { total: number; autoStart: bool
   return (
     <>
       <div className="text-primary-foreground dark:text-foreground relative z-20 flex flex-wrap items-center justify-between gap-1 px-2 pt-1.5 sm:px-6 sm:pt-2">
-        <span className="flex items-center gap-1 pl-1 text-[0.68rem] font-semibold tracking-wide uppercase sm:gap-2 sm:text-sm">
+        <span className="flex items-center gap-1 pl-1 text-xs font-semibold sm:gap-2 sm:text-sm">
           <Star className="text-secondary size-3.5 fill-current" aria-hidden="true" />
           Istaknuto
         </span>

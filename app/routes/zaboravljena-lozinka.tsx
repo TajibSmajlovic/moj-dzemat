@@ -2,7 +2,7 @@ import { Form, href, Link, data } from "react-router";
 
 import { getFormProps, getInputProps, useForm } from "@conform-to/react";
 import { parseWithZod } from "@conform-to/zod/v4";
-import { ArrowLeft, Clock3, MailCheck, ShieldCheck } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { z } from "zod";
 
 import { Field } from "#app/components/forms/field";
@@ -117,28 +117,10 @@ export default function ForgotPasswordPage({ actionData, loaderData }: Route.Com
       <PublicAuthShell
         announcement={loaderData.announcement}
         navigation={loaderData.navigation}
-        eyebrow="Siguran pristup"
         title="Provjerite e-mail"
-        description="Ako navedena e-mail adresa postoji u sistemu, poslali smo link za postavljanje nove lozinke."
-        panelTitle="Zahtjev je primljen"
-        panelDescription="Iz sigurnosnih razloga prikazujemo istu poruku bez obzira na to da li je e-mail adresa pronađena."
-        details={[
-          {
-            icon: <Clock3 className="size-4" />,
-            title: `Link vrijedi ${PASSWORD_RESET_TOKEN_TTL_LABEL}`,
-            description: "Nakon isteka možete zatražiti novi link istim putem.",
-          },
-          {
-            icon: <ShieldCheck className="size-4" />,
-            title: "Postojeća lozinka ostaje aktivna",
-            description: "Lozinka će biti promijenjena tek kada otvorite link i postavite novu.",
-          },
-        ]}
+        description={`Ako navedena e-mail adresa postoji u sistemu, poslali smo link za novu lozinku. Vrijedi ${PASSWORD_RESET_TOKEN_TTL_LABEL}.`}
       >
         <div className="space-y-5">
-          <div className="bg-primary/10 text-primary flex size-12 items-center justify-center rounded-lg">
-            <MailCheck className="size-6" />
-          </div>
           <p className="text-muted-foreground text-sm leading-6">
             Provjerite ulaznu poštu. Ako poruka ne stigne za nekoliko minuta, pogledajte neželjenu
             poštu ili ponovo pošaljite zahtjev.
@@ -158,23 +140,8 @@ export default function ForgotPasswordPage({ actionData, loaderData }: Route.Com
     <PublicAuthShell
       announcement={loaderData.announcement}
       navigation={loaderData.navigation}
-      eyebrow="Admin pristup"
       title="Zaboravljena lozinka"
-      description="Upišite e-mail adresu povezanu s admin nalogom. Poslat ćemo sigurni link za postavljanje nove lozinke."
-      panelTitle="Pošalji link"
-      panelDescription={`Link za novu lozinku stiže e-mailom i vrijedi ${PASSWORD_RESET_TOKEN_TTL_LABEL}.`}
-      details={[
-        {
-          icon: <Clock3 className="size-4" />,
-          title: "Vremenski ograničen link",
-          description: `Svaki link vrijedi ${PASSWORD_RESET_TOKEN_TTL_LABEL} i vezan je za trenutno stanje naloga.`,
-        },
-        {
-          icon: <ShieldCheck className="size-4" />,
-          title: "Bez otkrivanja naloga",
-          description: "Poruka nakon slanja ostaje ista i ne otkriva da li e-mail adresa postoji.",
-        },
-      ]}
+      description={`Upišite e-mail adresu admin naloga. Poslat ćemo link za novu lozinku, koji vrijedi ${PASSWORD_RESET_TOKEN_TTL_LABEL}.`}
     >
       <Form method="post" {...getFormProps(form)} className="space-y-5">
         <HoneypotInputs token={loaderData.honeypot} />

@@ -36,13 +36,64 @@ one-off colors when an existing token communicates the same meaning.
 - Public content uses the shared page container and readable line lengths.
 - Cards use modest borders, radii, and shadows to group content without making
   every item look equally important.
-- Admin screens favor predictable forms, tables or lists, status badges, and
-  confirmation for destructive actions.
+- Admin screens favor predictable forms, tables or lists, and confirmation for
+  destructive actions.
 - Reuse primitives from `app/components/ui/`, form building blocks from
   `app/components/forms/`, and layout components from `app/components/layout/`.
 
 The implementation map and component rules live in
 [FRONTEND.md](FRONTEND.md).
+
+## Every element earns its place
+
+UI slop is decoration and filler that a generator adds by default. The result looks
+finished and says nothing. For each element, name what a visitor or an editor learns or
+does with it. Delete the ones without an answer.
+
+- **Spacing first, card second.** Whitespace and one heading group content. A card holds a
+  list of rows, a form, or an item that opens as a whole. Inside a card, separate rows
+  with dividers; a tinted box is only for a group of fields that belong together.
+- **One heading says what a section is.** It starts with the section's own name, in
+  sentence case. A line of text below it adds a fact, such as who sees the list and in
+  what order. The homepage uses `SectionHeader`.
+- **A badge marks the exception.** The usual state is quiet text or nothing: a published
+  post shows `VisibilityNote`, a hidden one a badge. State that a tab, a column or a
+  heading already gives is not repeated on the row.
+- **One filled button per section** is the main action. The others are `outline` or
+  `ghost`. The main action stands last, on the right.
+- **Actions stay with what they change.** The buttons of a form, deletion included, are
+  in its `FormActions`: `RemoveButton` on the left, cancel and save on the right. The
+  buttons of a list are in the row of its heading.
+- **Buttons with text use `rounded-md`.** Full rounding is for filters, badges,
+  avatars, icon buttons and the navigation bars.
+- **Layouts hold with uneven content.** One contact has a name and a number, the next one
+  six lines of members. Rows with a label column stay aligned; equal columns of cards leave
+  holes. Try every list with one item, with a missing field and with a long one.
+- **Icons identify an action or a kind of content.** They stand bare beside the text;
+  a tinted tile is for the shared `ChoiceCard`, `EmptyState` and confirmation dialog.
+  Gradients, blurred shapes, large faded numbers, side stripes and decorative dots carry no
+  meaning, so the page goes without them.
+
+## Corners
+
+Corners inside corners are concentric: **inner radius = outer radius − the gap between the
+two edges**, with the border counted in the gap. Equal radii at a small gap look wrong,
+because the space grows in the corner. From a gap as large as the outer radius on, the
+corners no longer relate, and the inner element uses the size of its role.
+
+| Role                                                   | Class         | Size  |
+| ------------------------------------------------------ | ------------- | ----- |
+| Menu item, toolbar button                              | `rounded-sm`  | 6 px  |
+| Button, field, thumbnail or date tile inside a card    | `rounded-md`  | 8 px  |
+| Tinted or bordered group inside a card                 | `rounded-lg`  | 10 px |
+| Menu and popover around `rounded-sm` items             | `rounded-xl`  | 12 px |
+| Card, panel, dialog, large photo: anything on the page | `rounded-2xl` | 16 px |
+
+- A child that touches the edge of its card has no radius of its own. The card clips it
+  with `overflow-clip`.
+- When the card cannot clip, because a badge hangs over its edge, the child uses
+  `rounded-[calc(var(--radius-2xl)-1px)]`, where 1 px is the border.
+- For another gap, compute the radius the same way instead of picking the nearest class.
 
 ## Accessibility baseline
 
@@ -56,6 +107,15 @@ The implementation map and component rules live in
 - Announce meaningful validation and action feedback, not decorative changes.
 
 ## Visual change validation
+
+Before finishing, look at the whole screen once more and answer these. A "no" is a fix, not
+a note:
+
+1. Does every card, badge, icon and sentence pass [the test above](#every-element-earns-its-place)?
+2. Do headings, text and buttons share the same left and right edges on desktop?
+3. Is there one main action, and does each button stand with what it changes?
+4. Is every corner inside another one [concentric](#corners)?
+5. Is the screen still tidy with one record, with missing fields and with long text?
 
 For a visible change, run the closest Playwright path and inspect at least one
 mobile, one tablet and one desktop viewport. Check controls at 820 px. Check

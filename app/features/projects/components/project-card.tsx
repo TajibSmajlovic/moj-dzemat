@@ -39,9 +39,9 @@ export function ProjectCard({
       priority={priority}
       className={cn(
         // The card clips its photo, but not while the photo moves on its own.
-        "rounded-t-[calc(var(--radius-xl)-1px)]",
+        "rounded-t-[calc(var(--radius-2xl)-1px)]",
         compact && "max-sm:aspect-auto max-sm:w-[28%] max-sm:shrink-0 max-sm:rounded-none",
-        wide && "sm:w-1/2 sm:rounded-none sm:rounded-l-[calc(var(--radius-xl)-1px)]",
+        wide && "sm:w-1/2 sm:rounded-none sm:rounded-l-[calc(var(--radius-2xl)-1px)]",
       )}
     />
   );
@@ -49,7 +49,7 @@ export function ProjectCard({
   return (
     <article
       className={cn(
-        "group border-border bg-card relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border shadow-sm transition-shadow hover:shadow-md motion-reduce:transition-none",
+        "group border-border bg-card relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border shadow-sm transition-shadow hover:shadow-md motion-reduce:transition-none",
         compact && "max-sm:flex-row",
         wide && "sm:flex-row",
       )}
@@ -74,7 +74,7 @@ export function ProjectCard({
             to={href}
             prefetch="viewport"
             state={{ fromList: true }}
-            className="focus-visible:after:ring-ring after:absolute after:inset-0 after:z-10 after:rounded-xl focus:outline-none focus-visible:after:ring-2"
+            className="focus-visible:after:ring-ring after:absolute after:inset-0 after:z-10 after:rounded-2xl focus:outline-none focus-visible:after:ring-2"
           >
             {project.name}
           </PublicTransitionLink>

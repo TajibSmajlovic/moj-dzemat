@@ -3,7 +3,7 @@ import { PencilLine } from "lucide-react";
 import { cn } from "#app/lib/cn";
 import { formatYmdLong, getYmdBadgeParts } from "#app/lib/date";
 
-const TILE = "flex w-16 shrink-0 flex-col items-center rounded-lg px-2 py-2 text-center";
+const TILE = "flex w-16 shrink-0 flex-col items-center rounded-md px-2 py-2 text-center";
 
 /** A calendar day as a leaf of a calendar, for lists that people scan by date. */
 export function DateTile({ day, past = false }: { day: string; past?: boolean }) {
