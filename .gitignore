@@ -29,3 +29,5 @@ backups/
 # Worktrees that agent apps nest inside the main checkout. Each one is a full
 # copy of another branch, with its own checks.
 /.claude/worktrees/
+
+storybook.lock

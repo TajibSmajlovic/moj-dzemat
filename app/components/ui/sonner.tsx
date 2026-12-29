@@ -39,14 +39,15 @@ const TOAST_ICON_CLASSES: Record<ToastTone, string> = {
   destructive: "text-destructive",
 };
 
-// Sonner's own distances, measured from the notch and the system buttons.
+// Messages use the bottom left corner. `--message-gap` and `--message-bars` in `tailwind.css`
+// keep them clear of the buttons and bars there.
 const TOAST_OFFSET = {
-  right: "calc(24px + env(safe-area-inset-right))",
-  bottom: "calc(24px + env(safe-area-inset-bottom))",
+  bottom: "calc(var(--message-gap) + var(--message-bars))",
+  left: "calc(var(--message-gap) + env(safe-area-inset-left))",
 };
 const MOBILE_TOAST_OFFSET = {
   right: "calc(16px + env(safe-area-inset-right))",
-  bottom: "calc(16px + env(safe-area-inset-bottom))",
+  bottom: "calc(16px + var(--message-bars))",
   left: "calc(16px + env(safe-area-inset-left))",
 };
 
@@ -59,6 +60,10 @@ function Toaster({ ...props }: ToasterProps) {
   return (
     <Sonner
       theme="system"
+      position="bottom-left"
+      // Messages differ in width, so an older one would stick out behind the newest.
+      visibleToasts={1}
+      toastOptions={{ className: "min-[601px]:w-fit! min-[601px]:max-w-(--width)" }}
       className="toaster group print:hidden"
       icons={{
         success: <CircleCheckIcon className="size-4" />,
@@ -69,6 +74,7 @@ function Toaster({ ...props }: ToasterProps) {
       }}
       style={
         {
+          "--width": "var(--message-width)",
           "--normal-bg": "var(--popover)",
           "--normal-text": "var(--popover-foreground)",
           "--normal-border": "var(--border)",

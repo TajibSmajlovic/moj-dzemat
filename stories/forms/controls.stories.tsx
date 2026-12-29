@@ -1,11 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { toast } from "sonner";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { CheckboxField } from "#app/components/forms/checkbox-field";
 import { FormActions } from "#app/components/forms/form-actions";
 import { PasswordField } from "#app/components/forms/password-field";
 import { SelectField } from "#app/components/forms/select-field";
 import { TextareaField } from "#app/components/forms/textarea-field";
+import { PageMain } from "#app/components/layout/page-main";
 import { Button } from "#app/components/ui/button";
 const meta = { title: "Forms/Controls" } satisfies Meta;
 
@@ -115,5 +117,78 @@ export const StickyActionsOnPhone: StoryObj = {
     await expect(publish.top).toBeGreaterThan(save.bottom);
     await expect(publish.left).toBeCloseTo(cancel.left);
     await expect(publish.right).toBeCloseTo(save.right);
+  },
+};
+
+export const MessageAboveActions: StoryObj = {
+  globals: { viewport: { value: "mobile", isRotated: false } },
+  render: () => (
+    <div className="pb-20">
+      <p className="min-h-svh">Poruka ostavlja slobodna dugmad na dnu obrasca.</p>
+      <FormActions>
+        <Button variant="ghost">Odustani</Button>
+        <Button onClick={() => toast.success("Nacrt je sačuvan.")}>Sačuvaj nacrt</Button>
+        <Button variant="outline">Sačuvaj i objavi</Button>
+      </FormActions>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const save = canvas.getByRole("button", { name: "Sačuvaj nacrt" });
+
+    await userEvent.click(save);
+
+    const text = await canvas.findByText("Nacrt je sačuvan.");
+    const message = text.closest("li");
+
+    const expectMessageAboveSave = () =>
+      waitFor(() =>
+        expect(message?.getBoundingClientRect().bottom).toBeLessThan(
+          save.getBoundingClientRect().top,
+        ),
+      );
+
+    await expectMessageAboveSave();
+
+    // At the end of the page the buttons leave the bottom of the screen.
+    window.scrollTo(0, document.documentElement.scrollHeight);
+
+    await expectMessageAboveSave();
+  },
+};
+
+export const MessageBesideForm: StoryObj = {
+  globals: { viewport: { value: "desktop", isRotated: false } },
+  render: () => (
+    <div className="admin-shell grid grid-cols-[15rem_minmax(0,1fr)]">
+      <aside className="border-border border-r p-4">Admin meni</aside>
+      <PageMain>
+        <p className="min-h-svh">Poruka stoji pored obrasca.</p>
+        <FormActions>
+          <Button
+            onClick={() =>
+              toast.success(
+                "Nacrt je sačuvan. Sada možete dodati faze, fotografije i način uplate.",
+              )
+            }
+          >
+            Sačuvaj nacrt
+          </Button>
+        </FormActions>
+      </PageMain>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const save = canvas.getByRole("button", { name: "Sačuvaj nacrt" });
+
+    await userEvent.click(save);
+
+    const text = await canvas.findByText(/^Nacrt je sačuvan/);
+    const message = text.closest("li");
+
+    await expect(message?.getBoundingClientRect().right).toBeLessThan(
+      save.parentElement!.getBoundingClientRect().left,
+    );
   },
 };
