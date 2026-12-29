@@ -101,7 +101,10 @@ function Navigation({ mobile = false, content }: { mobile?: boolean; content: Na
                   : "@max-[16rem]:col-span-2"),
               active
                 ? "bg-primary text-primary-foreground shadow-sm"
-                : "text-muted-foreground hover:bg-accent/70 hover:text-primary active:bg-accent",
+                : cn(
+                    "text-muted-foreground hover:bg-accent/70 hover:text-primary",
+                    mobile ? "active:bg-accent" : "aria-busy:bg-accent/70 aria-busy:text-primary",
+                  ),
             )}
           >
             <Icon aria-hidden="true" className={mobile ? "size-5" : "size-4"} />

@@ -113,6 +113,12 @@ html:not([data-theme-transition]) .public-site-header {
   opacity: 0.72;
 }
 
+@media (width >= 64rem) {
+  .public-site-header [data-public-link] {
+    opacity: 1;
+  }
+}
+
 /* Stretched links use their pseudo-element as the card's touch target. */
 [data-public-link]:is(:active, [aria-busy="true"])::after {
   background-color: hsl(var(--primary) / 0.12);
