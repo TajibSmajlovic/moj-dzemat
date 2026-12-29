@@ -360,8 +360,11 @@
     padding-right: env(safe-area-inset-right);
     padding-left: env(safe-area-inset-left);
   }
-  .public-shell {
+  /* On the body, because messages are drawn outside the page. */
+  body:has(.public-shell) {
     --public-bar: calc(4.125rem + var(--mobile-nav-bottom));
+  }
+  .public-shell {
     padding-bottom: var(--public-bar);
   }
   .admin-shell {
@@ -407,7 +410,7 @@
     scroll-padding-block: 8rem calc(5rem + env(safe-area-inset-bottom));
   }
   @media (width >= 64rem) {
-    .public-shell {
+    body:has(.public-shell) {
       --public-bar: env(safe-area-inset-bottom);
     }
   }

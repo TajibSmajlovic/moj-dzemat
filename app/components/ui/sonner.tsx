@@ -39,14 +39,17 @@ const TOAST_ICON_CLASSES: Record<ToastTone, string> = {
   destructive: "text-destructive",
 };
 
-// Sonner's own distances, measured from the notch and the system buttons.
+// A message stands above whatever holds the bottom of the screen: the buttons of a form,
+// the public navigation bar, or the system buttons.
+const BOTTOM_BARS = "var(--form-actions, 0px) + var(--public-bar, env(safe-area-inset-bottom))";
+// Sonner's own distances, measured from those bars and the notch.
 const TOAST_OFFSET = {
   right: "calc(24px + env(safe-area-inset-right))",
-  bottom: "calc(24px + env(safe-area-inset-bottom))",
+  bottom: `calc(24px + ${BOTTOM_BARS})`,
 };
 const MOBILE_TOAST_OFFSET = {
   right: "calc(16px + env(safe-area-inset-right))",
-  bottom: "calc(16px + env(safe-area-inset-bottom))",
+  bottom: `calc(16px + ${BOTTOM_BARS})`,
   left: "calc(16px + env(safe-area-inset-left))",
 };
 

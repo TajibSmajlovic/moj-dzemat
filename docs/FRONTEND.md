@@ -32,6 +32,9 @@ in [architecture boundaries](architecture/boundaries.md).
   section of the homepage, `RemoveButton` for deleting the record a form edits, and
   `ExceptionBadge` for a row that differs from the rest.
 - Form field and action composition lives in `app/components/forms/`.
+- A message appears above what holds the bottom of the screen, so it never covers the next
+  button. `FormActions` shares its height as `--form-actions` and the public navigation bar
+  as `--public-bar`. Another bar at the bottom needs a place in `sonner.tsx` too.
 - Public and admin shell composition lives in `app/components/layout/`.
 - `cn()` in `app/lib/cn.ts` is the standard class-composition helper.
 

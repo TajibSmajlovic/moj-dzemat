@@ -218,6 +218,10 @@ earn its place.
 - Linux keeps about 20 px beside the page for scrollbars, and phones keep none. Both suites
   keep that room on macOS too, so a page is as wide on a Mac as on GitHub. Check whether a
   page fits only with `expectNoHorizontalOverflow`, which leaves that room out.
+- A click on a covered button waits without a word until the button is free, so a test can
+  pass here and time out on GitHub. When a change makes a test seconds slower, open its
+  trace (`--trace on`), look for "intercepts pointer events", and move what covers the
+  button. Do not wait in the test for it to disappear: the visitor cannot press it either.
 - Do not count on other sites. Both suites hide them from the browser, so Google Maps
   and YouTube never load. Give a test that needs one a stand-in with `page.route`.
 

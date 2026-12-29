@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { toast } from "sonner";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { CheckboxField } from "#app/components/forms/checkbox-field";
 import { FormActions } from "#app/components/forms/form-actions";
@@ -115,5 +116,34 @@ export const StickyActionsOnPhone: StoryObj = {
     await expect(publish.top).toBeGreaterThan(save.bottom);
     await expect(publish.left).toBeCloseTo(cancel.left);
     await expect(publish.right).toBeCloseTo(save.right);
+  },
+};
+
+export const MessageAboveActions: StoryObj = {
+  globals: { viewport: { value: "mobile", isRotated: false } },
+  render: () => (
+    <div>
+      <p className="min-h-svh">Poruka ostavlja slobodna dugmad na dnu obrasca.</p>
+      <FormActions>
+        <Button variant="ghost">Odustani</Button>
+        <Button onClick={() => toast.success("Nacrt je sačuvan.")}>Sačuvaj nacrt</Button>
+        <Button variant="outline">Sačuvaj i objavi</Button>
+      </FormActions>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const save = canvas.getByRole("button", { name: "Sačuvaj nacrt" });
+
+    await userEvent.click(save);
+
+    const text = await canvas.findByText("Nacrt je sačuvan.");
+    const message = text.closest("li");
+
+    await waitFor(() =>
+      expect(message?.getBoundingClientRect().bottom).toBeLessThan(
+        save.getBoundingClientRect().top,
+      ),
+    );
   },
 };
