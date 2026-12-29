@@ -22,25 +22,40 @@ export function FormActions({ className, ...props }: ComponentPropsWithoutRef<"d
 
 const actionRows = new Set<HTMLElement>();
 
+/** Room for a message of four lines below the buttons. */
+const MESSAGE_ROOM = 144;
+
 /**
  * The toaster stands on `--form-actions`, so "Sačuvano" never covers the button that comes
- * next. A side panel can open over a page with its own buttons, so the tallest row counts.
+ * next. At the end of a page the buttons leave the bottom of the screen, so their place
+ * counts, not only their height.
  */
 function keepMessagesAbove(row: HTMLDivElement) {
-  const observer = new ResizeObserver(shareHeight);
+  const observer = new ResizeObserver(shareSpace);
 
   actionRows.add(row);
   observer.observe(row, { box: "border-box" });
+  // Anything on the page that changes its height can move the buttons.
+  observer.observe(document.body);
+  window.addEventListener("scroll", shareSpace, { passive: true });
 
   return () => {
     observer.disconnect();
     actionRows.delete(row);
-    shareHeight();
+    if (actionRows.size === 0) window.removeEventListener("scroll", shareSpace);
+    shareSpace();
   };
 }
 
-function shareHeight() {
-  const tallest = Math.max(0, ...Array.from(actionRows, (row) => row.offsetHeight));
+/** A side panel can open over a page with its own buttons, so the highest row counts. */
+function shareSpace() {
+  const space = Math.max(0, ...Array.from(actionRows, spaceUpToTopOf));
 
-  document.documentElement.style.setProperty("--form-actions", `${tallest}px`);
+  document.documentElement.style.setProperty("--form-actions", `${space}px`);
+}
+
+function spaceUpToTopOf(row: HTMLElement) {
+  const { top, bottom } = row.getBoundingClientRect();
+
+  return window.innerHeight - bottom < MESSAGE_ROOM ? window.innerHeight - top : 0;
 }

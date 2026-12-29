@@ -82,13 +82,8 @@ export async function toggleAdminQuestionHidden(questionId: string, userId: stri
 }
 
 export async function deleteAdminQuestion(questionId: string, userId: string) {
-  let deleted: { question: string };
-
   try {
-    deleted = await prisma.question.delete({
-      where: { id: questionId },
-      select: { question: true },
-    });
+    await prisma.question.delete({ where: { id: questionId } });
   } catch (error) {
     if (isPrismaNotFoundError(error)) {
       invariantResponse(false, "Pitanje nije pronađeno.", { status: 404 });
@@ -99,10 +94,7 @@ export async function deleteAdminQuestion(questionId: string, userId: string) {
 
   logger.info({ questionId, userId }, "qa question deleted");
 
-  return toastResult({
-    action: "delete",
-    description: `Pitanje "${deleted.question}" je obrisano.`,
-  });
+  return toastResult({ action: "delete", description: "Pitanje je obrisano." });
 }
 
 export async function saveAdminQuestionAnswer({

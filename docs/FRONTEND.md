@@ -32,9 +32,10 @@ in [architecture boundaries](architecture/boundaries.md).
   section of the homepage, `RemoveButton` for deleting the record a form edits, and
   `ExceptionBadge` for a row that differs from the rest.
 - Form field and action composition lives in `app/components/forms/`.
-- A message appears above what holds the bottom of the screen, so it never covers the next
-  button. `FormActions` shares its height as `--form-actions` and the public navigation bar
-  as `--public-bar`. Another bar at the bottom needs a place in `sonner.tsx` too.
+- Messages appear at the bottom left and never cover the next button. Where the admin menu
+  stands open, they fit beside the form. On smaller screens they stand above what holds the bottom:
+  `FormActions` shares the space it takes as `--form-actions` and the public navigation bar as
+  `--public-bar`. Add another bar at the bottom to `--message-bars` in `tailwind.css`.
 - Public and admin shell composition lives in `app/components/layout/`.
 - `cn()` in `app/lib/cn.ts` is the standard class-composition helper.
 
