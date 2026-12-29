@@ -2,7 +2,6 @@ import { Form, href, Link, data, redirect } from "react-router";
 
 import { getFormProps, getInputProps, useForm } from "@conform-to/react";
 import { parseWithZod } from "@conform-to/zod/v4";
-import { AlertTriangle, CheckCircle2, Clock3, KeyRound, ShieldCheck } from "lucide-react";
 import { z } from "zod";
 
 import { HoneypotInputs } from "#app/components/forms/honeypot";
@@ -16,7 +15,6 @@ import {
   MAX_PASSWORD_BYTES_MESSAGE,
   MIN_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH_MESSAGE,
-  PASSWORD_RESET_TOKEN_TTL_LABEL,
 } from "#app/features/auth/auth-policy";
 import { DEFAULT_LOGGED_IN_REDIRECT } from "#app/features/auth/auth-routes";
 import { hashPassword, startSessionFor, validateNewPassword } from "#app/features/auth/auth.server";
@@ -144,28 +142,10 @@ export default function NewPasswordPage({ actionData, loaderData }: Route.Compon
       <PublicAuthShell
         announcement={loaderData.announcement}
         navigation={loaderData.navigation}
-        eyebrow="Siguran pristup"
         title="Link nije važeći"
         description="Ovaj link je istekao, već iskorišten ili više ne odgovara trenutnom stanju naloga."
-        panelTitle="Zatražite novi link"
-        panelDescription="Novi link za postavljanje lozinke možete poslati na istu e-mail adresu povezanu s admin nalogom."
-        details={[
-          {
-            icon: <Clock3 className="size-4" />,
-            title: `Link vrijedi ${PASSWORD_RESET_TOKEN_TTL_LABEL}`,
-            description: "Istekli linkovi se odbijaju automatski.",
-          },
-          {
-            icon: <ShieldCheck className="size-4" />,
-            title: "Promjena lozinke poništava stare linkove",
-            description: "Ako je lozinka već promijenjena, raniji link više nije upotrebljiv.",
-          },
-        ]}
       >
         <div className="space-y-5">
-          <div className="bg-destructive/10 text-destructive flex size-12 items-center justify-center rounded-lg">
-            <AlertTriangle className="size-6" />
-          </div>
           <p className="text-muted-foreground text-sm leading-6">
             Pošaljite novi zahtjev i otvorite najnoviji e-mail koji primite.
           </p>
@@ -181,23 +161,8 @@ export default function NewPasswordPage({ actionData, loaderData }: Route.Compon
     <PublicAuthShell
       announcement={loaderData.announcement}
       navigation={loaderData.navigation}
-      eyebrow="Admin pristup"
       title="Postavite novu lozinku"
       description="Odaberite novu lozinku za admin nalog. Kada je sačuvate, odmah ćemo vas prijaviti."
-      panelTitle="Nova lozinka"
-      panelDescription={`Koristite najmanje ${MIN_PASSWORD_LENGTH} znakova. Provjerit ćemo i da lozinka nije poznata iz javnih curenja podataka.`}
-      details={[
-        {
-          icon: <KeyRound className="size-4" />,
-          title: `Minimalno ${MIN_PASSWORD_LENGTH} znakova`,
-          description: "Duža jedinstvena lozinka je bolja od kratke i složene.",
-        },
-        {
-          icon: <CheckCircle2 className="size-4" />,
-          title: "Automatska prijava",
-          description: "Nakon što sačuvate lozinku, bit ćete preusmjereni u admin panel.",
-        },
-      ]}
     >
       <Form method="post" {...getFormProps(form)} className="space-y-5">
         <HoneypotInputs token={loaderData.honeypot} />

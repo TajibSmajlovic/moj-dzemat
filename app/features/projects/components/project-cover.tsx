@@ -13,7 +13,7 @@ type ProjectCoverProps = {
   className?: string;
 };
 
-const SIZE_CLASS = { card: "aspect-video w-full", thumbnail: "size-16 shrink-0 rounded-xl" };
+const SIZE_CLASS = { card: "aspect-video w-full", thumbnail: "size-16 shrink-0 rounded-md" };
 
 /** The photo of a project card. Without one a drawing keeps the same shape, so cards line up. */
 export function ProjectCover({

@@ -1,4 +1,4 @@
-import { ExternalLink, MapPinned, Navigation } from "lucide-react";
+import { ExternalLink, Navigation } from "lucide-react";
 import { motion } from "motion/react";
 
 import { Button } from "#app/components/ui/button";
@@ -15,40 +15,15 @@ export function DzematLocationSection({ location }: DzematLocationSectionProps) 
 
   return (
     <motion.section aria-label="Lokacija džemata" {...entrance} className="mt-8 sm:mt-12">
-      <div className="border-border bg-card relative overflow-hidden rounded-2xl border shadow-sm">
-        <div
-          aria-hidden="true"
-          className="absolute -top-10 left-8 h-28 w-28 rounded-full bg-[hsl(var(--secondary)/0.12)] blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute right-0 -bottom-10 h-36 w-36 rounded-full bg-[hsl(var(--emerald-glow)/0.14)] blur-3xl"
-        />
-
-        <div className="relative grid gap-0 lg:grid-cols-[0.95fr_1.25fr]">
-          <div className="flex flex-col justify-between p-5 sm:p-7">
-            <div>
-              <span className="bg-accent text-accent-foreground mb-3 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold tracking-wide uppercase">
-                <MapPinned className="h-3.5 w-3.5" aria-hidden="true" />
-                Lokacija
-              </span>
-
-              <h2 className="font-display text-foreground text-2xl font-semibold text-balance sm:text-3xl">
-                Gdje se nalazimo
-              </h2>
-
-              <p className="text-muted-foreground mt-3 max-w-md text-sm leading-relaxed sm:text-base">
-                Ako dolazite prvi put u {SITE_NAME}, ovdje možete odmah otvoriti mapu i dobiti upute
-                do džemata.
-              </p>
-
-              <div className="bg-background/75 border-border/70 mt-5 rounded-2xl border p-4 shadow-xs backdrop-blur-sm">
-                <p className="text-foreground text-sm font-medium sm:text-base">Lokacija</p>
-                <p className="text-muted-foreground mt-1 text-sm leading-relaxed text-pretty sm:text-base">
-                  {location.address}
-                </p>
-              </div>
-            </div>
+      <div className="border-border bg-card overflow-hidden rounded-2xl border shadow-sm">
+        <div className="grid lg:grid-cols-[0.95fr_1.25fr]">
+          <div className="flex flex-col justify-center p-5 sm:p-7">
+            <h2 className="font-display text-foreground text-xl font-semibold text-balance sm:text-2xl">
+              Gdje se nalazimo
+            </h2>
+            <p className="text-muted-foreground mt-2 leading-relaxed text-pretty">
+              {location.address}
+            </p>
 
             <div className="mt-5 flex flex-wrap gap-2.5">
               <Button size="sm" className="min-h-11 flex-1 gap-2 sm:px-4" asChild>

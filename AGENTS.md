@@ -27,7 +27,8 @@ changing dependencies between these areas.
 - Product intent: [docs/PRODUCT_SENSE.md](docs/PRODUCT_SENSE.md)
 - Product behavior: [docs/product-specs/index.md](docs/product-specs/index.md)
 - Visual and frontend conventions: [docs/DESIGN.md](docs/DESIGN.md) and
-  [docs/FRONTEND.md](docs/FRONTEND.md)
+  [docs/FRONTEND.md](docs/FRONTEND.md). Before any visible change, read
+  [which elements earn their place](docs/DESIGN.md#every-element-earns-its-place)
 - Security and operations: [docs/SECURITY.md](docs/SECURITY.md) and
   [docs/RELIABILITY.md](docs/RELIABILITY.md)
 - Durable decisions: [docs/design-docs/index.md](docs/design-docs/index.md)

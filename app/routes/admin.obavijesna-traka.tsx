@@ -385,8 +385,8 @@ export default function AdminAnnouncementBar({ actionData, loaderData }: Route.C
         title="Obavijesna traka"
         description="Traka na vrhu javne stranice. Samo jedna poruka može biti aktivna, a nova aktivacija automatski deaktivira prethodnu."
         actions={
-          <Button type="button" size="lg" className="gap-2 rounded-xl shadow-lg" onClick={openNew}>
-            <Plus className="h-5 w-5" aria-hidden="true" />
+          <Button type="button" className="min-h-11" onClick={openNew}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
             Nova poruka
           </Button>
         }

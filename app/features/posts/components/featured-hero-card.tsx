@@ -56,7 +56,7 @@ export function FeaturedHeroCard({ post, grouped = false }: FeaturedHeroCardProp
                   className="fill-secondary text-secondary h-4 w-4 sm:h-5 sm:w-5"
                   aria-hidden="true"
                 />
-                <span className="text-primary-foreground dark:text-foreground text-xs font-semibold tracking-wider uppercase sm:text-sm">
+                <span className="text-primary-foreground dark:text-foreground text-xs font-semibold sm:text-sm">
                   Istaknuto
                 </span>
               </motion.div>

@@ -41,7 +41,7 @@ export function ConfirmCheckbox({
     >
       <label
         htmlFor={field.id}
-        className="border-destructive/40 bg-destructive/5 flex min-h-17.5 cursor-pointer items-center gap-3 rounded-xl border p-3.5 text-sm font-medium"
+        className="border-destructive/40 bg-destructive/5 flex min-h-17.5 cursor-pointer items-center gap-3 rounded-lg border p-3.5 text-sm font-medium"
       >
         <Checkbox
           id={field.id}

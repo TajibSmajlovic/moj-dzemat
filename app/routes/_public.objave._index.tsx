@@ -166,7 +166,7 @@ function PostList({ activeType, posts, pagination }: PostListProps) {
 
       {pagination.hasNextPage ? (
         <div className="mt-6 flex justify-center sm:mt-8">
-          <Button asChild size="lg" className="rounded-full px-6 shadow-sm">
+          <Button asChild size="lg" className="px-6 shadow-sm">
             <Link
               to={postsArchiveHref({ page: pagination.page + 1, activeType })}
               preventScrollReset

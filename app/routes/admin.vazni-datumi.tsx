@@ -260,9 +260,9 @@ export default function AdminImportantDates({ actionData, loaderData }: Route.Co
         title="Važni datumi"
         description="Upravljajte važnim datumima koji se prikazuju na početnoj stranici."
         actions={
-          <Button asChild size="lg" className="gap-2 rounded-xl shadow-lg">
+          <Button asChild className="min-h-11">
             <Link to={newHref}>
-              <Plus className="h-5 w-5" aria-hidden="true" />
+              <Plus className="h-4 w-4" aria-hidden="true" />
               Novi datum
             </Link>
           </Button>

@@ -112,7 +112,7 @@ export function AmountForm({ projectId, current, lastResult, stale, submitting, 
 
         <dl
           aria-label="Pregled izmjene"
-          className="bg-muted/40 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-xl border p-4 text-sm"
+          className="bg-muted/40 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-lg border p-4 text-sm"
         >
           <dt className="text-muted-foreground">Trenutno stanje</dt>
           <dd className="text-right font-medium tabular-nums">

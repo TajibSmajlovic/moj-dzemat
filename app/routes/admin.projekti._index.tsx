@@ -153,9 +153,9 @@ export default function AdminProjects({ actionData, loaderData }: Route.Componen
         actions={
           // Without projects the empty list offers the same step.
           projects.length > 0 ? (
-            <Button asChild size="lg" className="gap-2 rounded-xl shadow-lg">
+            <Button asChild className="min-h-11">
               <Link to={href("/admin/projekti/novi")}>
-                <Plus className="h-5 w-5" aria-hidden="true" />
+                <Plus className="h-4 w-4" aria-hidden="true" />
                 Novi projekat
               </Link>
             </Button>

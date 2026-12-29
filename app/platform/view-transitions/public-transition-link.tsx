@@ -1,4 +1,4 @@
-import type { MouseEvent, Ref } from "react";
+import { useEffect, useState, type MouseEvent, type Ref } from "react";
 import {
   createPath,
   Link,
@@ -35,6 +35,13 @@ export function PublicTransitionLink({
     navigation.state === "loading" &&
     !navigation.formMethod &&
     createPath(navigation.location) === targetUrl;
+  const [pressed, setPressed] = useState(false);
+
+  useEffect(() => {
+    if (!pending) return;
+
+    return () => setPressed(false);
+  }, [pending]);
 
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(event);
@@ -48,6 +55,7 @@ export function PublicTransitionLink({
 
     if (alreadyAtDestination) return;
 
+    setPressed(true);
     transition?.beginSection(targetUrl, event.currentTarget.id);
   };
 
@@ -55,7 +63,8 @@ export function PublicTransitionLink({
     <Link
       {...props}
       data-public-link=""
-      aria-busy={pending || undefined}
+      // Other links can lead to the same page. Only the pressed one reacts.
+      aria-busy={(pressed && pending) || undefined}
       to={to}
       relative={relative}
       target={target}

@@ -34,7 +34,7 @@ export function CheckboxField({
   return (
     <div
       className={cn(
-        "border-border/70 space-y-3 rounded-xl border p-3.5",
+        "border-border/70 space-y-3 rounded-lg border p-3.5",
         errorId && "border-destructive",
       )}
     >

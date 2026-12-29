@@ -68,7 +68,7 @@ function EventCard({ event, todayYmd }: { event: PublicEvent; todayYmd: string }
   const passed = day < todayYmd;
 
   return (
-    <li className="group border-border bg-card relative flex min-w-0 flex-col gap-3 rounded-xl border p-4 wrap-anywhere shadow-sm transition-shadow hover:shadow-md motion-reduce:transition-none sm:p-5">
+    <li className="group border-border bg-card relative flex min-w-0 flex-col gap-3 rounded-2xl border p-4 wrap-anywhere shadow-sm transition-shadow hover:shadow-md motion-reduce:transition-none sm:p-5">
       <div className="flex items-start gap-4">
         <DateTile day={day} past={passed} />
         <div className="min-w-0">
@@ -78,7 +78,7 @@ function EventCard({ event, todayYmd }: { event: PublicEvent; todayYmd: string }
               to={postHref(slug)}
               prefetch="viewport"
               state={{ fromList: true }}
-              className="focus-visible:after:ring-ring after:absolute after:inset-0 after:rounded-xl focus:outline-none focus-visible:after:ring-2"
+              className="focus-visible:after:ring-ring after:absolute after:inset-0 after:rounded-2xl focus:outline-none focus-visible:after:ring-2"
             >
               {title}
             </PublicTransitionLink>

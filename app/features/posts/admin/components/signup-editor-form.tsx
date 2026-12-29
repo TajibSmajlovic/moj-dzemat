@@ -3,14 +3,12 @@ import { useSubmit } from "react-router";
 
 import { FormProvider, getFormProps, useForm, type SubmissionResult } from "@conform-to/react";
 import { parseWithZod } from "@conform-to/zod/v4";
-import { Trash2 } from "lucide-react";
 
 import { CheckboxField } from "#app/components/forms/checkbox-field";
 import { InputField } from "#app/components/forms/input-field";
 import { PanelForm } from "#app/components/forms/panel-form";
+import { RemoveButton } from "#app/components/forms/remove-button";
 import { useOwnField } from "#app/components/forms/use-own-field";
-import { Button } from "#app/components/ui/button";
-import { ConfirmAction } from "#app/components/ui/confirm-action";
 import { SignupListDecision } from "#app/features/posts/admin/components/signup-list-decision";
 import type { AdminSignup } from "#app/features/posts/admin/signup-admin.server";
 import { SignupAdminIntents } from "#app/features/posts/admin/signup-intents";
@@ -129,7 +127,7 @@ function DeleteSignupButton({ signup: { id, name, people } }: { signup: AdminSig
   const submit = useSubmit();
 
   return (
-    <ConfirmAction
+    <RemoveButton
       title="Obrisati prijavu?"
       description={
         <>
@@ -139,11 +137,6 @@ function DeleteSignupButton({ signup: { id, name, people } }: { signup: AdminSig
       }
       confirmLabel="Obriši prijavu"
       onConfirm={() => void submit({ intent: SignupAdminIntents.Delete, id }, { method: "post" })}
-    >
-      <Button type="button" variant="remove" className="mr-auto">
-        <Trash2 aria-hidden="true" />
-        Obriši
-      </Button>
-    </ConfirmAction>
+    />
   );
 }

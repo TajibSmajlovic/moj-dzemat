@@ -42,6 +42,8 @@ type Props = {
   lastResult: SubmissionResult<string[]> | null;
   submitting: boolean;
   cancelTo: string;
+  /** Deletes the guide, beside the other actions. */
+  removal?: ReactNode;
 };
 
 function savedValues({ title, summary, body, reviewedOn }: AdminGuide): GuideInput {
@@ -55,6 +57,7 @@ export function GuideForm({
   lastResult,
   submitting,
   cancelTo,
+  removal,
 }: Props) {
   const isPublished = guide?.visibility === "published";
   const initial = guide ? savedValues(guide) : template;
@@ -126,6 +129,7 @@ export function GuideForm({
       </div>
 
       <FormActions>
+        {removal}
         <Button type="button" variant="ghost" asChild>
           <Link to={cancelTo}>Odustani</Link>
         </Button>

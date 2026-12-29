@@ -6,7 +6,7 @@ export function ShowOnContactPage({ field }: { field: FieldMetadata<unknown> }) 
   return (
     <label
       htmlFor={field.id}
-      className="border-border/70 flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 text-sm font-medium"
+      className="border-border/70 flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border px-3.5 py-3 text-sm font-medium"
     >
       <Checkbox
         id={field.id}

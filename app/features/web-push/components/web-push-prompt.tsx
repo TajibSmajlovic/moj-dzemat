@@ -68,7 +68,7 @@ export function WebPushPromptView({ onDismiss }: { onDismiss: () => void }) {
         Sami birate: smrtovnice, novosti ili samo hitne poruke.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button asChild className="min-h-11 rounded-full px-5">
+        <Button asChild className="min-h-11 px-5">
           <PublicTransitionLink
             to={notificationSettingsHref()}
             state={{ fromList: true }}
@@ -77,12 +77,7 @@ export function WebPushPromptView({ onDismiss }: { onDismiss: () => void }) {
             Odaberi obavijesti
           </PublicTransitionLink>
         </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={onDismiss}
-          className="min-h-11 rounded-full px-4"
-        >
+        <Button type="button" variant="ghost" onClick={onDismiss} className="min-h-11 px-4">
           Ne sada
         </Button>
       </div>

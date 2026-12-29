@@ -8,13 +8,11 @@ import {
   type SubmissionResult,
 } from "@conform-to/react";
 import { parseWithZod } from "@conform-to/zod/v4";
-import { Trash2 } from "lucide-react";
 
 import { Field } from "#app/components/forms/field";
 import { PanelForm, type PanelFormProps } from "#app/components/forms/panel-form";
+import { RemoveButton } from "#app/components/forms/remove-button";
 import { TextareaField } from "#app/components/forms/textarea-field";
-import { Button } from "#app/components/ui/button";
-import { ConfirmAction } from "#app/components/ui/confirm-action";
 import { ShowOnContactPage } from "#app/features/contact/admin/components/show-on-contact-page";
 import type { AdminContact } from "#app/features/contact/admin/contact-admin.server";
 import { ContactIntents } from "#app/features/contact/admin/contact-intents";
@@ -138,7 +136,7 @@ export function DeleteContactButton({ contact }: { contact: AdminContact }) {
   const { id, role, guides } = contact;
 
   return (
-    <ConfirmAction
+    <RemoveButton
       title="Obrisati kontakt?"
       description={
         <>
@@ -152,11 +150,6 @@ export function DeleteContactButton({ contact }: { contact: AdminContact }) {
       onConfirm={() =>
         void submit({ intent: ContactIntents.DeleteContact, id }, { method: "post" })
       }
-    >
-      <Button type="button" variant="remove" className="mr-auto">
-        <Trash2 className="h-4 w-4" aria-hidden="true" />
-        Obriši
-      </Button>
-    </ConfirmAction>
+    />
   );
 }

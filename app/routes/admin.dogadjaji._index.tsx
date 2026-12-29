@@ -32,9 +32,9 @@ export default function AdminEvents({ loaderData }: Route.ComponentProps) {
         actions={
           // Without events the empty list offers the same step.
           loaderData.events.length > 0 ? (
-            <Button asChild size="lg" className="gap-2 rounded-xl shadow-lg">
+            <Button asChild className="min-h-11">
               <Link to={adminNewPostHref({ type: "dogadjaj" })}>
-                <Plus className="h-5 w-5" aria-hidden="true" />
+                <Plus className="h-4 w-4" aria-hidden="true" />
                 Novi događaj
               </Link>
             </Button>

@@ -68,71 +68,32 @@ export function SegmentErrorBoundary({
         className,
       )}
     >
-      <div
-        className={cn(
-          "bg-card relative overflow-hidden rounded-2xl border p-5 shadow-sm sm:p-7",
-          isNotFound ? "border-primary/15" : "border-destructive/20",
-        )}
-      >
-        <div
-          aria-hidden="true"
-          className={cn(
-            "absolute inset-x-0 top-0 h-1",
-            isNotFound ? "bg-primary" : "bg-destructive",
-          )}
-        />
-        <span
-          aria-hidden="true"
-          className="font-display text-muted pointer-events-none absolute top-5 right-5 hidden text-7xl leading-none font-bold select-none sm:block"
-        >
-          {status}
-        </span>
-
-        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start">
-          <span
+      <div className="border-border bg-card rounded-2xl border p-5 shadow-sm sm:p-7">
+        <p className="text-muted-foreground flex items-center gap-2 text-sm">
+          <Icon
+            className={cn("size-4", isNotFound ? "text-primary" : "text-destructive")}
             aria-hidden="true"
-            className={cn(
-              "flex size-14 shrink-0 items-center justify-center rounded-2xl border sm:size-16",
-              isNotFound
-                ? "border-primary/15 bg-primary/10 text-primary"
-                : "border-destructive/15 text-destructive",
-            )}
-          >
-            <Icon className="size-7" />
-          </span>
+          />
+          {isNotFound ? "Nije pronađeno" : "Greška"} · {status}
+        </p>
+        <h1 className="font-display text-foreground mt-2 max-w-xl text-2xl leading-tight font-semibold text-balance sm:text-3xl">
+          {title}
+        </h1>
+        <p className="text-muted-foreground mt-3 max-w-xl leading-relaxed text-pretty">{message}</p>
 
-          <div className="min-w-0 flex-1">
-            <p
-              className={cn(
-                "mb-2 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold tracking-wide uppercase",
-                isNotFound ? "bg-primary/10 text-primary" : "bg-destructive/10 text-destructive",
-              )}
-            >
-              {isNotFound ? "Nije pronađeno" : "Greška"} · {status}
-            </p>
+        {detail ? (
+          <pre className="border-border bg-muted/50 text-muted-foreground mt-5 overflow-x-auto rounded-lg border p-3 text-xs">
+            <code>{detail}</code>
+          </pre>
+        ) : null}
 
-            <h1 className="font-display text-foreground max-w-xl text-2xl leading-tight font-semibold text-balance sm:text-3xl">
-              {title}
-            </h1>
-            <p className="text-muted-foreground mt-3 max-w-xl leading-relaxed text-pretty">
-              {message}
-            </p>
-
-            {detail ? (
-              <pre className="border-border bg-muted/50 text-muted-foreground mt-5 overflow-x-auto rounded-lg border p-3 text-xs">
-                <code>{detail}</code>
-              </pre>
-            ) : null}
-
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Button asChild>
-                <Link to={backTo}>
-                  <ArrowLeft className="size-4" aria-hidden="true" />
-                  {backLabel}
-                </Link>
-              </Button>
-            </div>
-          </div>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <Button asChild>
+            <Link to={backTo}>
+              <ArrowLeft className="size-4" aria-hidden="true" />
+              {backLabel}
+            </Link>
+          </Button>
         </div>
       </div>
     </section>

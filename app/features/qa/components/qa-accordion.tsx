@@ -3,6 +3,7 @@ import { ChevronDown } from "lucide-react";
 import { ShareButton } from "#app/components/share-button";
 import { Accordion } from "#app/components/ui/accordion";
 import { qaQuestionHref } from "#app/features/qa/qa-routes";
+import { cn } from "#app/lib/cn";
 import { PublicTransitionLink } from "#app/platform/view-transitions/public-transition-link";
 
 type QaAccordionItem = {
@@ -23,16 +24,15 @@ export function QaAccordion({ questions, className }: QaAccordionProps) {
     <Accordion
       items={questions}
       getItemId={(item) => item.id}
-      className={className}
-      itemClassName="group @container border-border bg-card rounded-lg border px-4 py-3 shadow-xs transition-[border-color,background-color,box-shadow] duration-300 ease-out open:shadow-sm"
-      triggerClassName="flex w-full cursor-pointer items-start gap-3 text-left"
-      contentClassName="text-foreground mt-3 flex max-w-prose flex-col gap-3 pl-5 @max-[13rem]:pl-0 leading-relaxed wrap-anywhere motion-safe:group-open:animate-in motion-safe:group-open:fade-in-0 motion-safe:group-open:slide-in-from-top-1 motion-safe:group-open:duration-300"
+      className={cn(
+        "border-border bg-card divide-border gap-0 divide-y rounded-2xl border shadow-sm",
+        className,
+      )}
+      itemClassName="group @container"
+      triggerClassName="hover:bg-muted/50 flex min-h-12 w-full cursor-pointer items-start gap-3 px-4 py-3 text-left transition-colors focus-visible:ring-inset focus-visible:ring-offset-0 group-first:rounded-t-2xl group-last:not-group-open:rounded-b-2xl sm:min-h-14 sm:py-4"
+      contentClassName="text-foreground flex max-w-prose flex-col gap-3 px-4 pt-1 pb-4 leading-relaxed wrap-anywhere motion-safe:group-open:animate-in motion-safe:group-open:fade-in-0 motion-safe:group-open:slide-in-from-top-1 motion-safe:group-open:duration-300"
       renderTrigger={(item) => (
         <>
-          <span
-            aria-hidden="true"
-            className="bg-primary mt-2 size-2 shrink-0 rounded-full transition-transform duration-300 ease-out group-open:scale-125 motion-reduce:transition-none"
-          />
           <span className="text-foreground min-w-0 flex-1 text-sm leading-6 font-semibold text-pretty sm:text-base">
             {item.question}
           </span>

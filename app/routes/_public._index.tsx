@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 
 import { DzematLocationSection } from "#app/components/layout/dzemat-location-section";
 import { PageMain } from "#app/components/layout/page-main";
+import { SectionLink } from "#app/components/section-header";
 import { HomeStructuredData } from "#app/components/seo/home-structured-data";
 import { Button } from "#app/components/ui/button";
 import { ContactHomeTeaser } from "#app/features/contact/components/contact-home-teaser";
@@ -215,8 +216,9 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
           <div className="mt-6 flex justify-center sm:mt-8">
             <Button
               asChild
+              variant="outline"
               size="lg"
-              className="h-auto min-h-10 max-w-full rounded-full px-6 text-balance whitespace-normal shadow-sm"
+              className="h-auto min-h-11 max-w-full text-balance whitespace-normal"
             >
               <PublicTransitionLink to={href("/objave")} prefetch="intent">
                 Pogledaj sve objave
@@ -236,14 +238,9 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
           action={
             <div className="flex flex-wrap items-center gap-x-4">
               {loaderData.hasEvents ? (
-                <PublicTransitionLink
-                  to={postsArchiveHref({ activeType: "dogadjaj" })}
-                  prefetch="intent"
-                  className="text-primary hover:text-primary/80 inline-flex min-h-11 items-center gap-1 text-sm font-medium"
-                >
+                <SectionLink to={postsArchiveHref({ activeType: "dogadjaj" })}>
                   Svi događaji
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </PublicTransitionLink>
+                </SectionLink>
               ) : null}
               <NotificationOffer category="reminders" label="Podsjeti me" />
             </div>

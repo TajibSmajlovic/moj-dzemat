@@ -1,6 +1,6 @@
 import { AdminPanel } from "#app/components/admin/admin-panel";
 import { AdminRow } from "#app/components/admin/admin-row";
-import { VisibilityBadge } from "#app/features/contact/admin/components/visibility-badge";
+import { ExceptionBadge } from "#app/components/admin/exception-badge";
 import {
   CONTACT_SECTION_TITLE,
   ContactSections,
@@ -39,18 +39,13 @@ export function ContactSectionsList({ info, editHref }: ContactSectionsListProps
         <ul className="divide-border divide-y">
           {Object.values(ContactSections).map((section) => {
             const { value, shown } = sections[section];
-            const visible = shown && value !== null;
 
             return (
               <AdminRow
                 key={section}
                 to={editHref(section)}
                 title={CONTACT_SECTION_TITLE[section]}
-                status={
-                  <VisibilityBadge visible={visible}>
-                    {visible ? "Prikazano" : "Skriveno"}
-                  </VisibilityBadge>
-                }
+                status={value && !shown ? <ExceptionBadge>Sakriveno</ExceptionBadge> : null}
               >
                 <p className="text-muted-foreground mt-0.5 line-clamp-2 text-sm wrap-anywhere">
                   {value ?? "Nije uneseno"}

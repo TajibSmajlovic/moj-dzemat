@@ -10,7 +10,7 @@ import {
   type SubmissionResult,
 } from "@conform-to/react";
 import { parseWithZod } from "@conform-to/zod/v4";
-import { Check, ListChecks, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import { Check, ListChecks, Pencil, Play, Plus } from "lucide-react";
 
 import { AdminPanel } from "#app/components/admin/admin-panel";
 import { IconActionButton } from "#app/components/admin/icon-action-button";
@@ -19,6 +19,7 @@ import { EmptyState } from "#app/components/empty-state";
 import { EditorForm } from "#app/components/forms/editor-form";
 import { Field } from "#app/components/forms/field";
 import { FormActions } from "#app/components/forms/form-actions";
+import { RemoveButton } from "#app/components/forms/remove-button";
 import { SelectField } from "#app/components/forms/select-field";
 import { TextareaField } from "#app/components/forms/textarea-field";
 import { useEarlyEdit } from "#app/components/forms/use-early-edit";
@@ -285,7 +286,7 @@ function DeletePhaseButton({ phase }: { phase: ProjectPhaseRow }) {
   const submit = useSubmit();
 
   return (
-    <ConfirmAction
+    <RemoveButton
       title="Obrisati fazu?"
       description={
         <>
@@ -297,11 +298,6 @@ function DeletePhaseButton({ phase }: { phase: ProjectPhaseRow }) {
       onConfirm={() =>
         void submit({ intent: PhaseIntents.Delete, id: phase.id }, { method: "post" })
       }
-    >
-      <Button type="button" variant="remove" className="mr-auto">
-        <Trash2 className="h-4 w-4" aria-hidden="true" />
-        Obriši
-      </Button>
-    </ConfirmAction>
+    />
   );
 }

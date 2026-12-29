@@ -119,7 +119,7 @@ export function ImportantDateForm({
         />
 
         {canSchedule ? (
-          <fieldset className="border-border/70 space-y-5 rounded-xl border p-3.5">
+          <fieldset className="border-border/70 space-y-5 rounded-lg border p-3.5">
             <legend className="px-1 text-sm font-medium">Podsjetnik pretplatnicima</legend>
 
             <FormProvider context={form.context}>

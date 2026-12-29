@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import {
@@ -42,9 +42,11 @@ type Props = {
   lastResult: SubmissionResult<string[]> | null;
   submitting: boolean;
   cancelTo: string;
+  /** Deletes the project, beside the other actions. */
+  removal?: ReactNode;
 };
 
-export function ProjectForm({ project, lastResult, submitting, cancelTo }: Props) {
+export function ProjectForm({ project, lastResult, submitting, cancelTo, removal }: Props) {
   const isDraft = !project || project.visibility === "draft";
   const [body, setBody] = useState(project?.body ?? "");
   const attemptsPublish = usePublishAttempt();
@@ -129,6 +131,7 @@ export function ProjectForm({ project, lastResult, submitting, cancelTo }: Props
       </div>
 
       <FormActions>
+        {removal}
         <Button type="button" variant="ghost" asChild>
           <Link to={cancelTo}>Odustani</Link>
         </Button>

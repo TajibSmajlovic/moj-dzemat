@@ -17,7 +17,7 @@ export function YouTubeFacade({
 
   if (playing) {
     return (
-      <div className="relative aspect-video w-full overflow-hidden rounded-xl">
+      <div className="relative aspect-video w-full overflow-hidden rounded-2xl">
         <iframe
           src={youtubeEmbedUrl(videoId, { autoplay: true })}
           title={title}
@@ -35,7 +35,7 @@ export function YouTubeFacade({
   }
 
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-xl">
+    <div className="relative aspect-video w-full overflow-hidden rounded-2xl">
       <button
         type="button"
         aria-label={`Reprodukuj video: ${title}`}

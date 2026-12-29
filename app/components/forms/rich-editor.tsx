@@ -358,7 +358,7 @@ function ToolbarButton({ label, icon: Icon, onPress, active, disabled }: Toolbar
       disabled={disabled}
       onClick={onPress}
       className={cn(
-        "flex h-7 w-7 items-center justify-center rounded-md text-sm transition-colors",
+        "flex h-7 w-7 items-center justify-center rounded-sm text-sm transition-colors",
         "hover:bg-accent hover:text-accent-foreground",
         "disabled:pointer-events-none disabled:opacity-40",
         active && "bg-accent text-accent-foreground",

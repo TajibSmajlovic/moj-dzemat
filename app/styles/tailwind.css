@@ -69,7 +69,7 @@
   --input: 40 20% 88%;
   --ring: 162 63% 28%;
 
-  --radius: 0.75rem;
+  --radius: 0.625rem;
 
   /* Brand tokens beyond shadcn defaults. */
   --gold: 38 60% 55%;
@@ -228,10 +228,13 @@
   --color-lightbox: hsl(var(--lightbox));
   --color-lightbox-foreground: hsl(var(--lightbox-foreground));
 
+  /* 6, 8, 10, 12, 16 and 24 px. Each step has a job, described in docs/DESIGN.md. */
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 2px);
+  --radius-2xl: calc(var(--radius) + 6px);
+  --radius-3xl: calc(var(--radius) + 14px);
 
   --font-display: var(--font-display);
   --font-sans: var(--font-sans);

@@ -40,7 +40,7 @@ export function PostCard({ post, priority }: PostCardProps) {
     <motion.article
       {...entrance}
       className={cn(
-        "group border-border bg-card relative flex h-full min-w-0 flex-col overflow-visible rounded-xl border shadow-sm",
+        "group border-border bg-card relative flex h-full min-w-0 flex-col overflow-visible rounded-2xl border shadow-sm",
         "transition-shadow duration-200 ease-out hover:shadow-md hover:will-change-transform",
         "motion-reduce:transition-none",
       )}
@@ -64,7 +64,7 @@ export function PostCard({ post, priority }: PostCardProps) {
             to={href}
             prefetch="viewport"
             state={{ fromList: true }}
-            className="focus-visible:after:ring-ring after:absolute after:inset-0 after:z-10 after:rounded-xl focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:after:ring-2 focus-visible:after:ring-offset-2"
+            className="focus-visible:after:ring-ring after:absolute after:inset-0 after:z-10 after:rounded-2xl focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:after:ring-2 focus-visible:after:ring-offset-2"
           >
             {post.title}
           </PublicTransitionLink>
@@ -118,12 +118,10 @@ function CardBadges({
       {post.pinned && (
         <div className="bg-secondary text-secondary-foreground absolute -top-2 -left-2 flex items-center gap-1 rounded-full px-2 py-0.5 shadow-md sm:px-2.5 sm:py-1">
           <Pin className="h-3 w-3 fill-current sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-          <span className="text-[11px] font-semibold tracking-wide uppercase sm:text-xs">
-            Na vrhu
-          </span>
+          <span className="text-[11px] font-semibold sm:text-xs">Na vrhu</span>
         </div>
       )}
-      <div className="flex h-full items-start justify-end gap-1 overflow-hidden rounded-[calc(var(--radius-xl)-1px)]">
+      <div className="flex h-full items-start justify-end gap-1 overflow-hidden rounded-[calc(var(--radius-2xl)-1px)]">
         {post.event?.passed ? (
           <span
             className={cn(
@@ -156,7 +154,7 @@ function CardPhoto({ src, whole, moves, priority }: CardPhotoProps) {
   return (
     <div
       className={cn(
-        "relative isolate aspect-video w-full overflow-hidden rounded-t-[calc(var(--radius-xl)-1px)]",
+        "relative isolate aspect-video w-full overflow-hidden rounded-t-[calc(var(--radius-2xl)-1px)]",
         whole && "bg-muted/50",
       )}
     >
@@ -172,7 +170,7 @@ function CardPhoto({ src, whole, moves, priority }: CardPhotoProps) {
           className={
             whole
               ? "mx-auto h-full w-auto"
-              : "h-full w-full rounded-t-[calc(var(--radius-xl)-1px)] object-cover transition-transform duration-500 ease-out group-hover:will-change-transform motion-reduce:transition-none sm:group-hover:scale-[1.012] motion-reduce:sm:group-hover:scale-100"
+              : "h-full w-full rounded-t-[calc(var(--radius-2xl)-1px)] object-cover transition-transform duration-500 ease-out group-hover:will-change-transform motion-reduce:transition-none sm:group-hover:scale-[1.012] motion-reduce:sm:group-hover:scale-100"
           }
         />
       </MovingPhoto>

@@ -28,7 +28,9 @@ in [architecture boundaries](architecture/boundaries.md).
   `EditorSheet` for the side panel of an admin form, `ImageDropzone` with
   `useAddedImages` for photos, `RichText` for text from the editor, `useSavedOrder`
   with `MoveButtons` for rows editors reorder, `Alert` for a notice inside a page,
-  and `ShowMore` for the rest of a long section.
+  `ShowMore` for the rest of a long section, `SectionHeader` with `SectionLink` for a
+  section of the homepage, `RemoveButton` for deleting the record a form edits, and
+  `ExceptionBadge` for a row that differs from the rest.
 - Form field and action composition lives in `app/components/forms/`.
 - Public and admin shell composition lives in `app/components/layout/`.
 - `cn()` in `app/lib/cn.ts` is the standard class-composition helper.
@@ -89,7 +91,9 @@ visible destinations. The route loader still supplies the current content.
 Keep the main photo eager so React can decode it within its transition time
 limit. Other gallery photos stay lazy.
 
-Public links show press feedback and mark the pending destination busy.
+Public links show press feedback, and the pressed link is marked busy until its page
+opens. Several links can lead to the same page, such as the logo and "Početna", so the
+state belongs to the pressed link and not to the destination.
 Tapping the same link again keeps the request in flight. A different link
 lets the router interrupt it. The header shows progress after 180 ms and
 keeps it visible for at least 400 ms without delaying the destination.

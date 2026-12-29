@@ -4,6 +4,7 @@ import { CircleCheck, Eye, EyeOff, MessageCircle, Pencil } from "lucide-react";
 
 import { AdminPanel } from "#app/components/admin/admin-panel";
 import { DeleteRecordButton } from "#app/components/admin/delete-record-button";
+import { ExceptionBadge } from "#app/components/admin/exception-badge";
 import { IconActionButton } from "#app/components/admin/icon-action-button";
 import { OptimisticToggleIconButton } from "#app/components/admin/optimistic-toggle-button";
 import { PaginationControls } from "#app/components/admin/pagination-controls";
@@ -16,7 +17,6 @@ import {
   TableHeader,
   TableRow,
 } from "#app/components/ui/table";
-import { QaQuestionStatusBadge } from "#app/features/qa/admin/components/qa-question-status-badge";
 import { QaAdminIntents } from "#app/features/qa/admin/qa-intents";
 import { adminQaAnswerHref } from "#app/features/qa/qa-routes";
 import type { AdminQuestionRow, AdminQuestionTab } from "#app/features/qa/qa.server";
@@ -71,9 +71,8 @@ export function QaAdminList({
           <TableHeader>
             <TableRow className="bg-muted/50">
               <TableHead>Pitanje</TableHead>
-              <TableHead className="w-36">Status</TableHead>
               <TableHead className="w-32">Poslano</TableHead>
-              <TableHead className="w-32">Odgovoreno</TableHead>
+              {tab === "odgovorena" ? <TableHead className="w-32">Odgovoreno</TableHead> : null}
               <TableHead className="w-44 text-right">Akcije</TableHead>
             </TableRow>
           </TableHeader>
@@ -86,20 +85,18 @@ export function QaAdminList({
               >
                 <TableCell className="max-w-0">
                   <p className="line-clamp-2 font-medium text-pretty">{question.question}</p>
-                  <p className="text-muted-foreground mt-1 text-xs">{questionMeta(question)}</p>
-                </TableCell>
-
-                <TableCell>
-                  <QaQuestionStatusBadge question={question} />
+                  {question.isHidden ? <ExceptionBadge>Sakriveno</ExceptionBadge> : null}
                 </TableCell>
 
                 <TableCell className="text-muted-foreground text-sm">
                   {formatDateShort(question.createdAt)}
                 </TableCell>
 
-                <TableCell className="text-muted-foreground text-sm">
-                  {question.answeredAt ? formatDateShort(question.answeredAt) : "—"}
-                </TableCell>
+                {question.answeredAt ? (
+                  <TableCell className="text-muted-foreground text-sm">
+                    {formatDateShort(question.answeredAt)}
+                  </TableCell>
+                ) : null}
 
                 <TableCell>
                   <QuestionRowActions question={question} tab={tab} />
@@ -134,26 +131,21 @@ function QuestionMobileCard({
   return (
     <article
       className={cn(
-        "border-border/70 bg-card min-w-0 rounded-xl border p-4 shadow-sm",
+        "border-border/70 bg-card min-w-0 rounded-2xl border p-4 shadow-sm",
         deleting && "opacity-50",
       )}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <QaQuestionStatusBadge question={question} />
-        <span className="bg-muted text-muted-foreground inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium">
-          Poslano {formatDateShort(question.createdAt)}
-        </span>
-      </div>
-
-      <p className="font-display text-foreground mt-3 line-clamp-3 text-lg leading-tight font-semibold text-pretty">
+      <p className="font-display text-foreground line-clamp-3 text-lg leading-tight font-semibold text-pretty">
         {question.question}
       </p>
 
-      {question.answeredAt ? (
-        <p className="text-muted-foreground mt-2 text-xs">
-          Odgovoreno {formatDateShort(question.answeredAt)}
-        </p>
-      ) : null}
+      <p className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+        <span>Poslano {formatDateShort(question.createdAt)}</span>
+        {question.answeredAt ? (
+          <span>Odgovoreno {formatDateShort(question.answeredAt)}</span>
+        ) : null}
+        {question.isHidden ? <ExceptionBadge>Sakriveno</ExceptionBadge> : null}
+      </p>
 
       <div className="border-border/60 mt-4 border-t pt-3">
         <QuestionRowActions question={question} tab={tab} mobile />
@@ -225,11 +217,4 @@ function QuestionRowActions({
       />
     </div>
   );
-}
-
-function questionMeta(question: AdminQuestionRow) {
-  if (question.answer === null) return "Čeka odgovor";
-  if (question.isHidden) return "Sakriveno";
-
-  return "Odgovor objavljen";
 }

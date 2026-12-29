@@ -97,7 +97,7 @@ function PhotoTile({
           src={projectImageHref(photo.id)}
           alt={photo.altText ?? ""}
           loading="lazy"
-          className="bg-muted aspect-4/3 w-full rounded-xl object-cover"
+          className="bg-muted aspect-4/3 w-full rounded-lg object-cover"
         />
         {isCover ? (
           <span className="bg-background/95 text-foreground absolute top-3 left-3 rounded-full px-2.5 py-1 text-xs font-semibold shadow-sm">
@@ -142,7 +142,7 @@ function PhotoForm({
       <img
         src={projectImageHref(photo.id)}
         alt=""
-        className="bg-muted max-h-80 w-full rounded-xl object-contain"
+        className="bg-muted max-h-80 w-full rounded-lg object-contain"
       />
 
       <EditorForm method="post" className="space-y-2">

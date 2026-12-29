@@ -125,7 +125,7 @@ function VideoRow({
       {invalid ? <FieldError id={errorId}>Unesite ispravan YouTube link.</FieldError> : null}
 
       {parsed ? (
-        <div className="bg-muted relative aspect-video w-full max-w-xs overflow-hidden rounded-xl">
+        <div className="bg-muted relative aspect-video w-full max-w-xs overflow-hidden rounded-lg">
           <img
             src={youtubeThumbnailUrl(parsed.videoId)}
             alt=""

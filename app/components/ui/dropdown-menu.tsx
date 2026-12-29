@@ -6,7 +6,7 @@ import { DropdownMenu as MenuPrimitive } from "radix-ui";
 import { cn } from "#app/lib/cn";
 
 const ITEM_CLASS =
-  "data-highlighted:bg-accent flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm font-medium outline-none select-none [&_svg]:size-4 [&_svg]:shrink-0";
+  "data-highlighted:bg-accent flex min-h-11 cursor-pointer items-center gap-3 rounded-sm px-3 text-sm font-medium outline-none select-none [&_svg]:size-4 [&_svg]:shrink-0";
 
 function DropdownMenu(props: ComponentProps<typeof MenuPrimitive.Root>) {
   return <MenuPrimitive.Root {...props} />;

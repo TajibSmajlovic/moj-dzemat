@@ -60,7 +60,7 @@ export function PostEventsSection({
   return (
     <section
       aria-label={text.heading}
-      className="bg-muted/40 @container min-w-0 space-y-4 rounded-xl border p-3.5 sm:p-4"
+      className="bg-muted/40 @container min-w-0 space-y-4 rounded-lg border p-3.5 sm:p-4"
     >
       <h2 className="font-display flex items-center gap-2 text-base font-semibold">
         <CalendarDays className="text-primary size-5" aria-hidden="true" />

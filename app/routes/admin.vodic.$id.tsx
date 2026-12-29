@@ -1,15 +1,15 @@
 import { useState } from "react";
-import { data, Form, href, Link, useNavigation } from "react-router";
+import { data, Form, href, Link, useNavigation, useSubmit } from "react-router";
 
 import { parseWithZod } from "@conform-to/zod/v4";
-import { ExternalLink, EyeOff, ScanEye, Trash2 } from "lucide-react";
+import { ExternalLink, EyeOff, ScanEye } from "lucide-react";
 
 import { AdminPageHeader } from "#app/components/admin/admin-page-header";
 import { AdminPanel } from "#app/components/admin/admin-panel";
 import { VisibilityNote } from "#app/components/admin/visibility-note";
+import { RemoveButton } from "#app/components/forms/remove-button";
 import { SegmentErrorBoundary } from "#app/components/layout/segment-error-boundary";
 import { Button } from "#app/components/ui/button";
-import { ConfirmAction } from "#app/components/ui/confirm-action";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import { ContactPicker } from "#app/features/contact/admin/components/contact-picker";
 import { getAdminContacts } from "#app/features/contact/admin/contact-admin.server";
@@ -96,12 +96,11 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   }
 }
 
-const DELETE_FORM_ID = "delete-guide";
-
 export default function AdminGuide({ actionData, loaderData }: Route.ComponentProps) {
   const { guide, contacts } = loaderData;
   const isPublished = guide.visibility === "published";
   const navigation = useNavigation();
+  const submit = useSubmit();
   const chosen = contacts
     .filter(({ id }) => guide.contacts.some((contact) => contact.id === id))
     .map(({ id }) => id);
@@ -158,28 +157,23 @@ export default function AdminGuide({ actionData, loaderData }: Route.ComponentPr
           lastResult={actionData?.result ?? null}
           submitting={navigation.state === "submitting"}
           cancelTo={href("/admin/vodic")}
+          removal={
+            <RemoveButton
+              label="Obriši uputu"
+              title="Obrisati uputu?"
+              description={
+                <>
+                  Uputa <strong className="text-foreground">"{guide.title}"</strong> bit će trajno
+                  uklonjena, a kontakti ostaju. Ako je želite samo skloniti s javne stranice,
+                  sakrijte je.
+                </>
+              }
+              confirmLabel="Obriši uputu"
+              onConfirm={() => void submit({ intent: GuideIntents.Delete }, { method: "post" })}
+            />
+          }
         />
       </AdminPanel>
-      <Form id={DELETE_FORM_ID} method="post" className="mt-4">
-        <IntentInput intent={GuideIntents.Delete} />
-        <ConfirmAction
-          form={DELETE_FORM_ID}
-          title="Obrisati uputu?"
-          description={
-            <>
-              Uputa <strong className="text-foreground">"{guide.title}"</strong> bit će trajno
-              uklonjena, a kontakti ostaju. Ako je želite samo skloniti s javne stranice, sakrijte
-              je.
-            </>
-          }
-          confirmLabel="Obriši uputu"
-        >
-          <Button type="button" variant="remove" className="min-h-11">
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
-            Obriši uputu
-          </Button>
-        </ConfirmAction>
-      </Form>
     </main>
   );
 }
