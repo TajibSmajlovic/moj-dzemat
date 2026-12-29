@@ -64,7 +64,11 @@ function rowsFor(method: ContributionMethod): PanelRow[] {
     }
     case "personal": {
       return [
-        { label: "Kontakt osoba", copy: "ime kontakt osobe", value: method.contact },
+        {
+          label: method.name ? method.role : "Kontakt osoba",
+          copy: "ime kontakt osobe",
+          value: method.name ?? method.role,
+        },
         {
           label: "Telefon",
           copy: "broj telefona",
@@ -94,7 +98,7 @@ function hintFor(method: ContributionMethod): string {
       return "IBAN i SWIFT";
     }
     case "personal": {
-      return method.contact;
+      return method.name ?? method.role;
     }
   }
 }

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { data, Form, href, Link, useNavigation, useSubmit } from "react-router";
 
 import { parseWithZod } from "@conform-to/zod/v4";
@@ -13,6 +12,7 @@ import { Button } from "#app/components/ui/button";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import { ContactPicker } from "#app/features/contact/admin/components/contact-picker";
 import { getAdminContacts } from "#app/features/contact/admin/contact-admin.server";
+import { useSavedChoice } from "#app/features/contact/admin/use-saved-choice";
 import { GuideForm } from "#app/features/guides/admin/components/guide-form";
 import { deleteGuide, hideGuide, updateGuide } from "#app/features/guides/admin/guide-admin.server";
 import { GuideIntents } from "#app/features/guides/admin/guide-intents";
@@ -104,13 +104,7 @@ export default function AdminGuide({ actionData, loaderData }: Route.ComponentPr
   const chosen = contacts
     .filter(({ id }) => guide.contacts.some((contact) => contact.id === id))
     .map(({ id }) => id);
-  const [savedChoice, setSavedChoice] = useState(chosen);
-  const stillListed = savedChoice.filter((id) => contacts.some((contact) => contact.id === id));
-
-  // The contact page can move or delete a contact, which is not a new choice.
-  if (stillListed.length !== chosen.length || stillListed.some((id) => !chosen.includes(id))) {
-    setSavedChoice(chosen);
-  }
+  const savedChoice = useSavedChoice(contacts, chosen);
 
   return (
     <main className="mx-auto max-w-4xl px-3 py-6 sm:px-4 sm:py-8">
@@ -149,8 +143,8 @@ export default function AdminGuide({ actionData, loaderData }: Route.ComponentPr
       />
       <AdminPanel>
         <GuideForm
-          // A save starts a fresh form. Hiding the guide or changing its contacts on the contact
-          // page must not take away text that is not saved yet.
+          // A save starts a fresh form. Hiding the guide must not take away text that is not
+          // saved yet.
           key={JSON.stringify({ ...guide, visibility: null, contacts: savedChoice })}
           guide={guide}
           contactPicker={<ContactPicker name="contacts" contacts={contacts} chosen={chosen} />}

@@ -22,6 +22,7 @@ import { prisma } from "#app/server/db.server";
 import { getToast } from "#app/server/toast.server";
 
 import {
+  createContact,
   createPost,
   createProject,
   FICTIONAL_ACCOUNT,
@@ -335,6 +336,35 @@ describe("contribution methods", () => {
 
     await onProject(fundingAction, id, { ...values, confirmAccountChange: "on" });
     expect(await savedAccount()).toEqual({ domesticAccount: OTHER_FICTIONAL_ACCOUNT });
+  });
+
+  it("asks for another person when the chosen contact was deleted meanwhile", async () => {
+    const { id } = await createProject();
+    const contact = await createContact();
+    const values = {
+      intent: "save-contributions",
+      accountSource: "community",
+      confirmAccountChange: "on",
+      personalEnabled: "on",
+      personalContactId: contact.id,
+    };
+    const chosen = () =>
+      prisma.projectContributions.findUniqueOrThrow({
+        where: { projectId: id },
+        select: { personalEnabled: true, personalContactId: true },
+      });
+
+    await onProject(fundingAction, id, values);
+    expect(await chosen()).toEqual({ personalEnabled: true, personalContactId: contact.id });
+
+    await prisma.contact.delete({ where: { id: contact.id } });
+
+    expect(await onProject(fundingAction, id, values)).toMatchObject({
+      result: {
+        error: { personalContactId: ["Kontakt više nije dostupan. Odaberite drugu osobu."] },
+      },
+    });
+    expect(await chosen()).toEqual({ personalEnabled: true, personalContactId: null });
   });
 
   it("changes the fundraising status without touching the account", async () => {

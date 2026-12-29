@@ -37,7 +37,7 @@ type ContactFormProps = Pick<
   contact?: ContactRecord;
   /** What a new contact starts with. */
   initial?: ContactInput;
-  intent: typeof ContactIntents.SaveContact | typeof ContactIntents.SaveFromGuide;
+  intent: typeof ContactIntents.SaveContact | typeof ContactIntents.SaveFromPicker;
   phoneRequired: boolean;
   /** When only the number is missing. */
   startWithPhone?: boolean;
@@ -133,7 +133,7 @@ function savedValues({ role, name, phone, email, note, onContactPage }: ContactR
 
 export function DeleteContactButton({ contact }: { contact: AdminContact }) {
   const submit = useSubmit();
-  const { id, role, guides } = contact;
+  const { id, role, guides, donations } = contact;
 
   return (
     <RemoveButton
@@ -143,6 +143,9 @@ export function DeleteContactButton({ contact }: { contact: AdminContact }) {
           Kontakt <strong className="text-foreground">"{role}"</strong> bit će trajno uklonjen.
           {guides.length > 0
             ? ` Posjetioci ga više neće moći nazvati iz uputa: ${guides.map(({ title }) => title).join(", ")}.`
+            : null}
+          {donations.length > 0
+            ? ` Lična donacija se više neće prikazivati na projektima: ${donations.map(({ project }) => project.name).join(", ")}.`
             : null}
         </>
       }

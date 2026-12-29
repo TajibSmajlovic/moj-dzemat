@@ -12,10 +12,8 @@ import {
   checkbox,
   optionalBankAccount,
   optionalDay,
-  optionalPhone,
   optionalSwift,
   optionalText,
-  PHONE_MAX,
   requiredString,
 } from "#app/lib/form-schema";
 import { isBlankHtml } from "#app/lib/plain-text-html";
@@ -164,11 +162,10 @@ const ContributionSettingsSchema = z.object({
   foreignPurpose: paymentText("Svrha uplate"),
 
   personalEnabled: checkbox,
-  personalContact: paymentText("Ime kontakt osobe"),
-  personalPhone: optionalPhone(
-    `Telefon može imati najviše ${PHONE_MAX} znakova.`,
-    "Unesite ispravan broj telefona.",
-  ),
+  personalContactId: z
+    .string()
+    .optional()
+    .transform((id) => id ?? null),
   personalInstructions: optionalText(
     INSTRUCTIONS_MAX,
     `Uputa može imati najviše ${INSTRUCTIONS_MAX} znakova.`,
@@ -223,8 +220,7 @@ const REQUIRED_FIELDS: RequiredField[] = [
     message: "Unesite naziv banke.",
     ofAccount: true,
   },
-  { method: "personalEnabled", field: "personalContact", message: "Unesite ime kontakt osobe." },
-  { method: "personalEnabled", field: "personalPhone", message: "Unesite broj telefona." },
+  { method: "personalEnabled", field: "personalContactId", message: "Odaberite osobu." },
 ];
 
 /** Whether visitors who saved the old details would now be paying a different account. */

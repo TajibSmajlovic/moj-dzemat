@@ -4,10 +4,10 @@ import {
   configuredMethods,
   publicContributions,
   type CommunityAccount,
+  type SavedContributions,
 } from "#app/features/projects/project-contributions";
-import type { ContributionSettings } from "#app/features/projects/project-schema";
 
-const settings: ContributionSettings = {
+const settings: SavedContributions = {
   accountSource: "dedicated",
   domesticEnabled: true,
   domesticRecipient: "Džemat Primjer",
@@ -23,8 +23,8 @@ const settings: ContributionSettings = {
   foreignBankAddress: null,
   foreignPurpose: null,
   personalEnabled: true,
-  personalContact: "Primjer Osoba",
-  personalPhone: "+387 61 000 000",
+  personalContactId: "blagajnik",
+  personalContact: { role: "Blagajnik", name: "Primjer Osoba", phone: "+387 61 000 000" },
   personalInstructions: null,
 };
 
@@ -51,7 +51,13 @@ describe("publicContributions", () => {
         bank: "Primjer banka",
         purpose: "Donacija za parking",
       },
-      { kind: "personal", contact: "Primjer Osoba", phone: "+387 61 000 000", instructions: null },
+      {
+        kind: "personal",
+        role: "Blagajnik",
+        name: "Primjer Osoba",
+        phone: "+387 61 000 000",
+        instructions: null,
+      },
     ]);
   });
 
@@ -68,7 +74,7 @@ describe("publicContributions", () => {
 });
 
 describe("configuredMethods with the community account", () => {
-  const shared: ContributionSettings = {
+  const shared: SavedContributions = {
     ...settings,
     accountSource: "community",
     foreignEnabled: true,
@@ -94,5 +100,12 @@ describe("configuredMethods with the community account", () => {
       methods: [],
       incomplete: ["domestic", "foreign"],
     });
+  });
+
+  it("reports a personal donation whose contact was deleted", () => {
+    const { methods, incomplete } = configuredMethods({ ...settings, personalContact: null }, null);
+
+    expect(methods).toMatchObject([{ kind: "domestic" }]);
+    expect(incomplete).toEqual(["personal"]);
   });
 });

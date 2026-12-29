@@ -34,7 +34,7 @@ const optionalEmail = z
     "Unesite ispravnu e-mail adresu.",
   );
 
-/** Guides show the number of every contact chosen for them, so there it is required. */
+/** Guides and projects show the number of every contact chosen for them, so there it is required. */
 export function contactSchema({ phoneRequired }: { phoneRequired: boolean }) {
   return z
     .object({
@@ -48,7 +48,7 @@ export function contactSchema({ phoneRequired }: { phoneRequired: boolean }) {
         "Unesite ispravan broj telefona.",
       ).refine(
         (phone) => !phoneRequired || phone,
-        "Unesite broj. Posjetioci ga zovu direktno iz upute.",
+        "Unesite broj. Posjetioci ga zovu iz upute ili s projekta.",
       ),
       email: optionalEmail,
       note: optionalText(NOTE_MAX, `Napomena može imati najviše ${NOTE_MAX} znakova.`),

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { href, Link } from "react-router";
 
 import {
   getFormProps,
@@ -104,7 +104,20 @@ export function GuideForm({
           textareaProps={{ ...getTextareaProps(fields.summary), maxLength: SUMMARY_MAX, rows: 2 }}
         />
 
-        {contactPicker}
+        <section aria-labelledby="guide-contacts" className="space-y-3">
+          <h2 id="guide-contacts" className="text-foreground font-sans text-sm font-medium">
+            Koga nazvati (nije obavezno)
+          </h2>
+          <p className="text-muted-foreground text-xs leading-5">
+            Označite koga posjetilac treba nazvati. Brojevi stoje iznad upute i pozivaju se dodirom.
+            Mijenjate ih na stranici{" "}
+            <Link to={href("/admin/kontakt")} className="text-primary font-medium hover:underline">
+              Kontakt
+            </Link>
+            , svuda odjednom.
+          </p>
+          {contactPicker}
+        </section>
 
         <RichTextField
           id={fields.body.id}

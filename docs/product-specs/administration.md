@@ -87,10 +87,11 @@ that part.
 
 - **People and numbers** is one list of contacts for the whole site. A contact
   has a role and optionally a name, number, e-mail and note. Editors choose
-  whether the contact page shows it, and [guides](guides.md) choose from the same
-  list, so a changed number is right everywhere at once. A contact used in a
-  guide keeps a number. Deleting one names the guides that lose it. A row says where
-  the contact is shown only when that is not the contact page.
+  whether the contact page shows it. [Guides](guides.md) and
+  [projects](projects.md#ways-to-help) choose from the same list, so a changed
+  number is right everywhere at once. A contact they show keeps a number. Deleting
+  one names the guides and the projects that lose it. A row says where the contact
+  is shown only when that is not the contact page.
 - **The other parts** are the text about the džemat, e-mail and office hours, the
   bank account, and the location. One singleton record owns them, and each part
   can be hidden. Only a filled-in part that is hidden is marked.

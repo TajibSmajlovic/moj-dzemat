@@ -26,7 +26,13 @@ export type ContributionMethod =
       bankAddress: string | null;
       purpose: string | null;
     }
-  | { kind: "personal"; contact: string; phone: string; instructions: string | null };
+  | {
+      kind: "personal";
+      role: string;
+      name: string | null;
+      phone: string;
+      instructions: string | null;
+    };
 
 export type ContributionKind = ContributionMethod["kind"];
 
@@ -44,14 +50,19 @@ export type CommunityAccount = {
   swift: string | null;
 };
 
+/** The saved settings with the contact who takes a personal donation. */
+export type SavedContributions = ContributionSettings & {
+  personalContact: { role: string; name: string | null; phone: string | null } | null;
+};
+
 type Configured = {
   methods: ContributionMethod[];
-  /** Enabled methods whose community account lacks something they need. */
+  /** Enabled methods that lack something the contact page supplies. */
   incomplete: ContributionKind[];
 };
 
 export function configuredMethods(
-  settings: ContributionSettings | null,
+  settings: SavedContributions | null,
   communityAccount: CommunityAccount | null,
 ): Configured {
   const configured: Configured = { methods: [], incomplete: [] };
@@ -74,7 +85,7 @@ export function publicContributions(
   project: {
     visibility: ProjectVisibility;
     fundraising: ProjectFundraising;
-    contributions: ContributionSettings | null;
+    contributions: SavedContributions | null;
   },
   communityAccount: CommunityAccount | null,
 ): ContributionMethod[] {
@@ -147,13 +158,13 @@ function foreignMethod(
   };
 }
 
-function personalMethod(settings: ContributionSettings): ContributionMethod | null {
-  if (!settings.personalContact || !settings.personalPhone) return null;
+function personalMethod({
+  personalContact,
+  personalInstructions,
+}: SavedContributions): ContributionMethod | null {
+  if (!personalContact?.phone) return null;
 
-  return {
-    kind: "personal",
-    contact: settings.personalContact,
-    phone: settings.personalPhone,
-    instructions: settings.personalInstructions,
-  };
+  const { role, name, phone } = personalContact;
+
+  return { kind: "personal", role, name, phone, instructions: personalInstructions };
 }

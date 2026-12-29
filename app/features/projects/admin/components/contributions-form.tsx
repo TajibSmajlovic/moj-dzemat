@@ -15,6 +15,7 @@ import { ChevronDown } from "lucide-react";
 
 import { ConfirmCheckbox } from "#app/components/forms/confirm-checkbox";
 import { EditorForm } from "#app/components/forms/editor-form";
+import { FieldError } from "#app/components/forms/field-frame";
 import { InputField } from "#app/components/forms/input-field";
 import { TextareaField } from "#app/components/forms/textarea-field";
 import { useOwnField } from "#app/components/forms/use-own-field";
@@ -40,18 +41,24 @@ import {
   toIban,
 } from "#app/lib/bank-account";
 import { cn } from "#app/lib/cn";
-import { BANK_ACCOUNT_MAX, BANK_SWIFT_MAX, PHONE_MAX } from "#app/lib/form-schema";
+import { BANK_ACCOUNT_MAX, BANK_SWIFT_MAX } from "#app/lib/form-schema";
 import { IntentInput } from "#app/lib/intent";
+
+/** Someone from the contact page who can take a donation. */
+type Recipient = { id: string; role: string; name: string | null; phone: string | null };
 
 type Props = {
   settings: ContributionSettings | null;
   communityAccount: CommunityAccount | null;
+  contacts: Recipient[];
+  /** Chooses `personalContactId` from the contacts. */
+  contactPicker: ReactNode;
   lastResult: SubmissionResult<string[]> | null;
   submitting: boolean;
 };
 
 export function ContributionsForm(props: Props) {
-  const { settings, communityAccount, submitting } = props;
+  const { settings, communityAccount, contacts, contactPicker, submitting } = props;
   const [form, fields] = useContributionsForm(props);
   const source = fields.accountSource.value === "community" ? "community" : "dedicated";
   const accountChanged = changesAccount(settings, {
@@ -90,7 +97,7 @@ export function ContributionsForm(props: Props) {
               form.update({ name: fields.foreignIban.name, value: iban, validated: false })
             }
           />
-          <PersonalFields formId={form.id} />
+          <PersonalFields formId={form.id} contacts={contacts} contactPicker={contactPicker} />
         </div>
 
         {accountChanged || fields.confirmAccountChange.errors ? (
@@ -251,9 +258,7 @@ function MethodSection({
   );
 }
 
-function TextField(
-  props: Omit<ComponentProps<typeof InputField>, "type"> & { type?: "text" | "tel" },
-) {
+function TextField(props: Omit<ComponentProps<typeof InputField>, "type">) {
   return <InputField type="text" maxLength={PAYMENT_TEXT_MAX} {...props} />;
 }
 
@@ -393,26 +398,44 @@ function ForeignFields({
   );
 }
 
-function PersonalFields({ formId }: { formId: FormId }) {
+function PersonalFields({
+  formId,
+  contacts,
+  contactPicker,
+}: Pick<Props, "contacts" | "contactPicker"> & { formId: FormId }) {
   const fields = useFormMetadata(formId).getFieldset();
+  const contactId = text(fields.personalContactId);
+  const recipient = contacts.find(({ id }) => id === contactId);
+  const { errorId, errors } = fields.personalContactId;
 
   return (
     <MethodSection
       title={CONTRIBUTION_LABEL.personal}
       summary={
-        [text(fields.personalContact), text(fields.personalPhone)].filter(Boolean).join(", ") ||
-        "Osoba kojoj se donacija može predati"
+        recipient
+          ? [recipient.name ?? recipient.role, recipient.phone].filter(Boolean).join(", ")
+          : "Osoba kojoj se donacija može predati"
       }
+      incomplete={!recipient}
       enabledField={fields.personalEnabled}
-      detailFields={[fields.personalContact, fields.personalPhone, fields.personalInstructions]}
+      detailFields={[fields.personalContactId, fields.personalInstructions]}
     >
-      <p className="text-muted-foreground text-sm">
-        Ime i telefon postaju javni, pa ih objavite samo uz saglasnost te osobe.
-      </p>
-      <div className="grid gap-5 sm:grid-cols-2">
-        <TextField field={fields.personalContact} label="Kontakt osoba" />
-        <TextField field={fields.personalPhone} label="Telefon" type="tel" maxLength={PHONE_MAX} />
-      </div>
+      <fieldset className="min-w-0 pb-1" aria-describedby={errors ? errorId : undefined}>
+        <legend className="text-sm font-medium">Ko prima donaciju?</legend>
+        <p className="text-muted-foreground mt-1 mb-3 text-xs leading-5">
+          Ime i broj postaju javni, pa osobu prvo pitajte da li pristaje. Mijenjate ih na stranici{" "}
+          <Link to={href("/admin/kontakt")} className="text-primary font-medium hover:underline">
+            Kontakt
+          </Link>
+          , svuda odjednom.
+        </p>
+        {contactPicker}
+        {errors ? (
+          <FieldError id={errorId} className="mt-1.5">
+            {errors[0]}
+          </FieldError>
+        ) : null}
+      </fieldset>
       <TextareaField
         label="Uputa (nije obavezno)"
         errors={fields.personalInstructions.errors}
