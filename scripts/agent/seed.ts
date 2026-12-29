@@ -14,8 +14,9 @@ async function seedAgentRuntime(): Promise<void> {
   try {
     await ensureAdmin();
     await ensurePosts();
-    await resetProjects();
+    // Removes every seeded contact, also the one a project uses, so it goes first.
     await resetGuides();
+    await resetProjects();
     await resetPrayerTimes();
     await ensureQA();
     await ensureImportantDates();

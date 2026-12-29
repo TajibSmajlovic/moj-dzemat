@@ -7,6 +7,13 @@ export const COMPLETE_PROJECT = { name: "E2E izgradnja divanhane", slug: "e2e-di
 export const MINIMAL_PROJECT = { name: "E2E uređenje parka", slug: "e2e-park" };
 export const FINISHED_PROJECT = { name: "E2E završeni parking", slug: "e2e-parking" };
 
+const TREASURER = {
+  id: "e2e-blagajnik",
+  role: "E2E blagajnik",
+  name: "Primjer Osoba",
+  phone: "+387 61 000 000",
+};
+
 const day = (value: string) => new Date(`${value}T00:00:00Z`);
 
 /** A plain drawing, so no real photo is needed and every image is easy to tell apart. */
@@ -78,8 +85,7 @@ export async function resetProjects() {
         foreignSwift: "PRIMBA22",
         foreignBank: "Primjer banka",
         personalEnabled: true,
-        personalContact: "Primjer Osoba",
-        personalPhone: "+387 61 000 000",
+        personalContact: { create: { ...TREASURER, onContactPage: false, position: 0 } },
         personalInstructions: "Poslije džuma-namaza u džamiji.",
       },
     },
@@ -136,4 +142,5 @@ export async function removeProjects() {
   await prisma.post.deleteMany({ where: { slug: { startsWith: "e2e-divanhana-" } } });
   await prisma.projectFundingEntry.deleteMany({ where: { project: projects } });
   await prisma.project.deleteMany({ where: projects });
+  await prisma.contact.deleteMany({ where: { role: { startsWith: "E2E" } } });
 }

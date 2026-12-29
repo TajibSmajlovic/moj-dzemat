@@ -97,7 +97,7 @@ test.each<[string, Draw]>([
           settings={{
             accountSource: "dedicated",
             domesticEnabled: true,
-            domesticRecipient: "Džemat Primjer",
+            domesticRecipient: null,
             domesticAccount: "1290079401028494",
             domesticBank: null,
             domesticPurpose: null,
@@ -109,12 +109,13 @@ test.each<[string, Draw]>([
             foreignBank: null,
             foreignBankAddress: null,
             foreignPurpose: null,
-            personalEnabled: true,
-            personalContact: "Primjer Osoba",
-            personalPhone: null,
+            personalEnabled: false,
+            personalContactId: null,
             personalInstructions: null,
           }}
           communityAccount={null}
+          contacts={[]}
+          contactPicker={null}
           {...form}
         />
       ),
@@ -122,8 +123,8 @@ test.each<[string, Draw]>([
       typed: ["domesticPurpose", "Za divanhanu"],
       afterwards: save,
       expected: () => {
-        expect(errorOf("personalPhone")).toBe("Unesite broj telefona.");
-        expect(control("personalPhone").closest("[hidden]")).toBeNull();
+        expect(errorOf("domesticRecipient")).toBe("Unesite naziv primaoca.");
+        expect(control("domesticRecipient").closest("[hidden]")).toBeNull();
       },
     },
   ],

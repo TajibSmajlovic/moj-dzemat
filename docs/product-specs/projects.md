@@ -53,6 +53,11 @@ keep working after collecting ends.
 - Editors enable each method separately: payment from Bosnia and Herzegovina,
   payment from abroad, and a personal donation to a contact person. An enabled
   method must be complete.
+- The contact person is one of the džemat's
+  [contacts](administration.md#contact-and-community-information) with a number,
+  also one the contact page does not show. A missing person or number can be added
+  without leaving the project. Changes to the contact show on the project at once.
+  Deleting the contact hides the personal donation, and the editor sees why.
 - Bank methods use the džemat's account from the contact page or an account of
   the project. A new project starts with the first one when the contact page
   shows an account. It follows every change there and disappears when the contact
@@ -137,6 +142,8 @@ keep working after collecting ends.
 - `tests/unit/projects/` owns amounts, forms, payment detail rules and ordering.
 - `tests/integration/projects/` owns visibility, history, deletion, linking,
   payment details in posts and the scanned QR code.
+- `tests/integration/admin/admin.kontakt.server.test.ts` owns the contact who takes
+  personal donations.
 - `tests/e2e/projects.spec.ts` owns the editor and visitor flows, reading without
   JavaScript and the navigation with five links.
 - `tests/e2e/pwa/pwa-production.spec.ts` checks that payment details of a project

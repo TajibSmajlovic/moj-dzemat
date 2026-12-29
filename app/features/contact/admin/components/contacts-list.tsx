@@ -41,7 +41,7 @@ export function ContactsList({ contacts, newHref, editHref }: ContactsListProps)
         </div>
         <p className="text-muted-foreground w-full text-sm">
           {contacts.length > 0
-            ? "Posjetioci ih vide ovim redom. Broj koji ovdje promijenite mijenja se i u uputama."
+            ? "Posjetioci ih vide ovim redom. Broj koji ovdje promijenite mijenja se i u uputama i na projektima."
             : "Dodajte imama, odbor ili nekog drugog koga ljudi mogu nazvati."}
         </p>
       </div>
@@ -78,24 +78,33 @@ export function ContactsList({ contacts, newHref, editHref }: ContactsListProps)
   );
 }
 
-function summary({ name, phone, email, guides }: AdminContact): string {
+function summary({ name, phone, email, guides, donations }: AdminContact): string {
   return [
     name,
     phone ?? "Nema broja",
     email,
     guides.length > 0 ? countLabel(guides.length, GUIDES) : null,
+    donations.length > 0 ? countLabel(donations.length, PROJECTS) : null,
   ]
     .filter(Boolean)
     .join(" · ");
 }
 
 /** The contact page is where a contact belongs, so only the exceptions say where it is. */
-function WhereShown({ contact: { onContactPage, guides } }: { contact: AdminContact }) {
+function WhereShown({ contact: { onContactPage, guides, donations } }: { contact: AdminContact }) {
   if (onContactPage) return null;
 
+  const elsewhere = [
+    guides.length > 0 ? "u uputama" : null,
+    donations.length > 0 ? "na projektima" : null,
+  ].filter((place) => place !== null);
+
   return (
-    <ExceptionBadge>{guides.length > 0 ? "Samo u uputama" : "Ne prikazuje se"}</ExceptionBadge>
+    <ExceptionBadge>
+      {elsewhere.length > 0 ? `Samo ${elsewhere.join(" i ")}` : "Ne prikazuje se"}
+    </ExceptionBadge>
   );
 }
 
 const GUIDES = { one: "uputa", few: "upute", other: "uputa" };
+const PROJECTS = { one: "projekat", few: "projekta", other: "projekata" };

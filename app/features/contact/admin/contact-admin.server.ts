@@ -1,6 +1,7 @@
 import { data } from "react-router";
 
 import { parseWithZod } from "@conform-to/zod/v4";
+import type { Prisma } from "#generated/prisma/client";
 
 import { contactSchema } from "#app/features/contact/contact-schema";
 import {
@@ -11,28 +12,40 @@ import {
 import { prisma } from "#app/server/db.server";
 import { logger } from "#app/server/logger.server";
 
+const takesDonations = { personalEnabled: true } satisfies Prisma.ProjectContributionsWhereInput;
+
 export async function getAdminContacts() {
   return prisma.contact.findMany({
     orderBy: contactsInOrder,
     select: {
       ...contactSelect,
       guides: { orderBy: { position: "asc" }, select: { title: true } },
+      donations: {
+        where: takesDonations,
+        orderBy: { project: { name: "asc" } },
+        select: { project: { select: { name: true } } },
+      },
     },
   });
 }
 
 export type AdminContact = Awaited<ReturnType<typeof getAdminContacts>>[number];
 
-/** A contact deleted while someone was editing it is saved as a new one. */
+/**
+   A contact deleted while someone was editing it is saved as a new one.
+   `chosen`: a guide or a project is about to show it.
+ */
 export async function saveContact(
   formData: FormData,
-  { forGuide, userId }: { forGuide: boolean; userId: string },
+  { chosen, userId }: { chosen: boolean; userId: string },
 ) {
   const editedId = formData.get("id");
   const id = typeof editedId === "string" ? editedId : "";
-  const usedInGuides = await prisma.guide.count({ where: { contacts: { some: { id } } } });
+  const shownElsewhere = await prisma.contact.count({
+    where: { id, OR: [{ guides: { some: {} } }, { donations: { some: takesDonations } }] },
+  });
   const submission = parseWithZod(formData, {
-    schema: contactSchema({ phoneRequired: forGuide || usedInGuides > 0 }),
+    schema: contactSchema({ phoneRequired: chosen || shownElsewhere > 0 }),
   });
 
   if (submission.status !== "success") {

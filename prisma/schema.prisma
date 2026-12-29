@@ -458,9 +458,9 @@ model CommunityInfo {
   updatedAt DateTime @updatedAt
 }
 
-// Someone people can call or write to. The contact page and the guides share
-// them, so a number changes in one place. The person agrees to a public number
-// before an editor enters it.
+// Someone people can call or write to. The contact page, the guides and the
+// projects share them, so a number changes in one place. The person agrees to a
+// public number before an editor enters it.
 model Contact {
   id    String  @id @default(cuid())
   role  String
@@ -470,14 +470,15 @@ model Contact {
   // Only for the contact page, e.g. the members of the board.
   note  String?
 
-  // A guide shows the contacts chosen for it either way.
+  // Guides and projects show the contacts chosen for them either way.
   onContactPage Boolean @default(true)
   position      Int
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  guides Guide[]
+  guides    Guide[]
+  donations ProjectContributions[]
 }
 
 // ---- Projects -----------------------------------------------------------
@@ -603,13 +604,16 @@ model ProjectContributions {
   foreignBankAddress      String?
   foreignPurpose          String?
 
-  personalEnabled      Boolean @default(false)
-  personalContact      String?
-  personalPhone        String?
+  // Who takes a donation in person.
+  personalEnabled      Boolean  @default(false)
+  personalContact      Contact? @relation(fields: [personalContactId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  personalContactId    String?
   personalInstructions String?
 
   project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   projectId String  @id
+
+  @@index([personalContactId])
 }
 
 // Photos added to the project itself. The lowest position is the cover.

@@ -190,7 +190,7 @@ export const EditContact: StoryObj = {
     await userEvent.clear(canvas.getByLabelText("Telefon"));
     await userEvent.click(canvas.getByRole("button", { name: "Sačuvaj" }));
     await expect(
-      canvas.getByText("Unesite broj. Posjetioci ga zovu direktno iz upute."),
+      canvas.getByText("Unesite broj. Posjetioci ga zovu iz upute ili s projekta."),
     ).toBeVisible();
   },
 };

@@ -101,7 +101,7 @@ test.describe("editors", () => {
     await panel.getByLabel("Ko je to").fill("E2E blagajnik");
     await panel.getByRole("button", { name: "Sačuvaj" }).click();
     await expect(
-      panel.getByText("Unesite broj. Posjetioci ga zovu direktno iz upute."),
+      panel.getByText("Unesite broj. Posjetioci ga zovu iz upute ili s projekta."),
     ).toBeVisible();
     await panel.getByLabel("Telefon").fill("+387 61 000 002");
     await panel.getByRole("button", { name: "Sačuvaj" }).click();

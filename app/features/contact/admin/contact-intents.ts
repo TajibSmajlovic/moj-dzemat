@@ -3,8 +3,8 @@ import type { IntentOf } from "#app/lib/intent";
 export const ContactIntents = {
   SaveSection: "save-section",
   SaveContact: "save-contact",
-  /** Answers without leaving the guide that is being edited. */
-  SaveFromGuide: "save-contact-from-guide",
+  /** Answers without leaving the page where the contact is chosen. */
+  SaveFromPicker: "save-contact-from-picker",
   DeleteContact: "delete-contact",
   Reorder: "reorder",
 } as const;

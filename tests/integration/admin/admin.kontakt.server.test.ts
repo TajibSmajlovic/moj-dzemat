@@ -7,11 +7,12 @@ import {
   getPublicCommunityInfo,
   invalidateCommunityInfo,
 } from "#app/features/contact/contact.server";
+import { loader as projectLoader } from "#app/routes/_public.projekti.$slug";
 import { loader as guideLoader } from "#app/routes/_public.vodic.$slug";
 import { action as contactAction, loader as contactLoader } from "#app/routes/admin.kontakt";
 import { prisma } from "#app/server/db.server";
 
-import { createCommunityInfo, createContact, createGuide } from "../../factories";
+import { createCommunityInfo, createContact, createGuide, createProject } from "../../factories";
 import { expectData, payloadOf, statusOf } from "../../helpers/action-result";
 import { createAdminSession, type AdminRouteContext } from "../../helpers/auth";
 import { callAction, callLoader, testUrl } from "../../helpers/route";
@@ -61,6 +62,15 @@ async function guideContacts(slug: string) {
   });
 
   return expectData(result).guide.contacts;
+}
+
+async function projectContributions(slug: string) {
+  const result = await callLoader(projectLoader, {
+    url: testUrl(href("/projekti/:slug", { slug })),
+    params: { slug },
+  });
+
+  return expectData(result).project.contributions;
 }
 
 describe("a part of the contact page", () => {
@@ -149,13 +159,47 @@ describe("a contact", () => {
     const refused = await send({ ...imam, id, phone: "", email: "imam@example.com" });
 
     expect(payloadOf(refused)).toMatchObject({
-      result: { error: { phone: ["Unesite broj. Posjetioci ga zovu direktno iz upute."] } },
+      result: { error: { phone: ["Unesite broj. Posjetioci ga zovu iz upute ili s projekta."] } },
     });
 
     await send({ ...imam, id });
     expect(await guideContacts("dzenaza")).toMatchObject([{ phone: "+387 61 000 001" }]);
     expect(await guideContacts("akika")).toMatchObject([{ phone: "+387 61 000 001" }]);
     expect(await publicRoles()).toEqual([]);
+  });
+
+  it("takes donations for a project with its current number until it is deleted", async () => {
+    const { id } = await createContact({ onContactPage: false, email: "imam@example.com" });
+    const { slug } = await createProject({
+      contributions: { create: { personalEnabled: true, personalContactId: id } },
+    });
+
+    expect(statusOf(await send({ ...imam, id, phone: "", email: "imam@example.com" }))).toBe(400);
+
+    await send({ ...imam, id, name: "Primjer Osoba" });
+    expect(await projectContributions(slug)).toEqual([
+      {
+        kind: "personal",
+        role: "Imam",
+        name: "Primjer Osoba",
+        phone: "+387 61 000 001",
+        instructions: null,
+      },
+    ]);
+
+    await send({ intent: "delete-contact", id });
+    expect(await projectContributions(slug)).toEqual([]);
+  });
+
+  it("can lose its number while the project does not show the donation", async () => {
+    const { id } = await createContact();
+
+    await createProject({
+      contributions: { create: { personalEnabled: false, personalContactId: id } },
+    });
+    await send({ ...imam, id, phone: "", name: "Primjer Osoba" });
+
+    expect(await adminContacts()).toMatchObject([{ phone: null, donations: [] }]);
   });
 
   it("disappears from the page and from the guides when it is deleted", async () => {
@@ -184,12 +228,12 @@ describe("a contact", () => {
     expect(await publicRoles()).toEqual(["Odbor džemata", "Imam"]);
   });
 
-  it("added from a guide needs a number and does not leave the guide", async () => {
-    const fromGuide = { ...imam, intent: "save-contact-from-guide" };
+  it("added while it is being chosen needs a number and does not leave the page", async () => {
+    const fromPicker = { ...imam, intent: "save-contact-from-picker" };
 
-    expect(statusOf(await send({ ...fromGuide, phone: "", name: "Primjer Osoba" }))).toBe(400);
+    expect(statusOf(await send({ ...fromPicker, phone: "", name: "Primjer Osoba" }))).toBe(400);
 
-    const saved = expectData(await send(fromGuide));
+    const saved = expectData(await send(fromPicker));
 
     const [contact] = await adminContacts();
 

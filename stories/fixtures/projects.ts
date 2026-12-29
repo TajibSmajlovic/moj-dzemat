@@ -30,7 +30,8 @@ export const contributions: ContributionMethod[] = [
   },
   {
     kind: "personal",
-    contact: "Primjer Osoba",
+    role: "Blagajnik",
+    name: "Primjer Osoba",
     phone: "+387 00 000 000",
     instructions: "Poslije džuma-namaza u džamiji.",
   },
@@ -52,8 +53,7 @@ export const contributionSettings: ContributionSettings = {
   foreignBankAddress: null,
   foreignPurpose: null,
   personalEnabled: true,
-  personalContact: "Primjer Osoba",
-  personalPhone: "+387 00 000 000",
+  personalContactId: "imam",
   personalInstructions: null,
 };
 

@@ -4,6 +4,9 @@ import { EditorSheet } from "#app/components/admin/editor-sheet";
 import { Alert, AlertDescription } from "#app/components/ui/alert";
 import { useActionToast, withActionToast } from "#app/components/ui/sonner";
 import { adminUserContext } from "#app/features/auth/auth-context";
+import { ContactPicker } from "#app/features/contact/admin/components/contact-picker";
+import { getAdminContacts } from "#app/features/contact/admin/contact-admin.server";
+import { useSavedChoice } from "#app/features/contact/admin/use-saved-choice";
 import { publicBankAccount } from "#app/features/contact/contact";
 import { getCommunityInfo } from "#app/features/contact/contact.server";
 import { AmountForm } from "#app/features/projects/admin/components/amount-form";
@@ -39,11 +42,12 @@ import type { Route } from "./+types/admin.projekti.$id.prikupljanje";
 export async function loader({ context, params }: Route.LoaderArgs) {
   context.get(adminUserContext);
 
-  const [project, settings, history, info] = await Promise.all([
+  const [project, settings, history, info, contacts] = await Promise.all([
     getAdminProjectHeader(params.id),
     getContributionSettings(params.id),
     getFundingHistory(params.id),
     getCommunityInfo(),
+    getAdminContacts(),
   ]);
 
   invariantResponse(project, "Projekat nije pronađen.", { status: 404 });
@@ -53,6 +57,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
     settings,
     history,
     communityAccount: publicBankAccount(info),
+    contacts,
   };
 }
 
@@ -100,12 +105,14 @@ export default function AdminProjectFunding({
   loaderData,
   params,
 }: Route.ComponentProps) {
-  const { fundraising, settings, history, communityAccount } = loaderData;
+  const { fundraising, settings, history, communityAccount, contacts } = loaderData;
   const navigation = useNavigation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { methods, incomplete } = configuredMethods(settings, communityAccount);
   const [current] = history;
+  const chosen = settings?.personalContactId ? [settings.personalContactId] : [];
+  const savedChoice = useSavedChoice(contacts, chosen);
   const pageHref = adminProjectFundingHref(params.id);
   const closeSheet = () => void navigate(pageHref, { preventScrollReset: true });
   const failed = actionData && "intent" in actionData ? actionData : null;
@@ -142,9 +149,18 @@ export default function AdminProjectFunding({
           incomplete={incomplete}
         />
         <ContributionsForm
-          key={JSON.stringify(settings)}
+          // A save starts a fresh form.
+          key={JSON.stringify({
+            ...settings,
+            personalContact: null,
+            personalContactId: savedChoice,
+          })}
           settings={settings}
           communityAccount={communityAccount}
+          contacts={contacts}
+          contactPicker={
+            <ContactPicker name="personalContactId" single contacts={contacts} chosen={chosen} />
+          }
           lastResult={resultFor(FundingIntents.SaveContributions)}
           submitting={isSubmittingIntent(navigation, FundingIntents.SaveContributions)}
         />
@@ -173,12 +189,16 @@ function MissingMethods({
   noneShown: boolean;
   incomplete: ContributionKind[];
 }) {
+  const withoutAccount = incomplete.filter((kind) => kind !== "personal");
   const problems = [
     noneShown
       ? "Prikupljanje je aktivno, ali posjetioci ne vide nijedan način uplate. Uključite barem jedan ispod."
       : null,
-    incomplete.length > 0
-      ? `Posjetioci ne vide: ${incomplete.map((kind) => CONTRIBUTION_LABEL[kind]).join(", ")}. Na Kontaktu nedostaju podaci javnog računa.`
+    withoutAccount.length > 0
+      ? `Posjetioci ne vide: ${withoutAccount.map((kind) => CONTRIBUTION_LABEL[kind]).join(", ")}. Na Kontaktu nedostaju podaci javnog računa.`
+      : null,
+    incomplete.includes("personal")
+      ? "Posjetioci ne vide: Lična donacija. Osoba koja ju je primala obrisana je s Kontakta, pa odaberite drugu."
       : null,
   ].filter((problem) => problem !== null);
 

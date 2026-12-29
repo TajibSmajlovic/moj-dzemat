@@ -68,6 +68,7 @@ export const contacts = [
     note: null,
     onContactPage: true,
     guides: [{ title: "Kad neko umre" }, { title: "Kako zakazati šerijatsko vjenčanje" }],
+    donations: [{ project: { name: "Izgradnja divanhane" } }],
   },
   {
     id: "odbor",
@@ -78,6 +79,7 @@ export const contacts = [
     note: "- Primjer predsjednika\n- Primjer blagajnika",
     onContactPage: true,
     guides: [],
+    donations: [],
   },
   {
     id: "gasalka",
@@ -88,6 +90,7 @@ export const contacts = [
     note: null,
     onContactPage: false,
     guides: [{ title: "Kad neko umre" }],
+    donations: [],
   },
 ] satisfies AdminContact[];
 export const communityInfo = {

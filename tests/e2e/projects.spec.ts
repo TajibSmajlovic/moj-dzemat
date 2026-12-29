@@ -282,6 +282,38 @@ test.describe("editors", () => {
     await expect(page.getByRole("heading", { name: "Kako mogu pomoći?" })).toHaveCount(0);
   });
 
+  test("choose a new person who takes donations without losing typed text", async ({ page }) => {
+    const id = await projectId(COMPLETE_PROJECT);
+
+    await page.goto(href("/admin/projekti/:id/prikupljanje", { id }));
+    const personal = page.getByRole("region", { name: "Lična donacija" });
+
+    await personal.getByRole("button", { name: "Uredi: Lična donacija" }).click();
+    await expect(personal.getByRole("radio", { name: /^E2E blagajnik/ })).toBeChecked();
+    await personal.getByLabel("Uputa (nije obavezno)").fill("Svake subote prije podne.");
+
+    await personal.getByRole("button", { name: "Novi kontakt" }).click();
+    const panel = page.getByRole("dialog");
+
+    await panel.getByLabel("Ko je to").fill("E2E domar");
+    await panel.getByLabel("Ime i prezime (nije obavezno)").fill("Druga Osoba");
+    await panel.getByLabel("Telefon").fill("+387 61 000 007");
+    await panel.getByRole("button", { name: "Sačuvaj" }).click();
+    await expect(panel).toBeHidden();
+    await expect(personal.getByRole("radio", { name: /^E2E domar/ })).toBeChecked();
+    await expect(personal.getByText("Druga Osoba, +387 61 000 007")).toBeVisible();
+
+    await page.getByRole("button", { name: "Sačuvaj način uplate" }).click();
+    await expect(page.getByText("Način uplate je sačuvan.")).toBeVisible();
+
+    await page.getByRole("link", { name: "Javna stranica" }).click();
+    const help = page.getByRole("region", { name: "Kako mogu pomoći?" });
+
+    await help.getByText("Lična donacija").click();
+    await expect(help.getByRole("link", { name: "+387 61 000 007" })).toBeVisible();
+    await expect(help.getByText("Svake subote prije podne.")).toBeVisible();
+  });
+
   test("hide a project without hiding its posts", async ({ page }) => {
     await page.goto(href("/admin/projekti"));
     await editorRow(page, COMPLETE_PROJECT.name)

@@ -1,12 +1,10 @@
 import type { SubmissionResult } from "@conform-to/react";
 import { parseWithZod } from "@conform-to/zod/v4";
 
-import {
-  contributionsSchema,
-  fundingSchema,
-  type ContributionSettings,
-} from "#app/features/projects/project-schema";
+import type { SavedContributions } from "#app/features/projects/project-contributions";
+import { contributionsSchema, fundingSchema } from "#app/features/projects/project-schema";
 import type { ProjectFundraising } from "#app/features/projects/project-status";
+import { savedContributions } from "#app/features/projects/public-projects.server";
 import { prisma } from "#app/server/db.server";
 import { logger } from "#app/server/logger.server";
 
@@ -29,11 +27,8 @@ export type FundingHistoryEntry = Awaited<ReturnType<typeof getFundingHistory>>[
 
 export async function getContributionSettings(
   projectId: string,
-): Promise<ContributionSettings | null> {
-  return prisma.projectContributions.findUnique({
-    where: { projectId },
-    omit: { projectId: true },
-  });
+): Promise<SavedContributions | null> {
+  return prisma.projectContributions.findUnique({ where: { projectId }, ...savedContributions });
 }
 
 type SaveResult = { kind: "saved" } | { kind: "invalid"; result: SubmissionResult<string[]> };
@@ -103,6 +98,15 @@ export async function saveContributions(
 
   const { confirmAccountChange: _confirmed, ...settings } = submission.value;
 
+  if (settings.personalContactId && !(await isCallable(settings.personalContactId))) {
+    return {
+      kind: "invalid",
+      result: submission.reply({
+        fieldErrors: { personalContactId: ["Kontakt više nije dostupan. Odaberite drugu osobu."] },
+      }),
+    };
+  }
+
   await prisma.projectContributions.upsert({
     where: { projectId },
     create: { ...settings, projectId },
@@ -111,4 +115,9 @@ export async function saveContributions(
   logger.info({ projectId, userId }, "project contributions saved");
 
   return { kind: "saved" };
+}
+
+/** False when someone deleted the contact while an editor was choosing it. */
+async function isCallable(contactId: string): Promise<boolean> {
+  return (await prisma.contact.count({ where: { id: contactId, phone: { not: null } } })) > 0;
 }

@@ -40,7 +40,10 @@ export const projectCardPhotos = {
   },
 } satisfies Prisma.ProjectSelect;
 
-const contributionSettings = { omit: { projectId: true } } as const;
+export const savedContributions = {
+  omit: { projectId: true },
+  include: { personalContact: { select: { role: true, name: true, phone: true } } },
+} satisfies Prisma.Project$contributionsArgs;
 
 export async function hasPublicProjects(): Promise<boolean> {
   return (await prisma.project.findFirst({ where: published, select: { id: true } })) !== null;
@@ -110,7 +113,7 @@ const projectPageSelect = {
   startsOn: true,
   plannedEndOn: true,
   fundingEntries: currentFunding,
-  contributions: contributionSettings,
+  contributions: savedContributions,
   phases: {
     orderBy: [{ position: "asc" }, { id: "asc" }],
     select: { id: true, name: true, description: true, status: true, endsOn: true },
@@ -183,7 +186,7 @@ export async function getPostProject(
       slug: true,
       visibility: true,
       fundraising: true,
-      contributions: contributionSettings,
+      contributions: savedContributions,
     },
   });
 

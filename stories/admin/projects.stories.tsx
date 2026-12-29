@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
 import { QrPoster as Poster } from "#app/components/admin/qr-poster";
+import { ContactPicker } from "#app/features/contact/admin/components/contact-picker";
 import { AmountForm } from "#app/features/projects/admin/components/amount-form";
 import { ContributionsForm } from "#app/features/projects/admin/components/contributions-form";
 import { DeleteProject } from "#app/features/projects/admin/components/delete-project";
@@ -23,6 +24,7 @@ import { VisibilityButton } from "#app/features/projects/admin/components/visibi
 import { WorkStatus } from "#app/features/projects/admin/components/work-status";
 import { projectImageHref } from "#app/features/projects/project-routes";
 
+import { contacts } from "../fixtures/content";
 import { adminProject, contributionSettings, phases, project } from "../fixtures/projects";
 
 const meta = {
@@ -207,6 +209,10 @@ export const Contributions: StoryObj = {
     <ContributionsForm
       settings={contributionSettings}
       communityAccount={null}
+      contacts={contacts}
+      contactPicker={
+        <ContactPicker name="personalContactId" single contacts={contacts} chosen={["imam"]} />
+      }
       lastResult={null}
       submitting={false}
     />
@@ -222,6 +228,14 @@ export const Contributions: StoryObj = {
     await expect(
       canvas.getByRole("checkbox", { name: "Novi račun je provjeren i potvrđujem izmjenu" }),
     ).toBeVisible();
+
+    const personal = within(canvas.getByRole("region", { name: "Lična donacija" }));
+
+    await expect(personal.getByText("Primjer Osoba, +387 61 000 000")).toBeVisible();
+    await userEvent.click(personal.getByRole("button", { name: "Uredi: Lična donacija" }));
+    await userEvent.click(personal.getByRole("radio", { name: /^Gasalka/ }));
+    await expect(personal.getByRole("radio", { name: /^Imam/ })).not.toBeChecked();
+    await expect(personal.getByText("Gasalka, +387 61 000 002")).toBeVisible();
   },
 };
 export const FirstContributions: StoryObj = {
@@ -229,6 +243,8 @@ export const FirstContributions: StoryObj = {
     <ContributionsForm
       settings={null}
       communityAccount={communityAccount}
+      contacts={contacts}
+      contactPicker={<ContactPicker name="personalContactId" single contacts={contacts} />}
       lastResult={null}
       submitting={false}
     />
@@ -240,6 +256,12 @@ export const FirstContributions: StoryObj = {
     await userEvent.click(canvas.getByRole("radio", { name: "Poseban račun za ovaj projekat" }));
     await userEvent.click(canvas.getByRole("checkbox", { name: "Prikaži: Uplata iz BiH" }));
     await expect(canvas.getByLabelText("Broj računa")).toBeVisible();
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Prikaži: Lična donacija" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Sačuvaj način uplate" }));
+    await expect(
+      canvas.getByRole("group", { name: "Ko prima donaciju?" }),
+    ).toHaveAccessibleDescription("Odaberite osobu.");
+    await expect(canvas.getByRole("button", { name: "Dodaj broj: Odbor džemata" })).toBeVisible();
   },
 };
 export const ChangeWorkStatus: StoryObj = {

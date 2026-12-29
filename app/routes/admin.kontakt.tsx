@@ -18,6 +18,7 @@ import {
   getAdminContacts,
   reorderContacts,
   saveContact,
+  type AdminContact as AdminContactRow,
 } from "#app/features/contact/admin/contact-admin.server";
 import {
   CONTACT_SECTION_TITLE,
@@ -29,7 +30,7 @@ import { getCommunityInfo, saveContactSection } from "#app/features/contact/cont
 import { requireId } from "#app/lib/id";
 import { assertUnreachable, isSubmittingIntent, parseIntent } from "#app/lib/intent";
 import { ROBOTS_NOINDEX_NOFOLLOW, buildNoindexMeta } from "#app/lib/seo";
-import { createActionToast, toastResult } from "#app/lib/toast";
+import { createActionToast } from "#app/lib/toast";
 import { logger } from "#app/server/logger.server";
 import { redirectWithToast } from "#app/server/toast.server";
 
@@ -72,7 +73,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       );
     }
     case ContactIntents.SaveContact: {
-      const saved = await saveContact(formData, { forGuide: false, userId: user.id });
+      const saved = await saveContact(formData, { chosen: false, userId: user.id });
 
       if (saved.kind === "invalid") return saved.response;
 
@@ -81,15 +82,13 @@ export async function action({ request, context }: Route.ActionArgs) {
         createActionToast({ action: "update", description: "Kontakt je sačuvan." }),
       );
     }
-    case ContactIntents.SaveFromGuide: {
-      const saved = await saveContact(formData, { forGuide: true, userId: user.id });
+    case ContactIntents.SaveFromPicker: {
+      const saved = await saveContact(formData, { chosen: true, userId: user.id });
 
       if (saved.kind === "invalid") return saved.response;
 
-      return {
-        ...toastResult({ action: "update", description: "Kontakt je sačuvan." }),
-        contactId: saved.id,
-      };
+      // The picker shows the contact as chosen. A message would cover the save button on a phone.
+      return { contactId: saved.id };
     }
     case ContactIntents.DeleteContact: {
       await deleteContact(requireId(formData.get("id")), user.id);
@@ -128,6 +127,7 @@ export default function AdminContact({ actionData, loaderData }: Route.Component
   const edited = searchParams.get(EDIT_PARAM);
   const section = Object.values(ContactSections).find((name) => name === edited);
   const contact = contacts.find(({ id }) => id === edited);
+  const elsewhere = contact && alsoShown(contact);
   const closeSheet = () => void navigate(href("/admin/kontakt"), { preventScrollReset: true });
   const form = {
     lastResult: actionData && "result" in actionData ? actionData.result : null,
@@ -141,7 +141,7 @@ export default function AdminContact({ actionData, loaderData }: Route.Component
     <main className="mx-auto max-w-4xl space-y-8 px-3 py-6 sm:px-4 sm:py-8">
       <AdminPageHeader
         title="Kontakt"
-        description="Podaci o džematu na jednom mjestu. Koriste ih stranica Kontakt i upute."
+        description="Podaci o džematu na jednom mjestu. Koriste ih stranica Kontakt, upute i projekti."
       />
 
       <ContactsList contacts={contacts} newHref={editHref(NEW)} editHref={editHref} />
@@ -153,7 +153,7 @@ export default function AdminContact({ actionData, loaderData }: Route.Component
         title={
           section ? CONTACT_SECTION_TITLE[section] : contact ? "Uredi kontakt" : "Novi kontakt"
         }
-        description={contact ? usedIn(contact.guides) : undefined}
+        description={elsewhere}
       >
         {section ? (
           <ContactSectionForm {...form} section={section} info={info} />
@@ -163,7 +163,7 @@ export default function AdminContact({ actionData, loaderData }: Route.Component
             contact={contact}
             initial={{ role: "", onContactPage: "on" }}
             intent={ContactIntents.SaveContact}
-            phoneRequired={contact !== undefined && contact.guides.length > 0}
+            phoneRequired={elsewhere !== undefined}
             removal={contact ? <DeleteContactButton contact={contact} /> : null}
           />
         )}
@@ -172,8 +172,14 @@ export default function AdminContact({ actionData, loaderData }: Route.Component
   );
 }
 
-function usedIn(guides: { title: string }[]): string | undefined {
-  return guides.length > 0
-    ? `Izmjene vrijede i u uputama: ${guides.map(({ title }) => title).join(", ")}.`
-    : undefined;
+/** Where else a change of the contact shows. */
+function alsoShown({ guides, donations }: AdminContactRow): string | undefined {
+  const places = [
+    guides.length > 0 ? `u uputama: ${guides.map(({ title }) => title).join(", ")}` : null,
+    donations.length > 0
+      ? `na projektima: ${donations.map(({ project }) => project.name).join(", ")}`
+      : null,
+  ].filter((place) => place !== null);
+
+  return places.length > 0 ? `Izmjene vrijede i ${places.join("; ")}.` : undefined;
 }

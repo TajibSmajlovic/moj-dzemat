@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { href, Link, useFetcher } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { href, useFetcher } from "react-router";
 
 import type { SubmissionResult } from "@conform-to/react";
 import { Plus } from "lucide-react";
@@ -16,6 +16,8 @@ type ContactPickerProps = {
   name: string;
   contacts: ContactRecord[];
   chosen?: string[];
+  /** Whether a choice replaces the one before it. */
+  single?: boolean;
   /** Who a prepared text mentions. They start chosen, and the ones not on the list can be added. */
   suggestedRoles?: string[];
 };
@@ -23,11 +25,12 @@ type ContactPickerProps = {
 /** Whose number the side panel asks for. */
 type Edited = { contact: ContactRecord } | { role: string };
 
-/** Who visitors of a guide should call, chosen from the contacts of the džemat. */
+/** Chooses from the contacts of the džemat. A missing person or number is added in place. */
 export function ContactPicker({
   name,
   contacts,
   chosen: saved = [],
+  single = false,
   suggestedRoles = [],
 }: ContactPickerProps) {
   const [chosen, setChosen] = useState(() => [
@@ -37,43 +40,52 @@ export function ContactPicker({
       .map(({ id }) => id),
   ]);
   const [edited, setEdited] = useState<Edited | null>(null);
+  const [addedId, setAddedId] = useState<string | null>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const listedRoles = contacts.map(({ role }) => role);
   const missingRoles = suggestedRoles.filter((role) => !isListed(role, listedRoles));
   const close = () => setEdited(null);
+  const choose = (id: string) => setChosen((ids) => (single ? [id] : [...new Set([...ids, id])]));
+
+  // Nobody clicked the contact that was just added, so the form has not heard of the choice.
+  useEffect(() => {
+    if (!addedId) return;
+
+    listRef.current
+      ?.querySelector(`input[value="${CSS.escape(addedId)}"]`)
+      ?.dispatchEvent(new Event("input", { bubbles: true }));
+  }, [addedId]);
 
   return (
-    <section aria-label="Koga nazvati" className="space-y-3">
-      <h2 className="text-foreground font-sans text-sm font-medium">
-        Koga nazvati (nije obavezno)
-      </h2>
-      <p className="text-muted-foreground text-xs leading-5">
-        Označite koga posjetilac treba nazvati. Brojevi stoje iznad upute i pozivaju se dodirom.
-        Mijenjate ih na stranici{" "}
-        <Link to={href("/admin/kontakt")} className="text-primary font-medium hover:underline">
-          Kontakt
-        </Link>
-        , za sve upute odjednom.
-      </p>
-
+    <div className="space-y-3">
       {contacts.length > 0 || missingRoles.length > 0 ? (
-        <ul className="divide-border divide-y overflow-clip rounded-md border">
+        <ul ref={listRef} className="divide-border divide-y overflow-clip rounded-md border">
           {contacts.map((contact) =>
             contact.phone ? (
               <li key={contact.id}>
                 <label className="hover:bg-muted/40 grid min-h-14 cursor-pointer grid-cols-[auto_minmax(0,1fr)] content-center items-center gap-x-3 px-3.5 py-2.5 transition-colors sm:grid-cols-[auto_minmax(0,1fr)_auto]">
-                  <Checkbox
-                    className="row-span-2 sm:row-span-1"
-                    name={name}
-                    value={contact.id}
-                    checked={chosen.includes(contact.id)}
-                    onCheckedChange={(checked) =>
-                      setChosen((ids) =>
+                  {single ? (
+                    <input
+                      type="radio"
+                      className="accent-primary row-span-2 size-4 sm:row-span-1"
+                      name={name}
+                      value={contact.id}
+                      checked={chosen.includes(contact.id)}
+                      onChange={() => choose(contact.id)}
+                    />
+                  ) : (
+                    <Checkbox
+                      className="row-span-2 sm:row-span-1"
+                      name={name}
+                      value={contact.id}
+                      checked={chosen.includes(contact.id)}
+                      onCheckedChange={(checked) =>
                         checked === true
-                          ? [...ids, contact.id]
-                          : ids.filter((id) => id !== contact.id),
-                      )
-                    }
-                  />
+                          ? choose(contact.id)
+                          : setChosen((ids) => ids.filter((id) => id !== contact.id))
+                      }
+                    />
+                  )}
                   <Who role={contact.role} detail={contact.name} />
                   <span className="text-muted-foreground text-sm tabular-nums">
                     {contact.phone}
@@ -112,27 +124,28 @@ export function ContactPicker({
         Novi kontakt
       </Button>
 
-      {/* React passes a submit in the panel on to the guide's form, which would save the guide. */}
+      {/* React passes a submit in the panel on to the form around the picker, which would save it. */}
       <div onSubmit={(event) => event.stopPropagation()}>
         <EditorSheet
           open={edited !== null}
           onClose={close}
           title={edited && "contact" in edited ? "Dodaj broj" : "Novi kontakt"}
-          description="Uputa koju pišete ostaje otvorena."
+          description="Ono što ste već upisali ostaje na stranici."
         >
           {edited ? (
             <ContactFormInPlace
               edited={edited}
               onCancel={close}
               onSaved={(id) => {
-                setChosen((ids) => [...new Set([...ids, id])]);
+                choose(id);
+                setAddedId(id);
                 close();
               }}
             />
           ) : null}
         </EditorSheet>
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -198,7 +211,7 @@ function ContactFormInPlace({
       Form={fetcher.Form}
       action={href("/admin/kontakt")}
       {...("contact" in edited ? { contact: edited.contact } : { initial: { role: edited.role } })}
-      intent={ContactIntents.SaveFromGuide}
+      intent={ContactIntents.SaveFromPicker}
       phoneRequired
       startWithPhone={"contact" in edited || edited.role !== ""}
       lastResult={fetcher.data?.result ?? null}
