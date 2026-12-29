@@ -35,6 +35,35 @@ test.describe("Public section transitions", () => {
     await expectSectionTransition(page);
   });
 
+  test("desktop navigation switches the highlight in one frame", async ({ page }) => {
+    await page.goto(href("/"));
+
+    const navigation = page.getByRole("navigation", { name: "Glavna navigacija" });
+    const home = navigation.getByRole("link", { name: "Početna" });
+    const posts = navigation.getByRole("link", { name: "Objave" });
+    const active = await home.evaluate((link) => getComputedStyle(link).backgroundColor);
+    const inactive = await posts.evaluate((link) => getComputedStyle(link).backgroundColor);
+
+    await posts.hover();
+    const [firstFrame] = await Promise.all([
+      navigation.evaluate(async (nav) => {
+        const home = nav.querySelector('a[href="/"]');
+        const posts = nav.querySelector('a[href="/objave"]');
+
+        if (!home || !posts) throw new Error("Expected Početna and Objave links");
+
+        while (posts.ariaCurrent !== "page") {
+          await new Promise(requestAnimationFrame);
+        }
+
+        return [getComputedStyle(home).backgroundColor, getComputedStyle(posts).backgroundColor];
+      }),
+      posts.click(),
+    ]);
+
+    expect(firstFrame).toEqual([inactive, active]);
+  });
+
   test("a slow section navigation shows progress before it animates", async ({ page }) => {
     let releaseData!: () => void;
     const dataReleased = new Promise<void>((resolve) => {
