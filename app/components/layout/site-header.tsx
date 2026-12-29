@@ -86,10 +86,13 @@ function Navigation({ mobile = false, content }: { mobile?: boolean; content: Na
             prefetch="intent"
             aria-current={active ? "page" : undefined}
             className={cn(
-              "focus-visible:ring-ring flex min-w-0 items-center justify-center gap-1 rounded-full font-medium transition-colors focus-visible:ring-2",
+              "focus-visible:ring-ring flex min-w-0 items-center justify-center gap-1 rounded-full font-medium focus-visible:ring-2",
               mobile
-                ? "min-h-12 flex-col px-0.5 py-1 text-xs @max-[16rem]:min-h-[max(44px,1.75rem)] @max-[16rem]:flex-row @max-[16rem]:py-0 @max-[16rem]:[&_svg]:size-[20px]"
-                : cn("h-full gap-2 text-sm", content.showProjects ? "px-2.5" : "px-3.5"),
+                ? "min-h-12 flex-col px-0.5 py-1 text-xs transition-colors @max-[16rem]:min-h-[max(44px,1.75rem)] @max-[16rem]:flex-row @max-[16rem]:py-0 @max-[16rem]:[&_svg]:size-[20px]"
+                : cn(
+                    "h-full gap-2 text-sm transition-none",
+                    content.showProjects ? "px-2.5" : "px-3.5",
+                  ),
               // Enlarged text folds the bar into rows of two. Five links need a third row,
               // so each keeps only the height a finger needs.
               mobile &&
