@@ -23,6 +23,16 @@ There is no public registration or role hierarchy.
 Security details and rotation rules live in
 [SECURITY.md](../SECURITY.md#authentication-and-authorization).
 
+## Online administrators
+
+The header counts other accounts with a visible admin tab that checked in within
+the last 60 seconds. A tab checks in when it becomes visible and every 30 seconds
+while visible. Multiple tabs or devices for one account count once. The indicator
+disappears when the editor is alone.
+
+Hover, tap or activate the count with the keyboard to see names. Unnamed accounts
+appear under “Bez imena”. Presence is temporary and covers the whole admin area.
+
 ## Managed content
 
 ### Posts
