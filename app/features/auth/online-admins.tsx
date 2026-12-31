@@ -21,10 +21,11 @@ function useOnlineAdmins() {
   const [admins, setAdmins] = useState<OnlineAdmin[]>([]);
 
   useEffect(() => {
-    let interval: ReturnType<typeof setInterval> | undefined;
+    let nextCheck: ReturnType<typeof setTimeout> | undefined;
     let request: AbortController | undefined;
 
     async function checkIn() {
+      nextCheck = setTimeout(() => void checkIn(), 30 * SECOND_MS);
       request?.abort();
       request = new AbortController();
       const { signal } = request;
@@ -56,7 +57,7 @@ function useOnlineAdmins() {
     }
 
     function stop() {
-      clearInterval(interval);
+      clearTimeout(nextCheck);
       request?.abort();
     }
 
@@ -64,8 +65,8 @@ function useOnlineAdmins() {
       stop();
 
       if (document.visibilityState === "visible") {
-        void checkIn();
-        interval = setInterval(() => void checkIn(), 30 * SECOND_MS);
+        // Let Strict Mode clean up the first mount before sending a check-in.
+        nextCheck = setTimeout(() => void checkIn(), 0);
       } else {
         setAdmins([]);
       }
