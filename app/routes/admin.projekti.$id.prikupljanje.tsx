@@ -1,11 +1,11 @@
 import { useNavigate, useNavigation, useSearchParams } from "react-router";
 
-import { EditorSheet } from "#app/components/admin/editor-sheet";
+import { EditorDialog } from "#app/components/admin/editor-dialog";
 import { Alert, AlertDescription } from "#app/components/ui/alert";
 import { useActionToast, withActionToast } from "#app/components/ui/sonner";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import { ContactPicker } from "#app/features/contact/admin/components/contact-picker";
-import { getAdminContacts } from "#app/features/contact/admin/contact-admin.server";
+import { getPickerContacts } from "#app/features/contact/admin/contact-admin.server";
 import { useSavedChoice } from "#app/features/contact/admin/use-saved-choice";
 import { publicBankAccount } from "#app/features/contact/contact";
 import { getCommunityInfo } from "#app/features/contact/contact.server";
@@ -40,14 +40,14 @@ import { redirectWithToast } from "#app/server/toast.server";
 import type { Route } from "./+types/admin.projekti.$id.prikupljanje";
 
 export async function loader({ context, params }: Route.LoaderArgs) {
-  context.get(adminUserContext);
+  const { administrator } = context.get(adminUserContext);
 
   const [project, settings, history, info, contacts] = await Promise.all([
     getAdminProjectHeader(params.id),
     getContributionSettings(params.id),
-    getFundingHistory(params.id),
+    getFundingHistory(params.id, administrator),
     getCommunityInfo(),
-    getAdminContacts(),
+    getPickerContacts(administrator),
   ]);
 
   invariantResponse(project, "Projekat nije pronađen.", { status: 404 });
@@ -58,6 +58,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
     history,
     communityAccount: publicBankAccount(info),
     contacts,
+    canEditContacts: administrator,
   };
 }
 
@@ -114,7 +115,7 @@ export default function AdminProjectFunding({
   const chosen = settings?.personalContactId ? [settings.personalContactId] : [];
   const savedChoice = useSavedChoice(contacts, chosen);
   const pageHref = adminProjectFundingHref(params.id);
-  const closeSheet = () => void navigate(pageHref, { preventScrollReset: true });
+  const closeDialog = () => void navigate(pageHref, { preventScrollReset: true });
   const failed = actionData && "intent" in actionData ? actionData : null;
   const resultFor = (intent: string) =>
     failed?.intent === intent && failed.kind === "invalid" ? failed.result : null;
@@ -149,6 +150,7 @@ export default function AdminProjectFunding({
           incomplete={incomplete}
         />
         <ContributionsForm
+          canEditContacts={loaderData.canEditContacts}
           // A save starts a fresh form.
           key={JSON.stringify({
             ...settings,
@@ -159,14 +161,20 @@ export default function AdminProjectFunding({
           communityAccount={communityAccount}
           contacts={contacts}
           contactPicker={
-            <ContactPicker name="personalContactId" single contacts={contacts} chosen={chosen} />
+            <ContactPicker
+              canEdit={loaderData.canEditContacts}
+              name="personalContactId"
+              single
+              contacts={contacts}
+              chosen={chosen}
+            />
           }
           lastResult={resultFor(FundingIntents.SaveContributions)}
           submitting={isSubmittingIntent(navigation, FundingIntents.SaveContributions)}
         />
       </section>
 
-      <EditorSheet open={searchParams.has(AMOUNT_PARAM)} onClose={closeSheet} title="Novi iznos">
+      <EditorDialog open={searchParams.has(AMOUNT_PARAM)} onClose={closeDialog} title="Novi iznos">
         <AmountForm
           key={current?.id}
           projectId={params.id}
@@ -174,9 +182,9 @@ export default function AdminProjectFunding({
           lastResult={resultFor(FundingIntents.SaveAmount)}
           stale={failed?.kind === "stale"}
           submitting={isSubmittingIntent(navigation, FundingIntents.SaveAmount)}
-          onCancel={closeSheet}
+          onCancel={closeDialog}
         />
-      </EditorSheet>
+      </EditorDialog>
     </div>
   );
 }

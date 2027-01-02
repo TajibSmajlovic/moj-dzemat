@@ -2,7 +2,7 @@ import { useNavigate, useNavigation, useSearchParams } from "react-router";
 
 import type { SubmissionResult } from "@conform-to/react";
 
-import { EditorSheet } from "#app/components/admin/editor-sheet";
+import { EditorDialog } from "#app/components/admin/editor-dialog";
 import { SignupEditorForm } from "#app/features/posts/admin/components/signup-editor-form";
 import { SignupSettingsForm } from "#app/features/posts/admin/components/signup-settings-form";
 import type { AdminEvent } from "#app/features/posts/admin/event-admin.server";
@@ -13,20 +13,20 @@ import { adminEventHref } from "#app/features/posts/post-routes";
 import { formatDateTimeLong } from "#app/lib/date";
 import { isSubmittingIntent } from "#app/lib/intent";
 
-/** What the address opens beside the page: one sign-up, a new one, or the rules. */
-const SHEET_PARAM = { edit: "edit", new: "new", settings: "postavke" } as const;
+/** The URL opens a sign-up, a new entry or the settings. */
+const DIALOG_PARAM = { edit: "edit", new: "new", settings: "postavke" } as const;
 
-export function eventSheetHref(
+export function eventDialogHref(
   eventId: string,
-  sheet: keyof typeof SHEET_PARAM,
+  dialog: keyof typeof DIALOG_PARAM,
   value = "1",
 ): string {
-  const params = new URLSearchParams({ [SHEET_PARAM[sheet]]: value });
+  const params = new URLSearchParams({ [DIALOG_PARAM[dialog]]: value });
 
   return `${adminEventHref(eventId)}?${params.toString()}`;
 }
 
-type EventSheetProps = {
+type EventDialogProps = {
   event: AdminEvent;
   createId: string;
   /** When the page was read. */
@@ -35,19 +35,19 @@ type EventSheetProps = {
 };
 
 /** The form the address asks for. It closes when what it is about no longer exists. */
-export function EventSheet({ event, createId, seenAt, lastResult }: EventSheetProps) {
+export function EventDialog({ event, createId, seenAt, lastResult }: EventDialogProps) {
   const [searchParams] = useSearchParams();
   const navigation = useNavigation();
   const navigate = useNavigate();
   const close = () => void navigate(adminEventHref(event.id), { preventScrollReset: true });
   const { signups } = event;
   const days = eventDays(event.dates);
-  const editId = searchParams.get(SHEET_PARAM.edit);
+  const editId = searchParams.get(DIALOG_PARAM.edit);
   const signup = signups?.entries.find(({ id }) => id === editId) ?? null;
 
-  if (days && searchParams.has(SHEET_PARAM.settings)) {
+  if (days && searchParams.has(DIALOG_PARAM.settings)) {
     return (
-      <EditorSheet
+      <EditorDialog
         open
         onClose={close}
         title={signups ? "Postavke prijava" : "Uključi prijave"}
@@ -61,13 +61,13 @@ export function EventSheet({ event, createId, seenAt, lastResult }: EventSheetPr
           submitting={isSubmittingIntent(navigation, SignupAdminIntents.Settings)}
           onCancel={close}
         />
-      </EditorSheet>
+      </EditorDialog>
     );
   }
 
   return (
-    <EditorSheet
-      open={signups !== null && (signup !== null || searchParams.has(SHEET_PARAM.new))}
+    <EditorDialog
+      open={signups !== null && (signup !== null || searchParams.has(DIALOG_PARAM.new))}
       onClose={close}
       title={signup ? "Uredi prijavu" : "Dodaj prijavu"}
       description={
@@ -88,6 +88,6 @@ export function EventSheet({ event, createId, seenAt, lastResult }: EventSheetPr
           onCancel={close}
         />
       ) : null}
-    </EditorSheet>
+    </EditorDialog>
   );
 }

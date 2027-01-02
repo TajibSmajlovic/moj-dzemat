@@ -11,7 +11,7 @@ import { Button } from "#app/components/ui/button";
 import { useActionToast, withActionToast } from "#app/components/ui/sonner";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import { EventActions } from "#app/features/posts/admin/components/event-actions";
-import { EventSheet, eventSheetHref } from "#app/features/posts/admin/components/event-sheet";
+import { EventDialog, eventDialogHref } from "#app/features/posts/admin/components/event-dialog";
 import { PostStatusBadge } from "#app/features/posts/admin/components/post-status-badge";
 import { SignupPrintList } from "#app/features/posts/admin/components/signup-print-list";
 import { SignupRow } from "#app/features/posts/admin/components/signup-row";
@@ -350,7 +350,7 @@ export default function AdminEventPage({ actionData, loaderData }: Route.Compone
         <SignupPrintList title={event.title} dates={dates} {...signups} />
       ) : null}
 
-      <EventSheet
+      <EventDialog
         event={event}
         createId={loaderData.createId}
         seenAt={loaderData.seenAt}
@@ -371,7 +371,7 @@ function SignupsOff({ eventId }: { eventId: string }) {
           Prijave nisu uključene. Uključite ih ako želite znati koliko ljudi dolazi.
         </p>
         <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto">
-          <Link to={eventSheetHref(eventId, "settings")} preventScrollReset>
+          <Link to={eventDialogHref(eventId, "settings")} preventScrollReset>
             <Users aria-hidden="true" />
             Uključi prijave
           </Link>
@@ -397,8 +397,8 @@ function Signups({
       <SignupSummary
         event={event}
         signups={signups}
-        newHref={eventSheetHref(event.id, "new")}
-        settingsHref={eventSheetHref(event.id, "settings")}
+        newHref={eventDialogHref(event.id, "new")}
+        settingsHref={eventDialogHref(event.id, "settings")}
       />
 
       {settings.namesPublic && state.kind !== "finished" ? (
@@ -427,7 +427,7 @@ function Signups({
                 <SignupRow
                   key={signup.id}
                   signup={signup}
-                  editHref={eventSheetHref(event.id, "edit", signup.id)}
+                  editHref={eventDialogHref(event.id, "edit", signup.id)}
                   namesPublic={settings.namesPublic}
                 />
               ))}

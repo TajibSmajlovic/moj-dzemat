@@ -17,7 +17,11 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   const isPublic = image.project.visibility === "published";
   const currentUser = isPublic ? null : await getCurrentUser(request);
 
-  invariantResponse(isPublic || currentUser, "Slika nije pronađena.", { status: 404 });
+  invariantResponse(
+    isPublic || currentUser?.permissions.includes("projects"),
+    "Slika nije pronađena.",
+    { status: 404 },
+  );
 
   return imageResponse(image, { isPublic });
 }

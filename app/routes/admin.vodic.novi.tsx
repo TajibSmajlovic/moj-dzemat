@@ -7,7 +7,7 @@ import { AdminPanel } from "#app/components/admin/admin-panel";
 import { Button } from "#app/components/ui/button";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import { ContactPicker } from "#app/features/contact/admin/components/contact-picker";
-import { getAdminContacts } from "#app/features/contact/admin/contact-admin.server";
+import { getPickerContacts } from "#app/features/contact/admin/contact-admin.server";
 import { GuideForm } from "#app/features/guides/admin/components/guide-form";
 import { GuideTopicPicker } from "#app/features/guides/admin/components/guide-topic-picker";
 import { createGuide } from "#app/features/guides/admin/guide-admin.server";
@@ -26,14 +26,18 @@ export function meta() {
 }
 
 export async function loader({ context, url }: Route.LoaderArgs) {
-  context.get(adminUserContext);
+  const canEditContacts = context.get(adminUserContext).administrator;
   const topic = guideTopicParam(url);
-  const [guides, contacts] = await Promise.all([getAdminGuides(), getAdminContacts()]);
+  const [guides, contacts] = await Promise.all([
+    getAdminGuides(),
+    getPickerContacts(canEditContacts),
+  ]);
 
   return {
     topic: topic === OTHER_TOPIC || isGuideTopic(topic) ? topic : null,
     guides,
     contacts,
+    canEditContacts,
   };
 }
 
@@ -105,10 +109,16 @@ export default function AdminNewGuide({ actionData, loaderData }: Route.Componen
       />
       <AdminPanel>
         <GuideForm
+          canEditContacts={loaderData.canEditContacts}
           key={topic}
           template={prepared?.text}
           contactPicker={
-            <ContactPicker name="contacts" contacts={contacts} suggestedRoles={prepared?.roles} />
+            <ContactPicker
+              canEdit={loaderData.canEditContacts}
+              name="contacts"
+              contacts={contacts}
+              suggestedRoles={prepared?.roles}
+            />
           }
           lastResult={actionData?.result ?? null}
           submitting={navigation.state === "submitting"}

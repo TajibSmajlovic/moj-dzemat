@@ -8,8 +8,8 @@ reporting instructions.
 
 - Public visitors may read published content and submit anonymous questions,
   event sign-ups or Web Push subscription changes.
-- Authentication uses database user accounts provisioned by the admin seed.
-  There is no public registration or account-management surface.
+- Staff accounts come from the initial administrator bootstrap or a private
+  invitation. There is no public registration.
 - Every route, form, upload, environment variable, database read, email request,
   and push-service response is an untrusted boundary until validated.
 - Browser storage, service workers, email providers, push services, proxies, and
@@ -17,22 +17,33 @@ reporting instructions.
 
 ## Authentication and authorization
 
-- `ADMIN_SEED_EMAILS` adds missing admin accounts; it is not checked as an
-  allowlist during login. Removing an email and rerunning the seed does not
-  remove the account, password, sessions, or reset access. Revocation requires
-  an explicit database account change. Seeded users choose a first password
-  through the password-reset flow.
+- `ADMIN_SEED_EMAILS` initializes administrators once, in the same transaction
+  that creates the protected role. The database owns access thereafter. See the
+  [upgrade and recovery steps](RELIABILITY.md#staff-access-upgrade).
+- Each enabled account receives the union of its roles. Only membership of the
+  protected role by ID confers administrator access. An account without a known
+  grant cannot sign in. Suspending a user preserves the record for attribution.
+- Each staff or role change rechecks the acting administrator in a transaction.
+  Promoting an activated account also requires the acting administrator's password.
+  The last enabled administrator with a password cannot be removed. Assigned roles
+  cannot be deleted. Invitations and password confirmations are rate limited by actor.
 - Admin routes use the middleware in
   [`app/features/auth/admin-auth-middleware.server.ts`](../app/features/auth/admin-auth-middleware.server.ts).
-  Do not rely on hidden UI for authorization.
+  Every resolved admin route pattern needs a requirement in
+  [the route policy](../app/features/auth/auth-routes.ts). Unknown routes fail closed.
+  Public routes explicitly check access before serving private media. Check mixed
+  capabilities again in loaders and actions, including project news and contact pickers.
 - The session cookie contains only a signed session id. It is `HttpOnly`,
   `SameSite=Lax`, limited to the application path, and `Secure` in production.
   The SQLite session row owns identity and expiry.
 - Sessions last at most 30 days. Password changes delete all existing sessions
-  before creating the replacement login session.
+  before creating the replacement login session. Effective access changes and
+  suspension revoke sessions and advance the account's access version in the same
+  transaction. Renames and redundant grants preserve sessions.
 - Password-reset links last 10 minutes, use a rotating secret keyring, and bind
-  to the current password-row version. Password writes atomically compare that
-  version and revoke sessions only when the write wins. First-time setup uses
+  to the current password and access versions. Invitations use the same mechanism.
+  Password writes atomically check both versions and revoke sessions only when
+  the write wins. First-time setup uses
   the unique password row to consume the link once. Concurrent submissions and
   sequential replays cannot overwrite a successful reset.
 - Passwords must have at least 10 characters and are rejected when the existing

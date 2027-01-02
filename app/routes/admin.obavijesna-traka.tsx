@@ -5,7 +5,7 @@ import type { Prisma, SiteAnnouncement } from "#generated/prisma/client";
 import { Plus } from "lucide-react";
 
 import { AdminPageHeader } from "#app/components/admin/admin-page-header";
-import { EditorSheet } from "#app/components/admin/editor-sheet";
+import { EditorDialog } from "#app/components/admin/editor-dialog";
 import { Button } from "#app/components/ui/button";
 import { useActionToast, withActionToast } from "#app/components/ui/sonner";
 import {
@@ -362,13 +362,13 @@ export default function AdminAnnouncementBar({ actionData, loaderData }: Route.C
   const editId = searchParams.get("edit");
   const creating = searchParams.get("new") === "1";
   const editingAnnouncement = announcements.find(({ id }) => id === editId) ?? null;
-  const sheetOpen = creating || Boolean(editingAnnouncement);
+  const dialogOpen = creating || Boolean(editingAnnouncement);
 
   const submittingForm =
     isSubmittingIntent(navigation, AnnouncementIntents.Create) ||
     isSubmittingIntent(navigation, AnnouncementIntents.Update);
 
-  const closeSheet = () => void navigate(href("/admin/obavijesna-traka"));
+  const closeDialog = () => void navigate(href("/admin/obavijesna-traka"));
   const openNew = () => void navigate(`${href("/admin/obavijesna-traka")}?new=1`);
 
   const openEdit = (id: string, activate = false) => {
@@ -394,9 +394,9 @@ export default function AdminAnnouncementBar({ actionData, loaderData }: Route.C
 
       <AnnouncementList announcements={announcements} deletingId={deletingId} onEdit={openEdit} />
 
-      <EditorSheet
-        open={sheetOpen}
-        onClose={closeSheet}
+      <EditorDialog
+        open={dialogOpen}
+        onClose={closeDialog}
         title={editingAnnouncement ? "Uredi poruku" : "Nova poruka"}
         description={
           editingAnnouncement
@@ -411,9 +411,9 @@ export default function AdminAnnouncementBar({ actionData, loaderData }: Route.C
           announcement={editingAnnouncement}
           lastResult={actionData && "result" in actionData ? actionData.result : null}
           submitting={submittingForm}
-          onCancel={closeSheet}
+          onCancel={closeDialog}
         />
-      </EditorSheet>
+      </EditorDialog>
     </main>
   );
 }

@@ -25,7 +25,7 @@ in [architecture boundaries](architecture/boundaries.md).
 - Reusable primitives live in `app/components/ui/`. Dialogs and sheets use Radix;
   the accordion uses native `details` and `summary` elements.
 - Use the shared part before writing another: `EmptyState`, `FilterLink`,
-  `EditorSheet` for the side panel of an admin form, `ImageDropzone` with
+  `EditorDialog` for centered admin forms, `ImageDropzone` with
   `useAddedImages` for photos, `RichText` for text from the editor, `useSavedOrder`
   with `MoveButtons` for rows editors reorder, `Alert` for a notice inside a page,
   `ShowMore` for the rest of a long section, `SectionHeader` with `SectionLink` for a

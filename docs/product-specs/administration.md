@@ -5,16 +5,26 @@ There is no public registration or role hierarchy.
 
 ## Access
 
-- Admin identities are provisioned from `ADMIN_SEED_EMAILS` by the idempotent
-  seed. A seeded user may exist without a password until the reset flow is used.
-  Removing an email from the seed configuration does not revoke an existing
-  account; access follows the database account and session state.
+- The initial seed enables only the addresses in `ADMIN_SEED_EMAILS` as
+  administrators. Later changes happen in **Korisnici** and **Uloge**.
+- Administrators invite an email address into one or more ordinary roles.
+  Duplicate invitations leave the existing account alone. A pending account
+  stays **Pozvan** until the first password is set. A failed delivery can be
+  retried with **Ponovi poziv**. The link lasts ten minutes. The recipient can
+  request another through forgotten password until access is disabled.
+- **Aktivan** users can become administrators after password confirmation by
+  the acting administrator. **Onemogućen** users cannot sign in or reset their
+  passwords. Disabling removes roles. Restoring requires selecting ordinary
+  roles again. Users and their published work are retained.
+- Effective permission changes sign the affected person out and invalidate
+  old password links. A role rename or removal of a duplicate grant does neither.
 - Login accepts email and password, applies honeypot and rate-limit checks, and
   returns the same credential error regardless of which credential was wrong.
 - Forgot-password returns the same visible result for known and unknown email
   addresses.
 - A valid reset sets the password, revokes all older sessions, creates a new
-  session, and redirects to the posts admin area.
+  session, and opens the first accessible section. Login honors an authorized
+  requested destination.
 - Authentication forms and their server validation feedback remain visible before
   JavaScript loads.
 - Every `/admin` route is protected by server middleware. Admin and auth pages
@@ -22,6 +32,38 @@ There is no public registration or role hierarchy.
 
 Security details and rotation rules live in
 [SECURITY.md](../SECURITY.md#authentication-and-authorization).
+
+The desktop sidebar and mobile menu share the same order. **Sadržaj** groups
+posts, events, important dates, guides and announcements. **Džemat** groups
+projects, questions, prayer times and contact. **Upravljanje korisnicima**
+contains users and roles. Empty groups disappear. If only one group is visible,
+its links appear without a heading.
+
+The mobile menu opens from the left. Editors that open over a list or another
+form use centered dialogs. On phones, editing forms fill the screen and short
+confirmations stay compact.
+
+## Roles and permissions
+
+Administrators can rename roles, combine permissions, view membership and delete
+unused ordinary roles. Permissions add together. The three editable starting
+roles cover the following areas.
+
+| Starting role      | Permissions                | Responsibility                                                                                          |
+| ------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Urednik sadržaja   | Sadržaj                    | All posts, events, sign-ups and names, guides, important dates, announcements and the associated alerts |
+| Voditelj projekata | Projekti                   | All projects including phases, photos, fundraising, confirmed amounts and payment destinations          |
+| Imam               | Pitanja i odgovori, Namazi | All questions including unpublished ones, and mosque prayer times                                       |
+
+Editors can edit, publish, hide and delete work by others in their areas using
+the usual confirmations. Project managers can link and unlink published news.
+Writing posts requires Sadržaj. Linking drafts requires both permissions. A
+content-only save preserves the existing project assignment.
+
+Only the protected Administrator role manages users, roles, shared contacts and
+the community bank account. Guide and project editors may select an existing
+telephone contact, including one omitted from the public contact page. Only
+administrators can create or change the shared record.
 
 ## Managed content
 
@@ -86,7 +128,7 @@ event that has its own post gets its reminder [in that post](posts.md#event-time
 that part.
 
 - **People and numbers** is one list of contacts for the whole site. A contact
-  has a role and optionally a name, number, e-mail and note. Editors choose
+  has a role and optionally a name, number, e-mail and note. Administrators choose
   whether the contact page shows it. [Guides](guides.md) and
   [projects](projects.md#ways-to-help) choose from the same list, so a changed
   number is right everywhere at once. A contact they show keeps a number. Deleting
@@ -134,6 +176,7 @@ list asks the editor to refresh before changing the active banner.
 
 ## Acceptance evidence
 
+`tests/e2e/staff.spec.ts` covers role creation, invitation, activation, access denial and session revocation.
 Admin integration tests own middleware, loaders, actions, not-found behavior,
 and database invariants. The Playwright suites for auth, posts, Q&A, important
 dates, contact, and announcements own the rendered editorial workflows.

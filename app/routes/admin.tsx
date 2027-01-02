@@ -14,6 +14,8 @@ import {
   LogOut,
   Newspaper,
   PanelLeft,
+  ShieldCheck,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 import { z } from "zod";
@@ -28,8 +30,10 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "#app/components/ui/sheet";
+import type { Access } from "#app/features/auth/access";
 import { adminAuthMiddleware } from "#app/features/auth/admin-auth-middleware.server";
 import { adminUserContext } from "#app/features/auth/auth-context";
+import { canOpen } from "#app/features/auth/auth-routes";
 import { countWaitingNames } from "#app/features/posts/admin/event-admin.server";
 import { adminEventsHref } from "#app/features/posts/post-routes";
 import { getLastSaved } from "#app/features/prayer-times/prayer-times.server";
@@ -52,13 +56,16 @@ export async function loader({ context }: Route.LoaderArgs) {
   const user = context.get(adminUserContext);
   const [pendingQuestionCount, waitingNameCount, activeAnnouncementCount, prayerTimes] =
     await Promise.all([
-      countAdminQuestions("neodgovorena"),
-      countWaitingNames(),
-      prisma.siteAnnouncement.count({ where: { isActive: true } }),
-      getLastSaved(),
+      user.permissions.includes("questions") ? countAdminQuestions("neodgovorena") : 0,
+      user.permissions.includes("content") ? countWaitingNames() : 0,
+      user.permissions.includes("content")
+        ? prisma.siteAnnouncement.count({ where: { isActive: true } })
+        : 0,
+      user.permissions.includes("prayer-times") ? getLastSaved() : null,
     ]);
 
   return {
+    access: { permissions: user.permissions, administrator: user.administrator },
     user: { email: user.email, name: user.name },
     pendingQuestionCount,
     waitingNameCount,
@@ -67,14 +74,14 @@ export async function loader({ context }: Route.LoaderArgs) {
   };
 }
 
-export default function AdminLayout({ loaderData }: Route.ComponentProps) {
+export default function AdminLayout({ loaderData }: Pick<Route.ComponentProps, "loaderData">) {
   const { user, ...navigation } = loaderData;
   const { pathname } = useLocation();
 
   return (
     <div className="admin-shell bg-background min-h-dvh min-[72rem]:grid min-[72rem]:grid-cols-[15rem_minmax(0,1fr)] print:!block">
       <aside className="bg-card border-border sticky top-0 hidden h-dvh overflow-y-auto border-r px-3 py-6 min-[72rem]:block print:!hidden">
-        <div className="mb-8 flex items-baseline gap-2 px-2">
+        <div className="mb-6 flex items-baseline gap-2 px-2">
           <SiteLogo />
           <span className="font-display text-lg font-bold">Admin panel</span>
         </div>
@@ -123,6 +130,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
 }
 
 type AdminNavigationProps = {
+  access: Access;
   hasActiveAnnouncement: boolean;
   pendingQuestionCount: number;
   /** Full names an editor still decides about. */
@@ -199,70 +207,104 @@ function useSectionPath(): string {
 const questionsLabel = (count: number) => `neodgovorenih pitanja: ${count}`;
 const namesLabel = (count: number) => `imena koja čekaju: ${count}`;
 
+type MenuItem = {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  badgeCount?: number;
+  badgeLabel?: string;
+  activeIndicator?: string | null;
+  reminder?: string | null;
+};
+
 function AdminNavigation({
+  access,
   hasActiveAnnouncement,
   pendingQuestionCount,
   waitingNameCount,
   checkSabah,
   onNavigate,
 }: AdminNavigationProps & { onNavigate?: () => void }) {
+  const sectionPath = useSectionPath();
+  const groups: { title: string; items: MenuItem[] }[] = [
+    {
+      title: "Sadržaj",
+      items: [
+        { to: href("/admin/objave"), label: "Objave", icon: Newspaper },
+        {
+          to: adminEventsHref(),
+          label: "Događaji",
+          icon: CalendarCheck,
+          badgeCount: waitingNameCount,
+          badgeLabel: namesLabel(waitingNameCount),
+        },
+        { to: href("/admin/vazni-datumi"), label: "Važni datumi", icon: CalendarDays },
+        { to: href("/admin/vodic"), label: "Vodič", icon: BookOpen },
+        {
+          to: href("/admin/obavijesna-traka"),
+          label: "Obavijesna traka",
+          icon: BellRing,
+          activeIndicator: hasActiveAnnouncement ? "Aktivna" : null,
+        },
+      ],
+    },
+    {
+      title: "Džemat",
+      items: [
+        { to: href("/admin/projekti"), label: "Projekti", icon: DraftingCompass },
+        {
+          to: href("/admin/pitanja"),
+          label: "Pitanja",
+          icon: HelpCircle,
+          badgeCount: pendingQuestionCount,
+          badgeLabel: questionsLabel(pendingQuestionCount),
+        },
+        {
+          to: href("/admin/namazi"),
+          label: "Namazi u džamiji",
+          icon: Clock,
+          reminder: checkSabah ? "Provjerite sabah" : null,
+        },
+        { to: href("/admin/kontakt"), label: "Kontakt", icon: ContactRound },
+      ],
+    },
+    {
+      title: "Upravljanje korisnicima",
+      items: [
+        { to: href("/admin/korisnici"), label: "Korisnici", icon: Users },
+        { to: href("/admin/uloge"), label: "Uloge", icon: ShieldCheck },
+      ],
+    },
+  ];
+  const visibleGroups = groups
+    .map(({ title, items }) => ({ title, items: items.filter((item) => canOpen(access, item.to)) }))
+    .filter((group) => group.items.length > 0);
+
   return (
-    <nav aria-label="Admin sekcije" className="flex flex-col gap-1">
-      <AdminTab
-        onNavigate={onNavigate}
-        to={href("/admin/objave")}
-        label="Objave"
-        icon={Newspaper}
-      />
-      <AdminTab
-        onNavigate={onNavigate}
-        to={adminEventsHref()}
-        label="Događaji"
-        icon={CalendarCheck}
-        badgeCount={waitingNameCount}
-        badgeLabel={namesLabel(waitingNameCount)}
-      />
-      <AdminTab
-        onNavigate={onNavigate}
-        to={href("/admin/vazni-datumi")}
-        label="Važni datumi"
-        icon={CalendarDays}
-      />
-      <AdminTab
-        onNavigate={onNavigate}
-        to={href("/admin/projekti")}
-        label="Projekti"
-        icon={DraftingCompass}
-      />
-      <AdminTab onNavigate={onNavigate} to={href("/admin/vodic")} label="Vodič" icon={BookOpen} />
-      <AdminTab
-        onNavigate={onNavigate}
-        to={href("/admin/pitanja")}
-        label="Pitanja"
-        icon={HelpCircle}
-        badgeCount={pendingQuestionCount}
-        badgeLabel={questionsLabel(pendingQuestionCount)}
-      />
-      <AdminTab
-        onNavigate={onNavigate}
-        to={href("/admin/namazi")}
-        label="Namazi u džamiji"
-        icon={Clock}
-        reminder={checkSabah ? "Provjerite sabah" : null}
-      />
-      <AdminTab
-        onNavigate={onNavigate}
-        to={href("/admin/kontakt")}
-        label="Kontakt"
-        icon={ContactRound}
-      />
-      <AdminTab
-        onNavigate={onNavigate}
-        to={href("/admin/obavijesna-traka")}
-        label="Obavijesna traka"
-        icon={BellRing}
-        activeIndicator={hasActiveAnnouncement ? "Aktivna" : null}
-      />
+    <nav aria-label="Admin sekcije" className="flex flex-col gap-5">
+      {visibleGroups.map(({ title, items }) => (
+        <div key={title}>
+          {visibleGroups.length > 1 ? (
+            <p
+              aria-hidden="true"
+              className="text-muted-foreground mb-1.5 px-3 text-xs font-semibold tracking-wide uppercase"
+            >
+              {title}
+            </p>
+          ) : null}
+          <ul aria-label={visibleGroups.length > 1 ? title : undefined} className="space-y-0.5">
+            {items.map((item) => (
+              <li key={item.to}>
+                <AdminTab
+                  {...item}
+                  onNavigate={onNavigate}
+                  isActive={matchPath({ path: item.to, end: false }, sectionPath) !== null}
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </nav>
   );
 }
@@ -272,13 +314,14 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
     <SegmentErrorBoundary
       error={error}
       tone="admin"
-      backTo={href("/admin/objave")}
-      backLabel="Nazad na listu objava"
+      backTo={href("/admin")}
+      backLabel="Nazad na admin panel"
     />
   );
 }
 
 function AdminTab({
+  isActive,
   onNavigate,
   to,
   label,
@@ -287,17 +330,7 @@ function AdminTab({
   badgeLabel,
   activeIndicator,
   reminder,
-}: {
-  to: string;
-  label: string;
-  onNavigate?: () => void;
-  icon: LucideIcon;
-  badgeCount?: number;
-  badgeLabel?: string;
-  activeIndicator?: string | null;
-  reminder?: string | null;
-}) {
-  const isActive = matchPath({ path: to, end: false }, useSectionPath()) !== null;
+}: MenuItem & { isActive: boolean; onNavigate?: () => void }) {
   const showBadge = badgeCount !== undefined && badgeCount > 0;
   const dotLabel = reminder ?? activeIndicator;
 
@@ -314,13 +347,13 @@ function AdminTab({
             : undefined
       }
       className={cn(
-        "inline-flex min-h-12 items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium transition-colors",
+        "flex min-h-11 items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
         isActive
           ? "bg-primary/10 text-primary"
           : "text-muted-foreground hover:bg-muted hover:text-foreground",
       )}
     >
-      <Icon className="h-4 w-4" aria-hidden="true" />
+      <Icon className="size-4 shrink-0" aria-hidden="true" />
       {label}
       {dotLabel ? (
         <span

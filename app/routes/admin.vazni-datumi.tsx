@@ -5,7 +5,7 @@ import type { ImportantDate } from "#generated/prisma/client";
 import { Plus } from "lucide-react";
 
 import { AdminPageHeader } from "#app/components/admin/admin-page-header";
-import { EditorSheet } from "#app/components/admin/editor-sheet";
+import { EditorDialog } from "#app/components/admin/editor-dialog";
 import { Button } from "#app/components/ui/button";
 import { useActionToast } from "#app/components/ui/sonner";
 import { adminUserContext } from "#app/features/auth/auth-context";
@@ -242,13 +242,13 @@ export default function AdminImportantDates({ actionData, loaderData }: Route.Co
   const editId = searchParams.get("edit");
   const creating = searchParams.get("new") === "1";
   const editingImportantDate = importantDates.find(({ id }) => id === editId) ?? null;
-  const sheetOpen = creating || Boolean(editingImportantDate);
+  const dialogOpen = creating || Boolean(editingImportantDate);
 
   const submittingForm =
     isSubmittingIntent(navigation, ImportantDateIntents.Create) ||
     isSubmittingIntent(navigation, ImportantDateIntents.Update);
 
-  const closeSheet = () => void navigate(href("/admin/vazni-datumi"));
+  const closeDialog = () => void navigate(href("/admin/vazni-datumi"));
 
   const newHref = `${href("/admin/vazni-datumi")}?new=1`;
   const getEditHref = (id: string) =>
@@ -275,9 +275,9 @@ export default function AdminImportantDates({ actionData, loaderData }: Route.Co
         getEditHref={getEditHref}
       />
 
-      <EditorSheet
-        open={sheetOpen}
-        onClose={closeSheet}
+      <EditorDialog
+        open={dialogOpen}
+        onClose={closeDialog}
         title={editingImportantDate ? "Uredi datum" : "Novi datum"}
         description={
           editingImportantDate
@@ -292,9 +292,9 @@ export default function AdminImportantDates({ actionData, loaderData }: Route.Co
           importantDate={editingImportantDate}
           lastResult={actionData && "result" in actionData ? actionData.result : null}
           submitting={submittingForm}
-          onCancel={closeSheet}
+          onCancel={closeDialog}
         />
-      </EditorSheet>
+      </EditorDialog>
     </main>
   );
 }

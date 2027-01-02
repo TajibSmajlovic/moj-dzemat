@@ -22,7 +22,7 @@ function middlewareArgs(path: string, cookie?: string) {
   return {
     request: new Request(url, { headers }),
     url,
-    pattern: "/admin/*",
+    pattern: path.slice(1).split("?", 1)[0] ?? "admin",
     params: {},
     context: new RouterContextProvider(),
   };
@@ -65,10 +65,39 @@ describe("admin layout route", () => {
 
     expect(result).toBe(downstreamResponse);
     expect(next).toHaveBeenCalledOnce();
-    expect(args.context.get(adminUserContext)).toEqual({
+    expect(args.context.get(adminUserContext)).toMatchObject({
+      administrator: true,
       id: user.id,
       email: user.email,
       name: user.name,
+    });
+  });
+
+  it("denies direct restricted requests and omits unrelated indicators", async () => {
+    const { cookie, context } = await createAdminSession({ roleIds: ["manager"] });
+
+    await createQuestion({ question: "Privatno?" });
+    await createSiteAnnouncement({ message: "Aktivna", isActive: true });
+    const next = vi.fn(() => Promise.resolve(new Response()));
+
+    for (const path of [
+      "/admin/korisnici",
+      "/admin/kontakt",
+      "/admin/uloge",
+      "/admin/dogadjaji/:id/qr",
+      "/admin/novi",
+    ]) {
+      await expect(adminAuthMiddleware(middlewareArgs(path, cookie), next)).rejects.toMatchObject({
+        status: 403,
+      });
+    }
+
+    expect(next).not.toHaveBeenCalled();
+    expect(expectData(await callLoader(context))).toMatchObject({
+      pendingQuestionCount: 0,
+      waitingNameCount: 0,
+      hasActiveAnnouncement: false,
+      checkSabah: false,
     });
   });
 

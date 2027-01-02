@@ -51,20 +51,20 @@ test.describe("admin / važni datumi", () => {
 
     await page.getByRole("link", { name: "Novi datum" }).click();
 
-    const sheet = page.getByRole("dialog").filter({ hasText: "Novi datum" });
+    const dialog = page.getByRole("dialog").filter({ hasText: "Novi datum" });
 
-    await expect(sheet).toBeVisible();
-    await sheet.getByLabel("Naslov").fill(title);
-    await sheet.getByLabel("Datum").fill(YEAR_END_DATE);
-    await sheet.getByLabel("Ponavlja se svake godine").click();
-    const reminder = sheet.getByRole("combobox", { name: "Kada poslati" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel("Naslov").fill(title);
+    await dialog.getByLabel("Datum").fill(YEAR_END_DATE);
+    await dialog.getByLabel("Ponavlja se svake godine").click();
+    const reminder = dialog.getByRole("combobox", { name: "Kada poslati" });
 
     await expect(reminder).toHaveValue("none");
     await reminder.selectOption("previous");
-    await expect(sheet.getByText(/po sarajevskom vremenu/)).toContainText("18:00");
-    await sheet.getByLabel("Poruka podsjetnika").fill("Okupljanje u 10 sati.");
-    await sheet.getByLabel("Opis (nije obavezno)").fill("E2E opis za važan datum.");
-    await sheet.getByRole("button", { name: "Sačuvaj" }).click();
+    await expect(dialog.getByText(/po sarajevskom vremenu/)).toContainText("18:00");
+    await dialog.getByLabel("Poruka podsjetnika").fill("Okupljanje u 10 sati.");
+    await dialog.getByLabel("Opis (nije obavezno)").fill("E2E opis za važan datum.");
+    await dialog.getByRole("button", { name: "Sačuvaj" }).click();
 
     await expect(page).toHaveURL(new RegExp(`${href("/admin/vazni-datumi")}$`));
     const newRow = page.getByRole("row").filter({ hasText: title });
@@ -83,14 +83,14 @@ test.describe("admin / važni datumi", () => {
       .getByRole("link", { name: title })
       .click();
 
-    const editSheet = page.getByRole("dialog").filter({ hasText: "Uredi datum" });
+    const editDialog = page.getByRole("dialog").filter({ hasText: "Uredi datum" });
 
-    await expect(editSheet).toBeVisible();
-    await expect(editSheet.getByLabel("Ponavlja se svake godine")).toBeChecked();
-    await expect(editSheet.getByLabel("Poruka podsjetnika")).toHaveValue("Okupljanje u 10 sati.");
+    await expect(editDialog).toBeVisible();
+    await expect(editDialog.getByLabel("Ponavlja se svake godine")).toBeChecked();
+    await expect(editDialog.getByLabel("Poruka podsjetnika")).toHaveValue("Okupljanje u 10 sati.");
 
-    await editSheet.getByLabel("Naslov").fill(editedTitle);
-    await editSheet.getByRole("button", { name: "Sačuvaj izmjene" }).click();
+    await editDialog.getByLabel("Naslov").fill(editedTitle);
+    await editDialog.getByRole("button", { name: "Sačuvaj izmjene" }).click();
 
     await expect(page).toHaveURL(new RegExp(`${href("/admin/vazni-datumi")}$`));
     await expect(page.getByRole("row").filter({ hasText: editedTitle })).toBeVisible();

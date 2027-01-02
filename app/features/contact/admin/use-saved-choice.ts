@@ -7,7 +7,7 @@ import type { ContactRecord } from "#app/features/contact/contact";
    Moving or deleting a contact on the contact page is not a new choice, so it
    must not take away text that is not saved yet.
  */
-export function useSavedChoice(contacts: ContactRecord[], chosen: string[]): string[] {
+export function useSavedChoice(contacts: Pick<ContactRecord, "id">[], chosen: string[]): string[] {
   const [savedChoice, setSavedChoice] = useState(chosen);
   const stillListed = savedChoice.filter((id) => contacts.some((contact) => contact.id === id));
 

@@ -45,7 +45,7 @@ export type PersistPostArgs = {
   pinned: boolean;
   pinnedUntil: Date | null;
   processedImages: ProcessedUpload[];
-  projectId: string | null;
+  projectId: string | null | undefined;
   imageAltTextUpdates: ImageAltTextUpdate[];
   slug: string;
   /**
@@ -144,7 +144,7 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
               pinned,
               pinnedUntil,
               notifyOnPublish,
-              projectId,
+              ...(projectId !== undefined && { projectId }),
               status,
               ...(shouldStampPublishedAt && { publishedAt: now }),
             },
@@ -162,7 +162,7 @@ export async function persistPostAndImages(args: PersistPostArgs): Promise<Persi
               pinned,
               pinnedUntil,
               notifyOnPublish,
-              projectId,
+              ...(projectId !== undefined && { projectId }),
               status,
               authorId,
               ...(status === "published" && { publishedAt: now }),

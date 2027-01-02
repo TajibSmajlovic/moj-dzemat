@@ -73,6 +73,18 @@ export const loginLimiter = createRateLimiter({
   max: 10,
 });
 
+export const promotionLimiter = createRateLimiter({
+  name: "admin-promotion",
+  windowMs: HOUR_MS,
+  max: 10,
+});
+
+export const invitationLimiter = createRateLimiter({
+  name: "staff-invitation",
+  windowMs: MINUTE_MS,
+  max: 10,
+});
+
 export const forgotPasswordLimiter = createRateLimiter({
   name: "forgot-password",
   windowMs: HOUR_MS,

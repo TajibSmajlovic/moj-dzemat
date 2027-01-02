@@ -53,6 +53,7 @@ type Props = {
   contacts: Recipient[];
   /** Chooses `personalContactId` from the contacts. */
   contactPicker: ReactNode;
+  canEditContacts: boolean;
   lastResult: SubmissionResult<string[]> | null;
   submitting: boolean;
 };
@@ -76,7 +77,7 @@ export function ContributionsForm(props: Props) {
           <legend className="mb-2 text-sm font-medium">Na koji račun se uplaćuje?</legend>
           <div className="grid gap-3 md:grid-cols-2">
             <AccountOption field={fields.accountSource} value="community" title="Račun džemata">
-              <CommunityAccountNote account={communityAccount} />
+              <CommunityAccountNote canEdit={props.canEditContacts} account={communityAccount} />
             </AccountOption>
             <AccountOption
               field={fields.accountSource}
@@ -97,7 +98,12 @@ export function ContributionsForm(props: Props) {
               form.update({ name: fields.foreignIban.name, value: iban, validated: false })
             }
           />
-          <PersonalFields formId={form.id} contacts={contacts} contactPicker={contactPicker} />
+          <PersonalFields
+            canEditContacts={props.canEditContacts}
+            formId={form.id}
+            contacts={contacts}
+            contactPicker={contactPicker}
+          />
         </div>
 
         {accountChanged || fields.confirmAccountChange.errors ? (
@@ -262,7 +268,13 @@ function TextField(props: Omit<ComponentProps<typeof InputField>, "type">) {
   return <InputField type="text" maxLength={PAYMENT_TEXT_MAX} {...props} />;
 }
 
-function CommunityAccountNote({ account }: { account: CommunityAccount | null }) {
+function CommunityAccountNote({
+  account,
+  canEdit,
+}: {
+  account: CommunityAccount | null;
+  canEdit: boolean;
+}) {
   return (
     <>
       {account ? (
@@ -276,12 +288,14 @@ function CommunityAccountNote({ account }: { account: CommunityAccount | null })
       ) : (
         <p>Na Kontaktu još nema javnog računa.</p>
       )}
-      <Link
-        to={href("/admin/kontakt")}
-        className="text-primary relative z-10 inline-flex min-h-9 items-center font-medium underline-offset-4 hover:underline"
-      >
-        {account ? "Uredi na Kontaktu" : "Unesi na Kontaktu"}
-      </Link>
+      {canEdit ? (
+        <Link
+          to={href("/admin/kontakt")}
+          className="text-primary relative z-10 inline-flex min-h-9 items-center font-medium underline-offset-4 hover:underline"
+        >
+          {account ? "Uredi na Kontaktu" : "Unesi na Kontaktu"}
+        </Link>
+      ) : null}
     </>
   );
 }
@@ -402,7 +416,8 @@ function PersonalFields({
   formId,
   contacts,
   contactPicker,
-}: Pick<Props, "contacts" | "contactPicker"> & { formId: FormId }) {
+  canEditContacts,
+}: Pick<Props, "canEditContacts" | "contacts" | "contactPicker"> & { formId: FormId }) {
   const fields = useFormMetadata(formId).getFieldset();
   const contactId = text(fields.personalContactId);
   const recipient = contacts.find(({ id }) => id === contactId);
@@ -423,11 +438,20 @@ function PersonalFields({
       <fieldset className="min-w-0 pb-1" aria-describedby={errors ? errorId : undefined}>
         <legend className="text-sm font-medium">Ko prima donaciju?</legend>
         <p className="text-muted-foreground mt-1 mb-3 text-xs leading-5">
-          Ime i broj postaju javni, pa osobu prvo pitajte da li pristaje. Mijenjate ih na stranici{" "}
-          <Link to={href("/admin/kontakt")} className="text-primary font-medium hover:underline">
-            Kontakt
-          </Link>
-          , svuda odjednom.
+          Ime i broj postaju javni, pa osobu prvo pitajte da li pristaje.
+          {canEditContacts ? (
+            <>
+              {" "}
+              Mijenjate ih na stranici{" "}
+              <Link
+                to={href("/admin/kontakt")}
+                className="text-primary font-medium hover:underline"
+              >
+                Kontakt
+              </Link>
+              , svuda odjednom.
+            </>
+          ) : null}
         </p>
         {contactPicker}
         {errors ? (

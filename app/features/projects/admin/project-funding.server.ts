@@ -8,8 +8,8 @@ import { savedContributions } from "#app/features/projects/public-projects.serve
 import { prisma } from "#app/server/db.server";
 import { logger } from "#app/server/logger.server";
 
-export async function getFundingHistory(projectId: string) {
-  return prisma.projectFundingEntry.findMany({
+export async function getFundingHistory(projectId: string, showEmail: boolean) {
+  const entries = await prisma.projectFundingEntry.findMany({
     where: { projectId },
     orderBy: { id: "desc" },
     select: {
@@ -21,6 +21,13 @@ export async function getFundingHistory(projectId: string) {
       editor: { select: { name: true, email: true } },
     },
   });
+
+  return entries.map((entry) => ({
+    ...entry,
+    editor:
+      entry.editor &&
+      (showEmail ? entry.editor : { name: entry.editor.name ?? "Korisnik", email: null }),
+  }));
 }
 
 export type FundingHistoryEntry = Awaited<ReturnType<typeof getFundingHistory>>[number];

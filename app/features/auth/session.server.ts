@@ -34,6 +34,7 @@ const sessionCookie = createCookie(COOKIE_NAME, {
 
 type SessionData = {
   userId: string;
+  accessVersion: number;
 };
 
 type SessionFlashData = {
@@ -44,12 +45,18 @@ type SessionFlashData = {
 const sessionStorage = createSessionStorage<SessionData, SessionFlashData>({
   cookie: sessionCookie,
   async createData(data, expires) {
-    invariant(data.userId, "userId required to create a session");
+    invariant(
+      data.userId && data.accessVersion !== undefined,
+      "Staff identity required to create a session",
+    );
 
     const expirationDate = expires ?? new Date(Date.now() + SESSION_MAX_AGE_MS);
 
     const session = await prisma.session.create({
-      data: { userId: data.userId, expirationDate },
+      data: {
+        user: { connect: { id: data.userId, disabled: false, accessVersion: data.accessVersion } },
+        expirationDate,
+      },
       select: { id: true },
     });
 
@@ -58,7 +65,7 @@ const sessionStorage = createSessionStorage<SessionData, SessionFlashData>({
   async readData(id) {
     const session = await prisma.session.findUnique({
       where: { id },
-      select: { userId: true, expirationDate: true },
+      select: { userId: true, expirationDate: true, user: { select: { accessVersion: true } } },
     });
 
     if (!session) return null;
@@ -69,7 +76,7 @@ const sessionStorage = createSessionStorage<SessionData, SessionFlashData>({
       return null;
     }
 
-    return { userId: session.userId };
+    return { userId: session.userId, accessVersion: session.user.accessVersion };
   },
   async updateData(id, data, expires) {
     if (!data.userId) return;

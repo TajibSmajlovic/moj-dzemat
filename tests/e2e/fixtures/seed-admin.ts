@@ -1,6 +1,7 @@
 export { ADMIN_EMAIL, ADMIN_PASSWORD } from "./admin-credentials";
 import bcrypt from "bcryptjs";
 
+import { ADMIN_ROLE } from "../../../app/features/auth/access";
 import { prisma } from "../../../app/server/db.server";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./admin-credentials";
 
@@ -17,10 +18,11 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./admin-credentials";
    it up by email to set `authorId`.
  */
 export async function ensureAdmin() {
+  const roles = { connectOrCreate: { where: { id: ADMIN_ROLE.id }, create: ADMIN_ROLE } };
   const user = await prisma.user.upsert({
     where: { email: ADMIN_EMAIL },
-    create: { email: ADMIN_EMAIL, name: "Admin" },
-    update: {},
+    create: { email: ADMIN_EMAIL, name: "Admin", disabled: false, roles },
+    update: { disabled: false, roles },
     select: { id: true },
   });
 

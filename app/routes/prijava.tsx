@@ -12,7 +12,7 @@ import { PublicAuthShell } from "#app/components/layout/auth-shell";
 import { Alert, AlertDescription } from "#app/components/ui/alert";
 import { Button } from "#app/components/ui/button";
 import { getActiveAnnouncement } from "#app/features/announcements/site-announcement.server";
-import { DEFAULT_LOGGED_IN_REDIRECT } from "#app/features/auth/auth-routes";
+import { landingPage } from "#app/features/auth/auth-routes";
 import { getCurrentUser, login } from "#app/features/auth/auth.server";
 import { hasPublicGuides } from "#app/features/guides/guides.server";
 import { hasPublicProjects } from "#app/features/projects/public-projects.server";
@@ -39,7 +39,7 @@ export async function loader({ request, url }: Route.LoaderArgs) {
   const currentUser = await getCurrentUser(request);
 
   if (currentUser) {
-    return redirect(DEFAULT_LOGGED_IN_REDIRECT);
+    return redirect(landingPage(currentUser));
   }
 
   return {
@@ -94,7 +94,7 @@ export async function action({ request }: Route.ActionArgs) {
     );
   }
 
-  const target = safeRedirect(redirectTo, DEFAULT_LOGGED_IN_REDIRECT);
+  const target = landingPage(result.user, redirectTo);
 
   return redirect(target, { headers: result.headers });
 }

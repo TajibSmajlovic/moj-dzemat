@@ -75,7 +75,7 @@ in [docs/architecture/boundaries.md](docs/architecture/boundaries.md). Run
 - `guides` owns short instructions, the prepared texts, and which contacts each one shows.
 - `prayer-times` owns the times the mosque decides and when each one is shown.
 - `qa` owns anonymous question submission, moderation, answers, and public display.
-- `auth` owns admin sessions, login, password reset, and authorization context.
+- `auth` owns staff accounts, roles, permissions, invitations, sessions, login and password reset.
 - `contact` owns the contact page and the contacts that guides and projects choose from.
 - `announcements` and `important-dates` own their public and admin data.
 - `pwa` owns installation, service workers, offline post snapshots, and recovery.

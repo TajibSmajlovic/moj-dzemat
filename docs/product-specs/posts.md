@@ -175,8 +175,8 @@ sign up separately are two events. Visitors need no account and leave no phone o
   passed, an optional number of places and "Javni spisak imena", which is off at first. Later the rules change only
   on the page of the event. Past events cannot turn sign-ups on.
 - The page shows how many people come and how many places are taken, the full names that
-  wait for approval, and everyone, with names that appear twice. A person opens in a
-  side panel, where an editor corrects or deletes the sign-up. Editors add people
+  wait for approval, and everyone, with names that appear twice. Editors open a sign-up
+  in a dialog to correct or delete it. They can also add people
   who called, also past the last place or after the end. Only the person who signed up
   chooses how the list names them. An editor can refuse a full name or take someone off
   the list.

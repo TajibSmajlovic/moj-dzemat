@@ -73,7 +73,9 @@ Production runs on [Fly.io](https://fly.io) with LiteFS and one machine.
 
 Run `fly deploy` from the repository root. The first deploy creates the
 `litefs` volume declared in `fly.toml`. Every boot applies database migrations
-and creates the admin accounts listed in `ADMIN_SEED_EMAILS`.
+and runs the seed. Only the first initialization assigns administrators from
+`ADMIN_SEED_EMAILS`. For an existing site, follow the
+[staff access upgrade](RELIABILITY.md#staff-access-upgrade) before deploying.
 
 For automatic deploys, add a `FLY_API_TOKEN` repository secret
 (`fly tokens create deploy`) and enable GitHub Actions in the fork. The
@@ -84,8 +86,10 @@ skipped instead of failing.
 ## 5. Hand over to editors
 
 Each admin opens `/zaboravljena-lozinka`, requests a reset link for their
-address from `ADMIN_SEED_EMAILS`, and sets a password. Editors then fill in the
-contact page under `/admin/kontakt` and start publishing.
+configured address, and sets a password. Administrators maintain shared contact
+and payment information under `/admin/kontakt`. Review roles at `/admin/uloge`
+and invite editors from `/admin/korisnici`. Confirm delivery and password setup
+using a controlled mailbox first.
 
 ## Stay up to date
 

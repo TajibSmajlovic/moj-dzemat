@@ -26,14 +26,31 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Password is its own row so we can rotate or revoke without touching
-  // the user record. Optional because a seeded admin may exist before
-  // the first-login password is chosen.
+  disabled      Boolean @default(true)
+  accessVersion Int     @default(0)
+  roles         Role[]
+
+  // An invited user chooses their password through the reset flow.
   password Password?
   sessions Session[]
   posts    Post[]
 
   projectFundingEntries ProjectFundingEntry[]
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  name        String           @unique
+  users       User[]
+  permissions RolePermission[]
+}
+
+model RolePermission {
+  roleId     String
+  permission String
+  role       Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permission])
 }
 
 model Password {

@@ -105,7 +105,7 @@ test("opening an existing post does not mark its saved values as edits", async (
   await expect(page).toHaveURL(/\/admin\/objave$/);
 });
 
-test("new message and date sheets close without a warning before editing", async ({ page }) => {
+test("new message and date dialogs close without a warning before editing", async ({ page }) => {
   await page.goto("/admin/obavijesna-traka");
   await page.getByRole("button", { name: "Nova poruka" }).click();
   await page.getByRole("dialog").getByText("Odustani").click();

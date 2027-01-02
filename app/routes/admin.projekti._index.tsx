@@ -3,7 +3,7 @@ import { href, Link, useNavigate, useNavigation, useSearchParams } from "react-r
 import { Plus } from "lucide-react";
 
 import { AdminPageHeader } from "#app/components/admin/admin-page-header";
-import { EditorSheet } from "#app/components/admin/editor-sheet";
+import { EditorDialog } from "#app/components/admin/editor-dialog";
 import { Button } from "#app/components/ui/button";
 import { useActionToast, withActionToast } from "#app/components/ui/sonner";
 import { adminUserContext } from "#app/features/auth/auth-context";
@@ -38,9 +38,9 @@ export function meta() {
 }
 
 export async function loader({ context }: Route.LoaderArgs) {
-  context.get(adminUserContext);
+  const canEditPosts = context.get(adminUserContext).permissions.includes("content");
 
-  return { projects: await getAdminProjects() };
+  return { canEditPosts, projects: await getAdminProjects() };
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
@@ -141,7 +141,7 @@ export default function AdminProjects({ actionData, loaderData }: Route.Componen
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const amountProject = projects.find(({ id }) => id === searchParams.get(AMOUNT_PARAM));
-  const closeSheet = () => void navigate(href("/admin/projekti"), { preventScrollReset: true });
+  const closeDialog = () => void navigate(href("/admin/projekti"), { preventScrollReset: true });
 
   useActionToast(actionData);
 
@@ -165,12 +165,14 @@ export default function AdminProjects({ actionData, loaderData }: Route.Componen
 
       <ProjectsAdminList
         projects={projects}
-        newPostHref={(projectId) => adminNewPostHref({ type: "obavijest", projectId })}
+        newPostHref={(projectId) =>
+          loaderData.canEditPosts ? adminNewPostHref({ type: "obavijest", projectId }) : null
+        }
       />
 
-      <EditorSheet
+      <EditorDialog
         open={amountProject !== undefined}
-        onClose={closeSheet}
+        onClose={closeDialog}
         title="Novi iznos"
         description={amountProject?.name}
       >
@@ -182,10 +184,10 @@ export default function AdminProjects({ actionData, loaderData }: Route.Componen
             lastResult={actionData && "result" in actionData ? actionData.result : null}
             stale={actionData !== undefined && "kind" in actionData && actionData.kind === "stale"}
             submitting={isSubmittingIntent(navigation, ProjectListIntents.SaveAmount)}
-            onCancel={closeSheet}
+            onCancel={closeDialog}
           />
         ) : null}
-      </EditorSheet>
+      </EditorDialog>
     </main>
   );
 }

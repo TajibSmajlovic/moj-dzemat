@@ -4,7 +4,7 @@ import { href, useFetcher } from "react-router";
 import type { SubmissionResult } from "@conform-to/react";
 import { Plus } from "lucide-react";
 
-import { EditorSheet } from "#app/components/admin/editor-sheet";
+import { EditorDialog } from "#app/components/admin/editor-dialog";
 import { Button } from "#app/components/ui/button";
 import { Checkbox } from "#app/components/ui/checkbox";
 import { ContactForm } from "#app/features/contact/admin/components/contact-form";
@@ -14,7 +14,8 @@ import type { ContactRecord } from "#app/features/contact/contact";
 type ContactPickerProps = {
   /** The form field with the ids of the chosen contacts. */
   name: string;
-  contacts: ContactRecord[];
+  contacts: (ContactRecord | Pick<ContactRecord, "id" | "name" | "role" | "phone">)[];
+  canEdit: boolean;
   chosen?: string[];
   /** Whether a choice replaces the one before it. */
   single?: boolean;
@@ -22,12 +23,13 @@ type ContactPickerProps = {
   suggestedRoles?: string[];
 };
 
-/** Whose number the side panel asks for. */
+/** Whose number the dialog asks for. */
 type Edited = { contact: ContactRecord } | { role: string };
 
 /** Chooses from the contacts of the džemat. A missing person or number is added in place. */
 export function ContactPicker({
   name,
+  canEdit,
   contacts,
   chosen: saved = [],
   single = false,
@@ -43,7 +45,7 @@ export function ContactPicker({
   const [addedId, setAddedId] = useState<string | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const listedRoles = contacts.map(({ role }) => role);
-  const missingRoles = suggestedRoles.filter((role) => !isListed(role, listedRoles));
+  const missingRoles = canEdit ? suggestedRoles.filter((role) => !isListed(role, listedRoles)) : [];
   const close = () => setEdited(null);
   const choose = (id: string) => setChosen((ids) => (single ? [id] : [...new Set([...ids, id])]));
 
@@ -92,7 +94,7 @@ export function ContactPicker({
                   </span>
                 </label>
               </li>
-            ) : (
+            ) : canEdit && "email" in contact ? (
               <UnreachableRow
                 key={contact.id}
                 role={contact.role}
@@ -100,7 +102,7 @@ export function ContactPicker({
                 action="Dodaj broj"
                 onAdd={() => setEdited({ contact })}
               />
-            ),
+            ) : null,
           )}
           {missingRoles.map((role) => (
             <UnreachableRow
@@ -114,37 +116,45 @@ export function ContactPicker({
         </ul>
       ) : null}
 
-      <Button
-        type="button"
-        variant="outline"
-        className="min-h-11"
-        onClick={() => setEdited({ role: "" })}
-      >
-        <Plus className="h-4 w-4" aria-hidden="true" />
-        Novi kontakt
-      </Button>
+      {canEdit ? (
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            onClick={() => setEdited({ role: "" })}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Novi kontakt
+          </Button>
 
-      {/* React passes a submit in the panel on to the form around the picker, which would save it. */}
-      <div onSubmit={(event) => event.stopPropagation()}>
-        <EditorSheet
-          open={edited !== null}
-          onClose={close}
-          title={edited && "contact" in edited ? "Dodaj broj" : "Novi kontakt"}
-          description="Ono što ste već upisali ostaje na stranici."
-        >
-          {edited ? (
-            <ContactFormInPlace
-              edited={edited}
-              onCancel={close}
-              onSaved={(id) => {
-                choose(id);
-                setAddedId(id);
-                close();
-              }}
-            />
-          ) : null}
-        </EditorSheet>
-      </div>
+          {/* Keep a contact submission from saving the surrounding form. */}
+          <div onSubmit={(event) => event.stopPropagation()}>
+            <EditorDialog
+              open={edited !== null}
+              onClose={close}
+              title={edited && "contact" in edited ? "Dodaj broj" : "Novi kontakt"}
+              description="Ono što ste već upisali ostaje na stranici."
+            >
+              {edited ? (
+                <ContactFormInPlace
+                  edited={edited}
+                  onCancel={close}
+                  onSaved={(id) => {
+                    choose(id);
+                    setAddedId(id);
+                    close();
+                  }}
+                />
+              ) : null}
+            </EditorDialog>
+          </div>
+        </>
+      ) : contacts.length === 0 ? (
+        <p className="text-muted-foreground text-sm">
+          Nema kontakata s brojem telefona. Administrator može dodati kontakt.
+        </p>
+      ) : null}
     </div>
   );
 }

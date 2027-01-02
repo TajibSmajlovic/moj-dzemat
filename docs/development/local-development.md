@@ -23,7 +23,7 @@ These are the variables that matter most for local development:
 | Variable                         | Local guidance                                                                                                                       |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `DATABASE_URL`                   | Keep the default unless you want the SQLite file somewhere other than `prisma/data.db`.                                              |
-| `ADMIN_SEED_EMAILS`              | Set this to your local admin email(s). `npm run db:seed` provisions only the user rows, not passwords.                               |
+| `ADMIN_SEED_EMAILS`              | Initial administrator addresses. Only the first seed uses them. Use password reset for first login.                                  |
 | `SESSION_SECRET`                 | Replace the sample value. Can be comma-separated for key rotation; the first value signs, all values verify.                         |
 | `PASSWORD_RESET_SECRET`          | Replace the sample value. Same rotation rules as `SESSION_SECRET`.                                                                   |
 | `HONEYPOT_SECRET`                | Replace the sample value. Must be at least 16 characters.                                                                            |
@@ -51,7 +51,7 @@ Never enable `ENABLE_TEST_ROUTES`, `HONEYPOT_SKIP_MIN_AGE`, or
 | --------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `npm run db:migrate`        | Runs Prisma's development migration flow, then regenerates the client. Use this when changing the schema locally. |
 | `npm run db:migrate:deploy` | Applies committed migrations without creating new ones. Best for first local setup and production-style boots.    |
-| `npm run db:seed`           | Provisions admins from `ADMIN_SEED_EMAILS`.                                                                       |
+| `npm run db:seed`           | Initializes administrators once and synchronizes the reminder clock.                                              |
 | `npm run db:setup`          | Runs the development migration flow, regenerates the client, and seeds the database.                              |
 | `npm run db:reset`          | Drops and recreates the local database, regenerates the client, then reruns seed.                                 |
 | `npm run db:studio`         | Opens Prisma Studio.                                                                                              |

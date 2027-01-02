@@ -30,7 +30,7 @@ export async function sendEmail(args: SendArgs): Promise<void> {
 
     while (devInbox.length > DEV_BUFFER_SIZE) devInbox.pop();
 
-    logger.info({ to: args.to, subject: args.subject }, "email captured in dev inbox");
+    logger.info({ subject: args.subject }, "email captured in dev inbox");
 
     return;
   }
@@ -52,14 +52,12 @@ export async function sendEmail(args: SendArgs): Promise<void> {
   });
 
   if (!response.ok) {
-    const body = await response.text().catch(() => "<unreadable>");
-
-    logger.error({ status: response.status, body, to: args.to }, "Resend failed");
+    logger.error({ status: response.status }, "Resend failed");
 
     throw new Error(`Email send failed: ${response.status}`);
   }
 
-  logger.info({ to: args.to, subject: args.subject }, "email sent");
+  logger.info({ subject: args.subject }, "email sent");
 }
 
 export function getLastCapturedEmail(): CapturedEmail | undefined {

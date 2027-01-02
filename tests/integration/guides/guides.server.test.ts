@@ -75,6 +75,26 @@ const navigation = async () => {
 const onlyGuide = () => prisma.guide.findFirstOrThrow({ include: { contacts: true } });
 
 describe("a guide", () => {
+  it("lets editors choose callable contacts without disclosing private details or shared settings", async () => {
+    const editor = await createAdminSession({ roleIds: ["editor"] });
+    const { id, name, phone, role } = await createContact({
+      onContactPage: false,
+      email: "contact@example.test",
+      note: "Private",
+    });
+
+    await createContact({ phone: null });
+    const page = expectData(
+      await callLoader(newGuideLoader, {
+        url: testUrl(href("/admin/vodic/novi")),
+        context: editor.context,
+      }),
+    );
+
+    expect(page.canEditContacts).toBe(false);
+    expect(page.contacts).toEqual([{ id, name, phone, role }]);
+  });
+
   it("stays out of sight as a draft and opens once it is published", async () => {
     await create(COMPLETE);
     const { id, slug } = await onlyGuide();
