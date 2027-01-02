@@ -34,6 +34,7 @@ import type { Access } from "#app/features/auth/access";
 import { adminAuthMiddleware } from "#app/features/auth/admin-auth-middleware.server";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import { canOpen } from "#app/features/auth/auth-routes";
+import { AdminPresence } from "#app/features/auth/online-admins";
 import { countWaitingNames } from "#app/features/posts/admin/event-admin.server";
 import { adminEventsHref } from "#app/features/posts/post-routes";
 import { getLastSaved } from "#app/features/prayer-times/prayer-times.server";
@@ -98,13 +99,14 @@ export default function AdminLayout({ loaderData }: Pick<Route.ComponentProps, "
                 </Link>
               </Button>
               <div className="min-w-0">
-                <p className="font-display truncate text-sm font-bold sm:text-lg">Admin panel</p>
+                <p className="font-display text-sm font-bold sm:text-lg">Admin panel</p>
                 <p className="text-muted-foreground hidden truncate text-xs md:block">
                   Upravljanje za {SITE_NAME}
                 </p>
               </div>
             </div>
-            <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+            <div className="flex items-center gap-1 sm:gap-3">
+              <AdminPresence />
               <span className="text-muted-foreground hidden max-w-56 truncate text-sm sm:block">
                 {user.name ?? user.email}
               </span>

@@ -11,6 +11,7 @@ type Requirement = Permission | "administrator" | "staff";
 // Match the router's resolved pattern, including resource and nested data requests.
 const policy = {
   "/admin": "staff",
+  "/admin/prisutni": "staff",
   "/admin/objave": "content",
   "/admin/objave/nova": "content",
   "/admin/objave/:id": "content",

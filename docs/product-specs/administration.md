@@ -65,6 +65,16 @@ the community bank account. Guide and project editors may select an existing
 telephone contact, including one omitted from the public contact page. Only
 administrators can create or change the shared record.
 
+## Online administrators
+
+The header counts other accounts with a visible admin tab that checked in within
+the last 60 seconds. A tab checks in when it becomes visible and every 30 seconds
+while visible. Multiple tabs or devices for one account count once. The indicator
+disappears when the editor is alone.
+
+Hover, tap or activate the count with the keyboard to see names. Unnamed accounts
+appear under “Bez imena”. Presence is temporary and covers the whole admin area.
+
 ## Managed content
 
 ### Posts

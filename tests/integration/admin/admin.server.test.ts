@@ -5,11 +5,12 @@ import { describe, expect, it, vi } from "vitest";
 import { adminAuthMiddleware } from "#app/features/auth/admin-auth-middleware.server";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import { loader as adminLayoutLoader, meta, middleware } from "#app/routes/admin";
+import { action as checkPresence } from "#app/routes/admin.prisutni";
 
 import { createQuestion, createSiteAnnouncement } from "../../factories";
 import { expectData, expectResponse } from "../../helpers/action-result";
 import { createAdminSession } from "../../helpers/auth";
-import { callLoader as runLoader, testUrl } from "../../helpers/route";
+import { callAction, callLoader as runLoader, testUrl } from "../../helpers/route";
 
 function callLoader(context: RouterContextProvider) {
   return runLoader(adminLayoutLoader, { url: testUrl(href("/admin")), context });
@@ -71,6 +72,29 @@ describe("admin layout route", () => {
       email: user.email,
       name: user.name,
     });
+  });
+
+  it("lets a project manager check in and see another signed-in staff member", async () => {
+    const other = await createAdminSession({ name: "Lejla" });
+    const manager = await createAdminSession({ roleIds: ["manager"] });
+    const first = middlewareArgs("/admin/prisutni", other.cookie);
+    const second = middlewareArgs("/admin/prisutni", manager.cookie);
+    const checkIn = (args: ReturnType<typeof middlewareArgs>) =>
+      adminAuthMiddleware(args, () =>
+        Promise.resolve(
+          callAction(checkPresence, {
+            context: args.context,
+            url: testUrl("/admin/prisutni"),
+            formData: new FormData(),
+          }),
+        ),
+      );
+
+    await checkIn(first);
+    const response = await checkIn(second);
+
+    expectResponse(response, 200);
+    expect(await response.json()).toContainEqual(expect.objectContaining({ name: "Lejla" }));
   });
 
   it("denies direct restricted requests and omits unrelated indicators", async () => {
