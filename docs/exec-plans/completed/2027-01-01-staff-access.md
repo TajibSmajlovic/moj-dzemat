@@ -1,6 +1,6 @@
 # Delegate editorial work and invite staff
 
-Status: active
+Status: completed
 Updated: 2027-01-02
 Owner: Application maintainer
 
@@ -11,7 +11,7 @@ Owner: Application maintainer
 - [x] Administrators can invite, resend, grant roles, suspend, restore and promote. The last active administrator stays protected.
 - [x] Each invitation uses existing first-password setup. Access changes invalidate stale credentials.
 - [x] Focused tests and browser checks cover delegation, denied requests and recovery.
-- [ ] Run full verification before opening the pull request.
+- [x] Run full verification before opening the pull request.
 
 ## Starting state and decisions
 
@@ -63,9 +63,14 @@ Only the protected Administrator role manages people, roles and shared settings.
   landscape, display cutouts, reduced motion and 125% text. A previous save
   message obscured a validation error at 320 px. Opening a dialog now clears
   old messages while allowing new ones to appear.
-- Remaining checks are real delivery through the production sender and the
-  repository's full verification before a pull request. The local inbox was
-  used for mail. The isolated runtime is stopped.
+- Before opening PR #259, `npm run agent:verify` passed all checks, including
+  the end-to-end, PWA, Storybook, visual review and runtime smoke suites.
+  After merging master, focused access and presence tests passed and the
+  pre-push checks passed 1,126 unit and integration tests.
+- Real delivery through the production sender was not tested. The local inbox
+  was used for mail. The staff access upgrade procedure in `docs/RELIABILITY.md`
+  calls for a production sender check and a test invitation to a controlled
+  mailbox. The isolated runtime is stopped.
 
 ## Recovery
 
