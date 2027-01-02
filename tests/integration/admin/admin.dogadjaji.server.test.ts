@@ -63,7 +63,7 @@ describe("the editors' page of an event", () => {
 
   const saved = () => prisma.postSignups.findUnique({ where: { postId } });
 
-  /** The values that the form in the side panel was opened with. */
+  /** The values shown when the editor opened the dialog. */
   const openedSignup = async () => signupVersion((await entries())![0]!);
 
   const openedSettings = async () => {

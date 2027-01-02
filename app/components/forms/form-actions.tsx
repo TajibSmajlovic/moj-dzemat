@@ -4,7 +4,7 @@ import { cn } from "#app/lib/cn";
 
 /**
  * Stays in view at the bottom of a long form. On a phone the buttons fill every row,
- * so those that move to a second row still line up. A side panel already leaves room
+ * so those that move to a second row still line up. A dialog already leaves room
  * for the system buttons.
  */
 export function FormActions({ className, ...props }: ComponentPropsWithoutRef<"div">) {
@@ -47,7 +47,7 @@ function keepMessagesAbove(row: HTMLDivElement) {
   };
 }
 
-/** A side panel can open over a page with its own buttons, so the highest row counts. */
+/** A dialog can open over a page with its own buttons, so the highest row counts. */
 function shareSpace() {
   const space = Math.max(0, ...Array.from(actionRows, spaceUpToTopOf));
 

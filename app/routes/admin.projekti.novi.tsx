@@ -19,6 +19,12 @@ export function meta() {
   return buildNoindexMeta("Novi projekat · Admin", ROBOTS_NOINDEX_NOFOLLOW);
 }
 
+export function loader({ context }: Route.LoaderArgs) {
+  context.get(adminUserContext);
+
+  return null;
+}
+
 export async function action({ request, context }: Route.ActionArgs) {
   const user = context.get(adminUserContext);
   const formData = await request.formData();

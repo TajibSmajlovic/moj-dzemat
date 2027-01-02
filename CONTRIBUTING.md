@@ -69,7 +69,9 @@ including local secrets and email configuration.
 
 Admin bootstrap is easy to miss if you are new to the project:
 
-1. Add your email to `ADMIN_SEED_EMAILS` in `.env`.
+1. Set `ADMIN_SEED_EMAILS` in `.env` before the first seed on an empty database.
+   If setup already ran with the example addresses, use the local dev inbox to
+   sign in as a seeded administrator and invite your address.
 2. Run `npm run db:seed`.
 3. Open `/zaboravljena-lozinka` and submit that email address.
 4. In development and tests, the app captures the email in memory even if `RESEND_API_KEY` is set.
@@ -80,9 +82,9 @@ Important details:
 
 - seeded admins are created without passwords by design
 - there is no public signup flow
-- `npm run db:seed` is idempotent and adds missing accounts; removing an email
-  from `ADMIN_SEED_EMAILS` does not revoke that account's access (see
-  [admin access rules](docs/SECURITY.md#authentication-and-authorization))
+- later seeds preserve all role changes and suspensions. Manage users through
+  `/admin/korisnici` and roles through `/admin/uloge`. See the
+  [access rules](docs/SECURITY.md#authentication-and-authorization).
 
 ## Common Commands
 

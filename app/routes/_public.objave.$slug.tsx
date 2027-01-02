@@ -89,7 +89,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
 
 export default function PostDetailPage({ loaderData, matches }: Route.ComponentProps) {
   const { post, project, siteUrl } = loaderData;
-  const { isAdminLoggedIn } = matches[1].loaderData;
+  const { canEditContent } = matches[1].loaderData;
 
   return (
     <PageMain className="max-w-3xl py-3 sm:py-6">
@@ -99,7 +99,7 @@ export default function PostDetailPage({ loaderData, matches }: Route.ComponentP
         <BackButton fallback={href("/")} label="Nazad na listu" />
 
         <div className="flex items-center gap-2">
-          {isAdminLoggedIn ? (
+          {canEditContent ? (
             <Button variant="outline" size="sm" className="gap-2" asChild>
               <Link to={adminRecordHref(post)}>
                 <Pencil className="h-4 w-4" aria-hidden="true" />
@@ -115,7 +115,7 @@ export default function PostDetailPage({ loaderData, matches }: Route.ComponentP
       <PostDetailArticle
         post={post}
         siteUrl={siteUrl}
-        showPinnedBadge={isAdminLoggedIn}
+        showPinnedBadge={canEditContent}
         showStructuredData
         reminderOffer={<NotificationOffer category="reminders" label="Podsjeti me" />}
       />

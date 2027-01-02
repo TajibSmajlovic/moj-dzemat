@@ -3,15 +3,24 @@ import { isPrismaKnownRequestError, prisma } from "#app/server/db.server";
 /** A losing reset must not overwrite the winner's password or revoke its session. */
 export async function resetPassword({
   userId,
+  accessVersion,
   passwordUpdatedAt,
   hash,
 }: {
   userId: string;
+  accessVersion: number;
   passwordUpdatedAt: Date | null;
   hash: string;
 }): Promise<boolean> {
   try {
     return await prisma.$transaction(async (tx) => {
+      const enabled = await tx.user.findUnique({
+        where: { id: userId, accessVersion, disabled: false },
+        select: { id: true },
+      });
+
+      if (!enabled) return false;
+
       if (passwordUpdatedAt === null) {
         await tx.password.create({ data: { userId, hash } });
       } else {

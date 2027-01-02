@@ -14,6 +14,7 @@ import {
   loader as postsLoader,
 } from "#app/routes/admin.projekti.$id.novosti";
 import { loader as sitemapLoader } from "#app/routes/sitemap[.]xml";
+import { loader as postPhotoLoader } from "#app/routes/slike.$id";
 import { loader as photoLoader } from "#app/routes/slike.projekat.$id";
 import { prisma } from "#app/server/db.server";
 
@@ -292,6 +293,55 @@ describe("linked posts", () => {
 
     await prisma.post.update({ where: { id: newer.id }, data: { status: "draft" } });
     expect(await titles()).toEqual([["Prvi planovi"], ["Prvi planovi"]]);
+  });
+
+  it("limits project managers to published news while allowing writers with both grants to link drafts", async () => {
+    const { context, cookie } = await createAdminSession({ roleIds: ["manager"] });
+    const both = await createAdminSession({ roleIds: ["manager", "editor"] });
+    const writer = await createAdminSession({ roleIds: ["editor"] });
+    const { id } = await createProject({
+      visibility: "hidden",
+      images: { create: { ...image, position: 0 } },
+    });
+    const draft = await createPost({ status: "draft" });
+    const published = await createPost({ status: "published" });
+    const photo = await prisma.postImage.create({
+      data: { ...image, postId: draft.id, position: 0 },
+    });
+    const projectPhoto = await prisma.projectImage.findFirstOrThrow();
+    const url = testUrl(`/admin/projekti/${id}/novosti?trazi=`);
+    const args = { url, params: { id }, context };
+    const read = async () => expectData(await callLoader(postsLoader, args));
+
+    const change = (intent: string, postId: string, access = context) => {
+      const formData = new FormData();
+
+      formData.set("intent", intent);
+      formData.set("id", postId);
+
+      return callAction(postsAction, { ...args, context: access, formData });
+    };
+
+    const { found } = await read();
+
+    expect(found.map((p) => p.id)).toEqual([published.id]);
+    await expect(change("link", draft.id)).rejects.toMatchObject({ status: 404 });
+    await change("link", draft.id, both.context);
+    await change("link", published.id);
+    const { linked } = await read();
+
+    expect(linked.map((p) => p.id)).toEqual([published.id]);
+    await expect(change("unlink", draft.id)).rejects.toMatchObject({ status: 404 });
+    await change("unlink", published.id);
+    await expect(
+      callLoader(postPhotoLoader, { url, cookie, params: { id: photo.id } }),
+    ).rejects.toMatchObject({ status: 404 });
+    await expect(
+      callLoader(photoLoader, { url, cookie: writer.cookie, params: { id: projectPhoto.id } }),
+    ).rejects.toMatchObject({ status: 404 });
+    const allowed = await callLoader(photoLoader, { url, cookie, params: { id: projectPhoto.id } });
+
+    expect(allowed.status).toBe(200);
   });
 
   it("finds an old post without Bosnian letters, and links and unlinks it without a notification", async () => {

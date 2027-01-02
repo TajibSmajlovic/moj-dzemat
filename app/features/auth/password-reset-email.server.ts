@@ -1,6 +1,7 @@
 import { PASSWORD_RESET_TOKEN_TTL_LABEL } from "#app/features/auth/auth-policy";
 
 type PasswordResetEmailOptions = {
+  invite?: boolean;
   resetUrl: string;
   siteName: string;
 };
@@ -24,22 +25,28 @@ function escapeHtml(value: string): string {
 
 export function buildPasswordResetEmail({
   resetUrl,
+  invite = false,
   siteName,
 }: PasswordResetEmailOptions): PasswordResetEmail {
+  const subject = invite ? "Poziv za pristup admin panelu" : PASSWORD_RESET_SUBJECT;
+  const heading = invite ? "Dobro došli" : "Postavite novu lozinku";
+  const help = invite
+    ? "Ako link istekne, odaberite „Zaboravljena lozinka” na stranici za prijavu. Ako niste očekivali poziv, zanemarite ovu poruku."
+    : null;
   const escapedResetUrl = escapeHtml(resetUrl);
   const escapedSiteName = escapeHtml(siteName);
   const preheader = `Link za postavljanje nove lozinke vrijedi ${PASSWORD_RESET_TOKEN_TTL_LABEL}.`;
 
   return {
-    subject: PASSWORD_RESET_SUBJECT,
+    subject,
     text: [
-      "Postavite novu lozinku",
+      invite ? `Pozvani ste da uređujete stranicu ${siteName}.` : heading,
       "",
       `Otvorite sljedeći link kako biste postavili novu lozinku. Link vrijedi ${PASSWORD_RESET_TOKEN_TTL_LABEL}:`,
       "",
       resetUrl,
       "",
-      "Ako niste tražili promjenu lozinke, slobodno zanemarite ovaj e-mail.",
+      help ?? "Ako niste tražili promjenu lozinke, slobodno zanemarite ovaj e-mail.",
       "",
       siteName,
     ].join("\n"),
@@ -49,7 +56,7 @@ export function buildPasswordResetEmail({
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light" />
-    <title>${PASSWORD_RESET_SUBJECT}</title>
+    <title>${subject}</title>
   </head>
   <body style="margin:0;padding:0;background:#f8f5ef;color:#17362b;font-family:Inter,'Segoe UI',Arial,sans-serif;">
     <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">
@@ -75,13 +82,13 @@ export function buildPasswordResetEmail({
                   <tr>
                     <td style="background:#107945;background-image:linear-gradient(135deg,#104936,#107945 60%,#b9943f);padding:30px 32px;">
                       <div style="display:inline-block;border:1px solid rgba(255,255,255,0.26);border-radius:999px;padding:6px 10px;color:#fffdfa;font-size:12px;line-height:16px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;">
-                        Nova lozinka
+                        ${invite ? "Poziv" : "Nova lozinka"}
                       </div>
                       <h1 style="margin:18px 0 0;font-family:Georgia,'Times New Roman',serif;font-size:30px;line-height:36px;font-weight:700;color:#fffdfa;">
-                        Postavite novu lozinku
+                        ${heading}
                       </h1>
                       <p style="margin:12px 0 0;color:#f3eadc;font-size:15px;line-height:24px;">
-                        Primili smo zahtjev za promjenu lozinke za admin pristup.
+                        ${invite ? "Pozvani ste da uređujete stranicu " + escapedSiteName + ". Postavite lozinku za pristup." : "Primili smo zahtjev za promjenu lozinke za admin pristup."}
                       </p>
                     </td>
                   </tr>
@@ -103,7 +110,7 @@ export function buildPasswordResetEmail({
 
                       <div style="border-left:4px solid #b9943f;background:#f7f1e7;border-radius:8px;padding:14px 16px;">
                         <p style="margin:0;color:#3f5a50;font-size:14px;line-height:22px;">
-                          Ako niste tražili promjenu lozinke, zanemarite ovaj e-mail. Vaša postojeća lozinka ostaje ista.
+                          ${help ?? "Ako niste tražili promjenu lozinke, zanemarite ovaj e-mail. Vaša postojeća lozinka ostaje ista."}
                         </p>
                       </div>
 

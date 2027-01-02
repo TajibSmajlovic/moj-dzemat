@@ -21,7 +21,7 @@ type ListedPost = {
   thumbnailSrc: string | null;
   isPublished: boolean;
   publishedAt: Date;
-  editHref: string;
+  postHref: string;
 };
 
 type LinkedPost = ListedPost & {
@@ -34,7 +34,7 @@ type FoundPost = ListedPost & { otherProject: string | null };
 /** Opens the list of posts to link; its value narrows that list. */
 export const POST_SEARCH_PARAM = "trazi";
 
-type LinkedPostsProps = { posts: LinkedPost[]; newPostHref: string; linkHref: string };
+type LinkedPostsProps = { posts: LinkedPost[]; newPostHref: string | null; linkHref: string };
 
 export function LinkedPosts({ posts, newPostHref, linkHref }: LinkedPostsProps) {
   return (
@@ -55,12 +55,14 @@ export function LinkedPosts({ posts, newPostHref, linkHref }: LinkedPostsProps) 
               Poveži postojeću
             </Link>
           </Button>
-          <Button asChild className="min-h-11">
-            <Link to={newPostHref}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Nova objava
-            </Link>
-          </Button>
+          {newPostHref ? (
+            <Button asChild className="min-h-11">
+              <Link to={newPostHref}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Nova objava
+              </Link>
+            </Button>
+          ) : null}
         </div>
       </div>
 
@@ -106,8 +108,9 @@ export function PostSearch({
 }) {
   const submit = useSubmit();
 
+  // Keep the search box still as results change the height of the list.
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col sm:h-144 sm:max-h-full">
       <Form
         role="search"
         action={action}
@@ -185,7 +188,7 @@ function PostRow({
       )}
       <div className="min-w-0 flex-1">
         <Link
-          to={post.editHref}
+          to={post.postHref}
           className="hover:text-primary line-clamp-2 font-medium wrap-anywhere transition-colors"
         >
           {post.title}

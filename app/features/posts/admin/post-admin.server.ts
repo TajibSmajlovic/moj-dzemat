@@ -138,6 +138,7 @@ function deletedText(post: { title: string; type: PostTypeValue } | null): strin
 }
 
 type CreateOrUpdateArgs = {
+  canLinkProjects?: boolean;
   formData: FormData;
   authorId: string;
   intent: "create" | "update";
@@ -158,7 +159,11 @@ export async function createOrUpdatePostFromForm({
   formData,
   authorId,
   intent,
+  canLinkProjects = false,
 }: CreateOrUpdateArgs) {
+  invariantResponse(canLinkProjects || !formData.has("projectId"), "Pristup odbijen.", {
+    status: 403,
+  });
   // A new post's slug follows its title unless the editor typed one. The
   // server derives it, so the browser's copy (or its absence without
   // JavaScript) never decides the stored slug.
@@ -245,7 +250,7 @@ export async function createOrUpdatePostFromForm({
       pinned,
       pinnedUntil,
       processedImages,
-      projectId,
+      projectId: formData.has("projectId") ? projectId : undefined,
       imageAltTextUpdates,
       slug,
       slugOnConflict: slugFollowsTitle ? "suffix" : "reject",

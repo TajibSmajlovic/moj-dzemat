@@ -258,7 +258,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
 
 export default function SignupPage({ loaderData, actionData, matches }: Route.ComponentProps) {
   const { post, events, calendar, settings, state, attendees } = loaderData;
-  const { isAdminLoggedIn } = matches[1].loaderData;
+  const { canEditContent } = matches[1].loaderData;
   const own = withSaved(loaderData.own, actionData?.saved ?? null);
   const pagePath = signupHref(post.id);
 
@@ -267,7 +267,7 @@ export default function SignupPage({ loaderData, actionData, matches }: Route.Co
       <div className="flex flex-wrap items-center justify-between gap-2">
         <BackLink to={postHref(post.slug)} label="Cijela objava" className="min-h-11" />
         <div className="flex flex-wrap gap-2">
-          {isAdminLoggedIn ? (
+          {canEditContent ? (
             <Button asChild variant="outline" size="sm">
               <Link to={adminEventHref(post.id)}>
                 <ClipboardList className="size-4" aria-hidden="true" />

@@ -36,17 +36,19 @@ function SheetContent({
   showCloseButton = true,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
-  side?: "top" | "right" | "bottom" | "left";
+  side?: "top" | "right" | "bottom" | "left" | "center";
   showCloseButton?: boolean;
 }) {
   return (
     <SheetPortal>
-      <SheetOverlay />
+      <SheetOverlay className={side === "center" ? "bg-black/40 backdrop-blur-[2px]" : undefined} />
       <SheetPrimitive.Content
         data-slot="sheet-content"
         // The transparent borders keep the content clear of the notch and the system buttons.
         className={cn(
           "bg-background data-[state=closed]:animate-out data-[state=open]:animate-in fixed z-50 flex flex-col gap-4 shadow-lg transition-transform ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-200 motion-reduce:animate-none",
+          side === "center" &&
+            "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95 inset-0 m-auto h-fit max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl border data-[state=closed]:duration-150",
           side === "right" &&
             "data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right inset-y-0 right-0 h-full w-3/4 border-r-[length:env(safe-area-inset-right)] border-b-[length:env(safe-area-inset-bottom)] border-l border-r-transparent border-b-transparent sm:max-w-sm",
           side === "left" &&

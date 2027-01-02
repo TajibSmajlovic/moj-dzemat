@@ -69,7 +69,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export async function loader({ context, params }: Route.LoaderArgs) {
-  context.get(adminUserContext);
+  const user = context.get(adminUserContext);
 
   const id = requireId(params.id);
   const [post, notification, projects] = await Promise.all([
@@ -78,7 +78,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
       where: { source: "post", sourceId: id },
       select: { id: true },
     }),
-    getProjectOptions(),
+    user.permissions.includes("projects") ? getProjectOptions() : [],
   ]);
 
   invariantResponse(post, "Objava nije pronađena.", { status: 404 });
@@ -86,6 +86,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   return {
     post: {
       ...withRunningHighlights(post),
+      projectId: user.permissions.includes("projects") ? post.projectId : null,
       events: toAdminPostEvents(post.events),
       signups: post.signups && {
         lastDay: dateToYmd(post.signups.lastDay),
@@ -131,6 +132,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       return createOrUpdatePostFromForm({
         formData,
         authorId: user.id,
+        canLinkProjects: user.permissions.includes("projects"),
         intent: "update",
       });
     }

@@ -34,7 +34,9 @@ export async function loader({ request }: Route.LoaderArgs) {
     expandBanner: announcement?.id === new URL(request.url).searchParams.get("obavijest"),
     navigation: { showProjects, hasGuides },
     cloudflareWebAnalyticsToken: environment.CLOUDFLARE_WEB_ANALYTICS_TOKEN,
-    isAdminLoggedIn: currentUser !== null,
+    canEditContent: currentUser?.permissions.includes("content") ?? false,
+    canEditProjects: currentUser?.permissions.includes("projects") ?? false,
+    isStaffLoggedIn: currentUser !== null,
   };
 }
 
@@ -57,7 +59,7 @@ export default function PublicLayout({ loaderData }: Route.ComponentProps) {
           <SiteHeader
             announcement={loaderData.expandBanner ? null : announcement}
             navigation={loaderData.navigation}
-            adminHref={loaderData.isAdminLoggedIn ? href("/admin") : href("/prijava")}
+            adminHref={loaderData.isStaffLoggedIn ? href("/admin") : href("/prijava")}
           />
 
           <PublicSectionViewTransition>

@@ -11,17 +11,19 @@ export type PanelFormProps = FormProps & {
   Form?: ComponentType<FormProps>;
   submitting: boolean;
   submitLabel?: string;
+  submitVariant?: "default" | "destructive";
   onCancel: VoidFunction;
   removal?: ReactNode;
   /** Why the server refused the whole form. */
   refusal?: string;
 };
 
-/** The frame of a form in a side panel: the fields scroll, the buttons stay in reach. */
+/** The fields scroll while the form actions stay in reach. */
 export function PanelForm({
   Form = EditorForm,
   submitting,
   submitLabel = "Sačuvaj",
+  submitVariant,
   onCancel,
   removal,
   refusal,
@@ -44,7 +46,7 @@ export function PanelForm({
         <Button type="button" variant="ghost" onClick={onCancel}>
           Odustani
         </Button>
-        <Button type="submit" disabled={submitting}>
+        <Button type="submit" variant={submitVariant} disabled={submitting}>
           {submitting ? "Čuvanje…" : submitLabel}
         </Button>
       </FormActions>

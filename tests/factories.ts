@@ -1,6 +1,7 @@
 import type { EventPrayer, Prisma } from "#generated/prisma/client";
 import bcrypt from "bcryptjs";
 
+import { ADMIN_ROLE } from "#app/features/auth/access";
 import { COMMUNITY_INFO_ID } from "#app/features/contact/contact.server";
 import type { PostStatusValue } from "#app/features/posts/post-status";
 import type { PostTypeValue } from "#app/features/posts/post-type";
@@ -25,12 +26,23 @@ type CreateUserOptions = {
   email?: string;
   name?: string;
   password?: string | null;
+  roleIds?: string[];
 };
 
 export async function createUser(options: CreateUserOptions = {}) {
   const email = options.email ?? `${unique("admin")}@dzemat.ba`;
   const name = options.name ?? "Admin";
-  const user = await prisma.user.create({ data: { email, name } });
+  const user = await prisma.user.create({
+    data: {
+      email,
+      name,
+      disabled: false,
+      roles: options.roleIds
+        ? { connect: options.roleIds.map((id) => ({ id })) }
+        : { connectOrCreate: { where: { id: ADMIN_ROLE.id }, create: ADMIN_ROLE } },
+    },
+    include: { roles: { include: { permissions: true } } },
+  });
 
   const password = options.password === undefined ? "testtest123" : options.password;
 

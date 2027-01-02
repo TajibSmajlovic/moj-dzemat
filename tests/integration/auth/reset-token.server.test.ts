@@ -28,6 +28,7 @@ describe("reset-token.server", () => {
       where: { userId: user.id },
     });
     const token = await signResetToken({
+      accessVersion: 0,
       userId: user.id,
       passwordUpdatedAt: row?.updatedAt ?? null,
     });
@@ -35,12 +36,13 @@ describe("reset-token.server", () => {
     const result = await verifyResetToken(token);
 
     expect(result.ok).toBe(true);
-    if (result.ok) expect(result.userId).toBe(user.id);
+    if (result.ok) expect(result.user.id).toBe(user.id);
   });
 
   it("verifies a fresh token for an existing user that has not set a password yet", async () => {
     const { user } = await createUser({ password: null });
     const token = await signResetToken({
+      accessVersion: 0,
       userId: user.id,
       passwordUpdatedAt: null,
     });
@@ -48,7 +50,7 @@ describe("reset-token.server", () => {
     const result = await verifyResetToken(token);
 
     expect(result.ok).toBe(true);
-    if (result.ok) expect(result.userId).toBe(user.id);
+    if (result.ok) expect(result.user.id).toBe(user.id);
   });
 
   it("rejects when the password hash has changed (supersession)", async () => {
@@ -57,6 +59,7 @@ describe("reset-token.server", () => {
       where: { userId: user.id },
     });
     const token = await signResetToken({
+      accessVersion: 0,
       userId: user.id,
       passwordUpdatedAt: row?.updatedAt ?? null,
     });
@@ -95,6 +98,7 @@ describe("reset-token.server", () => {
 
       vi.setSystemTime(issuedAt);
       const token = await signResetToken({
+        accessVersion: 0,
         userId: user.id,
         passwordUpdatedAt: row?.updatedAt ?? null,
       });
@@ -115,10 +119,14 @@ describe("reset-token.server", () => {
     const { user } = await createUser({ password: null });
 
     environment.overrides = { PASSWORD_RESET_SECRET: ["old-secret-1234567"] };
-    const token = await signResetToken({ userId: user.id, passwordUpdatedAt: null });
+    const token = await signResetToken({
+      accessVersion: 0,
+      userId: user.id,
+      passwordUpdatedAt: null,
+    });
 
     environment.overrides = { PASSWORD_RESET_SECRET: ["new-secret-1234567", "old-secret-1234567"] };
-    expect(await verifyResetToken(token)).toMatchObject({ ok: true, userId: user.id });
+    expect(await verifyResetToken(token)).toMatchObject({ ok: true, user: { id: user.id } });
 
     environment.overrides = { PASSWORD_RESET_SECRET: ["new-secret-1234567"] };
     expect(await verifyResetToken(token)).toEqual({ ok: false, reason: "invalid" });
@@ -127,6 +135,7 @@ describe("reset-token.server", () => {
   it("rejects a token for a deleted user", async () => {
     const { user } = await createUser();
     const token = await signResetToken({
+      accessVersion: 0,
       userId: user.id,
       passwordUpdatedAt: null,
     });

@@ -41,7 +41,7 @@ import { formatDateShort } from "#app/lib/date";
 
 type Props = {
   projects: AdminProjectRow[];
-  newPostHref: (projectId: string) => string;
+  newPostHref: (projectId: string) => string | null;
 };
 
 export function ProjectsAdminList({ projects, newPostHref }: Props) {
@@ -75,7 +75,13 @@ export function ProjectsAdminList({ projects, newPostHref }: Props) {
 }
 
 /** The whole card opens the project. Its two frequent actions stay in view, the rest in a menu. */
-function ProjectRow({ project, newPostHref }: { project: AdminProjectRow; newPostHref: string }) {
+function ProjectRow({
+  project,
+  newPostHref,
+}: {
+  project: AdminProjectRow;
+  newPostHref: string | null;
+}) {
   const { id, name, visibility } = project;
 
   return (
@@ -125,14 +131,14 @@ function ProjectRow({ project, newPostHref }: { project: AdminProjectRow; newPos
               Dovrši nacrt
             </Link>
           </Button>
-        ) : (
+        ) : newPostHref ? (
           <Button asChild className="min-h-11">
             <Link to={newPostHref}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               Dodaj novost
             </Link>
           </Button>
-        )}
+        ) : null}
         {project.fundraising === "none" ? null : (
           <Button asChild variant="outline" className="min-h-11">
             <Link to={adminProjectAmountHref(id)} preventScrollReset>

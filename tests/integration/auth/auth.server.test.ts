@@ -8,7 +8,7 @@ import {
   hashPassword,
   login,
   logout,
-  requireAdmin,
+  requireStaff,
   verifyPassword,
 } from "#app/features/auth/auth.server";
 import { getSession } from "#app/features/auth/session.server";
@@ -254,14 +254,14 @@ describe("auth.server", () => {
     });
   });
 
-  describe("requireAdmin", () => {
+  describe("requireStaff", () => {
     it("throws a redirect to /prijava with the original path captured", async () => {
       const request = new Request(`${testUrl(href("/admin/objave"))}?vrsta=hutba`);
 
       let thrown: unknown;
 
       try {
-        await requireAdmin(request, new URL(request.url));
+        await requireStaff(request, new URL(request.url));
       } catch (error) {
         thrown = error;
       }
@@ -284,7 +284,7 @@ describe("auth.server", () => {
       const cookie = await loginAndGetCookie(user.email);
       const request = authedRequest(cookie);
 
-      const result = await requireAdmin(request, new URL(request.url));
+      const result = await requireStaff(request, new URL(request.url));
 
       expect(result).toMatchObject({ id: user.id, email: user.email });
     });

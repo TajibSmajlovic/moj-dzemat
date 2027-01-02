@@ -38,19 +38,24 @@ export const Topics: StoryObj = {
 export const EditGuide: StoryObj = {
   render: () => (
     <GuideForm
+      canEditContacts
       {...form}
       guide={guide}
-      contactPicker={<ContactPicker name="contacts" contacts={contacts} chosen={["imam"]} />}
+      contactPicker={
+        <ContactPicker canEdit name="contacts" contacts={contacts} chosen={["imam"]} />
+      }
     />
   ),
 };
 export const PreparedText: StoryObj = {
   render: () => (
     <GuideForm
+      canEditContacts
       {...form}
       template={GUIDE_TOPICS.vjencanje.text}
       contactPicker={
         <ContactPicker
+          canEdit
           name="contacts"
           contacts={contacts}
           suggestedRoles={GUIDE_TOPICS.vjencanje.roles}

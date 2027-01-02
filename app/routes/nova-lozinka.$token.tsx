@@ -16,7 +16,7 @@ import {
   MIN_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH_MESSAGE,
 } from "#app/features/auth/auth-policy";
-import { DEFAULT_LOGGED_IN_REDIRECT } from "#app/features/auth/auth-routes";
+import { landingPage } from "#app/features/auth/auth-routes";
 import { hashPassword, startSessionFor, validateNewPassword } from "#app/features/auth/auth.server";
 import { resetPassword } from "#app/features/auth/reset-password.server";
 import { verifyResetToken } from "#app/features/auth/reset-token.server";
@@ -108,7 +108,8 @@ export async function action({ params, request }: Route.ActionArgs) {
 
   const hash = await hashPassword(submission.value.password);
   const consumed = await resetPassword({
-    userId: verification.userId,
+    userId: verification.user.id,
+    accessVersion: verification.user.accessVersion,
     passwordUpdatedAt: verification.passwordUpdatedAt,
     hash,
   });
@@ -117,13 +118,13 @@ export async function action({ params, request }: Route.ActionArgs) {
     throw new Response("Link nije važeći ili je istekao.", { status: 400 });
   }
 
-  // Log the admin in immediately. Rotate the session id so any
+  // Log the user in immediately. Rotate the session id so any
   // pre-existing cookie is replaced after all old sessions were revoked.
-  const headers = await startSessionFor(request, verification.userId);
+  const headers = await startSessionFor(request, verification.user);
 
-  logger.info({ userId: verification.userId }, "password reset completed");
+  logger.info({ userId: verification.user.id }, "password reset completed");
 
-  return redirect(DEFAULT_LOGGED_IN_REDIRECT, { headers });
+  return redirect(landingPage(verification.user), { headers });
 }
 
 export default function NewPasswordPage({ actionData, loaderData }: Route.ComponentProps) {

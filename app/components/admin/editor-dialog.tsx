@@ -1,5 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 
+import { toast } from "sonner";
+
 import {
   Sheet,
   SheetContent,
@@ -7,8 +9,11 @@ import {
   SheetHeader,
   SheetTitle,
 } from "#app/components/ui/sheet";
+import { cn } from "#app/lib/cn";
 
-type EditorSheetProps = {
+type EditorDialogProps = {
+  /** Keep short confirmations centered even on a phone. */
+  compact?: boolean;
   open: boolean;
   onClose: VoidFunction;
   title: string;
@@ -16,12 +21,11 @@ type EditorSheetProps = {
   children: ReactNode;
 };
 
-/** The side panel for editing one record beside its list. */
-export function EditorSheet({ open, onClose, ...content }: EditorSheetProps) {
-  // Callers drop the record at once, but the panel shows it until it has slid out.
+export function EditorDialog({ open, onClose, ...content }: EditorDialogProps) {
+  // Callers drop the record at once. Keep it visible until the exit animation ends.
   const [lastOpen, setLastOpen] = useState(content);
-  const openerRef = useRef<Element | null>(null);
-  const { title, description, children } = open ? content : lastOpen;
+  const openerRef = useRef<HTMLElement | null>(null);
+  const { title, description, children, compact } = open ? content : lastOpen;
 
   if (open && lastOpen.children !== children) setLastOpen(content);
 
@@ -33,15 +37,21 @@ export function EditorSheet({ open, onClose, ...content }: EditorSheetProps) {
       }}
     >
       <SheetContent
-        side="right"
-        className="w-full gap-0 p-0 sm:max-w-lg"
-        // Radix returns focus only to its own trigger, and the panel opens from any row.
-        onFocus={({ relatedTarget }) => {
-          openerRef.current ??= relatedTarget;
+        side="center"
+        className={cn(
+          "grid grid-rows-[auto_minmax(0,1fr)] gap-0 p-0",
+          !compact &&
+            "max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:rounded-none max-sm:[border-width:env(safe-area-inset-top)_env(safe-area-inset-right)_env(safe-area-inset-bottom)_env(safe-area-inset-left)] max-sm:border-transparent",
+        )}
+        onOpenAutoFocus={() => {
+          // Clear the previous save message. Actions inside the dialog can still show their own.
+          toast.dismiss();
+          openerRef.current =
+            document.activeElement instanceof HTMLElement ? document.activeElement : null;
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          if (openerRef.current instanceof HTMLElement) openerRef.current.focus();
+          openerRef.current?.focus();
           openerRef.current = null;
         }}
         // Radix warns about a missing description unless this is left out on purpose.

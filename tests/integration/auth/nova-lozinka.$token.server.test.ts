@@ -36,10 +36,7 @@ function passwordForm(password: string, confirmPassword = password) {
 async function resetTokenForUser(userId: string) {
   const row = await prisma.password.findUnique({ where: { userId } });
 
-  return signResetToken({
-    userId,
-    passwordUpdatedAt: row?.updatedAt ?? null,
-  });
+  return signResetToken({ accessVersion: 0, userId, passwordUpdatedAt: row?.updatedAt ?? null });
 }
 
 function callAction(token: string, formData: FormData) {

@@ -2,7 +2,7 @@ import { data, useNavigate, useNavigation, useSearchParams } from "react-router"
 
 import { parseWithZod } from "@conform-to/zod/v4";
 
-import { EditorSheet } from "#app/components/admin/editor-sheet";
+import { EditorDialog } from "#app/components/admin/editor-dialog";
 import { useActionToast, withActionToast } from "#app/components/ui/sonner";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import { PhaseForm, PhasesEditor } from "#app/features/projects/admin/components/phases-editor";
@@ -108,30 +108,30 @@ export default function AdminProjectPhases({
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const pageHref = adminProjectPhasesHref(params.id);
-  const sheetHref = (value: string) =>
+  const dialogHref = (value: string) =>
     `${pageHref}?${new URLSearchParams({ [EDIT_PARAM]: value }).toString()}`;
   const edited = searchParams.get(EDIT_PARAM);
   const phase = phases.find(({ id }) => id === edited) ?? null;
-  const closeSheet = () => void navigate(pageHref, { preventScrollReset: true });
+  const closeDialog = () => void navigate(pageHref, { preventScrollReset: true });
 
   useActionToast(actionData);
 
   return (
     <>
-      <PhasesEditor phases={phases} newHref={sheetHref(NEW)} editHref={sheetHref} />
+      <PhasesEditor phases={phases} newHref={dialogHref(NEW)} editHref={dialogHref} />
 
-      <EditorSheet
+      <EditorDialog
         open={phase !== null || edited === NEW}
-        onClose={closeSheet}
+        onClose={closeDialog}
         title={phase ? "Uredi fazu" : "Nova faza"}
       >
         <PhaseForm
           phase={phase}
           lastResult={actionData && "result" in actionData ? actionData.result : null}
           submitting={isSubmittingIntent(navigation, PhaseIntents.Save)}
-          onCancel={closeSheet}
+          onCancel={closeDialog}
         />
-      </EditorSheet>
+      </EditorDialog>
     </>
   );
 }

@@ -11,7 +11,7 @@ import { SegmentErrorBoundary } from "#app/components/layout/segment-error-bound
 import { Button } from "#app/components/ui/button";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import { ContactPicker } from "#app/features/contact/admin/components/contact-picker";
-import { getAdminContacts } from "#app/features/contact/admin/contact-admin.server";
+import { getPickerContacts } from "#app/features/contact/admin/contact-admin.server";
 import { useSavedChoice } from "#app/features/contact/admin/use-saved-choice";
 import { GuideForm } from "#app/features/guides/admin/components/guide-form";
 import { deleteGuide, hideGuide, updateGuide } from "#app/features/guides/admin/guide-admin.server";
@@ -36,12 +36,15 @@ export function meta() {
 }
 
 export async function loader({ context, params }: Route.LoaderArgs) {
-  context.get(adminUserContext);
-  const [guide, contacts] = await Promise.all([getAdminGuide(params.id), getAdminContacts()]);
+  const canEditContacts = context.get(adminUserContext).administrator;
+  const [guide, contacts] = await Promise.all([
+    getAdminGuide(params.id),
+    getPickerContacts(canEditContacts),
+  ]);
 
   invariantResponse(guide, "Uputa nije pronađena.", { status: 404 });
 
-  return { guide, contacts };
+  return { guide, contacts, canEditContacts };
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
@@ -143,11 +146,19 @@ export default function AdminGuide({ actionData, loaderData }: Route.ComponentPr
       />
       <AdminPanel>
         <GuideForm
+          canEditContacts={loaderData.canEditContacts}
           // A save starts a fresh form. Hiding the guide must not take away text that is not
           // saved yet.
           key={JSON.stringify({ ...guide, visibility: null, contacts: savedChoice })}
           guide={guide}
-          contactPicker={<ContactPicker name="contacts" contacts={contacts} chosen={chosen} />}
+          contactPicker={
+            <ContactPicker
+              canEdit={loaderData.canEditContacts}
+              name="contacts"
+              contacts={contacts}
+              chosen={chosen}
+            />
+          }
           lastResult={actionData?.result ?? null}
           submitting={navigation.state === "submitting"}
           cancelTo={href("/admin/vodic")}

@@ -1,10 +1,15 @@
 import { useNavigate } from "react-router";
 
-import { EditorSheet } from "#app/components/admin/editor-sheet";
+import { EditorDialog } from "#app/components/admin/editor-dialog";
 import { useActionToast, withActionToast } from "#app/components/ui/sonner";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import { PostTypeBadge } from "#app/features/posts/components/post-type-badge";
-import { adminNewPostHref, adminPostHref, postImageHref } from "#app/features/posts/post-routes";
+import {
+  adminNewPostHref,
+  adminPostHref,
+  postHref,
+  postImageHref,
+} from "#app/features/posts/post-routes";
 import {
   LinkedPosts,
   POST_SEARCH_PARAM,
@@ -25,16 +30,16 @@ import { toastResult } from "#app/lib/toast";
 import type { Route } from "./+types/admin.projekti.$id.novosti";
 
 export async function loader({ context, params, url }: Route.LoaderArgs) {
-  context.get(adminUserContext);
+  const canEditPosts = context.get(adminUserContext).permissions.includes("content");
 
   // Absent while the list of posts to link is closed.
   const query = url.searchParams.get(POST_SEARCH_PARAM);
   const [linked, found] = await Promise.all([
-    getLinkedPosts(params.id),
-    query === null ? [] : findPostsToLink(params.id, query),
+    getLinkedPosts(params.id, canEditPosts),
+    query === null ? [] : findPostsToLink(params.id, query, canEditPosts),
   ]);
 
-  return { query, linked, found };
+  return { query, linked, found, canEditPosts };
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
@@ -45,7 +50,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 
   switch (intent) {
     case ProjectPostIntents.Link: {
-      await linkPost(postId, params.id, user.id);
+      await linkPost(postId, params.id, user.id, user.permissions.includes("content"));
 
       return toastResult({
         action: "update",
@@ -53,7 +58,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       });
     }
     case ProjectPostIntents.Unlink: {
-      await unlinkPost(postId, params.id, user.id);
+      await unlinkPost(postId, params.id, user.id, user.permissions.includes("content"));
 
       return toastResult({
         action: "update",
@@ -69,7 +74,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 type PostSummary = Route.ComponentProps["loaderData"]["found"][number] | Linked;
 type Linked = Route.ComponentProps["loaderData"]["linked"][number];
 
-function listed(post: PostSummary) {
+function listed(post: PostSummary, canEditPosts: boolean) {
   const [photo] = post.images;
 
   return {
@@ -79,7 +84,7 @@ function listed(post: PostSummary) {
     thumbnailSrc: photo ? postImageHref(photo.id) : null,
     isPublished: post.status === "published",
     publishedAt: post.publishedAt,
-    editHref: adminPostHref(post.id),
+    postHref: canEditPosts ? adminPostHref(post.id) : postHref(post.slug),
   };
 }
 
@@ -92,7 +97,7 @@ export default function AdminProjectPosts({
   loaderData,
   params,
 }: Route.ComponentProps) {
-  const { query, linked, found } = loaderData;
+  const { query, linked, found, canEditPosts } = loaderData;
   const navigate = useNavigate();
   const pageHref = adminProjectPostsHref(params.id);
 
@@ -102,15 +107,15 @@ export default function AdminProjectPosts({
     <>
       <LinkedPosts
         posts={linked.map((post) => ({
-          ...listed(post),
+          ...listed(post, canEditPosts),
           hasTypedAccount: post.hasTypedAccount,
           isAppeal: post.type === "sergija",
         }))}
-        newPostHref={adminNewPostHref({ projectId: params.id })}
+        newPostHref={canEditPosts ? adminNewPostHref({ projectId: params.id }) : null}
         linkHref={`${pageHref}?${POST_SEARCH_PARAM}=`}
       />
 
-      <EditorSheet
+      <EditorDialog
         open={query !== null}
         onClose={() => void navigate(pageHref, { preventScrollReset: true })}
         title="Poveži postojeću objavu"
@@ -119,11 +124,11 @@ export default function AdminProjectPosts({
           action={pageHref}
           query={query ?? ""}
           results={found.map((post) => ({
-            ...listed(post),
+            ...listed(post, canEditPosts),
             otherProject: post.project?.name ?? null,
           }))}
         />
-      </EditorSheet>
+      </EditorDialog>
     </>
   );
 }

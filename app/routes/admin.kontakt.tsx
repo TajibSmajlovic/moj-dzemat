@@ -3,7 +3,7 @@ import { data, href, useNavigate, useNavigation, useSearchParams } from "react-r
 import { parseWithZod } from "@conform-to/zod/v4";
 
 import { AdminPageHeader } from "#app/components/admin/admin-page-header";
-import { EditorSheet } from "#app/components/admin/editor-sheet";
+import { EditorDialog } from "#app/components/admin/editor-dialog";
 import { withActionToast } from "#app/components/ui/sonner";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import {
@@ -128,13 +128,13 @@ export default function AdminContact({ actionData, loaderData }: Route.Component
   const section = Object.values(ContactSections).find((name) => name === edited);
   const contact = contacts.find(({ id }) => id === edited);
   const elsewhere = contact && alsoShown(contact);
-  const closeSheet = () => void navigate(href("/admin/kontakt"), { preventScrollReset: true });
+  const closeDialog = () => void navigate(href("/admin/kontakt"), { preventScrollReset: true });
   const form = {
     lastResult: actionData && "result" in actionData ? actionData.result : null,
     submitting:
       isSubmittingIntent(navigation, ContactIntents.SaveSection) ||
       isSubmittingIntent(navigation, ContactIntents.SaveContact),
-    onCancel: closeSheet,
+    onCancel: closeDialog,
   };
 
   return (
@@ -147,9 +147,9 @@ export default function AdminContact({ actionData, loaderData }: Route.Component
       <ContactsList contacts={contacts} newHref={editHref(NEW)} editHref={editHref} />
       <ContactSectionsList info={info} editHref={editHref} />
 
-      <EditorSheet
+      <EditorDialog
         open={section !== undefined || contact !== undefined || edited === NEW}
-        onClose={closeSheet}
+        onClose={closeDialog}
         title={
           section ? CONTACT_SECTION_TITLE[section] : contact ? "Uredi kontakt" : "Novi kontakt"
         }
@@ -167,7 +167,7 @@ export default function AdminContact({ actionData, loaderData }: Route.Component
             removal={contact ? <DeleteContactButton contact={contact} /> : null}
           />
         )}
-      </EditorSheet>
+      </EditorDialog>
     </main>
   );
 }

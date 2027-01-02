@@ -52,14 +52,14 @@ export function meta({ loaderData }: Route.MetaArgs) {
 
 export default function GuidePage({ loaderData, matches }: Route.ComponentProps) {
   const { guide, siteUrl } = loaderData;
-  const { isAdminLoggedIn } = matches[1].loaderData;
+  const { canEditContent } = matches[1].loaderData;
 
   return (
     <PageMain className="max-w-3xl py-4 sm:py-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-6">
         <BackLink to={href("/vodic")} label="Vodič" className="min-h-11" />
         <div className="flex items-center gap-2">
-          {isAdminLoggedIn ? (
+          {canEditContent ? (
             <Button variant="outline" size="sm" className="gap-2" asChild>
               <Link to={adminGuideHref(guide.id)}>
                 <Pencil className="h-4 w-4" aria-hidden="true" />

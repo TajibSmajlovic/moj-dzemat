@@ -42,7 +42,7 @@ const listedPost = {
   thumbnailSrc: projectImageHref("demo"),
   isPublished: true,
   publishedAt: new Date("2026-09-01T12:00:00Z"),
-  editHref: "/admin/objave/demo-post",
+  postHref: "/admin/objave/demo-post",
 };
 
 export const List: StoryObj = {
@@ -207,11 +207,18 @@ const communityAccount = {
 export const Contributions: StoryObj = {
   render: () => (
     <ContributionsForm
+      canEditContacts
       settings={contributionSettings}
       communityAccount={null}
       contacts={contacts}
       contactPicker={
-        <ContactPicker name="personalContactId" single contacts={contacts} chosen={["imam"]} />
+        <ContactPicker
+          canEdit
+          name="personalContactId"
+          single
+          contacts={contacts}
+          chosen={["imam"]}
+        />
       }
       lastResult={null}
       submitting={false}
@@ -241,10 +248,11 @@ export const Contributions: StoryObj = {
 export const FirstContributions: StoryObj = {
   render: () => (
     <ContributionsForm
+      canEditContacts
       settings={null}
       communityAccount={communityAccount}
       contacts={contacts}
-      contactPicker={<ContactPicker name="personalContactId" single contacts={contacts} />}
+      contactPicker={<ContactPicker canEdit name="personalContactId" single contacts={contacts} />}
       lastResult={null}
       submitting={false}
     />

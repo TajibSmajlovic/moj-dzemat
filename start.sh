@@ -4,7 +4,7 @@ set -eu
 echo "[start] applying Prisma migrations"
 npx prisma migrate deploy
 
-echo "[start] ensuring configured admin accounts exist"
+echo "[start] initializing application data"
 node build/prisma-seed.mjs
 
 echo "[start] booting server on port ${PORT:-3000}"

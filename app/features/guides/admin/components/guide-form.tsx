@@ -39,6 +39,7 @@ type Props = {
   template?: GuideInput;
   /** Chooses the `contacts` of the guide. */
   contactPicker: ReactNode;
+  canEditContacts: boolean;
   lastResult: SubmissionResult<string[]> | null;
   submitting: boolean;
   cancelTo: string;
@@ -53,6 +54,7 @@ function savedValues({ title, summary, body, reviewedOn }: AdminGuide): GuideInp
 export function GuideForm({
   guide,
   template,
+  canEditContacts,
   contactPicker,
   lastResult,
   submitting,
@@ -110,11 +112,19 @@ export function GuideForm({
           </h2>
           <p className="text-muted-foreground text-xs leading-5">
             Označite koga posjetilac treba nazvati. Brojevi stoje iznad upute i pozivaju se dodirom.
-            Mijenjate ih na stranici{" "}
-            <Link to={href("/admin/kontakt")} className="text-primary font-medium hover:underline">
-              Kontakt
-            </Link>
-            , svuda odjednom.
+            {canEditContacts ? (
+              <>
+                {" "}
+                Mijenjate ih na stranici{" "}
+                <Link
+                  to={href("/admin/kontakt")}
+                  className="text-primary font-medium hover:underline"
+                >
+                  Kontakt
+                </Link>
+                , svuda odjednom.
+              </>
+            ) : null}
           </p>
           {contactPicker}
         </section>

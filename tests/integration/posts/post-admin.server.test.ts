@@ -48,9 +48,28 @@ function validPostFormData({ slug = `video-post-${Date.now()}` }: { slug?: strin
 }
 
 const save = (formData: FormData, authorId: string, intent: "create" | "update") =>
-  createOrUpdatePostFromForm({ formData, authorId, intent });
+  createOrUpdatePostFromForm({ formData, authorId, intent, canLinkProjects: true });
 
 describe("createOrUpdatePostFromForm", () => {
+  it("keeps existing project links for content editors and refuses a submitted link", async () => {
+    const { user } = await createUser({ roleIds: ["editor"] });
+    const project = await createProject();
+    const post = await createPost({ projectId: project.id });
+    const formData = validPostFormData({ slug: post.slug });
+
+    formData.set("id", post.id);
+    const update = () =>
+      createOrUpdatePostFromForm({ formData, authorId: user.id, intent: "update" });
+
+    expect(statusOf(await update())).toBe(302);
+    formData.set("projectId", "");
+    await expect(update()).rejects.toMatchObject({ status: 403 });
+    expect(await prisma.post.findUnique({ where: { id: post.id } })).toMatchObject({
+      projectId: project.id,
+      title: "Objava sa videom",
+    });
+  });
+
   describe("create", () => {
     it("persists the post and redirects to its public URL with a toast cookie", async () => {
       const { user } = await createUser();

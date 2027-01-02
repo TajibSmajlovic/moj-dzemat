@@ -6,7 +6,7 @@ import { Button } from "#app/components/ui/button";
 import { ConfirmAction } from "#app/components/ui/confirm-action";
 
 type RemoveButtonProps = {
-  /** On its own page the button names the record; a side panel already has it in the title. */
+  /** On its own page the button names the record. A dialog already names it in the title. */
   label?: string;
   title: string;
   description: ReactNode;

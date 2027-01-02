@@ -16,6 +16,7 @@ describe("session.server", () => {
     const session = await getSession(null);
 
     session.set("userId", user.id);
+    session.set("accessVersion", user.accessVersion);
 
     const cookie = await commitSession(session);
 

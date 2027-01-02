@@ -3,7 +3,7 @@ import { Link, useFetcher } from "react-router";
 
 import { Pencil, Star, Trash2 } from "lucide-react";
 
-import { EditorSheet } from "#app/components/admin/editor-sheet";
+import { EditorDialog } from "#app/components/admin/editor-dialog";
 import { EditorForm } from "#app/components/forms/editor-form";
 import { ImageDropzone, ImageRefusals } from "#app/components/media/image-dropzone";
 import { useAddedImages } from "#app/components/media/use-added-images";
@@ -23,7 +23,7 @@ type Photo = { id: string; altText: string | null };
 
 type PhotosEditorProps = {
   photos: Photo[];
-  /** The photo open in the side panel. */
+  /** The photo open in the dialog. */
   editedId: string | null;
   editHref: (photoId: string) => string;
   onClose: VoidFunction;
@@ -72,11 +72,11 @@ export function PhotosEditor({
         </p>
       ) : null}
 
-      <EditorSheet open={edited !== undefined} onClose={onClose} title="Uredi fotografiju">
+      <EditorDialog open={edited !== undefined} onClose={onClose} title="Uredi fotografiju">
         {edited ? (
           <PhotoForm photo={edited} isCover={edited === photos[0]} submitting={submitting} />
         ) : null}
-      </EditorSheet>
+      </EditorDialog>
     </section>
   );
 }

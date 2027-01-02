@@ -6,22 +6,24 @@ import crypto from "node:crypto";
 import type { CurrentUser } from "#app/features/auth/auth-context";
 import { MAX_PASSWORD_BYTES_MESSAGE, MIN_PASSWORD_LENGTH } from "#app/features/auth/auth-policy";
 import { commitSession, destroySession, getSession } from "#app/features/auth/session.server";
+import { staffMember, staffSelect } from "#app/features/auth/staff.server";
 import { prisma } from "#app/server/db.server";
 import { logger } from "#app/server/logger.server";
 
 /**
   Always discards the inbound session id and starts a new one for the
-  given userId. Used on every authentication boundary (login,
+  authenticated user. Used on every authentication boundary (login,
   password-reset completion) so a pre-auth cookie cannot survive into
   the authenticated context — defends against session fixation.
  */
-async function rotateUserSession(request: Request, userId: string): Promise<Headers> {
+export async function startSessionFor(request: Request, user: CurrentUser): Promise<Headers> {
   const oldSession = await getSession(request.headers.get("Cookie"));
   const expiredSessionCookie = await destroySession(oldSession);
 
   const newSession = await getSession();
 
-  newSession.set("userId", userId);
+  newSession.set("userId", user.id);
+  newSession.set("accessVersion", user.accessVersion);
   const newSessionCookie = await commitSession(newSession);
 
   const headers = new Headers();
@@ -31,14 +33,6 @@ async function rotateUserSession(request: Request, userId: string): Promise<Head
 
   return headers;
 }
-
-/**
-   Authentication primitives. `moj-dzemat` only ever has admin sessions -
-   public visitors never log in, so the protected admin branch uses
-   `requireAdmin()` in its parent middleware. There is no public signup;
-   admins are provisioned via the seed script and activate their account
-   through the password reset flow.
- */
 
 const BCRYPT_COST = 10;
 // A valid precomputed hash keeps unknown-account checks at the real password cost.
@@ -105,13 +99,6 @@ export async function validateNewPassword(password: string): Promise<PasswordPro
 
 // ---- Session / current user -------------------------------------------
 
-async function getUserIdFromSession(request: Request): Promise<string | null> {
-  const cookieSession = await getSession(request.headers.get("Cookie"));
-  const userId = cookieSession.get("userId");
-
-  return userId ?? null;
-}
-
 /**
    Per-request memo for the current user lookup. Keyed by the Request
    object so repeated callers during one React Router request share a
@@ -121,20 +108,22 @@ async function getUserIdFromSession(request: Request): Promise<string | null> {
 const currentUserMemo = new WeakMap<Request, Promise<CurrentUser | null>>();
 
 async function loadCurrentUser(request: Request): Promise<CurrentUser | null> {
-  const userId = await getUserIdFromSession(request);
+  const session = await getSession(request.headers.get("Cookie"));
+  const userId = session.get("userId");
+  const accessVersion = session.get("accessVersion");
 
-  if (!userId) return null;
+  if (!userId || accessVersion === undefined) return null;
 
   const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { id: true, email: true, name: true },
+    where: { id: userId, accessVersion },
+    select: staffSelect,
   });
 
   if (!user) {
-    logger.warn({ userId }, "session referenced missing user");
+    logger.warn({ userId }, "session no longer matches staff access");
   }
 
-  return user;
+  return user ? staffMember(user) : null;
 }
 
 export function getCurrentUser(request: Request): Promise<CurrentUser | null> {
@@ -153,7 +142,7 @@ export function getCurrentUser(request: Request): Promise<CurrentUser | null> {
    Guard used by the `/admin` route middleware. Redirects to
    `/prijava?redirectTo=<current>` if there is no valid session.
  */
-export async function requireAdmin(request: Request, routeUrl: URL): Promise<CurrentUser> {
+export async function requireStaff(request: Request, routeUrl: URL): Promise<CurrentUser> {
   const user = await getCurrentUser(request);
 
   if (!user) {
@@ -161,7 +150,7 @@ export async function requireAdmin(request: Request, routeUrl: URL): Promise<Cur
       redirectTo: routeUrl.pathname + routeUrl.search,
     });
 
-    logger.warn({ path: routeUrl.pathname, search: routeUrl.search }, "admin access denied");
+    logger.warn({ path: routeUrl.pathname }, "admin access denied");
 
     throw redirect(`${href("/prijava")}?${params.toString()}`);
   }
@@ -171,7 +160,8 @@ export async function requireAdmin(request: Request, routeUrl: URL): Promise<Cur
 
 // ---- Login / logout ---------------------------------------------------
 
-type LoginResult = { ok: true; headers: Headers } | { ok: false; reason: "invalid-credentials" };
+type LoginResult =
+  { ok: true; headers: Headers; user: CurrentUser } | { ok: false; reason: "invalid-credentials" };
 
 export async function login({
   request,
@@ -185,41 +175,34 @@ export async function login({
   const normalizedEmail = email.toLowerCase();
   const user = await prisma.user.findUnique({
     where: { email: normalizedEmail },
-    select: { id: true, password: { select: { hash: true } } },
+    select: { ...staffSelect, password: { select: { hash: true } } },
   });
 
   const match = await verifyPassword(password, user?.password?.hash ?? DUMMY_PASSWORD_HASH);
 
-  if (!match || !user?.password) {
-    logger.warn({ email: normalizedEmail, userId: user?.id }, "login failed");
+  const member = user && staffMember(user);
+
+  if (!match || !member || !user?.password) {
+    logger.warn({ userId: user?.id }, "login failed");
 
     return { ok: false, reason: "invalid-credentials" };
   }
 
-  const headers = await rotateUserSession(request, user.id);
+  const headers = await startSessionFor(request, member);
 
-  logger.info({ email: normalizedEmail, userId: user.id }, "login succeeded");
+  logger.info({ userId: user.id }, "login succeeded");
 
-  return { ok: true, headers };
-}
-
-/**
-  Public wrapper around `rotateUserSession` for flows that authenticate
-  outside of `login()` (e.g. password-reset completion).
- */
-export async function startSessionFor(request: Request, userId: string): Promise<Headers> {
-  return rotateUserSession(request, userId);
+  return { ok: true, headers, user: member };
 }
 
 export async function logout(request: Request): Promise<Headers> {
-  const userId = await getUserIdFromSession(request);
   const cookieSession = await getSession(request.headers.get("Cookie"));
 
   const headers = new Headers();
 
   headers.append("Set-Cookie", await destroySession(cookieSession));
 
-  logger.info({ userId }, "logout succeeded");
+  logger.info({ userId: cookieSession.get("userId") }, "logout succeeded");
 
   return headers;
 }

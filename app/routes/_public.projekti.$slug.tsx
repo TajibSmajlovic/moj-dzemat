@@ -39,14 +39,14 @@ export function meta({ loaderData }: Route.MetaArgs) {
 
 export default function ProjectDetailPage({ loaderData, matches }: Route.ComponentProps) {
   const { project, posts, siteUrl } = loaderData;
-  const { isAdminLoggedIn } = matches[1].loaderData;
+  const { canEditProjects } = matches[1].loaderData;
 
   return (
     <PageMain className="max-w-3xl py-3 sm:py-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <BackButton fallback={projectsHref()} label="Nazad na projekte" />
         <div className="flex items-center gap-2">
-          {isAdminLoggedIn ? (
+          {canEditProjects ? (
             <Button variant="outline" size="sm" className="gap-2" asChild>
               <Link to={adminProjectHref(project.id)}>
                 <Pencil className="h-4 w-4" aria-hidden="true" />

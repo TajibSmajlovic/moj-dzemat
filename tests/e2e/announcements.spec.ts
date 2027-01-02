@@ -67,24 +67,24 @@ test.describe("admin / obavijesna traka", () => {
 
     await page.getByRole("button", { name: "Nova poruka" }).click();
 
-    const sheet = page.getByRole("dialog").filter({ hasText: "Nova poruka" });
+    const dialog = page.getByRole("dialog").filter({ hasText: "Nova poruka" });
 
-    await expect(sheet).toBeVisible();
-    await sheet.getByLabel("Poruka").focus();
-    await sheet.getByLabel("Aktivna").check();
-    await sheet.getByRole("button", { name: "Sačuvaj" }).click();
-    const error = sheet.getByText("Poruka je obavezna.");
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel("Poruka").focus();
+    await dialog.getByLabel("Aktivna").check();
+    await dialog.getByRole("button", { name: "Sačuvaj" }).click();
+    const error = dialog.getByText("Poruka je obavezna.");
 
     await expect(error).toBeVisible();
-    await sheet.getByLabel("Poruka").fill(uniqueMessage);
+    await dialog.getByLabel("Poruka").fill(uniqueMessage);
     await expect(error).toBeHidden();
-    await expect(sheet.getByLabel("Aktivna")).toBeChecked();
-    const notify = sheet.getByRole("checkbox", { name: "Pošalji obavijest pretplatnicima" });
+    await expect(dialog.getByLabel("Aktivna")).toBeChecked();
+    const notify = dialog.getByRole("checkbox", { name: "Pošalji obavijest pretplatnicima" });
 
     await expect(notify).not.toBeChecked();
     await notify.check();
 
-    await sheet.getByRole("button", { name: "Sačuvaj" }).click();
+    await dialog.getByRole("button", { name: "Sačuvaj" }).click();
 
     await expect(page).toHaveURL(path);
     const newRow = page.getByRole("row").filter({ hasText: uniqueMessage });

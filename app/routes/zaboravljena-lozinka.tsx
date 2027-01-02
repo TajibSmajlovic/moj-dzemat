@@ -12,18 +12,13 @@ import { Alert, AlertDescription } from "#app/components/ui/alert";
 import { Button } from "#app/components/ui/button";
 import { getActiveAnnouncement } from "#app/features/announcements/site-announcement.server";
 import { PASSWORD_RESET_TOKEN_TTL_LABEL } from "#app/features/auth/auth-policy";
-import { passwordResetHref } from "#app/features/auth/auth-routes";
-import { buildPasswordResetEmail } from "#app/features/auth/password-reset-email.server";
-import { signResetToken } from "#app/features/auth/reset-token.server";
+import { sendPasswordLink } from "#app/features/auth/password-link.server";
 import { hasPublicGuides } from "#app/features/guides/guides.server";
 import { hasPublicProjects } from "#app/features/projects/public-projects.server";
-import { formatPageTitle, SITE_NAME } from "#app/lib/branding";
+import { formatPageTitle } from "#app/lib/branding";
 import { emailField } from "#app/lib/form-schema";
 import { buildNoindexMeta } from "#app/lib/seo";
-import { absoluteUrl } from "#app/lib/url";
 import { prisma } from "#app/server/db.server";
-import { sendEmail } from "#app/server/email.server";
-import { env } from "#app/server/env.server";
 import { assertHoneypot, honeypotToken } from "#app/server/honeypot.server";
 import { logger } from "#app/server/logger.server";
 import { forgotPasswordLimiter, getClientIp } from "#app/server/rate-limit.server";
@@ -72,30 +67,17 @@ export async function action({ request }: Route.ActionArgs) {
 
   const { email } = submission.value;
   const user = await prisma.user.findUnique({
-    where: { email: email.toLowerCase() },
-    select: { id: true, email: true, password: { select: { updatedAt: true } } },
+    where: { email: email.toLowerCase(), disabled: false, roles: { some: {} } },
+    select: {
+      id: true,
+      accessVersion: true,
+      email: true,
+      password: { select: { updatedAt: true } },
+    },
   });
 
   if (user) {
-    const environment = env();
-    const token = await signResetToken({
-      userId: user.id,
-      passwordUpdatedAt: user.password?.updatedAt ?? null,
-    });
-    const url = absoluteUrl(environment.APP_URL, passwordResetHref(token));
-    const email = buildPasswordResetEmail({
-      resetUrl: url,
-      siteName: SITE_NAME,
-    });
-
-    try {
-      await sendEmail({ to: user.email, ...email });
-      logger.info({ email: user.email, userId: user.id }, "password reset email sent");
-    } catch (error) {
-      logger.error({ err: error, userId: user.id }, "password reset email delivery failed");
-    }
-  } else {
-    logger.info({ email }, "forgot-password requested for unknown email");
+    await sendPasswordLink(user, "reset");
   }
 
   return data({ result: submission.reply(), sent: true } as const);

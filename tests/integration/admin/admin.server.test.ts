@@ -5,11 +5,12 @@ import { describe, expect, it, vi } from "vitest";
 import { adminAuthMiddleware } from "#app/features/auth/admin-auth-middleware.server";
 import { adminUserContext } from "#app/features/auth/auth-context";
 import { loader as adminLayoutLoader, meta, middleware } from "#app/routes/admin";
+import { action as checkPresence } from "#app/routes/admin.prisutni";
 
 import { createQuestion, createSiteAnnouncement } from "../../factories";
 import { expectData, expectResponse } from "../../helpers/action-result";
 import { createAdminSession } from "../../helpers/auth";
-import { callLoader as runLoader, testUrl } from "../../helpers/route";
+import { callAction, callLoader as runLoader, testUrl } from "../../helpers/route";
 
 function callLoader(context: RouterContextProvider) {
   return runLoader(adminLayoutLoader, { url: testUrl(href("/admin")), context });
@@ -22,7 +23,7 @@ function middlewareArgs(path: string, cookie?: string) {
   return {
     request: new Request(url, { headers }),
     url,
-    pattern: "/admin/*",
+    pattern: path.slice(1).split("?", 1)[0] ?? "admin",
     params: {},
     context: new RouterContextProvider(),
   };
@@ -65,10 +66,62 @@ describe("admin layout route", () => {
 
     expect(result).toBe(downstreamResponse);
     expect(next).toHaveBeenCalledOnce();
-    expect(args.context.get(adminUserContext)).toEqual({
+    expect(args.context.get(adminUserContext)).toMatchObject({
+      administrator: true,
       id: user.id,
       email: user.email,
       name: user.name,
+    });
+  });
+
+  it("lets a project manager check in and see another signed-in staff member", async () => {
+    const other = await createAdminSession({ name: "Lejla" });
+    const manager = await createAdminSession({ roleIds: ["manager"] });
+    const first = middlewareArgs("/admin/prisutni", other.cookie);
+    const second = middlewareArgs("/admin/prisutni", manager.cookie);
+    const checkIn = (args: ReturnType<typeof middlewareArgs>) =>
+      adminAuthMiddleware(args, () =>
+        Promise.resolve(
+          callAction(checkPresence, {
+            context: args.context,
+            url: testUrl("/admin/prisutni"),
+            formData: new FormData(),
+          }),
+        ),
+      );
+
+    await checkIn(first);
+    const response = await checkIn(second);
+
+    expectResponse(response, 200);
+    expect(await response.json()).toContainEqual(expect.objectContaining({ name: "Lejla" }));
+  });
+
+  it("denies direct restricted requests and omits unrelated indicators", async () => {
+    const { cookie, context } = await createAdminSession({ roleIds: ["manager"] });
+
+    await createQuestion({ question: "Privatno?" });
+    await createSiteAnnouncement({ message: "Aktivna", isActive: true });
+    const next = vi.fn(() => Promise.resolve(new Response()));
+
+    for (const path of [
+      "/admin/korisnici",
+      "/admin/kontakt",
+      "/admin/uloge",
+      "/admin/dogadjaji/:id/qr",
+      "/admin/novi",
+    ]) {
+      await expect(adminAuthMiddleware(middlewareArgs(path, cookie), next)).rejects.toMatchObject({
+        status: 403,
+      });
+    }
+
+    expect(next).not.toHaveBeenCalled();
+    expect(expectData(await callLoader(context))).toMatchObject({
+      pendingQuestionCount: 0,
+      waitingNameCount: 0,
+      hasActiveAnnouncement: false,
+      checkSabah: false,
     });
   });
 

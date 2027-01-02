@@ -94,6 +94,7 @@ test.each<[string, Draw]>([
     {
       form: () => (
         <ContributionsForm
+          canEditContacts
           settings={{
             accountSource: "dedicated",
             domesticEnabled: true,

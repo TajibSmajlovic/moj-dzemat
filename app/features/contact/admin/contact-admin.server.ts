@@ -14,6 +14,16 @@ import { logger } from "#app/server/logger.server";
 
 const takesDonations = { personalEnabled: true } satisfies Prisma.ProjectContributionsWhereInput;
 
+export async function getPickerContacts(canEdit: boolean) {
+  if (canEdit) return prisma.contact.findMany({ orderBy: contactsInOrder, select: contactSelect });
+
+  return prisma.contact.findMany({
+    where: { phone: { not: null } },
+    orderBy: contactsInOrder,
+    select: { id: true, role: true, name: true, phone: true },
+  });
+}
+
 export async function getAdminContacts() {
   return prisma.contact.findMany({
     orderBy: contactsInOrder,

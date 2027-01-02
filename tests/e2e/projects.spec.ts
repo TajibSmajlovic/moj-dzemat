@@ -207,7 +207,7 @@ test.describe("editors", () => {
     await expect(page.getByText("Faza je sačuvana.")).toBeVisible();
   });
 
-  test("keep showing a phase while its panel slides out", async ({ page }) => {
+  test("keep showing a phase while its dialog closes", async ({ page }) => {
     await page.goto(href("/admin/projekti/:id/faze", { id: await projectId(COMPLETE_PROJECT) }));
     await page.addStyleTag({
       content: '[role="dialog"][data-state="closed"] { animation-play-state: paused !important; }',
@@ -241,6 +241,23 @@ test.describe("editors", () => {
     await page.getByLabel("Potvrđujem da je novi, manji iznos ispravan").check();
     await page.getByRole("button", { name: "Potvrdi stanje" }).click();
     await expect(row).toContainText("14.000 KM od 50.000 KM (28%)");
+  });
+
+  test("the search field stays in place when project news results change", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(href("/admin/projekti/:id/novosti", { id: await projectId(COMPLETE_PROJECT) }));
+    await page.getByRole("link", { name: "Poveži postojeću" }).click();
+    const search = page.getByRole("searchbox", { name: "Naslov objave" });
+    const top = () => search.evaluate((input) => input.getBoundingClientRect().top);
+
+    await expect(page.getByText("Najnovije objave")).toBeVisible();
+    await search.click();
+    const initial = await top();
+
+    await search.fill("nema-ovakve-objave");
+    await expect(page.getByText("Nema drugih objava s tim naslovom.")).toBeVisible();
+    await expect(search).toBeFocused();
+    expect(await top()).toBe(initial);
   });
 
   test("publish a post into the project news", async ({ page }) => {

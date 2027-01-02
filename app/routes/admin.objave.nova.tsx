@@ -39,11 +39,14 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export async function loader({ context, request }: Route.LoaderArgs) {
-  context.get(adminUserContext);
+  const user = context.get(adminUserContext);
 
   const { searchParams } = new URL(request.url);
   const requestedType = searchParams.get(POST_TYPE_PARAM);
-  const [info, projects] = await Promise.all([getCommunityInfo(), getProjectOptions()]);
+  const [info, projects] = await Promise.all([
+    getCommunityInfo(),
+    user.permissions.includes("projects") ? getProjectOptions() : [],
+  ]);
   const project = projects.find(({ id }) => id === searchParams.get(POST_PROJECT_PARAM));
 
   return {
@@ -71,6 +74,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   return createOrUpdatePostFromForm({
     formData,
     authorId: user.id,
+    canLinkProjects: user.permissions.includes("projects"),
     intent: "create",
   });
 }

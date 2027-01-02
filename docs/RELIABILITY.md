@@ -29,12 +29,37 @@ Production startup is intentionally fail-fast:
 
 1. LiteFS mounts the database filesystem.
 2. `start.sh` applies committed Prisma migrations.
-3. The idempotent seed ensures configured admin accounts exist.
+3. The seed initializes administrator access once and synchronizes the reminder clock.
 4. Node starts the built Express server.
 5. Invalid environment configuration or missing build output stops startup.
 
 Express handles `SIGTERM` and `SIGINT`, stops accepting new requests, logs the
 shutdown result, and exits. Fly allows 30 seconds before forced termination.
+
+## Staff access upgrade
+
+1. Before upgrading, verify a restorable SQLite backup. Privately compare current
+   user addresses with `ADMIN_SEED_EMAILS`, including any addresses that would
+   be newly created or lose access. Confirm control of at least one configured
+   mailbox, the production sender in Resend and a working password reset.
+2. Stop serving the old release before admitting delegated accounts. Migration
+   signs everyone out, disables existing accounts and installs three editable
+   roles. It keeps passwords, posts and funding history. Old reset links expire
+   at cutover. The first seed enables only configured addresses. A missing or
+   invalid list or zero matches on a populated database stops initialization.
+   Correct the configuration and rerun the seed. A fresh empty database without
+   a list defers initialization until addresses are supplied.
+3. Check the counts in the seed log and sign in as a configured administrator.
+   Check **Korisnici** for unexpected users, **Uloge** for the initial roles and
+   send a test invitation to a controlled mailbox before inviting the team.
+   The protected role marks completed initialization. A restart or seed rerun
+   cannot change any subsequent access decision.
+4. For recovery, use password reset for an enabled administrator, or have another
+   administrator restore the account and promote it after activation. If no
+   administrator can regain access, keep the site offline and restore a verified
+   backup or correct access under controlled database maintenance. Never serve an
+   older release against a database containing delegated accounts. That release
+   trusts every signed-in account as an administrator.
 
 ## Health and traffic
 
